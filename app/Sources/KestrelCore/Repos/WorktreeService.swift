@@ -65,6 +65,15 @@ public struct WorktreeRow: Sendable, Identifiable, Equatable {
 
     public var id: String { path.path }
     public var isMain: Bool { worktree == nil }
+
+    public init(path: URL, branch: String?, worktree: Worktree?, status: GitStatus?, isMissing: Bool, canCleanUp: Bool) {
+        self.path = path
+        self.branch = branch
+        self.worktree = worktree
+        self.status = status
+        self.isMissing = isMissing
+        self.canCleanUp = canCleanUp
+    }
 }
 
 public struct RemovalResult: Sendable, Equatable {

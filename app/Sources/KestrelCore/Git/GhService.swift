@@ -11,9 +11,10 @@ public struct GitHubRepo: Codable, Hashable, Sendable, Identifiable {
     public var name: String { nameWithOwner.split(separator: "/").last.map(String.init) ?? nameWithOwner }
 }
 
-public struct GhError: Error, CustomStringConvertible, Sendable {
+public struct GhError: Error, LocalizedError, CustomStringConvertible, Sendable {
     public var message: String
     public var description: String { message }
+    public var errorDescription: String? { message }
 }
 
 /// Thin wrapper around the GitHub CLI.
