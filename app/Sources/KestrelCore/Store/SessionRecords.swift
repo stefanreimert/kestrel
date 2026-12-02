@@ -1,0 +1,141 @@
+import Foundation
+import GRDB
+
+/// Status of a session, as shown in the sidebar (SPEC, "Sessiestatussen").
+public enum SessionStatus: String, Codable, CaseIterable, Sendable {
+    case queued, running, waiting, review, idle, failed, done
+
+    public var displayName: String {
+        switch self {
+        case .queued: "In wachtrij"
+        case .running: "Bezig"
+        case .waiting: "Wacht op jou"
+        case .review: "Review"
+        case .idle: "Gereed"
+        case .failed: "Fout"
+        case .done: "Klaar"
+        }
+    }
+
+    /// Takes one of the parallel slots.
+    public var isActive: Bool { self == .running || self == .waiting }
+}
+
+/// A Claude Code session in one worktree.
+public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
+    public var id: Int64?
+    public var worktreeId: Int64
+    /// The ID Claude Code knows the session by (`--session-id`, `--resume`).
+    public var claudeSessionId: String
+    public var title: String
+    public var model: ModelChoice
+    /// The mode the user picked; a plan-only session runs in `plan` regardless.
+    public var permissionMode: PermissionMode
+    public var status: SessionStatus
+    /// A second session in a worktree that already has a writing session: it may only plan.
+    public var planOnly: Bool
+    public var startedAt: Date
+    public var endedAt: Date?
+    public var lastActivityAt: Date
+    /// Claude Code has created the session, so the next process uses `--resume`.
+    public var cliStarted: Bool
+    /// Text to send as soon as a process runs (a new or queued message).
+    public var pendingMessage: String?
+    /// The last turn was cut off (app quit, limit reached); continue it when the process starts again.
+    public var resumeTurn: Bool
+    public var lastError: String?
+    /// Context of the last assistant message, and the window of the model.
+    public var contextTokens: Int?
+    public var contextWindow: Int?
+    /// Order in the queue.
+    public var queuedAt: Date?
+
+    public static let databaseTableName = "session"
+
+    public init(
+        id: Int64? = nil, worktreeId: Int64, claudeSessionId: String = UUID().uuidString.lowercased(), title: String,
+        model: ModelChoice, permissionMode: PermissionMode, status: SessionStatus = .queued, planOnly: Bool = false,
+        startedAt: Date = Date(), endedAt: Date? = nil, lastActivityAt: Date? = nil, cliStarted: Bool = false,
+        pendingMessage: String? = nil, resumeTurn: Bool = false, lastError: String? = nil,
+        contextTokens: Int? = nil, contextWindow: Int? = nil, queuedAt: Date? = nil
+    ) {
+        self.id = id
+        self.worktreeId = worktreeId
+        self.claudeSessionId = claudeSessionId
+        self.title = title
+        self.model = model
+        self.permissionMode = permissionMode
+        self.status = status
+        self.planOnly = planOnly
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+        self.lastActivityAt = lastActivityAt ?? startedAt
+        self.cliStarted = cliStarted
+        self.pendingMessage = pendingMessage
+        self.resumeTurn = resumeTurn
+        self.lastError = lastError
+        self.contextTokens = contextTokens
+        self.contextWindow = contextWindow
+        self.queuedAt = queuedAt
+    }
+
+    public mutating func didInsert(_ inserted: InsertionSuccess) {
+        id = inserted.rowID
+    }
+
+    /// The mode the process runs in.
+    public var effectiveMode: PermissionMode { planOnly ? .plan : permissionMode }
+
+    /// A short title from the first line of the prompt.
+    public static func title(for prompt: String, limit: Int = 60) -> String {
+        let line = prompt.split(whereSeparator: \.isNewline).first.map(String.init)?
+            .trimmingCharacters(in: .whitespaces) ?? ""
+        guard !line.isEmpty else { return "Nieuwe sessie" }
+        guard line.count > limit else { return line }
+        let cut = line.prefix(limit)
+        let word = cut.lastIndex(of: " ").map { cut[..<$0] } ?? cut
+        return word.trimmingCharacters(in: .whitespaces) + "…"
+    }
+}
+
+/// Tokens of one turn (one `result` event).
+public struct UsageRecord: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
+    public var id: Int64?
+    public var sessionId: Int64
+    public var at: Date
+    public var inputTokens: Int
+    public var outputTokens: Int
+    public var cacheReadTokens: Int
+    public var cacheCreationTokens: Int
+    /// What the turn would have cost at API prices; only for information.
+    public var estimatedCostUsd: Double
+    /// The subscription limit was hit during this turn.
+    public var rateLimited: Bool
+    public var durationMs: Int?
+
+    public static let databaseTableName = "usage"
+
+    public init(
+        id: Int64? = nil, sessionId: Int64, at: Date = Date(), tokens: TokenUsage, estimatedCostUsd: Double,
+        rateLimited: Bool = false, durationMs: Int? = nil
+    ) {
+        self.id = id
+        self.sessionId = sessionId
+        self.at = at
+        inputTokens = tokens.input
+        outputTokens = tokens.output
+        cacheReadTokens = tokens.cacheRead
+        cacheCreationTokens = tokens.cacheCreation
+        self.estimatedCostUsd = estimatedCostUsd
+        self.rateLimited = rateLimited
+        self.durationMs = durationMs
+    }
+
+    public mutating func didInsert(_ inserted: InsertionSuccess) {
+        id = inserted.rowID
+    }
+
+    public var tokens: TokenUsage {
+        TokenUsage(input: inputTokens, output: outputTokens, cacheRead: cacheReadTokens, cacheCreation: cacheCreationTokens)
+    }
+}

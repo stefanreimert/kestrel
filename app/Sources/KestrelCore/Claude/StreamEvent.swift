@@ -138,7 +138,7 @@ public enum StreamEvent: Sendable, Equatable {
     case apiRetry(attempt: Int?, maxRetries: Int?, delayMs: Int?, error: String?)
     /// Any other `system` subtype (hooks, thinking tokens, tasks, compaction…).
     case system(subtype: String)
-    case assistant(blocks: [ContentBlock], usage: TokenUsage?, parentToolUseId: String?)
+    case assistant(blocks: [ContentBlock], usage: TokenUsage?, parentToolUseId: String?, model: String?)
     case user(blocks: [ContentBlock], isReplay: Bool, parentToolUseId: String?)
     case rateLimit(RateLimitInfo)
     case result(ResultInfo)
@@ -163,7 +163,8 @@ public enum StreamEvent: Sendable, Equatable {
             let message = json["message"]
             return .assistant(blocks: ContentBlock.blocks(of: message?["content"]),
                               usage: TokenUsage(message?["usage"]),
-                              parentToolUseId: json["parent_tool_use_id"]?.string)
+                              parentToolUseId: json["parent_tool_use_id"]?.string,
+                              model: message?["model"]?.string)
         case "user":
             return .user(blocks: ContentBlock.blocks(of: json["message"]?["content"]),
                          isReplay: json["isReplay"]?.bool ?? false,
@@ -262,6 +263,12 @@ public enum StdinMessage {
 
     public static func setModel(_ requestId: String, _ model: ModelChoice) -> String {
         control(requestId, ["subtype": "set_model", "model": .string(model.rawValue)])
+    }
+
+    /// Refuses a request from the CLI that Kestrel does not handle (yet).
+    public static func controlError(_ requestId: String, _ message: String) -> String {
+        line(["type": "control_response",
+              "response": ["subtype": "error", "request_id": .string(requestId), "error": .string(message)]])
     }
 
     static func line(_ value: JSONValue) -> String {

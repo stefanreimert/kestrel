@@ -158,6 +158,8 @@ public struct AppSettings: Codable, Hashable, Sendable, FetchableRecord, Persist
     public var defaultEditor: String?
     /// Default parent folder for new repos' worktree folders.
     public var worktreeBaseDir: String = "~/.worktrees"
+    /// Permission mode a new session starts with.
+    public var defaultPermissionMode: PermissionMode = .acceptEdits
 
     public static let databaseTableName = "settings"
 

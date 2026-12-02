@@ -1,0 +1,155 @@
+import Foundation
+
+/// One line in the Logs tab: a stream event, a message Kestrel sent, or stderr.
+public struct LogEntry: Identifiable, Sendable, Equatable {
+    public enum Kind: String, Sendable, CaseIterable {
+        case user, claude, tool, permission, system, retry, result, control, error
+
+        public var displayName: String {
+            switch self {
+            case .user: "jij"
+            case .claude: "claude"
+            case .tool: "tool"
+            case .permission: "toestemming"
+            case .system: "system"
+            case .retry: "retry"
+            case .result: "resultaat"
+            case .control: "control"
+            case .error: "fout"
+            }
+        }
+    }
+
+    public enum Filter: String, Sendable, CaseIterable, Identifiable {
+        case all, messages, tools, permissions, errors
+
+        public var id: String { rawValue }
+
+        public var displayName: String {
+            switch self {
+            case .all: "Alles"
+            case .messages: "Berichten"
+            case .tools: "Tools"
+            case .permissions: "Toestemmingen"
+            case .errors: "Fouten"
+            }
+        }
+
+        public func matches(_ entry: LogEntry) -> Bool {
+            switch self {
+            case .all: true
+            case .messages: entry.kind == .user || entry.kind == .claude
+            case .tools: entry.kind == .tool
+            case .permissions: entry.kind == .permission
+            case .errors: entry.kind == .error || entry.isError
+            }
+        }
+    }
+
+    public let id: Int
+    public var time: Date
+    public var kind: Kind
+    public var summary: String
+    /// The whole event (or what Kestrel wrote); nil for stderr.
+    public var json: JSONValue?
+    public var isError: Bool = false
+}
+
+/// The log of one session for this run of the app, capped so a long session does not grow without end.
+public struct SessionLog: Sendable, Equatable {
+    public private(set) var entries: [LogEntry] = []
+    private var nextId = 0
+    public let limit: Int
+
+    public init(limit: Int = 3000) {
+        self.limit = limit
+    }
+
+    public mutating func add(_ kind: LogEntry.Kind, _ summary: String, json: JSONValue? = nil, isError: Bool = false, at time: Date = Date()) {
+        entries.append(LogEntry(id: nextId, time: time, kind: kind, summary: summary, json: json, isError: isError))
+        nextId += 1
+        if entries.count > limit { entries.removeFirst(entries.count - limit) }
+    }
+
+    /// Adds a line from stdout.
+    public mutating func add(_ event: StreamEvent, json: JSONValue?, at time: Date = Date()) {
+        for (kind, summary, isError) in Self.describe(event) {
+            add(kind, summary, json: json, isError: isError, at: time)
+        }
+    }
+
+    static func describe(_ event: StreamEvent) -> [(LogEntry.Kind, String, Bool)] {
+        switch event {
+        case .systemInit(let info):
+            var parts = ["init", "model \(info.model ?? "?")", "\(info.tools.count) tools"]
+            if let mode = info.permissionMode { parts.append("modus \(mode)") }
+            if !info.mcpServers.isEmpty {
+                parts.append("MCP: " + info.mcpServers.map { "\($0.name) (\($0.status))" }.joined(separator: ", "))
+            }
+            return [(.system, parts.joined(separator: " · "), false)]
+        case .systemStatus(let mode, let status):
+            return [(.system, ["status", status, mode.map { "modus \($0)" }].compactMap { $0 }.joined(separator: " · "), false)]
+        case .apiRetry(let attempt, let max, let delay, let error):
+            var parts = ["api_retry"]
+            if let attempt { parts.append("poging \(attempt)" + (max.map { " van \($0)" } ?? "")) }
+            if let error { parts.append(error) }
+            if let delay { parts.append("wacht \(Self.seconds(delay))") }
+            return [(.retry, parts.joined(separator: " · "), false)]
+        case .system(let subtype):
+            return [(.system, subtype.isEmpty ? "system" : subtype, false)]
+        case .assistant(let blocks, _, let parent, _):
+            let prefix = parent == nil ? "" : "subagent · "
+            return blocks.compactMap { block in
+                switch block {
+                case .text(let text): (.claude, prefix + Self.short(text), false)
+                case .thinking: (.claude, prefix + "denkt na", false)
+                case .toolUse(_, let name, let input):
+                    (.tool, prefix + "\(name) \(ToolCall(id: "", name: name, input: input).summary)", false)
+                default: nil
+                }
+            }
+        case .user(let blocks, let isReplay, _):
+            return blocks.compactMap { block in
+                switch block {
+                case .toolResult(_, let content, let isError):
+                    (.tool, "→ " + (content.isEmpty ? "(leeg)" : Self.short(content)), isError)
+                case .text(let text): (.user, (isReplay ? "replay · " : "") + Self.short(text), false)
+                default: nil
+                }
+            }
+        case .rateLimit(let info):
+            var parts = ["limiet", info.status]
+            if let five = info.fiveHourUtilization { parts.append("5 uur \(Int((five * 100).rounded()))%") }
+            if let week = info.sevenDayUtilization { parts.append("week \(Int((week * 100).rounded()))%") }
+            return [(.system, parts.joined(separator: " · "), info.isRejected)]
+        case .result(let info):
+            var parts = [info.subtype]
+            if let turns = info.numTurns { parts.append("\(turns) stappen") }
+            parts.append("\(info.usage.total) tokens")
+            if let ms = info.durationMs { parts.append(Self.seconds(ms)) }
+            if info.permissionDenials > 0 { parts.append("\(info.permissionDenials) geweigerd") }
+            if info.isError, let text = info.resultText { parts.append(Self.short(text)) }
+            return [(.result, parts.joined(separator: " · "), info.isError && !info.wasInterrupted)]
+        case .controlResponse(let id, let success, let error):
+            return [(.control, "antwoord \(id ?? "?") · " + (success ? "ok" : (error ?? "fout")), !success)]
+        case .controlRequest(_, let subtype, let request):
+            let kind: LogEntry.Kind = subtype == "can_use_tool" ? .permission : .control
+            return [(kind, [subtype, request["tool_name"]?.string].compactMap { $0 }.joined(separator: " · "), false)]
+        case .partial:
+            return []
+        case .unknown(let type):
+            return [(.system, "onbekend event \(type.isEmpty ? "zonder type" : type)", false)]
+        case .malformed:
+            return [(.error, "regel zonder geldige JSON", true)]
+        }
+    }
+
+    static func short(_ text: String, limit: Int = 160) -> String {
+        let flat = text.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
+        return flat.count > limit ? String(flat.prefix(limit)) + "…" : flat
+    }
+
+    static func seconds(_ ms: Int) -> String {
+        ms < 10_000 ? String(format: "%.1f s", Double(ms) / 1000).replacingOccurrences(of: ".", with: ",") : "\(ms / 1000) s"
+    }
+}

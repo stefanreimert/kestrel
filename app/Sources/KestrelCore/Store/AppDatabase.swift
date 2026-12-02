@@ -107,7 +107,48 @@ public final class AppDatabase: Sendable {
                 t.column("defaultEditor", .text)
                 t.column("worktreeBaseDir", .text).notNull()
             }
-            try AppSettings().insert(db)
+            // Plain SQL: the record type grows with later migrations, this row must not.
+            try db.execute(sql: """
+                INSERT INTO settings (id, maxParallel, theme, keepAwake, updateChannel, notificationsEnabled, worktreeBaseDir)
+                VALUES (1, 3, 'system', 1, 'releases', 1, '~/.worktrees')
+                """)
+        }
+        migrator.registerMigration("v2") { db in
+            try db.create(table: "session") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("worktree", onDelete: .cascade).notNull()
+                t.column("claudeSessionId", .text).notNull().unique()
+                t.column("title", .text).notNull()
+                t.column("model", .text).notNull()
+                t.column("permissionMode", .text).notNull()
+                t.column("status", .text).notNull()
+                t.column("planOnly", .boolean).notNull().defaults(to: false)
+                t.column("startedAt", .datetime).notNull()
+                t.column("endedAt", .datetime)
+                t.column("lastActivityAt", .datetime).notNull()
+                t.column("cliStarted", .boolean).notNull().defaults(to: false)
+                t.column("pendingMessage", .text)
+                t.column("resumeTurn", .boolean).notNull().defaults(to: false)
+                t.column("lastError", .text)
+                t.column("contextTokens", .integer)
+                t.column("contextWindow", .integer)
+                t.column("queuedAt", .datetime)
+            }
+            try db.create(table: "usage") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("session", onDelete: .cascade).notNull()
+                t.column("at", .datetime).notNull().indexed()
+                t.column("inputTokens", .integer).notNull()
+                t.column("outputTokens", .integer).notNull()
+                t.column("cacheReadTokens", .integer).notNull()
+                t.column("cacheCreationTokens", .integer).notNull()
+                t.column("estimatedCostUsd", .double).notNull()
+                t.column("rateLimited", .boolean).notNull()
+                t.column("durationMs", .integer)
+            }
+            try db.alter(table: "settings") { t in
+                t.add(column: "defaultPermissionMode", .text).notNull().defaults(to: "acceptEdits")
+            }
         }
         return migrator
     }
@@ -185,5 +226,43 @@ extension AppDatabase {
 
     public func update(_ worktree: Worktree) throws {
         try writer.write { db in try worktree.update(db) }
+    }
+
+    // MARK: Sessions
+
+    /// All sessions, oldest first.
+    public func sessions() throws -> [Session] {
+        try writer.read { db in try Session.order(Column("startedAt"), Column("id")).fetchAll(db) }
+    }
+
+    public func session(id: Int64) throws -> Session? {
+        try writer.read { db in try Session.fetchOne(db, key: id) }
+    }
+
+    @discardableResult
+    public func insert(_ session: Session) throws -> Session {
+        var copy = session
+        try writer.write { db in try copy.insert(db) }
+        return copy
+    }
+
+    public func update(_ session: Session) throws {
+        try writer.write { db in try session.update(db) }
+    }
+
+    @discardableResult
+    public func insert(_ usage: UsageRecord) throws -> UsageRecord {
+        var copy = usage
+        try writer.write { db in try copy.insert(db) }
+        return copy
+    }
+
+    public func usage(sessionId: Int64) throws -> [UsageRecord] {
+        try writer.read { db in try UsageRecord.filter(Column("sessionId") == sessionId).order(Column("at")).fetchAll(db) }
+    }
+
+    /// Tokens of all turns of a session together.
+    public func totalUsage(sessionId: Int64) throws -> TokenUsage {
+        try usage(sessionId: sessionId).reduce(TokenUsage()) { $0 + $1.tokens }
     }
 }

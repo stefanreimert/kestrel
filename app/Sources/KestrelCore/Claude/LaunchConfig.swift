@@ -53,9 +53,11 @@ public struct LaunchConfig: Sendable, Equatable {
         /// "Always allow in this repo" rules.
         public var allowRules: [String]
         public var port: Int?
+        /// Main checkout of the repo, as `REPO_ROOT`.
+        public var repoRoot: URL?
 
         public init(sessionId: String, resume: Bool, model: ModelChoice, mode: PermissionMode, trusted: Bool,
-                    allowRules: [String] = [], port: Int? = nil) {
+                    allowRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil) {
             self.sessionId = sessionId
             self.resume = resume
             self.model = model
@@ -63,6 +65,7 @@ public struct LaunchConfig: Sendable, Equatable {
             self.trusted = trusted
             self.allowRules = allowRules
             self.port = port
+            self.repoRoot = repoRoot
         }
     }
 
@@ -89,6 +92,7 @@ public struct LaunchConfig: Sendable, Equatable {
         }
         env["WORKTREE"] = worktree.path
         if let port = options.port { env["PORT"] = String(port) }
+        if let root = options.repoRoot { env["REPO_ROOT"] = root.path }
 
         if !options.trusted {
             // No hooks, repo MCP servers, env block or helpers from the repo; CLAUDE.md still loads.

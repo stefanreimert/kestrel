@@ -2,7 +2,7 @@ import Foundation
 @testable import KestrelCore
 
 /// A temporary directory that is removed when the value is deinitialized.
-final class TempDir {
+final class TempDir: @unchecked Sendable {
     let url: URL
 
     init() throws {

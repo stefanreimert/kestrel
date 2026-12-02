@@ -1,0 +1,202 @@
+import Foundation
+
+/// A tool call with its result once it arrives.
+public struct ToolCall: Sendable, Equatable {
+    public var id: String
+    public var name: String
+    public var input: JSONValue
+    public var result: String?
+    public var isError: Bool
+
+    public init(id: String, name: String, input: JSONValue, result: String? = nil, isError: Bool = false) {
+        self.id = id
+        self.name = name
+        self.input = input
+        self.result = result
+        self.isError = isError
+    }
+
+    public var isFinished: Bool { result != nil }
+
+    /// The one thing that says what the call does: the command, file, pattern or URL.
+    public var summary: String {
+        for key in ["command", "file_path", "notebook_path", "path", "pattern", "url", "query", "skill", "description", "prompt"] {
+            if let value = input[key]?.string, !value.isEmpty {
+                return value.split(whereSeparator: \.isNewline).first.map(String.init) ?? value
+            }
+        }
+        return ""
+    }
+}
+
+/// One row of the conversation view.
+public struct ConversationItem: Identifiable, Sendable, Equatable {
+    public enum Notice: Sendable, Equatable {
+        /// The user stopped the turn (interrupt or SIGINT).
+        case interrupted
+        /// Kestrel continued a turn that was cut off by quitting the app or a limit.
+        case resumed
+        case error(String)
+        case info(String)
+    }
+
+    public enum Kind: Sendable, Equatable {
+        case user(String)
+        case assistant(String)
+        case thinking(String)
+        case tool(ToolCall)
+        case notice(Notice)
+    }
+
+    public let id: Int
+    public var kind: Kind
+}
+
+/// The conversation of one session, built from the transcript and live stream events.
+///
+/// Subagent messages (`parent_tool_use_id`) and synthetic messages stay out; they are in the logs.
+public struct Conversation: Sendable, Equatable {
+    public private(set) var items: [ConversationItem] = []
+    private var toolIndex: [String: Int] = [:]
+    private var nextId = 0
+
+    public init() {}
+
+    /// The message Kestrel sends to continue a turn that was cut off (NOTES, "Hervatten").
+    public static let continuationMessage =
+        "De vorige beurt is onderbroken doordat Kestrel werd afgesloten. Ga verder waar je gebleven was."
+
+    static let interruptMarker = "[Request interrupted by user"
+
+    public var isEmpty: Bool { items.isEmpty }
+
+    public mutating func appendUser(_ text: String) {
+        if text == Self.continuationMessage {
+            append(.notice(.resumed))
+        } else {
+            append(.user(text))
+        }
+    }
+
+    public mutating func appendNotice(_ notice: ConversationItem.Notice) {
+        append(.notice(notice))
+    }
+
+    /// Applies one live event.
+    public mutating func apply(_ event: StreamEvent) {
+        switch event {
+        case .assistant(let blocks, _, let parent, let model):
+            guard parent == nil, model != "<synthetic>" else { return }
+            for block in blocks { addAssistant(block) }
+        case .user(let blocks, let isReplay, let parent):
+            guard parent == nil, !isReplay else { return }
+            for block in blocks {
+                switch block {
+                case .toolResult(let id, let content, let isError):
+                    attachResult(id, content, isError)
+                case .text(let text) where text.hasPrefix(Self.interruptMarker):
+                    addInterrupted()
+                default:
+                    // The user's own text was added when it was sent.
+                    break
+                }
+            }
+        case .result(let info):
+            if info.wasInterrupted {
+                addInterrupted()
+            } else if info.isError {
+                append(.notice(.error(info.resultText ?? Self.errorText(info))))
+            }
+        default:
+            break
+        }
+    }
+
+    /// Rebuilds a conversation from transcript entries.
+    public static func from(transcript entries: [TranscriptEntry]) -> Conversation {
+        var conversation = Conversation()
+        for entry in entries {
+            switch entry.role {
+            case .assistant:
+                guard !entry.isSynthetic else { continue }
+                for block in entry.blocks { conversation.addAssistant(block) }
+            case .user:
+                for block in entry.blocks {
+                    switch block {
+                    case .toolResult(let id, let content, let isError):
+                        conversation.attachResult(id, content, isError)
+                    case .text(let text) where text.hasPrefix(interruptMarker):
+                        conversation.addInterrupted()
+                    case .text(let text):
+                        // Command wrappers and reminders the CLI adds start with a tag.
+                        guard !entry.isMeta, !text.hasPrefix("<") else { continue }
+                        conversation.appendUser(text)
+                    default:
+                        break
+                    }
+                }
+            }
+        }
+        return conversation
+    }
+
+    // MARK: Building
+
+    private mutating func addAssistant(_ block: ContentBlock) {
+        switch block {
+        case .text(let text):
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            append(.assistant(text))
+        case .thinking(let text):
+            // Thinking can arrive as a signature only, without text.
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            append(.thinking(text))
+        case .toolUse(let id, let name, let input):
+            if let index = toolIndex[id] {
+                if case .tool(var call) = items[index].kind {
+                    call.input = input
+                    items[index].kind = .tool(call)
+                }
+                return
+            }
+            toolIndex[id] = items.count
+            append(.tool(ToolCall(id: id, name: name, input: input)))
+        default:
+            break
+        }
+    }
+
+    private mutating func attachResult(_ id: String, _ content: String, _ isError: Bool) {
+        guard let index = toolIndex[id], case .tool(var call) = items[index].kind else { return }
+        call.result = content
+        call.isError = isError
+        items[index].kind = .tool(call)
+    }
+
+    private mutating func addInterrupted() {
+        if case .notice(.interrupted)? = items.last?.kind { return }
+        append(.notice(.interrupted))
+    }
+
+    private mutating func append(_ kind: ConversationItem.Kind) {
+        items.append(ConversationItem(id: nextId, kind: kind))
+        nextId += 1
+    }
+
+    static func errorText(_ info: ResultInfo) -> String {
+        switch info.subtype {
+        case "error_max_turns": "De beurt stopte: het maximale aantal stappen is bereikt."
+        case "error_during_execution": "De beurt stopte door een fout."
+        default: "De beurt eindigde met een fout (\(info.subtype))."
+        }
+    }
+}
+
+extension ResultInfo {
+    /// The CLI is not logged in or the login no longer works.
+    public var isAuthError: Bool {
+        guard isError, let text = resultText?.lowercased() else { return false }
+        return ["/login", "not logged in", "invalid api key", "oauth token", "authentication_error", "please run claude"]
+            .contains { text.contains($0) }
+    }
+}
