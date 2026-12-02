@@ -1,0 +1,170 @@
+import SwiftUI
+import KestrelCore
+
+/// A rounded panel with the system's control background, as used for the sections in the designs.
+struct Card<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(nsColor: .separatorColor)))
+    }
+}
+
+/// Small uppercase-ish heading for the right-hand panels.
+struct PanelHeading: View {
+    var title: String
+
+    var body: some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+    }
+}
+
+struct KeyValueRow: View {
+    var label: String
+    var value: String
+    var monospaced = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label).foregroundStyle(.secondary)
+            Spacer(minLength: 12)
+            Text(value)
+                .font(monospaced ? .system(.callout, design: .monospaced) : .callout)
+                .multilineTextAlignment(.trailing)
+                .textSelection(.enabled)
+        }
+        .font(.callout)
+    }
+}
+
+/// A label above a form control, as in the designs.
+struct FieldLabel<Content: View>: View {
+    var title: String
+    var caption: String?
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).font(.callout.weight(.medium))
+            content
+            if let caption {
+                Text(caption).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// Monospaced, selectable log text that follows new output.
+struct LogView: View {
+    var text: String
+    var placeholder = "Nog geen uitvoer."
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                Text(text.isEmpty ? placeholder : text)
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(text.isEmpty ? .secondary : .primary)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+                Color.clear.frame(height: 1).id("end")
+            }
+            .onChange(of: text) { proxy.scrollTo("end", anchor: .bottom) }
+            .onAppear { proxy.scrollTo("end", anchor: .bottom) }
+        }
+        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
+    }
+}
+
+/// A coloured strip with an icon, for setup results and trust warnings.
+struct Banner<Actions: View>: View {
+    enum Style { case success, warning, failure, progress, info }
+
+    var style: Style
+    var text: String
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        HStack(spacing: 10) {
+            icon
+            Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            actions
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tint.opacity(0.35)))
+    }
+
+    private var tint: Color {
+        switch style {
+        case .success: .green
+        case .warning: .orange
+        case .failure: .red
+        case .progress, .info: .accentColor
+        }
+    }
+
+    @ViewBuilder private var icon: some View {
+        switch style {
+        case .success: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        case .warning: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        case .failure: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+        case .progress: ProgressView().controlSize(.small)
+        case .info: Image(systemName: "info.circle.fill").foregroundStyle(Color.accentColor)
+        }
+    }
+}
+
+extension Banner where Actions == EmptyView {
+    init(style: Style, text: String) {
+        self.init(style: style, text: text) { EmptyView() }
+    }
+}
+
+enum Format {
+    /// "38 s", "2 min 5 s".
+    static func duration(_ seconds: Double) -> String {
+        let total = Int(seconds.rounded())
+        if total < 60 { return "\(max(total, 0)) s" }
+        let minutes = total / 60
+        let rest = total % 60
+        return rest == 0 ? "\(minutes) min" : "\(minutes) min \(rest) s"
+    }
+
+    /// "schoon", "3 gewijzigd · 2 ↑ · 1 ↓".
+    static func status(_ status: GitStatus?) -> String {
+        guard let status else { return "onbekend" }
+        var parts: [String] = []
+        parts.append(status.isClean ? "schoon" : "\(status.changedFiles) gewijzigd")
+        if status.ahead > 0 { parts.append("\(status.ahead) ↑") }
+        if status.behind > 0 { parts.append("\(status.behind) ↓") }
+        return parts.joined(separator: " · ")
+    }
+
+    static func path(_ path: String) -> String {
+        PathFormatting.abbreviate(path)
+    }
+
+    static func ports(_ range: ClosedRange<Int>) -> String {
+        "\(range.lowerBound)–\(range.upperBound)"
+    }
+}
+
+extension Repo {
+    /// "Vertrouwd · 2 hooks · 1 MCP-server" or "Niet vertrouwd".
+    func trustLine(_ report: TrustReport?) -> String {
+        let summary = report?.summary ?? ""
+        let state = isTrusted ? "Vertrouwd" : "Niet vertrouwd"
+        guard let report, report.runsCode else { return state }
+        return "\(state) · \(summary)"
+    }
+}

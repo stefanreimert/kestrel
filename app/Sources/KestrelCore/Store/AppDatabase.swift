@@ -1,0 +1,189 @@
+import Foundation
+import GRDB
+
+/// The SQLite database with its migrations.
+///
+/// Opening a database file that still needs migrations first copies it to the backup folder.
+public final class AppDatabase: Sendable {
+    public let writer: any DatabaseWriter
+
+    /// Path of the backup made while opening, if one was needed.
+    public let backupFile: URL?
+
+    init(writer: any DatabaseWriter, backupFile: URL?) {
+        self.writer = writer
+        self.backupFile = backupFile
+    }
+
+    /// Opens (or creates) the database at `paths.databaseFile` and runs pending migrations.
+    public static func open(paths: AppPaths, now: Date = Date()) throws -> AppDatabase {
+        let fm = FileManager.default
+        try fm.createDirectory(at: paths.supportDirectory, withIntermediateDirectories: true)
+        let existed = fm.fileExists(atPath: paths.databaseFile.path)
+
+        var config = Configuration()
+        config.foreignKeysEnabled = true
+        let queue = try DatabaseQueue(path: paths.databaseFile.path, configuration: config)
+
+        var backup: URL?
+        if existed {
+            let (pending, applied) = try queue.read { db in
+                (try !migrator.hasCompletedMigrations(db), try migrator.appliedIdentifiers(db))
+            }
+            if pending {
+                try fm.createDirectory(at: paths.backupDirectory, withIntermediateDirectories: true)
+                let stamp = Self.stampFormatter.string(from: now)
+                let schema = applied.sorted().last ?? "empty"
+                let file = paths.backupDirectory.appendingPathComponent("kestrel-\(stamp)-\(schema).sqlite")
+                let target = try DatabaseQueue(path: file.path)
+                try queue.backup(to: target)
+                backup = file
+            }
+        }
+        try migrator.migrate(queue)
+        return AppDatabase(writer: queue, backupFile: backup)
+    }
+
+    /// An empty, migrated in-memory database (for tests and previews).
+    public static func inMemory() throws -> AppDatabase {
+        var config = Configuration()
+        config.foreignKeysEnabled = true
+        let queue = try DatabaseQueue(configuration: config)
+        try migrator.migrate(queue)
+        return AppDatabase(writer: queue, backupFile: nil)
+    }
+
+    private static let stampFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyyMMdd-HHmmss"
+        return f
+    }()
+
+    static var migrator: DatabaseMigrator {
+        var migrator = DatabaseMigrator()
+        migrator.registerMigration("v1") { db in
+            try db.create(table: "repo") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("name", .text).notNull()
+                t.column("path", .text).notNull().unique()
+                t.column("remote", .text)
+                t.column("defaultBranch", .text).notNull()
+                t.column("worktreeRoot", .text).notNull()
+                t.column("setupScript", .text).notNull().defaults(to: "")
+                t.column("portRangeStart", .integer).notNull()
+                t.column("portRangeEnd", .integer).notNull()
+                t.column("defaultModel", .text).notNull().defaults(to: "opus")
+                t.column("allowRules", .text).notNull().defaults(to: "[]")
+                t.column("trustedAt", .datetime)
+                t.column("trustFingerprint", .text)
+                t.column("createdAt", .datetime).notNull()
+            }
+            try db.create(table: "worktree") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("repo", onDelete: .cascade).notNull()
+                t.column("path", .text).notNull()
+                t.column("branch", .text).notNull()
+                t.column("baseBranch", .text).notNull()
+                t.column("baseCommit", .text)
+                t.column("port", .integer)
+                t.column("createdAt", .datetime).notNull()
+                t.column("prNumber", .integer)
+                t.column("status", .text).notNull()
+                t.column("setupState", .text).notNull()
+                t.column("setupExitCode", .integer)
+                t.column("setupLog", .text).notNull().defaults(to: "")
+                t.column("setupDuration", .double)
+            }
+            try db.create(table: "settings") { t in
+                t.primaryKey("id", .integer).check { $0 == 1 }
+                t.column("maxParallel", .integer).notNull()
+                t.column("claudePath", .text)
+                t.column("theme", .text).notNull()
+                t.column("keepAwake", .boolean).notNull()
+                t.column("updateChannel", .text).notNull()
+                t.column("sourcePath", .text)
+                t.column("notificationsEnabled", .boolean).notNull()
+                t.column("defaultEditor", .text)
+                t.column("worktreeBaseDir", .text).notNull()
+            }
+            try AppSettings().insert(db)
+        }
+        return migrator
+    }
+}
+
+// MARK: - Reads and writes
+
+extension AppDatabase {
+    public func settings() throws -> AppSettings {
+        try writer.read { db in try AppSettings.fetchOne(db, key: 1) } ?? AppSettings()
+    }
+
+    public func save(_ settings: AppSettings) throws {
+        var copy = settings
+        copy.id = 1
+        try writer.write { db in try copy.save(db) }
+    }
+
+    public func repos() throws -> [Repo] {
+        try writer.read { db in try Repo.order(Column("name").collating(.localizedCaseInsensitiveCompare)).fetchAll(db) }
+    }
+
+    public func repo(id: Int64) throws -> Repo? {
+        try writer.read { db in try Repo.fetchOne(db, key: id) }
+    }
+
+    @discardableResult
+    public func insert(_ repo: Repo) throws -> Repo {
+        var copy = repo
+        try writer.write { db in try copy.insert(db) }
+        return copy
+    }
+
+    public func update(_ repo: Repo) throws {
+        try writer.write { db in try repo.update(db) }
+    }
+
+    public func deleteRepo(id: Int64) throws {
+        _ = try writer.write { db in try Repo.deleteOne(db, key: id) }
+    }
+
+    /// Worktrees of a repo that have not been removed, oldest first.
+    public func worktrees(repoId: Int64) throws -> [Worktree] {
+        try writer.read { db in
+            try Worktree
+                .filter(Column("repoId") == repoId && Column("status") != WorktreeState.removed.rawValue)
+                .order(Column("createdAt"))
+                .fetchAll(db)
+        }
+    }
+
+    /// Ports held by worktrees that have not been removed, across all repos.
+    public func takenPorts() throws -> Set<Int> {
+        try writer.read { db in
+            let ports = try Int.fetchAll(db, sql: "SELECT port FROM worktree WHERE port IS NOT NULL AND status != ?", arguments: [WorktreeState.removed.rawValue])
+            return Set(ports)
+        }
+    }
+
+    /// Worktrees whose setup script was still running, e.g. because the app quit.
+    public func worktrees(setupState: SetupState) throws -> [Worktree] {
+        try writer.read { db in try Worktree.filter(Column("setupState") == setupState.rawValue).fetchAll(db) }
+    }
+
+    public func worktree(id: Int64) throws -> Worktree? {
+        try writer.read { db in try Worktree.fetchOne(db, key: id) }
+    }
+
+    @discardableResult
+    public func insert(_ worktree: Worktree) throws -> Worktree {
+        var copy = worktree
+        try writer.write { db in try copy.insert(db) }
+        return copy
+    }
+
+    public func update(_ worktree: Worktree) throws {
+        try writer.write { db in try worktree.update(db) }
+    }
+}

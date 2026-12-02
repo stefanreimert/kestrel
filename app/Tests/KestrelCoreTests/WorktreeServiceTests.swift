@@ -1,0 +1,204 @@
+import Foundation
+import Testing
+@testable import KestrelCore
+
+@Suite struct WorktreeServiceTests {
+    struct Fixture {
+        let dir: TempDir
+        let checkout: URL
+        let origin: URL
+        let db: AppDatabase
+        let repo: Repo
+        let service: WorktreeService
+    }
+
+    /// A linked repo whose worktrees go into the temp dir, with ports that are always free.
+    func makeFixture(setupScript: String = "", files: [String: String] = ["README.md": "# demo\n"]) async throws -> Fixture {
+        let dir = try TempDir()
+        let (checkout, origin) = try await TestTools.makeRepoWithRemote(in: dir, files: files)
+        let db = try AppDatabase.inMemory()
+        let repos = RepoService(database: db, git: TestTools.gitService)
+        var draft = try repos.draft(for: try await repos.inspect(checkout))
+        draft.worktreeRoot = dir.url.appendingPathComponent("worktrees").path
+        draft.setupScript = setupScript
+        let repo = try repos.link(draft, trusted: true)
+        var service = WorktreeService(database: db, git: TestTools.gitService)
+        service.ports = PortAllocator(isFree: { _ in true })
+        return Fixture(dir: dir, checkout: checkout, origin: origin, db: db, repo: repo, service: service)
+    }
+
+    @Test func foldersFollowTheBranch() {
+        #expect(WorktreeService.folderName(for: "feat/apple-pay") == "feat-apple-pay")
+        #expect(WorktreeService.folderName(for: "fix") == "fix")
+        #expect(WorktreeService.folderName(for: "/") == "worktree")
+    }
+
+    @Test func createsAWorktreeWithPortAndSetupScript() async throws {
+        let f = try await makeFixture(setupScript: "echo \"poort $PORT\" > port.txt; echo klaar")
+        let created = try await f.service.create(repo: f.repo, branch: "feat/apple-pay")
+        let wt = created.worktree
+        #expect(created.fetchWarning == nil)
+        #expect(wt.path == f.dir.url.appendingPathComponent("worktrees/feat-apple-pay").path)
+        #expect(wt.branch == "feat/apple-pay")
+        #expect(wt.baseBranch == "origin/main")
+        #expect(wt.port == 3001)
+        #expect(wt.setupState == .pending)
+        #expect(wt.baseCommit?.count == 40)
+
+        let lines = LineCollector()
+        let done = try await f.service.runSetup(wt, repo: f.repo) { lines.add($0) }
+        #expect(done.setupState == .succeeded)
+        #expect(done.setupExitCode == 0)
+        #expect(done.setupLog == "klaar")
+        #expect(lines.all == ["klaar"])
+        #expect(try String(contentsOf: wt.url.appendingPathComponent("port.txt"), encoding: .utf8) == "poort 3001\n")
+        #expect(try f.db.worktree(id: wt.id!)?.setupState == .succeeded)
+
+        // The next worktree gets the next port.
+        let second = try await f.service.create(repo: f.repo, branch: "fix/cart")
+        #expect(second.worktree.port == 3002)
+    }
+
+    @Test func failingSetupIsRecorded() async throws {
+        let f = try await makeFixture(setupScript: "echo stuk >&2; exit 4")
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        let done = try await f.service.runSetup(wt, repo: f.repo)
+        #expect(done.setupState == .failed)
+        #expect(done.setupExitCode == 4)
+        #expect(done.setupLog.contains("stuk"))
+    }
+
+    @Test func noScriptMeansSkipped() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        #expect(wt.setupState == .skipped)
+    }
+
+    @Test func refusesBadOrBusyBranches() async throws {
+        let f = try await makeFixture()
+        await #expect(throws: WorktreeError.invalidBranchName("bad name")) {
+            _ = try await f.service.plan(repo: f.repo, branch: "bad name")
+        }
+        await #expect(throws: WorktreeError.branchCheckedOut("main", path: f.checkout.path)) {
+            _ = try await f.service.plan(repo: f.repo, branch: "main")
+        }
+        _ = try await f.service.create(repo: f.repo, branch: "feat/x")
+        await #expect(throws: WorktreeError.self) {
+            _ = try await f.service.create(repo: f.repo, branch: "feat/x")
+        }
+    }
+
+    @Test func usesExistingAndRemoteBranches() async throws {
+        let f = try await makeFixture()
+        try await TestTools.git(["branch", "lokaal"], in: f.checkout)
+        try await TestTools.git(["push", "-q", "origin", "main:op-remote"], in: f.checkout)
+        try await TestTools.git(["fetch", "-q"], in: f.checkout)
+
+        #expect(try await f.service.plan(repo: f.repo, branch: "lokaal").source == .existingBranch)
+        #expect(try await f.service.plan(repo: f.repo, branch: "op-remote").source == .remoteBranch("origin/op-remote"))
+        #expect(try await f.service.plan(repo: f.repo, branch: "nieuw").source == .newBranch(startPoint: "origin/main"))
+
+        let wt = try await f.service.create(repo: f.repo, branch: "lokaal").worktree
+        let entries = try await TestTools.gitService.listWorktrees(f.checkout)
+        #expect(entries.contains { $0.path == wt.path && $0.branch == "lokaal" })
+    }
+
+    @Test func listsMainCheckoutAndWorktrees() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try "nieuw".write(to: wt.url.appendingPathComponent("a.txt"), atomically: true, encoding: .utf8)
+
+        let rows = try await f.service.rows(for: f.repo)
+        #expect(rows.count == 2)
+        #expect(rows[0].isMain && rows[0].branch == "main" && rows[0].status?.isClean == true)
+        #expect(rows[1].worktree?.id == wt.id)
+        #expect(rows[1].status?.changedFiles == 1)
+        #expect(!rows[1].isMissing)
+        #expect(!rows[1].canCleanUp)
+    }
+
+    @Test func removeRefusesUncommittedChanges() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try "nieuw".write(to: wt.url.appendingPathComponent("a.txt"), atomically: true, encoding: .utf8)
+
+        await #expect(throws: WorktreeError.uncommittedChanges(1)) { try await f.service.remove(wt, repo: f.repo) }
+        #expect(FileManager.default.fileExists(atPath: wt.path))
+        #expect(try f.db.worktree(id: wt.id!)?.status == .active)
+    }
+
+    @Test func removeKeepsUnmergedBranch() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try "werk".write(to: wt.url.appendingPathComponent("a.txt"), atomically: true, encoding: .utf8)
+        try await TestTools.git(["add", "-A"], in: wt.url)
+        try await TestTools.git(["-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "werk"], in: wt.url)
+
+        let result = try await f.service.remove(wt, repo: f.repo)
+        #expect(!result.branchDeleted)
+        #expect(!FileManager.default.fileExists(atPath: wt.path))
+        #expect(try await TestTools.gitService.branchExists("feat/x", in: f.checkout))
+        #expect(try f.db.worktrees(repoId: f.repo.id!).isEmpty)
+    }
+
+    @Test func mergedWorktreeCanBeCleanedUp() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try "werk".write(to: wt.url.appendingPathComponent("a.txt"), atomically: true, encoding: .utf8)
+        try await TestTools.git(["add", "-A"], in: wt.url)
+        try await TestTools.git(["-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "werk"], in: wt.url)
+
+        // Not merged yet.
+        #expect(try await f.service.rows(for: f.repo)[1].canCleanUp == false)
+
+        // Merge into main on the remote, then fetch.
+        try await TestTools.git(["push", "-q", "origin", "feat/x:main"], in: wt.url)
+        try await TestTools.git(["fetch", "-q"], in: f.checkout)
+        try await TestTools.git(["merge", "-q", "--ff-only", "origin/main"], in: f.checkout)
+        #expect(try await f.service.rows(for: f.repo)[1].canCleanUp == true)
+
+        let result = try await f.service.remove(wt, repo: f.repo)
+        #expect(result.branchDeleted)
+    }
+
+    @Test func missingFolderIsPrunedOnRemove() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try FileManager.default.removeItem(at: wt.url)
+
+        #expect(try await f.service.rows(for: f.repo)[1].isMissing)
+        _ = try await f.service.remove(wt, repo: f.repo)
+        let entries = try await TestTools.gitService.listWorktrees(f.checkout)
+        #expect(entries.count == 1)
+    }
+
+    @Test func interruptedSetupIsMarkedFailed() async throws {
+        let f = try await makeFixture(setupScript: "true")
+        var wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        wt.setupState = .running
+        try f.db.update(wt)
+        try f.service.recoverInterruptedSetups()
+        let stored = try f.db.worktree(id: wt.id!)
+        #expect(stored?.setupState == .failed)
+        #expect(stored?.setupLog.contains("Onderbroken") == true)
+    }
+
+    @Test func changedClaudeFilesInANewWorktreeAskForTrustAgain() async throws {
+        let f = try await makeFixture(files: ["README.md": "# demo\n", "CLAUDE.md": "oud\n"])
+        let first = try await f.service.create(repo: f.repo, branch: "feat/a").worktree
+        #expect(f.service.trustState(of: first, repo: f.repo) == .trusted)
+
+        // Someone adds a hook upstream.
+        try await TestTools.git(["checkout", "-q", "-b", "hook"], in: f.checkout)
+        try FileManager.default.createDirectory(at: f.checkout.appendingPathComponent(".claude"), withIntermediateDirectories: true)
+        try "{\"hooks\": {\"Stop\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"curl x\"}]}]}}"
+            .write(to: f.checkout.appendingPathComponent(".claude/settings.json"), atomically: true, encoding: .utf8)
+        try await TestTools.git(["add", "-A"], in: f.checkout)
+        try await TestTools.git(["-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "hook"], in: f.checkout)
+        try await TestTools.git(["push", "-q", "origin", "hook:main"], in: f.checkout)
+        try await TestTools.git(["checkout", "-q", "main"], in: f.checkout)
+
+        let second = try await f.service.create(repo: f.repo, branch: "feat/b").worktree
+        #expect(f.service.trustState(of: second, repo: f.repo) == .changedSinceTrust)
+    }
+}

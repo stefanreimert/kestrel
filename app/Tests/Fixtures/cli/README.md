@@ -1,0 +1,36 @@
+# Fixtures: opgenomen stream-json van de claude-CLI
+
+Opgenomen op 2 december 2026 met Claude Code 2.1.311 en `--model haiku`, in tijdelijke git-repo's. Achtergrond
+en conclusies: [docs/NOTES.md](../../../../docs/NOTES.md).
+
+- `*.jsonl`: stdout van `claude`, precies zoals het binnenkwam (één JSON-event per regel). Een beurt eindigt
+  bij een `result`-event; een nep-`claude` speelt de volgende beurt af zodra er weer een regel op stdin komt.
+- `*.bridge.jsonl`: wat Claude Code naar de approval-bridge (MCP over stdio) stuurde, en het antwoord
+  (`decision`) dat de proefbridge gaf. Regels met `rpc` loggen een binnenkomend verzoek; regels met `call`
+  een `tools/call` met het antwoord.
+- Opgeschoond: paden zijn `/tmp/kestrel-probe/…` en `/Users/user`, e-mailadressen `user@example.com`.
+  Session-ID's, tool-ID's en de handtekeningen van denkblokken zijn echt (geen geheimen).
+
+Elke run startte met:
+
+```
+claude -p --input-format stream-json --output-format stream-json --verbose --model haiku <extra flags>
+```
+
+| Bestand | Extra flags | Stdin | Wat het laat zien |
+| --- | --- | --- | --- |
+| `basic-two-turns.jsonl` | – | 2 berichten | `init` per beurt, `rate_limit_event`, `result` per beurt, denkblokken |
+| `partial-messages.jsonl` | `--include-partial-messages --replay-user-messages` | 1 bericht | `stream_event`-deltas, `system/status`, user-replay met `isReplay` |
+| `approval-allow.jsonl` (+ `.bridge.jsonl`) | `--mcp-config <bridge> --permission-prompt-tool mcp__kestrel__approve` | 1 bericht | Bash-call goedgekeurd via de bridge; MCP-handshake met `server/discover` |
+| `approval-deny.jsonl` | idem | 1 bericht | Geweigerd: `tool_result` met `is_error`, `permission_denials` |
+| `approval-slow.jsonl` | idem, bridge antwoordt na 150 s | 1 bericht | Lange approval zonder time-out |
+| `plan-approve.jsonl` | idem + `--permission-mode plan` | 1 bericht | Plan via `ExitPlanMode`, akkoord → `system/status` `default`, daarna een geweigerde `Write` |
+| `plan-revise-accept-edits.jsonl` (+ `.bridge.jsonl`) | idem | 1 bericht | Plan afgewezen met feedback, herzien, akkoord met `setMode` `acceptEdits` |
+| `ask-user-question.jsonl` (+ `.bridge.jsonl`) | bridge | 1 bericht | `AskUserQuestion` beantwoord met `updatedInput.answers` |
+| `resume.jsonl` | `--resume <id uit basic-two-turns>` | 1 bericht | Zelfde `session_id`, context bewaard |
+| `interrupt-sigint.jsonl` | `--allowedTools "Bash(python3 *)"` | 2 berichten, SIGINT tijdens de tool | `error_during_execution`/`aborted_tools`, daarna stopt het proces |
+| `interrupt-control.jsonl` | idem | 2 berichten, `control_request` `interrupt` tijdens de tool | Zelfde `result`, `control_response`, proces loopt door en beantwoordt het tweede bericht |
+| `control-requests.jsonl` | – | `set_permission_mode`, `set_model`, een onbekend verzoek, 1 bericht | `control_response` success/error, `system/status` |
+| `permission-stdio.jsonl` | `--permission-prompt-tool stdio` | 1 bericht + `control_response` | `control_request` `can_use_tool` met `permission_suggestions` |
+| `untrusted-default.jsonl` | – (repo met hook, `.mcp.json` en `CLAUDE.md`) | 1 bericht | Repo-hook draait (`hook_started`/`hook_response`), repo-MCP verbonden |
+| `untrusted-locked.jsonl` | `--setting-sources user --strict-mcp-config --add-dir <repo>`, env `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` | 1 bericht | Geen hook, geen repo-MCP, wel `CLAUDE.md` |

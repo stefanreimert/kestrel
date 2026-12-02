@@ -1,0 +1,264 @@
+import AppKit
+import Observation
+import KestrelCore
+
+/// The app's state and the actions the views call. Logic lives in KestrelCore; this only wires it to the UI.
+@MainActor @Observable
+final class AppModel {
+    enum Selection: Hashable {
+        case repo(Int64)
+        case worktree(Int64)
+    }
+
+    // MARK: State
+
+    private(set) var database: AppDatabase?
+    /// Set when the app cannot work at all (no database, no git).
+    private(set) var startupError: String?
+    private(set) var settings = AppSettings()
+    private(set) var repos: [Repo] = []
+    /// Kestrel's worktrees per repo id, from the database.
+    private(set) var worktrees: [Int64: [Worktree]] = [:]
+    /// Main checkout plus worktrees with git status, per repo id.
+    private(set) var rows: [Int64: [WorktreeRow]] = [:]
+    /// What each repo's main checkout brings along.
+    private(set) var trustReports: [Int64: TrustReport] = [:]
+    /// Per worktree id: whether it still matches what was trusted.
+    private(set) var worktreeTrust: [Int64: TrustState] = [:]
+    /// Output of setup scripts that are running now.
+    private(set) var liveSetupLogs: [Int64: [String]] = [:]
+    private(set) var runningSetups: Set<Int64> = []
+    private(set) var busyWorktrees: Set<Int64> = []
+
+    var selection: Selection?
+    var showLinkRepo = false
+    var newWorktreeRepo: Repo?
+    var repoSettings: Repo?
+    var trustReview: TrustReviewRequest?
+    var errorMessage: String?
+    private(set) var notice: String?
+
+    // MARK: Services
+
+    let git: GitService?
+    let gh: GhService?
+    private(set) var repoService: RepoService?
+    private(set) var worktreeService: WorktreeService?
+
+    init(paths: AppPaths = .standard) {
+        git = ToolLocator.standard.locate("git").map { GitService(git: $0) }
+        gh = ToolLocator.standard.locate("gh").map { GhService(gh: $0) }
+        do {
+            let database = try AppDatabase.open(paths: paths)
+            self.database = database
+            settings = try database.settings()
+            if let git {
+                repoService = RepoService(database: database, git: git)
+                let worktreeService = WorktreeService(database: database, git: git)
+                try worktreeService.recoverInterruptedSetups()
+                self.worktreeService = worktreeService
+            } else {
+                startupError = "Git is niet gevonden. Installeer de Command Line Tools met `xcode-select --install`."
+            }
+        } catch {
+            startupError = "De database kon niet worden geopend: \(error.localizedDescription)"
+        }
+        applyTheme()
+        reload()
+    }
+
+    // MARK: Reading
+
+    func repo(id: Int64?) -> Repo? {
+        guard let id else { return nil }
+        return repos.first { $0.id == id }
+    }
+
+    func worktree(id: Int64) -> Worktree? {
+        for list in worktrees.values {
+            if let match = list.first(where: { $0.id == id }) { return match }
+        }
+        return nil
+    }
+
+    func row(for worktree: Worktree) -> WorktreeRow? {
+        rows[worktree.repoId]?.first { $0.worktree?.id == worktree.id }
+    }
+
+    var selectedRepoId: Int64? {
+        switch selection {
+        case .repo(let id): id
+        case .worktree(let id): worktree(id: id)?.repoId
+        case nil: nil
+        }
+    }
+
+    /// Reloads repos and worktrees from the database, then git status in the background.
+    func reload() {
+        guard let database else { return }
+        do {
+            settings = try database.settings()
+            repos = try database.repos()
+            var map: [Int64: [Worktree]] = [:]
+            for repo in repos {
+                guard let id = repo.id else { continue }
+                map[id] = try database.worktrees(repoId: id)
+                trustReports[id] = TrustScanner().scan(repo.url)
+            }
+            worktrees = map
+            for list in map.values {
+                for worktree in list {
+                    guard let wid = worktree.id, let repo = repo(id: worktree.repoId) else { continue }
+                    worktreeTrust[wid] = TrustScanner().trustState(of: repo, at: worktree.url)
+                }
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        if case .worktree(let id) = selection, worktree(id: id) == nil { selection = nil }
+        if case .repo(let id) = selection, repo(id: id) == nil { selection = nil }
+        Task { await refreshStatus() }
+    }
+
+    /// Reads git status for every repo.
+    func refreshStatus() async {
+        guard let worktreeService else { return }
+        for repo in repos {
+            guard let id = repo.id else { continue }
+            if let fresh = try? await worktreeService.rows(for: repo) { rows[id] = fresh }
+        }
+    }
+
+    // MARK: Repos
+
+    func link(_ draft: Repo, trusted: Bool) throws {
+        guard let repoService else { return }
+        let repo = try repoService.link(draft, trusted: trusted)
+        reload()
+        if let id = repo.id { selection = .repo(id) }
+        show("\(repo.name) is gekoppeld.")
+    }
+
+    func save(_ repo: Repo) {
+        guard let database else { return }
+        do {
+            try database.update(repo)
+            reload()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Trusts the repo as it is in `folder` (main checkout by default), or revokes trust.
+    func setTrusted(_ repo: Repo, _ trusted: Bool, folder: URL? = nil) {
+        guard let repoService else { return }
+        do {
+            try repoService.setTrusted(repo, trusted, folder: folder)
+            reload()
+            show(trusted ? "\(repo.name) is vertrouwd." : "Vertrouwen ingetrokken: sessies draaien zonder hooks en MCP-servers.")
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: Worktrees
+
+    /// Creates the worktree and selects it; the setup script then runs in the background.
+    func createWorktree(repo: Repo, branch: String) async throws {
+        guard let worktreeService else { return }
+        let created = try await worktreeService.create(repo: repo, branch: branch)
+        reload()
+        if let id = created.worktree.id { selection = .worktree(id) }
+        if let warning = created.fetchWarning { show(warning) }
+        if created.worktree.setupState == .pending {
+            Task { await runSetup(created.worktree) }
+        }
+    }
+
+    func runSetup(_ worktree: Worktree) async {
+        guard let worktreeService, let id = worktree.id, let repo = repo(id: worktree.repoId),
+              !runningSetups.contains(id) else { return }
+        runningSetups.insert(id)
+        liveSetupLogs[id] = []
+        let (stream, continuation) = AsyncStream<String>.makeStream()
+        let consumer = Task { @MainActor [weak self] in
+            for await line in stream { self?.liveSetupLogs[id, default: []].append(line) }
+        }
+        do {
+            _ = try await worktreeService.runSetup(worktree, repo: repo) { continuation.yield($0) }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        continuation.finish()
+        await consumer.value
+        runningSetups.remove(id)
+        liveSetupLogs[id] = nil
+        reload()
+    }
+
+    /// Removes a worktree; refuses (with a message) when it has uncommitted changes.
+    func remove(_ worktree: Worktree) async {
+        guard let worktreeService, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
+        busyWorktrees.insert(id)
+        defer { busyWorktrees.remove(id) }
+        do {
+            let result = try await worktreeService.remove(worktree, repo: repo)
+            if selection == .worktree(id) { selection = .repo(worktree.repoId) }
+            reload()
+            show(result.branchDeleted
+                ? "Worktree en branch \(worktree.branch) zijn opgeruimd."
+                : "Worktree verwijderd. Branch \(worktree.branch) blijft bestaan, want die is nog niet gemerged.")
+        } catch {
+            errorMessage = error.localizedDescription
+            await refreshStatus()
+        }
+    }
+
+    func openInFinder(_ url: URL) {
+        NSWorkspace.shared.open(url)
+    }
+
+    // MARK: Settings
+
+    func update(_ change: (inout AppSettings) -> Void) {
+        guard let database else { return }
+        var copy = settings
+        change(&copy)
+        do {
+            try database.save(copy)
+            settings = copy
+            applyTheme()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func applyTheme() {
+        switch settings.theme {
+        case .system: NSApp?.appearance = nil
+        case .light: NSApp?.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp?.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+
+    // MARK: Notices
+
+    private var noticeTask: Task<Void, Never>?
+
+    func show(_ text: String) {
+        notice = text
+        noticeTask?.cancel()
+        noticeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            self?.notice = nil
+        }
+    }
+}
+
+/// A request to look at what a folder brings along and decide on trust.
+struct TrustReviewRequest: Identifiable {
+    var repo: Repo
+    var folder: URL
+    var id: String { folder.path }
+}
