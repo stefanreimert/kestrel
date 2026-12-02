@@ -22,6 +22,7 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - Wat op je wacht: aantal op het Dock-icoon, een bel in de werkbalk en een telling onder de sidebar.
 - Instellingen: meldingen aan of uit.
 - Vragen die openstaan als een beurt onderbroken wordt of het proces stopt, vervallen.
+- Kestrel heeft een eigen app-icoon: drie sporen uit één, met een gekleurde wagon per sessie.
 - Opgelost: het venster werd leeg bij een sessie die alleen mag plannen.
 
 ## [0.2.0] - Sessies
