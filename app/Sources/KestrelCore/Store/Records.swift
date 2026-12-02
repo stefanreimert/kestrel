@@ -1,0 +1,162 @@
+import Foundation
+import GRDB
+
+/// The Claude model a session starts with, as the CLI alias.
+public enum ModelChoice: String, Codable, CaseIterable, Sendable, Identifiable {
+    case opus, sonnet, haiku
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .opus: "Opus 5.5"
+        case .sonnet: "Sonnet 5.5"
+        case .haiku: "Haiku 5.5"
+        }
+    }
+}
+
+public enum ThemeChoice: String, Codable, CaseIterable, Sendable, Identifiable {
+    case system, light, dark
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .system: "Systeem"
+        case .light: "Licht"
+        case .dark: "Donker"
+        }
+    }
+}
+
+/// A linked git repository.
+public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
+    public var id: Int64?
+    public var name: String
+    /// Absolute path of the main checkout.
+    public var path: String
+    public var remote: String?
+    public var defaultBranch: String
+    /// Folder that holds this repo's worktrees; may start with `~`.
+    public var worktreeRoot: String
+    /// Shell script the user wrote; runs in every new worktree.
+    public var setupScript: String
+    public var portRangeStart: Int
+    public var portRangeEnd: Int
+    public var defaultModel: ModelChoice
+    /// "Always allow in this repo" rules, passed to sessions with `--allowedTools`.
+    public var allowRules: [String]
+    /// Nil means not trusted: sessions run without the repo's hooks and MCP servers.
+    public var trustedAt: Date?
+    /// Fingerprint of what the repo brings along at the moment it was trusted.
+    public var trustFingerprint: String?
+    public var createdAt: Date
+
+    public static let databaseTableName = "repo"
+
+    public init(
+        id: Int64? = nil, name: String, path: String, remote: String?, defaultBranch: String,
+        worktreeRoot: String, setupScript: String = "", portRangeStart: Int, portRangeEnd: Int,
+        defaultModel: ModelChoice = .opus, allowRules: [String] = [], trustedAt: Date? = nil,
+        trustFingerprint: String? = nil, createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.name = name
+        self.path = path
+        self.remote = remote
+        self.defaultBranch = defaultBranch
+        self.worktreeRoot = worktreeRoot
+        self.setupScript = setupScript
+        self.portRangeStart = portRangeStart
+        self.portRangeEnd = portRangeEnd
+        self.defaultModel = defaultModel
+        self.allowRules = allowRules
+        self.trustedAt = trustedAt
+        self.trustFingerprint = trustFingerprint
+        self.createdAt = createdAt
+    }
+
+    public mutating func didInsert(_ inserted: InsertionSuccess) {
+        id = inserted.rowID
+    }
+
+    public var isTrusted: Bool { trustedAt != nil }
+    public var url: URL { URL(fileURLWithPath: path, isDirectory: true) }
+    public var worktreeRootURL: URL { PathFormatting.url(worktreeRoot) }
+    public var portRange: ClosedRange<Int> { portRangeStart...max(portRangeStart, portRangeEnd) }
+}
+
+public enum WorktreeState: String, Codable, Sendable {
+    case active, prOpen, merged, removed
+}
+
+public enum SetupState: String, Codable, Sendable {
+    case pending, running, succeeded, failed, skipped
+}
+
+/// A git worktree that Kestrel created for a repo.
+public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
+    public var id: Int64?
+    public var repoId: Int64
+    public var path: String
+    public var branch: String
+    /// The ref the branch started from, e.g. `origin/main`.
+    public var baseBranch: String
+    public var port: Int?
+    public var createdAt: Date
+    public var prNumber: Int?
+    public var status: WorktreeState
+    public var setupState: SetupState
+    public var setupExitCode: Int?
+    public var setupLog: String
+    public var setupDuration: Double?
+
+    public static let databaseTableName = "worktree"
+
+    public init(
+        id: Int64? = nil, repoId: Int64, path: String, branch: String, baseBranch: String, port: Int?,
+        createdAt: Date = Date(), prNumber: Int? = nil, status: WorktreeState = .active,
+        setupState: SetupState = .pending, setupExitCode: Int? = nil, setupLog: String = "",
+        setupDuration: Double? = nil
+    ) {
+        self.id = id
+        self.repoId = repoId
+        self.path = path
+        self.branch = branch
+        self.baseBranch = baseBranch
+        self.port = port
+        self.createdAt = createdAt
+        self.prNumber = prNumber
+        self.status = status
+        self.setupState = setupState
+        self.setupExitCode = setupExitCode
+        self.setupLog = setupLog
+        self.setupDuration = setupDuration
+    }
+
+    public mutating func didInsert(_ inserted: InsertionSuccess) {
+        id = inserted.rowID
+    }
+
+    public var url: URL { URL(fileURLWithPath: path, isDirectory: true) }
+}
+
+/// App-wide settings; always exactly one row with id 1.
+public struct AppSettings: Codable, Hashable, Sendable, FetchableRecord, PersistableRecord {
+    public var id: Int64 = 1
+    public var maxParallel: Int = 3
+    public var claudePath: String?
+    public var theme: ThemeChoice = .system
+    public var keepAwake: Bool = true
+    public var updateChannel: String = "releases"
+    public var sourcePath: String?
+    public var notificationsEnabled: Bool = true
+    public var defaultEditor: String?
+    /// Default parent folder for new repos' worktree folders.
+    public var worktreeBaseDir: String = "~/.worktrees"
+
+    public static let databaseTableName = "settings"
+
+    public init() {}
+}
