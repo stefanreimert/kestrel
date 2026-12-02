@@ -52,6 +52,10 @@ final class AppModel {
     private(set) var sessions: SessionManager?
     let claude = ClaudeSetup()
     let notifier = Notifier()
+    /// Updates of Kestrel itself (Instellingen › Updates).
+    let updates: UpdateManager
+    /// Opens the Settings window; set by the main window (SwiftUI's `openSettings`).
+    var openSettingsAction: (() -> Void)?
     private let keepAwake = KeepAwake()
     /// Plans whose own worktree is being made, so a second click does nothing.
     private(set) var buildingPlans: Set<Int64> = []
@@ -59,8 +63,10 @@ final class AppModel {
     init(paths: AppPaths = .standard) {
         git = ToolLocator.standard.locate("git").map { GitService(git: $0) }
         gh = ToolLocator.standard.locate("gh").map { GhService(gh: $0) }
+        var opened: AppDatabase?
         do {
             let database = try AppDatabase.open(paths: paths)
+            opened = database
             self.database = database
             settings = try database.settings()
             if let git {
@@ -75,12 +81,21 @@ final class AppModel {
         } catch {
             startupError = "De database kon niet worden geopend: \(error.localizedDescription)"
         }
+        updates = UpdateManager(
+            installed: InstalledApp(bundle: .main),
+            service: UpdateService(git: git ?? GitService(git: URL(fileURLWithPath: "/usr/bin/git"))),
+            paths: paths, database: opened)
         applyTheme()
         reload()
         notifier.model = self
         notifier.start()
         sessions?.onAttention = { [weak self] attention in self?.notifier.post(attention) }
         sessions?.restore()
+        updates.activeAgents = { [weak self] in self?.sessions?.activeCount ?? 0 }
+        updates.quit = { NSApp.terminate(nil) }
+        updates.onNewUpdate = { [weak self] update in self?.notifier.post(update: update) }
+        updates.configure(sourcePath: settings.sourcePath, channel: settings.channel)
+        updates.startAutomaticChecks()
         claude.settingsPath = settings.claudePath
         Task {
             await claude.check()
@@ -424,6 +439,7 @@ final class AppModel {
             settings = copy
             applyTheme()
             updateKeepAwake()
+            updates.configure(sourcePath: copy.sourcePath, channel: copy.channel)
             if claude.settingsPath != copy.claudePath {
                 claude.settingsPath = copy.claudePath
                 Task { await claude.check() }
@@ -439,6 +455,13 @@ final class AppModel {
         case .light: NSApp?.appearance = NSAppearance(named: .aqua)
         case .dark: NSApp?.appearance = NSAppearance(named: .darkAqua)
         }
+    }
+
+    /// Opens Instellingen › Updates.
+    func showUpdates() {
+        UserDefaults.standard.set(SettingsTab.updates.rawValue, forKey: SettingsTab.storageKey)
+        NSApp.activate()
+        openSettingsAction?()
     }
 
     // MARK: Notices

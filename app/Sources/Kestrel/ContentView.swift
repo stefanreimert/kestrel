@@ -5,6 +5,7 @@ import KestrelCore
 /// The main window: sidebar repo → worktree, and the selected repo or worktree.
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         @Bindable var model = model
@@ -47,7 +48,10 @@ struct ContentView: View {
         } message: {
             Text(model.errorMessage ?? "")
         }
-        .onAppear { model.applyTheme() }
+        .onAppear {
+            model.applyTheme()
+            model.openSettingsAction = { openSettings() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.reload()
         }
@@ -136,6 +140,19 @@ struct SidebarView: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 Divider()
+                if let update = model.updates.available {
+                    Button {
+                        model.showUpdates()
+                    } label: {
+                        Label("Kestrel \(update.version.description) is beschikbaar", systemImage: "arrow.down.circle.fill")
+                            .font(.caption)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Instellingen › Updates")
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+                }
                 if let summary = sessionSummary {
                     Text(summary)
                         .font(.caption).foregroundStyle(.secondary)
