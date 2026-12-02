@@ -19,6 +19,7 @@ import Testing
         #expect(config.arguments == [
             "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
             "--session-id", "abc", "--model", "sonnet", "--permission-mode", "acceptEdits",
+            "--permission-prompt-tool", "stdio",
         ])
         #expect(config.environment["WORKTREE"] == worktree.path)
         #expect(config.environment["PORT"] == "3004")
@@ -40,7 +41,8 @@ import Testing
         #expect(!config.arguments.contains("--session-id"))
         let index = config.arguments.firstIndex(of: "--resume")!
         #expect(config.arguments[index + 1] == "abc")
-        #expect(config.arguments.suffix(2) == ["--permission-mode", "plan"])
+        let mode = config.arguments.firstIndex(of: "--permission-mode")!
+        #expect(config.arguments[mode + 1] == "plan")
     }
 
     @Test func untrustedSessionLocksRepoSettings() {
@@ -54,6 +56,14 @@ import Testing
                                 allowRules: ["Bash(npm test)", "Bash(git status:*)"]))
         let index = config.arguments.firstIndex(of: "--allowedTools")!
         #expect(Array(config.arguments[(index + 1)...]) == ["Bash(npm test)", "Bash(git status:*)"])
+    }
+
+    @Test func approvalsComeOverStdio() {
+        for trusted in [true, false] {
+            let config = make(.init(sessionId: "abc", resume: false, model: .opus, mode: .default, trusted: trusted))
+            let index = config.arguments.firstIndex(of: "--permission-prompt-tool")!
+            #expect(config.arguments[index + 1] == "stdio")
+        }
     }
 
     @Test func permissionModeFromCLI() {

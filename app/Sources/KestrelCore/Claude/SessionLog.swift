@@ -135,6 +135,8 @@ public struct SessionLog: Sendable, Equatable {
         case .controlRequest(_, let subtype, let request):
             let kind: LogEntry.Kind = subtype == "can_use_tool" ? .permission : .control
             return [(kind, [subtype, request["tool_name"]?.string].compactMap { $0 }.joined(separator: " · "), false)]
+        case .controlCancel(let id):
+            return [(.permission, "vraag \(id.prefix(8)) vervallen", false)]
         case .partial:
             return []
         case .unknown(let type):

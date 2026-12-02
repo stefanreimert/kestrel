@@ -150,6 +150,23 @@ public final class AppDatabase: Sendable {
                 t.add(column: "defaultPermissionMode", .text).notNull().defaults(to: "acceptEdits")
             }
         }
+        migrator.registerMigration("v3") { db in
+            try db.create(table: "pendingRequest") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("session", onDelete: .cascade).notNull()
+                t.column("requestId", .text).notNull()
+                t.column("toolUseId", .text)
+                t.column("kind", .text).notNull()
+                t.column("tool", .text).notNull()
+                t.column("input", .text).notNull()
+                t.column("details", .text)
+                t.column("suggestions", .text).notNull()
+                t.column("createdAt", .datetime).notNull()
+                t.column("answeredAt", .datetime)
+                t.column("state", .text).notNull().indexed()
+                t.column("answer", .text)
+            }
+        }
         return migrator
     }
 }
@@ -264,5 +281,41 @@ extension AppDatabase {
     /// Tokens of all turns of a session together.
     public func totalUsage(sessionId: Int64) throws -> TokenUsage {
         try usage(sessionId: sessionId).reduce(TokenUsage()) { $0 + $1.tokens }
+    }
+
+    // MARK: Pending requests
+
+    @discardableResult
+    public func insert(_ request: PendingRequest) throws -> PendingRequest {
+        var copy = request
+        try writer.write { db in try copy.insert(db) }
+        return copy
+    }
+
+    public func update(_ request: PendingRequest) throws {
+        try writer.write { db in try request.update(db) }
+    }
+
+    public func pendingRequests(sessionId: Int64) throws -> [PendingRequest] {
+        try writer.read { db in
+            try PendingRequest.filter(Column("sessionId") == sessionId).order(Column("createdAt"), Column("id")).fetchAll(db)
+        }
+    }
+
+    public func openRequests() throws -> [PendingRequest] {
+        try writer.read { db in
+            try PendingRequest.filter(Column("state") == PendingRequest.State.open.rawValue).order(Column("createdAt")).fetchAll(db)
+        }
+    }
+
+    /// Marks open requests as *vervallen*: their process is gone (all of them at launch, or one session's).
+    @discardableResult
+    public func expireOpenRequests(sessionId: Int64? = nil, at date: Date = Date()) throws -> Int {
+        try writer.write { db in
+            var query = PendingRequest.filter(Column("state") == PendingRequest.State.open.rawValue)
+            if let sessionId { query = query.filter(Column("sessionId") == sessionId) }
+            return try query.updateAll(db, Column("state").set(to: PendingRequest.State.expired.rawValue),
+                                       Column("answeredAt").set(to: date))
+        }
     }
 }

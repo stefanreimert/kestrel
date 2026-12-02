@@ -53,6 +53,21 @@ private struct GeneralSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
+                Toggle("Meldingen tonen", isOn: Binding(
+                    get: { model.settings.notificationsEnabled },
+                    set: { value in model.update { $0.notificationsEnabled = value } }
+                ))
+                if !Notifier.available {
+                    Text("Meldingen werken alleen in de geïnstalleerde app, niet via swift run.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Meldingen")
+            } footer: {
+                Text("Alleen als een sessie op je wacht, klaar is voor review, met een fout stopt of je abonnementslimiet bereikt. Toestaan vanuit een melding kan alleen voor veilige commando's; verwijderen, pushen, installeren en netwerk keur je goed in de app.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
                 LabeledContent("Standaardmap") {
                     HStack {
                         Text(model.settings.worktreeBaseDir)

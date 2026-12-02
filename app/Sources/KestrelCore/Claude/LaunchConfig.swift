@@ -81,6 +81,8 @@ public struct LaunchConfig: Sendable, Equatable {
             args += ["--session-id", options.sessionId]
         }
         args += ["--model", options.model.rawValue, "--permission-mode", options.mode.rawValue]
+        // Approvals, questions and plans come in as `can_use_tool` requests on stdout (NOTES).
+        args += ["--permission-prompt-tool", "stdio"]
         if !options.allowRules.isEmpty {
             args += ["--allowedTools"] + options.allowRules
         }

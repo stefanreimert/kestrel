@@ -38,7 +38,7 @@ struct SessionView: View {
                 if let runtime {
                     switch tab {
                     case .conversation:
-                        ConversationView(runtime: runtime, worktreePath: worktree?.path ?? "")
+                        ConversationView(runtime: runtime, session: session, worktreePath: worktree?.path ?? "")
                         Divider()
                         Composer(session: session, runtime: runtime)
                     case .logs:
@@ -71,13 +71,12 @@ struct SessionView: View {
                         .font(.title2.weight(.semibold))
                         .lineLimit(2)
                         .textSelection(.enabled)
+                    // No fixedSize here: a status line wider than the column leaves the whole window blank.
+                    // Why a plan-only session may only plan is in the banner below.
                     HStack(spacing: 8) {
-                        StatusBadge(status: session.status)
+                        StatusBadge(status: session.status).fixedSize()
                         Text(session.model.displayName)
                         Text(session.effectiveMode.displayName)
-                        if session.planOnly {
-                            Text("worktree bezet: alleen plannen").foregroundStyle(.orange)
-                        }
                         if session.status == .running, let since = runtime?.turnStartedAt {
                             TimelineView(.periodic(from: .now, by: 30)) { context in
                                 Text(Format.elapsed(since: since, now: context.date))
@@ -87,7 +86,6 @@ struct SessionView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                    .fixedSize()
                 }
                 Spacer(minLength: 8)
                 Button("Pauzeer") { manager?.interrupt(id) }
@@ -150,16 +148,11 @@ struct SessionView: View {
         return "In de wachtrij (plek \(place) van \(queue.count)): de sessie start zodra er een plek vrij is."
     }
 
-    /// Approvals come in the next phase; until then say what the mode means.
+    /// A plan-only session says why it may only plan.
     private var modeNote: String? {
-        switch session.effectiveMode {
-        case .default:
-            "Goedkeuren in de app komt nog. Acties die toestemming nodig hebben, worden nu geweigerd; kies Edits automatisch of Auto."
-        case .plan:
-            "Claude maakt een plan zonder iets te wijzigen. Akkoord geven in de app komt nog: kies daarna een andere modus en vraag Claude verder te gaan."
-        default:
-            nil
-        }
+        guard session.planOnly else { return nil }
+        let writer = manager?.writer(worktreeId: session.worktreeId)?.title
+        return "Eén schrijvende sessie per worktree\(writer.map { ": \($0) schrijft hier al" } ?? ""). Deze sessie mag hier alleen plannen; na akkoord bouwt een nieuwe sessie het plan in een eigen worktree."
     }
 
     private func isLoginProblem(_ text: String) -> Bool {
@@ -197,7 +190,8 @@ private struct Composer: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(canSend ? Color.accentColor : Color.secondary)
                 .disabled(!canSend)
-                .keyboardShortcut(.return, modifiers: .command)
+                // While a card waits, ⌘↩ belongs to its main button.
+                .keyboardShortcut(runtime.pending.isEmpty ? .approve : nil)
                 .help("Versturen (↩ of ⌘↩; ⌥↩ voor een nieuwe regel)")
             }
             HStack(spacing: 12) {
@@ -225,7 +219,13 @@ private struct Composer: View {
     }
 
     private var placeholder: String {
-        runtime.turnActive ? "Typ alvast verder; het bericht gaat mee na deze beurt…" : "Geef een vervolgopdracht…"
+        if waitingPlan != nil { return "Of geef feedback op het plan…" }
+        return runtime.turnActive ? "Typ alvast verder; het bericht gaat mee na deze beurt…" : "Geef een vervolgopdracht…"
+    }
+
+    /// A plan that waits for approval: what you type is feedback on it.
+    private var waitingPlan: PendingRequest? {
+        runtime.pending.first { $0.kind == .plan }
     }
 
     private var canSend: Bool {
@@ -241,6 +241,11 @@ private struct Composer: View {
 
     private func send() {
         guard canSend else { return }
+        if let plan = waitingPlan {
+            model.revisePlan(plan, feedback: draft)
+            draft = ""
+            return
+        }
         model.sessions?.send(draft, to: id)
         draft = ""
         model.updateKeepAwake()

@@ -4,7 +4,26 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.3.0] - Approvals en meldingen
+
+- Goedkeuren in de app: vraagt Claude toestemming, dan staat er een kaart onder het gesprek met het commando of
+  de wijziging. *Eenmalig toestaan* (⌘↩), *Altijd toestaan in deze repo*, *Edits automatisch* of *Weigeren…*
+  met een reden die Claude leest. De sessie staat dan op *Wacht op jou*.
+- *Altijd toestaan in deze repo* bewaart de regel bij de repo; nieuwe sessies krijgen hem mee en open vragen
+  die eronder vallen, worden meteen beantwoord.
+- Vragen van Claude als kaart: opties, meerkeuze en een eigen antwoord. Beantwoorde vragen blijven in het
+  gesprek zichtbaar.
+- Plannen ter goedkeuring: *Akkoord* met de modus voor daarna, *Aanpassen…* met feedback (ook via het
+  berichtveld) of *Afwijzen*. Het plan van een sessie die alleen mag plannen, bouwt na akkoord een nieuwe
+  sessie in een eigen worktree; de plansessie wordt gearchiveerd.
+- macOS-meldingen als een sessie op je wacht, klaar is voor review, met een fout stopt of je limiet bereikt.
+  Veilige commando's keur je goed vanuit de melding (*Toestaan*) zonder de app te openen; verwijderen,
+  pushen, installeren, netwerk en alles wat Kestrel niet kan controleren, keur je goed in de app.
+- Wat op je wacht: aantal op het Dock-icoon, een bel in de werkbalk en een telling onder de sidebar.
+- Instellingen: meldingen aan of uit.
+- Vragen die openstaan als een beurt onderbroken wordt of het proces stopt, vervallen.
 - Kestrel heeft een eigen app-icoon: drie sporen uit één, met een gekleurde wagon per sessie.
+- Opgelost: het venster werd leeg bij een sessie die alleen mag plannen.
 
 ## [0.2.0] - Sessies
 

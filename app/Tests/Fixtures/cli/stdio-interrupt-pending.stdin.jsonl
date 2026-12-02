@@ -1,0 +1,3 @@
+{"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Voer met Bash precies dit uit: echo hallo > a.txt . Zeg daarna alleen: klaar."}]}}
+{"type": "control_request", "request_id": "int-1", "request": {"subtype": "interrupt"}}
+{"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Zeg alleen: nog hier"}]}}

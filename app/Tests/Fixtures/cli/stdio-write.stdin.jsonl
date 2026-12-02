@@ -1,0 +1,2 @@
+{"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Maak met de Write-tool een bestand w.txt met daarin alleen hoi. Zeg daarna alleen: klaar."}]}}
+{"type": "control_response", "response": {"subtype": "success", "request_id": "0f5cb089-6654-4488-98b8-5b6daed739e4", "response": {"behavior": "allow", "updatedInput": {"file_path": "/tmp/kestrel-probe/ws/w.txt", "content": "hoi"}}}}

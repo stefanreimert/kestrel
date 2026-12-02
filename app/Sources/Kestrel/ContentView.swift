@@ -30,6 +30,9 @@ struct ContentView: View {
         .sheet(item: $model.newSession) { NewSessionSheet(request: $0) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                WaitingMenu()
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Button {
                     model.newSession = NewSessionRequest(repoId: model.selectedRepoId)
                 } label: {
@@ -180,14 +183,16 @@ struct SidebarView: View {
         return result
     }
 
-    /// "1 van 3 bezig · 1 in wachtrij".
+    /// "1 van 3 bezig · 1 in wachtrij · 2 wachten op jou".
     private var sessionSummary: String? {
         guard let sessions = model.sessions else { return nil }
         let active = sessions.activeCount
         let queued = sessions.queue.count
-        guard active > 0 || queued > 0 || sessions.pausedUntil != nil else { return nil }
+        let waiting = sessions.openRequests.count
+        guard active > 0 || queued > 0 || waiting > 0 || sessions.pausedUntil != nil else { return nil }
         var parts = ["\(active) van \(model.settings.maxParallel) bezig"]
         if queued > 0 { parts.append("\(queued) in wachtrij") }
+        if waiting > 0 { parts.append(waiting == 1 ? "1 wacht op jou" : "\(waiting) wachten op jou") }
         if let until = sessions.pausedUntil {
             parts.append("limiet tot \(until.formatted(date: .omitted, time: .shortened))")
         }
@@ -245,6 +250,31 @@ struct SidebarView: View {
             Button("Nieuwe sessie…") { model.newSession = NewSessionRequest(worktreeId: worktree.id) }
             Button("Open in Finder") { model.openInFinder(worktree.url) }
         }
+    }
+}
+
+/// The bell in the toolbar: what waits for you, and a jump to it.
+private struct WaitingMenu: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let open = model.sessions?.openRequests ?? []
+        Menu {
+            if open.isEmpty {
+                Text("Niets wacht op jou")
+            }
+            ForEach(open, id: \.requestId) { record in
+                Button {
+                    model.selection = .session(record.sessionId)
+                } label: {
+                    Text("\(model.session(id: record.sessionId)?.title ?? "Sessie") \(record.request.wantsTo)")
+                }
+            }
+        } label: {
+            Label(open.isEmpty ? "Niets wacht op jou" : "\(open.count) wacht\(open.count == 1 ? "" : "en") op jou",
+                  systemImage: open.isEmpty ? "bell" : "bell.badge.fill")
+        }
+        .help(open.isEmpty ? "Niets wacht op jou" : "\(open.count) wacht\(open.count == 1 ? "" : "en") op jou")
     }
 }
 

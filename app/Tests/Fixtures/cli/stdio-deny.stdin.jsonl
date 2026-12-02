@@ -1,0 +1,2 @@
+{"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Voer met Bash precies dit uit: echo hallo > a.txt . Als het geweigerd wordt, zeg alleen: geweigerd."}]}}
+{"type": "control_response", "response": {"subtype": "success", "request_id": "57fe4a53-a0a4-4040-be17-599abbc23e52", "response": {"behavior": "deny", "message": "Niet nu, dank je."}}}

@@ -1,0 +1,239 @@
+import Foundation
+
+/// A `can_use_tool` request from the CLI (`--permission-prompt-tool stdio`, NOTES "Alternatief: approvals via
+/// stdin/stdout"). Claude waits until Kestrel answers it with a `control_response`.
+public struct PermissionRequest: Sendable, Equatable {
+    public enum Kind: String, Codable, Sendable {
+        /// A tool call that needs permission (Bash, Write, …).
+        case tool
+        /// `AskUserQuestion`: Claude asks the user something.
+        case question
+        /// `ExitPlanMode`: a plan waiting for approval.
+        case plan
+    }
+
+    public var requestId: String
+    public var toolName: String
+    public var displayName: String?
+    public var input: JSONValue
+    /// Short description from the CLI, e.g. what a Bash command does.
+    public var description: String?
+    /// `id` of the `tool_use` block this request belongs to.
+    public var toolUseId: String?
+    public var blockedPath: String?
+    /// `permission_suggestions` as the CLI sent them.
+    public var suggestions: [JSONValue]
+
+    public init(requestId: String, toolName: String, displayName: String? = nil, input: JSONValue,
+                description: String? = nil, toolUseId: String? = nil, blockedPath: String? = nil,
+                suggestions: [JSONValue] = []) {
+        self.requestId = requestId
+        self.toolName = toolName
+        self.displayName = displayName
+        self.input = input
+        self.description = description
+        self.toolUseId = toolUseId
+        self.blockedPath = blockedPath
+        self.suggestions = suggestions
+    }
+
+    /// Reads the `request` object of a `can_use_tool` control request; nil for other subtypes.
+    public init?(requestId: String, request: JSONValue) {
+        guard request["subtype"]?.string == "can_use_tool", let tool = request["tool_name"]?.string else { return nil }
+        self.init(requestId: requestId, toolName: tool, displayName: request["display_name"]?.string,
+                  input: request["input"] ?? .object([:]), description: request["description"]?.string,
+                  toolUseId: request["tool_use_id"]?.string, blockedPath: request["blocked_path"]?.string,
+                  suggestions: request["permission_suggestions"]?.array ?? [])
+    }
+
+    public var kind: Kind {
+        switch toolName {
+        case "AskUserQuestion": .question
+        case "ExitPlanMode": .plan
+        default: .tool
+        }
+    }
+
+    /// The Bash command, if this is one.
+    public var command: String? {
+        toolName == "Bash" ? input["command"]?.string : nil
+    }
+
+    /// File a file tool wants to change.
+    public var filePath: String? {
+        input["file_path"]?.string ?? input["notebook_path"]?.string
+    }
+
+    /// One line for cards, notifications and logs: the command, the file or the description.
+    public var summary: String {
+        if let command { return command }
+        if let filePath { return filePath }
+        if let url = input["url"]?.string { return url }
+        if let pattern = input["pattern"]?.string { return pattern }
+        return description ?? displayName ?? toolName
+    }
+
+    /// What Claude wants, after the session title: "wil een commando uitvoeren".
+    public var wantsTo: String {
+        switch toolName {
+        case "Bash": return "wil een commando uitvoeren"
+        case "Write": return "wil een bestand schrijven"
+        case "Edit", "MultiEdit", "NotebookEdit": return "wil een bestand bewerken"
+        case "WebFetch": return "wil een webpagina ophalen"
+        case "WebSearch": return "wil op het web zoeken"
+        case "AskUserQuestion": return "heeft een vraag"
+        case "ExitPlanMode": return "heeft een plan klaar"
+        default:
+            // MCP tools are called mcp__<server>__<tool>.
+            let parts = toolName.components(separatedBy: "__")
+            if parts.count == 3, parts[0] == "mcp" { return "wil \(parts[2]) van \(parts[1]) gebruiken" }
+            return "wil \(displayName ?? toolName) gebruiken"
+        }
+    }
+
+    /// Rules the CLI suggests for "always allow", as `--allowedTools` strings such as `Bash(echo hallo *)`.
+    public var suggestedRules: [String] {
+        suggestions.flatMap { suggestion -> [String] in
+            guard suggestion["type"]?.string == "addRules", (suggestion["behavior"]?.string ?? "allow") == "allow" else {
+                return []
+            }
+            return (suggestion["rules"]?.array ?? []).compactMap(PermissionRule.string(from:))
+        }
+    }
+
+    /// The CLI suggests switching the session to *Edits automatisch* (e.g. for `Write` in *Handmatig*).
+    public var suggestsAcceptEdits: Bool {
+        suggestions.contains { $0["type"]?.string == "setMode" && $0["mode"]?.string == PermissionMode.acceptEdits.rawValue }
+    }
+
+    // MARK: Questions and plans
+
+    public var questions: [Question] {
+        (input["questions"]?.array ?? []).compactMap(Question.init)
+    }
+
+    /// The plan text of an `ExitPlanMode` request (markdown).
+    public var plan: String? {
+        input["plan"]?.string
+    }
+
+    // MARK: Answers
+
+    /// Answers an `AskUserQuestion`: `answers` maps each question text to the chosen label(s) or free text.
+    public func answering(_ answers: [String: String]) -> Decision {
+        var updated = input.object ?? [:]
+        updated["answers"] = .object(answers.mapValues { .string($0) })
+        return .allow(updatedInput: .object(updated))
+    }
+
+    /// Approves a plan; Claude continues in `mode` without a restart (NOTES, "Plannen").
+    public func approvingPlan(mode: PermissionMode) -> Decision {
+        .allow(updatedInput: input, updates: [.setMode(mode)])
+    }
+}
+
+/// One question of an `AskUserQuestion` call.
+public struct Question: Sendable, Equatable, Identifiable {
+    public struct Option: Sendable, Equatable, Identifiable {
+        public var label: String
+        public var description: String?
+        public var id: String { label }
+    }
+
+    public var question: String
+    public var header: String?
+    public var options: [Option]
+    public var multiSelect: Bool
+    public var id: String { question }
+
+    init?(_ json: JSONValue) {
+        guard let question = json["question"]?.string else { return nil }
+        self.question = question
+        header = json["header"]?.string
+        options = (json["options"]?.array ?? []).compactMap { option in
+            option["label"]?.string.map { Option(label: $0, description: option["description"]?.string) }
+        }
+        multiSelect = json["multiSelect"]?.bool ?? false
+    }
+
+    public init(question: String, header: String? = nil, options: [Option], multiSelect: Bool = false) {
+        self.question = question
+        self.header = header
+        self.options = options
+        self.multiSelect = multiSelect
+    }
+
+    /// Several choices go to Claude as one string, joined with ", " (NOTES, "Vragen").
+    public static func join(_ choices: [String]) -> String {
+        choices.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+
+/// What Kestrel answers to a `can_use_tool` request.
+public enum Decision: Sendable, Equatable {
+    /// Run the tool, optionally with changed input and permission updates for the rest of the session.
+    case allow(updatedInput: JSONValue? = nil, updates: [PermissionUpdate] = [])
+    /// Do not run it; Claude gets `message` as the tool result.
+    case deny(message: String)
+
+    public var isAllow: Bool {
+        if case .allow = self { return true }
+        return false
+    }
+
+    /// The `response` object of the `control_response`.
+    public var json: JSONValue {
+        switch self {
+        case .allow(let updatedInput, let updates):
+            var object: [String: JSONValue] = ["behavior": "allow"]
+            if let updatedInput { object["updatedInput"] = updatedInput }
+            if !updates.isEmpty { object["updatedPermissions"] = .array(updates.map(\.json)) }
+            return .object(object)
+        case .deny(let message):
+            return ["behavior": "deny", "message": .string(message)]
+        }
+    }
+}
+
+/// A change to the session's permissions, sent along with an allow (`updatedPermissions`).
+public enum PermissionUpdate: Sendable, Equatable {
+    /// Allow these rules for the rest of this process (`destination: session`).
+    case addRules([String])
+    /// Switch the permission mode (e.g. after a plan approval).
+    case setMode(PermissionMode)
+
+    public var json: JSONValue {
+        switch self {
+        case .addRules(let rules):
+            return ["type": "addRules", "rules": .array(rules.map(PermissionRule.json(from:))),
+                    "behavior": "allow", "destination": "session"]
+        case .setMode(let mode):
+            return ["type": "setMode", "mode": .string(mode.rawValue), "destination": "session"]
+        }
+    }
+}
+
+/// Converts between `--allowedTools` strings (`Bash(npm test *)`, `Write`) and the CLI's rule objects
+/// (`{"toolName":"Bash","ruleContent":"npm test *"}`).
+public enum PermissionRule {
+    public static func string(from json: JSONValue) -> String? {
+        guard let tool = json["toolName"]?.string, !tool.isEmpty else { return nil }
+        guard let content = json["ruleContent"]?.string, !content.isEmpty else { return tool }
+        return "\(tool)(\(content))"
+    }
+
+    public static func json(from rule: String) -> JSONValue {
+        guard let open = rule.firstIndex(of: "("), rule.hasSuffix(")") else { return ["toolName": .string(rule)] }
+        let tool = String(rule[..<open])
+        let content = String(rule[rule.index(after: open)..<rule.index(before: rule.endIndex)])
+        return ["toolName": .string(tool), "ruleContent": .string(content)]
+    }
+}
+
+extension StdinMessage {
+    /// Answers a `can_use_tool` request.
+    public static func permission(_ requestId: String, _ decision: Decision) -> String {
+        line(["type": "control_response",
+              "response": ["subtype": "success", "request_id": .string(requestId), "response": decision.json]])
+    }
+}

@@ -87,6 +87,8 @@ enum Fixtures {
 
     static var allStreamFixtures: [String] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.appendingPathComponent("cli").path)) ?? []
-        return names.filter { $0.hasSuffix(".jsonl") && !$0.hasSuffix(".bridge.jsonl") && !$0.hasPrefix("transcript-") }.sorted()
+        return names.filter {
+            $0.hasSuffix(".jsonl") && !$0.hasSuffix(".bridge.jsonl") && !$0.hasSuffix(".stdin.jsonl") && !$0.hasPrefix("transcript-")
+        }.sorted()
     }
 }

@@ -163,11 +163,6 @@ struct NewSessionSheet: View {
                     }
                     .buttonStyle(.plain)
                 }
-                if mode == .default {
-                    Text("Goedkeuren in de app komt nog; tot dan worden acties die toestemming nodig hebben geweigerd.")
-                        .font(.caption).foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
             }
             Toggle(isOn: $planFirst) {
                 Text("Eerst een plan maken, wacht op mijn akkoord")
