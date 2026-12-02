@@ -220,3 +220,27 @@ struct StatusBadge: View {
             .background(status.tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
     }
 }
+
+/// A multi-line field for a prompt to Claude.
+struct PromptEditor: View {
+    @Binding var text: String
+    var placeholder = ""
+
+    var body: some View {
+        TextEditor(text: $text)
+            .font(.body)
+            .scrollContentBackground(.hidden)
+            .padding(6)
+            .overlay(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text(placeholder)
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .allowsHitTesting(false)
+                }
+            }
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
+    }
+}

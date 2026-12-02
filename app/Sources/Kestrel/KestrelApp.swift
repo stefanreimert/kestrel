@@ -10,11 +10,28 @@ struct KestrelApp: App {
         Window("Kestrel", id: "main") {
             ContentView()
                 .environment(model)
+                .onAppear { appDelegate.model = model }
         }
         .commands {
-            CommandGroup(after: .newItem) {
+            CommandGroup(replacing: .newItem) {
+                Button("Nieuwe sessie…") { model.newSession = NewSessionRequest(repoId: model.selectedRepoId) }
+                    .keyboardShortcut("n")
+                    .disabled(model.repos.isEmpty)
                 Button("Repo koppelen…") { model.showLinkRepo = true }
                     .keyboardShortcut("o", modifiers: [.command, .shift])
+            }
+            CommandMenu("Sessie") {
+                Button("Onderbreek") {
+                    if let id = model.selectedSessionId { model.sessions?.interrupt(id) }
+                }
+                .keyboardShortcut(".")
+                .disabled(model.selectedSessionId.flatMap { model.sessions?.runtime($0)?.turnActive } != true)
+                Button("Stop") {
+                    if let id = model.selectedSessionId { model.sessions?.stop(id) }
+                }
+                .disabled(model.selectedSessionId == nil)
+                Divider()
+                Button("Claude Code koppelen…") { model.showClaudeSetup = true }
             }
         }
 
@@ -26,6 +43,8 @@ struct KestrelApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    var model: AppModel?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // When started as a bare binary (swift run) there is no bundle telling macOS this is a regular app.
         NSApp.setActivationPolicy(.regular)
@@ -34,5 +53,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
+    }
+
+    /// Sessions stop with SIGINT before quitting; busy turns continue at the next launch.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let model, model.hasLiveProcesses else {
+            return .terminateNow
+        }
+        Task { @MainActor in
+            await model.shutdown()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 }

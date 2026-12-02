@@ -2,8 +2,22 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// Instellingen (basis): theme and the default folder for worktrees.
+/// Instellingen: Algemeen (theme, sessions, worktrees) and Claude Code.
 struct SettingsView: View {
+    var body: some View {
+        TabView {
+            GeneralSettings()
+                .tabItem { Label("Algemeen", systemImage: "gearshape") }
+            ScrollView {
+                ClaudeSetupView(showsIntro: false).padding(20)
+            }
+            .frame(width: 620, height: 440)
+            .tabItem { Label("Claude Code", systemImage: "terminal") }
+        }
+    }
+}
+
+private struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
@@ -16,6 +30,27 @@ struct SettingsView: View {
                     ForEach(ThemeChoice.allCases) { Text($0.displayName).tag($0) }
                 }
                 .pickerStyle(.segmented)
+            }
+            Section {
+                Stepper(value: Binding(get: { model.settings.maxParallel }, set: { value in model.update { $0.maxParallel = value } }),
+                        in: 1...10) {
+                    LabeledContent("Tegelijk actief", value: "\(model.settings.maxParallel)")
+                }
+                Picker("Toestemmingen bij een nieuwe sessie", selection: Binding(
+                    get: { model.settings.defaultPermissionMode },
+                    set: { value in model.update { $0.defaultPermissionMode = value } }
+                )) {
+                    ForEach(PermissionMode.allCases) { Text($0.displayName).tag($0) }
+                }
+                Toggle("Mac wakker houden zolang agents bezig zijn", isOn: Binding(
+                    get: { model.settings.keepAwake },
+                    set: { value in model.update { $0.keepAwake = value } }
+                ))
+            } header: {
+                Text("Sessies")
+            } footer: {
+                Text("Meer sessies tegelijk maakt je abonnementslimiet sneller op; de rest wacht in de wachtrij. Een stil claude-proces stopt na 15 minuten en hervat bij je volgende bericht.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 LabeledContent("Standaardmap") {

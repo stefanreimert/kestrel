@@ -30,6 +30,8 @@ final class AppModel {
     private(set) var liveSetupLogs: [Int64: [String]] = [:]
     private(set) var runningSetups: Set<Int64> = []
     private(set) var busyWorktrees: Set<Int64> = []
+    /// Worktrees whose session starts once their setup script is done, with the prompt.
+    private(set) var pendingStarts: [Int64: String] = [:]
 
     var selection: Selection?
     var showLinkRepo = false
@@ -228,6 +230,10 @@ final class AppModel {
     /// Removes a worktree; refuses (with a message) when it has uncommitted changes.
     func remove(_ worktree: Worktree) async {
         guard let worktreeService, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
+        if openSessions(worktreeId: id).contains(where: { $0.status.isActive || $0.status == .queued }) {
+            errorMessage = "Er loopt nog een sessie in deze worktree. Stop of archiveer die eerst."
+            return
+        }
         busyWorktrees.insert(id)
         defer { busyWorktrees.remove(id) }
         do {
@@ -269,23 +275,32 @@ final class AppModel {
         }
     }
 
-    /// Creates a worktree, waits for its setup script, then starts the session in it.
+    /// Creates a worktree and shows it; once its setup script is done, the session starts there.
     func startSessionInNewWorktree(repo: Repo, branch: String, prompt: String, model: ModelChoice, mode: PermissionMode, waitForSlot: Bool) async throws {
         guard let worktreeService else { return }
         let created = try await worktreeService.create(repo: repo, branch: branch)
         reload()
-        if let id = created.worktree.id { selection = .worktree(id) }
+        guard let id = created.worktree.id else { return }
+        selection = .worktree(id)
         if let warning = created.fetchWarning { show(warning) }
-        var worktree = created.worktree
-        if worktree.setupState == .pending {
-            await runSetup(worktree)
-            if let id = worktree.id, let fresh = try? database?.worktree(id: id) { worktree = fresh }
+        pendingStarts[id] = prompt
+        Task {
+            var worktree = created.worktree
+            if worktree.setupState == .pending {
+                await runSetup(worktree)
+                if let fresh = try? database?.worktree(id: id) { worktree = fresh }
+            }
+            pendingStarts[id] = nil
+            guard worktree.setupState != .failed else {
+                errorMessage = "Het setup-script van \(worktree.branch) is mislukt, dus de sessie is niet gestart. Bekijk de log en start de sessie in de worktree."
+                return
+            }
+            // Only jump to the session when the user is still looking at this worktree.
+            let follow = selection == .worktree(id)
+            let previous = selection
+            startSession(worktree: worktree, prompt: prompt, model: model, mode: mode, waitForSlot: waitForSlot)
+            if !follow { selection = previous }
         }
-        guard worktree.setupState != .failed else {
-            errorMessage = "Het setup-script van \(worktree.branch) is mislukt, dus de sessie is niet gestart. Bekijk de log in de worktree en start de sessie daar."
-            return
-        }
-        startSession(worktree: worktree, prompt: prompt, model: model, mode: mode, waitForSlot: waitForSlot)
     }
 
     /// Keeps the Mac awake while an agent is at work (Instellingen).

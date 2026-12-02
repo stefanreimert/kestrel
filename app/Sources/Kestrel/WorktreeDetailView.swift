@@ -1,7 +1,8 @@
 import SwiftUI
 import KestrelCore
 
-/// Werkruimte · Worktree zonder sessie: setup result and log, details, and removing the worktree.
+/// Werkruimte · Worktree (NieuweWorktree.html): setup result and log, starting a session, its sessions, and
+/// removing the worktree.
 struct WorktreeDetailView: View {
     var worktree: Worktree
 
@@ -21,6 +22,7 @@ struct WorktreeDetailView: View {
                     header
                     banners
                     composer
+                    sessionsSection
                 }
                 .padding(24)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -49,7 +51,8 @@ struct WorktreeDetailView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(worktree.branch).font(.largeTitle.weight(.semibold))
-                    Text("Worktree · geen sessie").font(.callout).foregroundStyle(.secondary)
+                    Text(model.openSessions(worktreeId: id).isEmpty ? "Worktree · geen sessie" : "Worktree")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button("Open in Finder") { model.openInFinder(worktree.url) }
@@ -97,23 +100,83 @@ struct WorktreeDetailView: View {
         }
     }
 
-    // MARK: Composer (sessions arrive in the next phase)
+    // MARK: Composer and sessions
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Wat moet Claude hier doen?").font(.title3.weight(.semibold))
             Text("De sessie start in deze worktree; je hoofd-checkout blijft onaangeroerd.")
                 .font(.callout).foregroundStyle(.secondary)
-            ScriptEditor(text: $task)
-                .font(.body)
+            PromptEditor(text: $task, placeholder: "Beschrijf de opdracht…")
                 .frame(height: 110)
-                .disabled(true)
-            HStack {
-                Text("Sessies starten kan vanaf de volgende versie.")
-                    .font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                if let writer = model.sessions?.writer(worktreeId: id) {
+                    Label("‘\(writer.title)’ schrijft al hier: een nieuwe sessie mag alleen plannen.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption).foregroundStyle(.orange)
+                        .lineLimit(2)
+                } else {
+                    Text("\(repo?.defaultModel.displayName ?? "") · \(model.settings.defaultPermissionMode.displayName)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
-                Button("Start sessie") {}
-                    .disabled(true)
+                Button("Meer opties…") {
+                    model.newSession = NewSessionRequest(worktreeId: worktree.id, prompt: task)
+                }
+                Button("Start sessie", action: start)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(!canStart)
+            }
+            if isRunning || model.pendingStarts[id] != nil {
+                Text(model.pendingStarts[id] != nil
+                     ? "De sessie start zodra het setup-script klaar is."
+                     : "Wacht tot het setup-script klaar is.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var canStart: Bool {
+        !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isRunning && model.pendingStarts[id] == nil
+            && row?.isMissing != true
+    }
+
+    private func start() {
+        guard canStart else { return }
+        let text = task.trimmingCharacters(in: .whitespacesAndNewlines)
+        if model.startSession(worktree: worktree, prompt: text, model: repo?.defaultModel ?? .opus,
+                              mode: model.settings.defaultPermissionMode) != nil {
+            task = ""
+        }
+    }
+
+    @ViewBuilder private var sessionsSection: some View {
+        let all = model.sessions?.sessions(worktreeId: id) ?? []
+        if !all.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Sessies").font(.title3.weight(.semibold))
+                Card {
+                    ForEach(Array(all.reversed().enumerated()), id: \.element.id) { index, session in
+                        if index > 0 { Divider() }
+                        Button {
+                            if let sid = session.id { model.selection = .session(sid) }
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(session.title).lineLimit(1)
+                                    Text("\(session.model.displayName) · \(session.lastActivityAt.formatted(.relative(presentation: .named)))")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                StatusBadge(status: session.status)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
         }
     }

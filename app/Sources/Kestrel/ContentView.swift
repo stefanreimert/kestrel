@@ -27,6 +27,18 @@ struct ContentView: View {
         .sheet(item: $model.repoSettings) { RepoSettingsSheet(repo: $0) }
         .sheet(item: $model.trustReview) { TrustReviewSheet(request: $0) }
         .sheet(isPresented: $model.showClaudeSetup) { ClaudeSetupSheet() }
+        .sheet(item: $model.newSession) { NewSessionSheet(request: $0) }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    model.newSession = NewSessionRequest(repoId: model.selectedRepoId)
+                } label: {
+                    Label("Nieuwe sessie", systemImage: "square.and.pencil")
+                }
+                .help("Nieuwe sessie (⌘N)")
+                .disabled(model.repos.isEmpty)
+            }
+        }
         .alert("Dat lukte niet", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: {
@@ -37,6 +49,7 @@ struct ContentView: View {
             model.reload()
         }
         .onChange(of: model.selection) { Task { await model.refreshStatus() } }
+        .onChange(of: model.sessions?.isBusy) { model.updateKeepAwake() }
         .task {
             // Until the file watcher arrives, keep git status roughly current.
             while !Task.isCancelled {
@@ -106,6 +119,11 @@ struct SidebarView: View {
                             worktreeRow(worktree)
                                 .padding(.leading, 22)
                                 .tag(AppModel.Selection.worktree(worktree.id ?? -1))
+                            ForEach(model.openSessions(worktreeId: worktree.id ?? -1)) { session in
+                                SessionRow(session: session)
+                                    .padding(.leading, 40)
+                                    .tag(AppModel.Selection.session(session.id ?? -1))
+                            }
                         }
                     }
                 }
@@ -115,6 +133,13 @@ struct SidebarView: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 Divider()
+                if let summary = sessionSummary {
+                    Text(summary)
+                        .font(.caption).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 8)
+                }
                 Button {
                     model.showLinkRepo = true
                 } label: {
@@ -126,6 +151,20 @@ struct SidebarView: View {
             }
             .background(.bar)
         }
+    }
+
+    /// "1 van 3 bezig · 1 in wachtrij".
+    private var sessionSummary: String? {
+        guard let sessions = model.sessions else { return nil }
+        let active = sessions.activeCount
+        let queued = sessions.queue.count
+        guard active > 0 || queued > 0 || sessions.pausedUntil != nil else { return nil }
+        var parts = ["\(active) van \(model.settings.maxParallel) bezig"]
+        if queued > 0 { parts.append("\(queued) in wachtrij") }
+        if let until = sessions.pausedUntil {
+            parts.append("limiet tot \(until.formatted(date: .omitted, time: .shortened))")
+        }
+        return parts.joined(separator: " · ")
     }
 
     private func repoRow(_ repo: Repo, expanded: Bool) -> some View {
@@ -158,6 +197,7 @@ struct SidebarView: View {
 
     private func worktreeRow(_ worktree: Worktree) -> some View {
         let running = model.runningSetups.contains(worktree.id ?? -1)
+        let hasSessions = !model.openSessions(worktreeId: worktree.id ?? -1).isEmpty
         return VStack(alignment: .leading, spacing: 1) {
             Text(worktree.branch).lineLimit(1).truncationMode(.middle)
             HStack(spacing: 4) {
@@ -166,7 +206,7 @@ struct SidebarView: View {
                     Text("Setup loopt")
                 } else if worktree.setupState == .failed {
                     Text("Setup mislukt").foregroundStyle(.red)
-                } else {
+                } else if !hasSessions {
                     Text("Nog geen sessie")
                 }
             }
@@ -175,7 +215,49 @@ struct SidebarView: View {
         }
         .padding(.vertical, 1)
         .contextMenu {
+            Button("Nieuwe sessie…") { model.newSession = NewSessionRequest(worktreeId: worktree.id) }
             Button("Open in Finder") { model.openInFinder(worktree.url) }
+        }
+    }
+}
+
+/// A session in the sidebar: status dot, title, and the time it has been busy or its status.
+private struct SessionRow: View {
+    var session: Session
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if session.status == .queued {
+                Image(systemName: "clock").font(.caption2).foregroundStyle(.secondary)
+            } else {
+                Circle().fill(session.status.tint).frame(width: 7, height: 7)
+            }
+            Text(session.title)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
+            trailing
+        }
+        .font(.callout)
+        .contextMenu {
+            if model.sessions?.runtime(session.id ?? -1)?.turnActive == true {
+                Button("Pauzeer") { model.sessions?.interrupt(session.id ?? -1) }
+            }
+            Button("Stop") { model.sessions?.stop(session.id ?? -1) }
+            Button("Archiveren") { model.sessions?.archive(session.id ?? -1) }
+        }
+    }
+
+    @ViewBuilder private var trailing: some View {
+        if session.status == .running, let since = model.sessions?.runtime(session.id ?? -1)?.turnStartedAt {
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                Text(Format.elapsed(since: since, now: context.date))
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+        } else if session.status != .idle {
+            StatusBadge(status: session.status)
         }
     }
 }
