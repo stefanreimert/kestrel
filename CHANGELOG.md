@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- Kestrel heeft een eigen app-icoon: drie sporen uit één, met een gekleurde wagon per sessie.
+
 ## [0.2.0] - Sessies
 
 - Claude Code koppelen: Kestrel zoekt de `claude`-CLI, toont versie en login, opent Terminal om in te loggen

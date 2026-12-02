@@ -27,6 +27,8 @@ cp "$BIN_DIR/Kestrel" "$APP/Contents/MacOS/Kestrel"
 for bundle in "$BIN_DIR"/*.bundle; do
   [ -e "$bundle" ] && cp -R "$bundle" "$APP/Contents/Resources/"
 done
+# App icon, made from docs/logo/kestrel-icon.svg by scripts/make-icon.sh.
+cp "$PACKAGE/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -36,6 +38,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleDevelopmentRegion</key><string>nl</string>
   <key>CFBundleDisplayName</key><string>Kestrel</string>
   <key>CFBundleExecutable</key><string>Kestrel</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Kestrel</string>
