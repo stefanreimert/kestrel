@@ -5,6 +5,7 @@ en conclusies: [docs/NOTES.md](../../../../docs/NOTES.md).
 
 - `*.jsonl`: stdout van `claude`, precies zoals het binnenkwam (één JSON-event per regel). Een beurt eindigt
   bij een `result`-event; een nep-`claude` speelt de volgende beurt af zodra er weer een regel op stdin komt.
+- `*.stdin.jsonl`: wat de proef op stdin stuurde (berichten en `control_response`), in volgorde.
 - `*.bridge.jsonl`: wat Claude Code naar de approval-bridge (MCP over stdio) stuurde, en het antwoord
   (`decision`) dat de proefbridge gaf. Regels met `rpc` loggen een binnenkomend verzoek; regels met `call`
   een `tools/call` met het antwoord.
@@ -32,6 +33,13 @@ claude -p --input-format stream-json --output-format stream-json --verbose --mod
 | `interrupt-control.jsonl` | idem | 2 berichten, `control_request` `interrupt` tijdens de tool | Zelfde `result`, `control_response`, proces loopt door en beantwoordt het tweede bericht |
 | `control-requests.jsonl` | – | `set_permission_mode`, `set_model`, een onbekend verzoek, 1 bericht | `control_response` success/error, `system/status` |
 | `permission-stdio.jsonl` | `--permission-prompt-tool stdio` | 1 bericht + `control_response` | `control_request` `can_use_tool` met `permission_suggestions` |
+| `stdio-deny.jsonl` (+ `.stdin.jsonl`) | `--permission-prompt-tool stdio` | 1 bericht + weigering met `message` | `tool_result` met `is_error` en de reden; `permission_denials` |
+| `stdio-write.jsonl` (+ `.stdin.jsonl`) | idem | 1 bericht + `allow` | `Write` in Handmatig: suggestie `setMode` `acceptEdits` |
+| `stdio-session-rule.jsonl` (+ `.stdin.jsonl`) | idem | 1 bericht + `allow` met `updatedPermissions` `addRules` (`session`) | Tweede `touch` vraagt niets meer |
+| `stdio-ask.jsonl`, `stdio-ask-multi.jsonl` (+ `.stdin.jsonl`) | idem | 1 bericht + `updatedInput.answers` | `AskUserQuestion` enkel- en meerkeuze (`"appel, kiwi"`) |
+| `stdio-plan-setmode.jsonl` (+ `.stdin.jsonl`) | idem + `--permission-mode plan` | 1 bericht + plan-akkoord met `setMode` | `system/status` `acceptEdits`, daarna `Write` zonder vraag |
+| `stdio-interrupt-pending.jsonl` (+ `.stdin.jsonl`) | idem | 1 bericht, `interrupt` terwijl de vraag openstaat, 1 vervolgbericht | `control_cancel_request`, geweigerde tool, proces loopt door |
+| `stdio-sigint-pending.jsonl` (+ `.stdin.jsonl`) | idem | 1 bericht, SIGINT terwijl de vraag openstaat | `control_cancel_request`, `result`, exitcode 0 |
 | `untrusted-default.jsonl` | – (repo met hook, `.mcp.json` en `CLAUDE.md`) | 1 bericht | Repo-hook draait (`hook_started`/`hook_response`), repo-MCP verbonden |
 | `resume-interrupted.jsonl` | `--resume <id>` na een SIGINT tijdens een tool, `--allowedTools "Bash(python3 *)"` | 1 vervolgbericht | De afgebroken beurt wordt opnieuw uitgevoerd; `system/task_started`/`task_notification` |
 | `transcript-interrupted-resumed.jsonl` | – | – | Ingekort transcript uit `~/.claude/projects/` (alleen `user`, `assistant`, `queue-operation`, `last-prompt`) van die sessie |
