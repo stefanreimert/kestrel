@@ -44,6 +44,17 @@ public final class AppDatabase: Sendable {
         return AppDatabase(writer: queue, backupFile: backup)
     }
 
+    /// Copies the database to `directory` as `kestrel-<stamp>-<label>.sqlite` (before an update swaps the app).
+    @discardableResult
+    public func backup(to directory: URL, label: String, now: Date = Date()) throws -> URL {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent("kestrel-\(Self.stampFormatter.string(from: now))-\(label).sqlite")
+        let target = try DatabaseQueue(path: file.path)
+        try writer.backup(to: target)
+        try target.close()
+        return file
+    }
+
     /// An empty, migrated in-memory database (for tests and previews).
     public static func inMemory() throws -> AppDatabase {
         var config = Configuration()
