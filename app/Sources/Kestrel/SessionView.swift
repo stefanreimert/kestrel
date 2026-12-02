@@ -71,13 +71,12 @@ struct SessionView: View {
                         .font(.title2.weight(.semibold))
                         .lineLimit(2)
                         .textSelection(.enabled)
+                    // No fixedSize here: a status line wider than the column leaves the whole window blank.
+                    // Why a plan-only session may only plan is in the banner below.
                     HStack(spacing: 8) {
-                        StatusBadge(status: session.status)
+                        StatusBadge(status: session.status).fixedSize()
                         Text(session.model.displayName)
                         Text(session.effectiveMode.displayName)
-                        if session.planOnly {
-                            Text("worktree bezet: alleen plannen").foregroundStyle(.orange)
-                        }
                         if session.status == .running, let since = runtime?.turnStartedAt {
                             TimelineView(.periodic(from: .now, by: 30)) { context in
                                 Text(Format.elapsed(since: since, now: context.date))
@@ -87,7 +86,6 @@ struct SessionView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                    .fixedSize()
                 }
                 Spacer(minLength: 8)
                 Button("Pauzeer") { manager?.interrupt(id) }

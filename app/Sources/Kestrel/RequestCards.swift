@@ -26,12 +26,10 @@ private struct RequestFrame<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Circle().fill(tint).frame(width: 8, height: 8)
-                Text(title).fontWeight(.semibold)
-                if let subtitle {
-                    Text(subtitle).foregroundStyle(.secondary).lineLimit(1)
-                }
+                (Text(title).fontWeight(.semibold) + Text(subtitle.map { " \($0)" } ?? "").foregroundStyle(.secondary))
+                    .fixedSize(horizontal: false, vertical: true)
             }
             content
         }
@@ -96,7 +94,7 @@ private struct ApprovalCard: View {
                 Text(description).foregroundStyle(.secondary)
             }
             CodeBox(text: detail)
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8) {
                 Button {
                     model.answer(record, .allow(), summary: "Toegestaan")
                 } label: {
@@ -190,7 +188,7 @@ private struct QuestionCard: View {
             ForEach(questions) { question in
                 questionView(question)
             }
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8) {
                 Button {
                     submit()
                 } label: {
@@ -296,20 +294,17 @@ private struct PlanCard: View {
 
     var body: some View {
         RequestFrame(title: "Plan ter goedkeuring", subtitle: "· Claude schrijft pas code na jouw akkoord", tint: .purple) {
-            ScrollView {
-                MarkdownText(text: record.request.plan ?? "(leeg plan)")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-            }
-            .frame(maxHeight: 380)
-            .fixedSize(horizontal: false, vertical: true)
-            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            // The whole plan, without a scroll view of its own: the conversation already scrolls.
+            MarkdownText(text: record.request.plan ?? "(leeg plan)")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
             if session.planOnly {
                 Text("Een andere sessie schrijft al in deze worktree. Na akkoord maakt Kestrel een eigen worktree waarin een nieuwe sessie het plan bouwt; deze sessie wordt dan gearchiveerd.")
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8) {
                 Button {
                     approve()
                 } label: {
@@ -324,7 +319,6 @@ private struct PlanCard: View {
                     model.answer(record, .deny(message: "Het plan is afgewezen. Maak geen nieuw plan en wacht op mijn volgende bericht."),
                                  summary: "Plan afgewezen")
                 }
-                Spacer(minLength: 8)
                 Picker("Daarna:", selection: $mode) {
                     ForEach([PermissionMode.default, .acceptEdits, .auto]) { Text($0.displayName).tag($0) }
                 }
