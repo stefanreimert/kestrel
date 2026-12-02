@@ -1,0 +1,12 @@
+.DS_Store
+# Swift / Xcode
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+build/
+dist/
+# Lokale instellingen en geheimen
+.env
+.claude/settings.local.json

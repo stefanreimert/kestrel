@@ -1,0 +1,54 @@
+# Kestrel
+
+Native macOS-app (SwiftUI, macOS 14+) om meerdere Claude Code-sessies tegelijk te beheren: per repo, per git
+worktree en per sessie. Alleen voor persoonlijk gebruik.
+
+Lees eerst:
+
+1. `docs/SPEC.md` — de spec. Begin bij de sectie **Besluiten**: die gaat voor op alles.
+2. `docs/PLAN.md` — het uitvoeringsplan en de stand per fase (maak je in de eerste sessie).
+3. `docs/NOTES.md` — geverifieerde feiten over de `claude`-CLI (flags, events, antwoordformaten).
+4. `docs/design/` — de schermontwerpen als HTML (zie de README daar).
+
+## Kern van de architectuur
+
+- De app start per sessie de `claude`-CLI van de gebruiker (Homebrew) met stream-json in/uit, `cwd` = worktree.
+  Geen Agent SDK, geen Node.
+- Approvals lopen via `--permission-prompt-tool` naar `kestrel-mcp` (een klein MCP-programma in de app) en via
+  een lokale socket naar de app.
+- Git-werk via `git` en `gh`. Opslag in SQLite met migraties en een back-up vóór elke migratie.
+
+## Regels
+
+- Volg de spec. Is iets onduidelijk of wil je afwijken: vraag het eerst, en werk daarna **Besluiten** in
+  `docs/SPEC.md` bij.
+- Controleer aannames over de `claude`-CLI (`claude --help`, docs op code.claude.com) en leg ze vast in
+  `docs/NOTES.md` voordat je erop bouwt.
+- Processen altijd starten met een argumentenlijst, nooit via een shell-string met invoer. Uitzondering: het
+  setup-script van een repo, dat de gebruiker zelf invult.
+- Sessies stoppen met SIGINT, nooit met SIGTERM.
+- Een worktree met niet-gecommitte wijzigingen wordt nooit automatisch verwijderd.
+- Hooks en MCP-servers van een repo pas gebruiken nadat de gebruiker de repo heeft vertrouwd.
+- Geen secrets in bestanden, logs of tests. Kestrel bewaart geen Claude-login.
+- Parse de stream-json-output tolerant: onbekende events en velden overslaan, nooit crashen.
+- UI-teksten in het Nederlands; code, identifiers, commits en PR's in het Engels.
+- Native macOS-stijl met systeemkleuren, zodat licht en donker vanzelf werken.
+
+## Testen
+
+- Logica zit in `KestrelCore` en heeft tests. UI-code blijft dun.
+- Sessietests gebruiken een nep-`claude` (een script dat opgenomen stream-json uit `app/Tests/Fixtures/`
+  afspeelt), zodat tests geen tokens kosten.
+- Echte proefruns met de CLI alleen in tijdelijke mappen, met korte prompts en een klein model (`--model haiku`).
+
+## Werkafspraken
+
+- Per fase uit het bouwplan een branch (`fase-1-fundament`, …), kleine commits en een PR via `gh`.
+- Na elke fase: `swift build` en `swift test` groen, `scripts/install.sh` werkt, `CHANGELOG.md` bijgewerkt, fase
+  afgevinkt in `docs/PLAN.md` en `docs/SPEC.md`. Dan stoppen en de gebruiker laten testen.
+- Na akkoord: mergen en taggen (`v0.1.0` na fase 1, `v0.2.0` na fase 2, …).
+- Houd de commando's hieronder actueel.
+
+## Commando's
+
+Nog in te vullen tijdens fase 1 (bouwen, testen, installeren, release).
