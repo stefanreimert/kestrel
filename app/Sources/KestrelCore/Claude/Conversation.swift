@@ -18,6 +18,18 @@ public struct ToolCall: Sendable, Equatable {
 
     public var isFinished: Bool { result != nil }
 
+    /// The answers of a finished `AskUserQuestion`, from its result text
+    /// (`The user answered: "<vraag>"="<antwoord>", …`).
+    public var answeredQuestions: [(question: String, answer: String)] {
+        guard name == "AskUserQuestion", let result, !isError else { return [] }
+        guard let regex = try? NSRegularExpression(pattern: #""((?:[^"\\]|\\.)*)"="((?:[^"\\]|\\.)*)""#) else { return [] }
+        let range = NSRange(result.startIndex..., in: result)
+        return regex.matches(in: result, range: range).compactMap { match in
+            guard let q = Range(match.range(at: 1), in: result), let a = Range(match.range(at: 2), in: result) else { return nil }
+            return (String(result[q]), String(result[a]))
+        }
+    }
+
     /// The one thing that says what the call does: the command, file, pattern or URL.
     public var summary: String {
         for key in ["command", "file_path", "notebook_path", "path", "pattern", "url", "query", "skill", "description", "prompt"] {

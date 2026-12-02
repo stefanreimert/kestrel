@@ -51,7 +51,10 @@ final class AppModel {
     private(set) var worktreeService: WorktreeService?
     private(set) var sessions: SessionManager?
     let claude = ClaudeSetup()
+    let notifier = Notifier()
     private let keepAwake = KeepAwake()
+    /// Plans whose own worktree is being made, so a second click does nothing.
+    private(set) var buildingPlans: Set<Int64> = []
 
     init(paths: AppPaths = .standard) {
         git = ToolLocator.standard.locate("git").map { GitService(git: $0) }
@@ -74,6 +77,9 @@ final class AppModel {
         }
         applyTheme()
         reload()
+        notifier.model = self
+        notifier.start()
+        sessions?.onAttention = { [weak self] attention in self?.notifier.post(attention) }
         sessions?.restore()
         claude.settingsPath = settings.claudePath
         Task {
@@ -316,6 +322,87 @@ final class AppModel {
 
     var hasLiveProcesses: Bool {
         sessions?.runtimes.values.contains { $0.hasProcess } ?? false
+    }
+
+    // MARK: Requests (approvals, questions, plans)
+
+    /// Answers a request from a card or a notification.
+    func answer(_ record: PendingRequest, _ decision: Decision, summary: String) {
+        guard let sessions, let id = record.id else { return }
+        if !sessions.answer(id, decision, summary: summary) {
+            show("Deze vraag is al beantwoord of vervallen.")
+        }
+        notifier.updateBadge()
+    }
+
+    /// *Altijd toestaan in deze repo*.
+    func allowAlways(_ record: PendingRequest) {
+        guard let sessions, let id = record.id else { return }
+        if sessions.allowAlways(id) {
+            reload()
+            let rules = record.request.suggestedRules.joined(separator: ", ")
+            show("Altijd toegestaan in deze repo: \(rules)")
+        } else {
+            show("Deze vraag is al beantwoord of vervallen.")
+        }
+        notifier.updateBadge()
+    }
+
+    /// *Aanpassen…*: Claude stays in plan mode and revises the plan with this feedback.
+    func revisePlan(_ record: PendingRequest, feedback: String) {
+        let text = feedback.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        answer(record, .deny(message: "Pas het plan aan: \(text)"), summary: "Aanpassen: \(text)")
+    }
+
+    /// The plan of a plan-only session (SPEC, Besluiten "Plan van een tweede sessie"): a new worktree with its
+    /// own branch and a new session that builds the plan; the planning session is archived.
+    func buildPlanInOwnWorktree(_ record: PendingRequest, mode: PermissionMode) {
+        guard let sessions, let id = record.id, !buildingPlans.contains(id),
+              let session = session(id: record.sessionId), let sessionId = session.id,
+              let worktree = worktree(id: session.worktreeId), let repo = repo(id: worktree.repoId),
+              let plan = record.request.plan else { return }
+        buildingPlans.insert(id)
+        Task {
+            defer { buildingPlans.remove(id) }
+            do {
+                let branch = try await freeBranch(for: session.title, in: repo)
+                // The first line becomes the new session's title.
+                let prompt = "\(session.title)\n\nVoer dit plan uit; het is in een andere sessie goedgekeurd:\n\n\(plan)"
+                try await startSessionInNewWorktree(repo: repo, branch: branch, prompt: prompt, model: session.model,
+                                                    mode: mode, waitForSlot: true)
+                sessions.answer(id, .deny(message: "Het plan is goedgekeurd en wordt in een eigen worktree uitgevoerd door een nieuwe sessie. Je hoeft hier niets meer te doen."),
+                                summary: "Plan akkoord · bouwt in \(branch)")
+                sessions.archive(sessionId)
+                notifier.updateBadge()
+                show("Het plan wordt gebouwd in \(branch).")
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// A new branch for a plan: the suggestion from the title, with -2, -3, … when that one is taken.
+    private func freeBranch(for title: String, in repo: Repo) async throws -> String {
+        guard let worktreeService else { throw WorktreeError.invalidBranchName("") }
+        let suggested = BranchName.suggest(from: title)
+        let base = suggested.isEmpty ? "feat/plan" : suggested
+        for attempt in 1...20 {
+            let branch = attempt == 1 ? base : "\(base)-\(attempt)"
+            do {
+                if case .newBranch = try await worktreeService.plan(repo: repo, branch: branch).source { return branch }
+            } catch WorktreeError.folderExists, WorktreeError.branchCheckedOut {
+                continue
+            }
+        }
+        throw WorktreeError.folderExists(repo.worktreeRootURL.appendingPathComponent(base).path)
+    }
+
+    /// For notifications and cards: paths inside the session's worktree relative to it.
+    func displayPath(_ text: String, sessionId: Int64) -> String {
+        guard let session = session(id: sessionId), let worktree = worktree(id: session.worktreeId) else { return text }
+        let prefix = worktree.path.hasSuffix("/") ? worktree.path : worktree.path + "/"
+        return text.replacingOccurrences(of: prefix, with: "")
     }
 
     func revealTranscript(_ session: Session) {

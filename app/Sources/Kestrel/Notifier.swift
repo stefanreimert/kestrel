@@ -1,0 +1,180 @@
+import AppKit
+import KestrelCore
+import UserNotifications
+
+/// macOS notifications with action buttons (SPEC, "Meldingen"; Menubalk.html): only for requests that wait for
+/// the user, review, errors and the subscription limit. *Toestaan* is only offered for safe commands
+/// (SafeCommandClassifier); everything else has *Openen*.
+@MainActor
+final class Notifier: NSObject, UNUserNotificationCenterDelegate {
+    enum Category {
+        static let safeRequest = "request-safe"
+        static let request = "request"
+        static let question = "question"
+        static let plain = "plain"
+    }
+
+    enum Action {
+        static let allow = "allow"
+        static let deny = "deny"
+        static let open = "open"
+    }
+
+    weak var model: AppModel?
+    private var center: UNUserNotificationCenter?
+
+    /// Notifications need a real app bundle; a bare `swift run` binary has none.
+    static var available: Bool {
+        Bundle.main.bundleURL.pathExtension == "app" && Bundle.main.bundleIdentifier != nil
+    }
+
+    func start() {
+        guard Self.available else { return }
+        let center = UNUserNotificationCenter.current()
+        self.center = center
+        center.delegate = self
+        // No `.foreground` on Toestaan and Weigeren: answering does not bring the app to the front.
+        let allow = UNNotificationAction(identifier: Action.allow, title: "Toestaan", options: [])
+        let deny = UNNotificationAction(identifier: Action.deny, title: "Weigeren", options: [.destructive])
+        let open = UNNotificationAction(identifier: Action.open, title: "Openen", options: [.foreground])
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: Category.safeRequest, actions: [allow, deny, open], intentIdentifiers: []),
+            UNNotificationCategory(identifier: Category.request, actions: [open, deny], intentIdentifiers: []),
+            UNNotificationCategory(identifier: Category.question, actions: [open], intentIdentifiers: []),
+            UNNotificationCategory(identifier: Category.plain, actions: [open], intentIdentifiers: []),
+        ])
+        Task {
+            _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+        }
+    }
+
+    // MARK: Posting
+
+    func post(_ attention: Attention) {
+        defer { updateBadge() }
+        guard let model, let center else { return }
+        switch attention {
+        case .requestClosed(let requestId):
+            center.removeDeliveredNotifications(withIdentifiers: ["request-\(requestId)"])
+            center.removePendingNotificationRequests(withIdentifiers: ["request-\(requestId)"])
+            return
+        default:
+            break
+        }
+        guard model.settings.notificationsEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.sound = .default
+        content.categoryIdentifier = Category.plain
+        let identifier: String
+        switch attention {
+        case .request(let sessionId, let requestId):
+            guard let record = model.sessions?.request(requestId), let session = model.session(id: sessionId) else { return }
+            let request = record.request
+            identifier = "request-\(requestId)"
+            content.title = "\(session.title) \(request.wantsTo)"
+            content.threadIdentifier = "session-\(sessionId)"
+            content.userInfo = ["sessionId": sessionId, "requestId": requestId]
+            switch record.kind {
+            case .tool:
+                let safety = model.sessions?.safety(of: record) ?? .unsafe(SafeCommandClassifier.unknown)
+                content.body = model.displayPath(request.summary, sessionId: sessionId)
+                if let reason = safety.reason { content.body += "\n\(reason): goedkeuren kan alleen in de app." }
+                content.categoryIdentifier = safety.isSafe ? Category.safeRequest : Category.request
+            case .question:
+                content.body = request.questions.map(\.question).joined(separator: "\n")
+                content.categoryIdentifier = Category.question
+            case .plan:
+                content.body = Self.firstLine(of: request.plan ?? "")
+                content.categoryIdentifier = Category.question
+            }
+        case .review(let sessionId):
+            guard let session = model.session(id: sessionId) else { return }
+            identifier = "review-\(sessionId)"
+            content.title = "\(session.title) is klaar voor review"
+            content.body = model.worktree(id: session.worktreeId).map { "Wijzigingen in \($0.branch)" } ?? ""
+            content.userInfo = ["sessionId": sessionId]
+        case .failed(let sessionId, let message):
+            guard let session = model.session(id: sessionId) else { return }
+            identifier = "failed-\(sessionId)"
+            content.title = "\(session.title) is gestopt met een fout"
+            content.body = message
+            content.userInfo = ["sessionId": sessionId]
+        case .limitReached(let until):
+            identifier = "limit"
+            content.title = "Abonnementslimiet bereikt"
+            let time = until.map { " tot \($0.formatted(date: .omitted, time: .shortened))" } ?? ""
+            content.body = "Sessies wachten\(time). Lopende beurten maken hun werk af."
+        case .requestClosed:
+            return
+        }
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+    }
+
+    /// The number of waiting requests on the Dock icon.
+    func updateBadge() {
+        let count = model?.sessions?.openRequests.count ?? 0
+        NSApp?.dockTile.badgeLabel = count > 0 ? String(count) : nil
+    }
+
+    static func firstLine(of markdown: String) -> String {
+        let line = markdown.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty } ?? ""
+        return line.trimmingCharacters(in: CharacterSet(charactersIn: "# "))
+    }
+
+    // MARK: Responses
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
+    ) async {
+        let info = response.notification.request.content.userInfo
+        let action = response.actionIdentifier
+        let sessionId = (info["sessionId"] as? NSNumber)?.int64Value
+        let requestId = (info["requestId"] as? NSNumber)?.int64Value
+        await MainActor.run { self.handle(action: action, sessionId: sessionId, requestId: requestId) }
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        let sessionId = (notification.request.content.userInfo["sessionId"] as? NSNumber)?.int64Value
+        let quiet = await MainActor.run { self.isLookingAt(sessionId) }
+        return quiet ? [.list] : [.banner, .list, .sound]
+    }
+
+    private func handle(action: String, sessionId: Int64?, requestId: Int64?) {
+        guard let model else { return }
+        switch action {
+        case Action.allow:
+            // Check again: only safe requests get this button, but the request may have changed since.
+            guard let requestId, let record = model.sessions?.request(requestId),
+                  model.sessions?.safety(of: record).isSafe == true else {
+                open(sessionId)
+                return
+            }
+            model.answer(record, .allow(), summary: "Toegestaan vanuit een melding")
+        case Action.deny:
+            guard let requestId, let record = model.sessions?.request(requestId) else { return }
+            model.answer(record, .deny(message: "De gebruiker heeft dit geweigerd."), summary: "Geweigerd vanuit een melding")
+        case UNNotificationDismissActionIdentifier:
+            break
+        default:
+            open(sessionId)
+        }
+    }
+
+    /// The user already sees this session: no banner.
+    private func isLookingAt(_ sessionId: Int64?) -> Bool {
+        guard let sessionId, NSApp.isActive, NSApp.keyWindow != nil else { return false }
+        return model?.selectedSessionId == sessionId
+    }
+
+    private func open(_ sessionId: Int64?) {
+        if let sessionId { model?.selection = .session(sessionId) }
+        NSApp.activate()
+        if let window = NSApp.windows.first(where: { $0.canBecomeMain }) {
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+}

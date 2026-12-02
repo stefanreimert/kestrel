@@ -115,3 +115,31 @@ import Testing
         #expect(PermissionRequest(requestId: "1", request: ["subtype": "can_use_tool"]) == nil)
     }
 }
+
+@Suite struct AnsweredQuestionTests {
+    func calls(in fixture: String) throws -> [ToolCall] {
+        var conversation = Conversation()
+        for line in try Fixtures.lines(fixture) {
+            conversation.apply(StreamEvent.decode(line).event)
+        }
+        return conversation.items.compactMap { if case .tool(let call) = $0.kind { call } else { nil } }
+    }
+
+    @Test func readsTheAnswerFromTheToolResult() throws {
+        let call = try #require(try calls(in: "stdio-ask.jsonl").first { $0.name == "AskUserQuestion" })
+        let answers = call.answeredQuestions
+        #expect(answers.count == 1)
+        #expect(answers.first?.question == "Welke kleur wil je?")
+        #expect(answers.first?.answer == "blauw")
+    }
+
+    @Test func severalChoicesStayOneAnswer() throws {
+        let call = try #require(try calls(in: "stdio-ask-multi.jsonl").first { $0.name == "AskUserQuestion" })
+        #expect(call.answeredQuestions.map(\.answer) == ["appel, kiwi"])
+    }
+
+    @Test func otherToolsHaveNoAnswers() {
+        let call = ToolCall(id: "t", name: "Bash", input: ["command": "ls"], result: "\"a\"=\"b\"")
+        #expect(call.answeredQuestions.isEmpty)
+    }
+}

@@ -4,6 +4,7 @@ import KestrelCore
 /// The Gesprek tab: messages, collapsed tool calls, collapsible thinking and notices.
 struct ConversationView: View {
     var runtime: SessionRuntime
+    var session: Session
     /// Paths in tool calls are shown relative to this folder.
     var worktreePath: String
 
@@ -18,11 +19,20 @@ struct ConversationView: View {
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.top, 40)
                     }
+                    let waiting = Set(runtime.pending.compactMap(\.toolUseId))
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        row(item, startsReply: startsReply(at: index, in: items))
-                            .id(item.id)
+                        // A call that waits for the user is shown as its card below.
+                        if !isWaiting(item, on: waiting) {
+                            row(item, startsReply: startsReply(at: index, in: items))
+                                .id(item.id)
+                        }
                     }
-                    if runtime.turnActive {
+                    ForEach(Array(runtime.pending.enumerated()), id: \.element.requestId) { index, record in
+                        RequestCard(record: record, session: session, worktreePath: worktreePath)
+                            .environment(\.isPrimaryRequest, index == 0)
+                            .padding(.leading, 32)
+                    }
+                    if runtime.turnActive && runtime.pending.isEmpty {
                         BusyRow(since: runtime.turnStartedAt)
                     }
                     ForEach(Array(runtime.outbox.enumerated()), id: \.offset) { _, text in
@@ -37,12 +47,18 @@ struct ConversationView: View {
             }
             .onChange(of: runtime.conversation.items.count) { scroll(proxy) }
             .onChange(of: runtime.turnActive) { scroll(proxy) }
+            .onChange(of: runtime.pending.count) { scroll(proxy) }
             .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
         }
     }
 
     private func scroll(_ proxy: ScrollViewProxy) {
         withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo("bottom", anchor: .bottom) }
+    }
+
+    private func isWaiting(_ item: ConversationItem, on toolUseIds: Set<String>) -> Bool {
+        guard case .tool(let call) = item.kind else { return false }
+        return !call.isFinished && toolUseIds.contains(call.id)
     }
 
     /// Claude's avatar goes on the first assistant row after a user message or notice.
@@ -62,6 +78,10 @@ struct ConversationView: View {
             ReplyRow(showsAvatar: startsReply) { MarkdownText(text: text) }
         case .thinking(let text):
             ReplyRow(showsAvatar: startsReply) { ThinkingRow(text: text) }
+        case .tool(let call) where call.name == "AskUserQuestion" && call.isFinished:
+            ReplyRow(showsAvatar: startsReply) { AnsweredQuestionsRow(call: call) }
+        case .tool(let call) where call.name == "ExitPlanMode":
+            ReplyRow(showsAvatar: startsReply) { PlanRow(call: call) }
         case .tool(let call):
             ReplyRow(showsAvatar: startsReply) { ToolCallRow(call: call, worktreePath: worktreePath) }
         case .notice(let notice):
@@ -213,6 +233,71 @@ struct ToolCallRow: View {
         let all = text.split(separator: "\n", omittingEmptySubsequences: false)
         guard all.count > lines else { return text }
         return all.prefix(lines).joined(separator: "\n") + "\n… nog \(all.count - lines) regels"
+    }
+}
+
+/// A finished `AskUserQuestion`: the questions with the answers given.
+private struct AnsweredQuestionsRow: View {
+    var call: ToolCall
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            let answers = call.answeredQuestions
+            if answers.isEmpty {
+                Label(call.isError ? "Vraag niet beantwoord" : "Vraag beantwoord", systemImage: call.isError ? "xmark" : "checkmark")
+                    .foregroundStyle(.secondary)
+                if call.isError, let result = call.result {
+                    Text(result).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
+            } else {
+                ForEach(Array(answers.enumerated()), id: \.offset) { _, pair in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "checkmark").foregroundStyle(.green).font(.caption)
+                        Text(pair.question).foregroundStyle(.secondary)
+                        Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.tertiary)
+                        Text(pair.answer).fontWeight(.medium)
+                    }
+                }
+            }
+        }
+        .font(.callout)
+        .textSelection(.enabled)
+    }
+}
+
+/// An `ExitPlanMode` call: the plan, collapsed, with what became of it.
+private struct PlanRow: View {
+    var call: ToolCall
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            DisclosureGroup(isExpanded: $expanded) {
+                MarkdownText(text: call.input["plan"]?.string ?? "")
+                    .padding(.top, 6)
+            } label: {
+                Label(title, systemImage: icon)
+                    .foregroundStyle(color)
+            }
+            if call.isError, let result = call.result, !result.isEmpty {
+                Text(result).font(.caption).foregroundStyle(.secondary).lineLimit(3).padding(.leading, 18)
+            }
+        }
+        .font(.callout)
+    }
+
+    private var title: String {
+        if !call.isFinished { return "Plan wacht op akkoord" }
+        return call.isError ? "Plan niet uitgevoerd" : "Plan goedgekeurd"
+    }
+
+    private var icon: String {
+        if !call.isFinished { return "list.bullet.clipboard" }
+        return call.isError ? "arrow.uturn.backward" : "checkmark.seal"
+    }
+
+    private var color: Color {
+        call.isFinished && !call.isError ? .green : .secondary
     }
 }
 
