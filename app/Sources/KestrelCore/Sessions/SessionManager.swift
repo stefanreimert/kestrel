@@ -19,6 +19,8 @@ public final class SessionRuntime {
     public internal(set) var contextTokens: Int?
     /// Tokens of all turns of the session together.
     public internal(set) var totalUsage = TokenUsage()
+    /// Permission requests, questions and plans that wait for the user, oldest first.
+    public internal(set) var pending: [PendingRequest] = []
 
     /// A `claude` process is running for this session (observed, unlike `process`).
     public private(set) var hasProcess = false
@@ -52,6 +54,19 @@ public final class SessionRuntime {
     }
 }
 
+/// Something the user should hear about, for notifications (SPEC, "Meldingen").
+public enum Attention: Sendable, Equatable {
+    /// A permission request, question or plan waits (`PendingRequest.id`).
+    case request(sessionId: Int64, requestId: Int64)
+    /// That request was answered or expired; its notification can go.
+    case requestClosed(requestId: Int64)
+    /// A turn ended with changes in the worktree.
+    case review(sessionId: Int64)
+    case failed(sessionId: Int64, message: String)
+    /// The subscription limit was reached; the queue waits until `until`.
+    case limitReached(until: Date?)
+}
+
 /// Starts, feeds and stops the `claude` processes, keeps the queue and the statuses (SPEC, "Sessiestatussen").
 ///
 /// One process per session, kept open between turns and stopped with SIGINT after `idleTimeout`. Quitting the app
@@ -80,6 +95,8 @@ public final class SessionManager {
     public private(set) var pausedUntil: Date?
     /// Last error that did not belong to one session (e.g. the database).
     public var problem: String?
+    /// Called for notifications: waiting requests, review, errors and the subscription limit.
+    @ObservationIgnored public var onAttention: (@MainActor (Attention) -> Void)?
 
     @ObservationIgnored public let database: AppDatabase
     @ObservationIgnored let git: GitService
@@ -144,6 +161,8 @@ public final class SessionManager {
     /// Reads the sessions and continues what the last run left: busy turns go back into the queue with
     /// `resumeTurn`, so they continue with `--resume` (NOTES, "Hervatten").
     public func restore() {
+        // Requests from the last run belonged to processes that are gone.
+        do { try database.expireOpenRequests() } catch { report(error) }
         reload()
         for session in sessions where session.status.isActive {
             update(session.id!) { s in
@@ -338,6 +357,148 @@ public final class SessionManager {
         update(id) { $0.status = status }
     }
 
+    // MARK: Requests (approvals, questions, plans)
+
+    /// All requests that wait for the user, oldest first.
+    public var openRequests: [PendingRequest] {
+        runtimes.values.flatMap(\.pending).sorted { $0.createdAt < $1.createdAt }
+    }
+
+    public func request(_ requestId: Int64) -> PendingRequest? {
+        runtimes.values.lazy.flatMap(\.pending).first { $0.id == requestId }
+    }
+
+    /// Whether a request may be approved from a notification (SafeCommandClassifier).
+    public func safety(of request: PendingRequest) -> CommandSafety {
+        guard let session = session(request.sessionId),
+              let worktree = try? database.worktree(id: session.worktreeId) else { return .unsafe(SafeCommandClassifier.unknown) }
+        return SafeCommandClassifier.classify(request.request, worktree: worktree.path)
+    }
+
+    /// Answers a waiting request. `summary` is what the conversation and the logs show; false when the request is
+    /// no longer open (answered elsewhere, or its process stopped).
+    @discardableResult
+    public func answer(_ requestId: Int64, _ decision: Decision, summary: String? = nil) -> Bool {
+        guard let runtime = runtimes.values.first(where: { $0.pending.contains { $0.id == requestId } }),
+              let record = runtime.pending.first(where: { $0.id == requestId }) else { return false }
+        guard let process = runtime.process else {
+            close(record, runtime: runtime, state: .expired, answer: "Vervallen")
+            return false
+        }
+        let line = StdinMessage.permission(record.requestId, decision)
+        do {
+            try process.write(line)
+        } catch {
+            runtime.log.add(.error, "antwoord versturen mislukt: \(error.localizedDescription)", isError: true)
+            close(record, runtime: runtime, state: .expired, answer: "Vervallen")
+            return false
+        }
+        let state: PendingRequest.State = record.kind == .tool ? (decision.isAllow ? .allowed : .denied) : .answered
+        let text = summary ?? Self.describe(decision)
+        runtime.log.add(.permission, "\(record.tool) · \(text)", json: JSONValue.parse(line))
+        close(record, runtime: runtime, state: state, answer: text)
+        // A plan approved with a mode, or "Edits automatisch" for the rest of the session.
+        if case .allow(_, let updates) = decision {
+            for case .setMode(let mode) in updates where session(record.sessionId)?.planOnly == false {
+                update(record.sessionId) { $0.permissionMode = mode }
+            }
+        }
+        return true
+    }
+
+    /// *Altijd toestaan in deze repo*: stores the rules the CLI suggested in the repo, so new sessions get them
+    /// with `--allowedTools`, allows this request with the rules for the rest of the process, and answers other
+    /// open requests in the same repo that the rules now cover.
+    @discardableResult
+    public func allowAlways(_ requestId: Int64) -> Bool {
+        guard let record = request(requestId), let session = session(record.sessionId),
+              let worktree = try? database.worktree(id: session.worktreeId),
+              var repo = try? database.repo(id: worktree.repoId) else { return false }
+        let rules = record.request.suggestedRules
+        guard !rules.isEmpty else { return false }
+        repo.allowRules += rules.filter { !repo.allowRules.contains($0) }
+        do {
+            try database.update(repo)
+        } catch {
+            report(error)
+            return false
+        }
+        guard answer(requestId, .allow(updates: [.addRules(rules)]), summary: "Altijd toegestaan in deze repo") else { return false }
+        for other in openRequests where covered(other.request, by: repo) && repoId(of: other.sessionId) == repo.id {
+            answer(other.id!, .allow(), summary: "Altijd toegestaan in deze repo")
+        }
+        return true
+    }
+
+    private func receive(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
+        let id = runtime.sessionId
+        if let repo = repo(of: id), covered(permission, by: repo) {
+            // The CLI still asks for some commands it was given with --allowedTools, e.g. with `>` (NOTES).
+            let line = StdinMessage.permission(permission.requestId, .allow())
+            try? process.write(line)
+            runtime.log.add(.permission, "\(permission.toolName) · automatisch toegestaan (altijd toestaan in deze repo)",
+                            json: JSONValue.parse(line))
+            return
+        }
+        do {
+            let record = try database.insert(PendingRequest(sessionId: id, request: permission))
+            runtime.pending.append(record)
+            update(id) { s in
+                s.status = .waiting
+                s.lastActivityAt = Date()
+            }
+            onAttention?(.request(sessionId: id, requestId: record.id!))
+        } catch {
+            report(error)
+            try? process.write(StdinMessage.permission(permission.requestId, .deny(message: "Kestrel kon de vraag niet bewaren.")))
+        }
+    }
+
+    /// Every rule the CLI suggests for this request is already allowed in the repo. The CLI splits compound
+    /// commands itself, so a `; rm …` part brings its own rule, which is not in the list.
+    private func covered(_ request: PermissionRequest, by repo: Repo) -> Bool {
+        let rules = request.suggestedRules
+        return !rules.isEmpty && rules.allSatisfy(repo.allowRules.contains)
+    }
+
+    private func repo(of sessionId: Int64) -> Repo? {
+        guard let session = session(sessionId), let worktree = try? database.worktree(id: session.worktreeId) else { return nil }
+        return try? database.repo(id: worktree.repoId)
+    }
+
+    private func repoId(of sessionId: Int64) -> Int64? {
+        guard let session = session(sessionId) else { return nil }
+        return (try? database.worktree(id: session.worktreeId))?.repoId
+    }
+
+    private func close(_ record: PendingRequest, runtime: SessionRuntime, state: PendingRequest.State, answer: String) {
+        runtime.pending.removeAll { $0.id == record.id }
+        var closed = record
+        closed.state = state
+        closed.answeredAt = Date()
+        closed.answer = answer
+        do { try database.update(closed) } catch { report(error) }
+        if state == .expired { runtime.log.add(.permission, "\(record.tool) · vervallen") }
+        if runtime.pending.isEmpty, session(runtime.sessionId)?.status == .waiting {
+            update(runtime.sessionId) { $0.status = runtime.turnActive ? .running : .idle }
+        }
+        if let id = record.id { onAttention?(.requestClosed(requestId: id)) }
+    }
+
+    /// Requests of a process that is gone, or of a turn that ended, can no longer be answered.
+    private func expirePending(_ runtime: SessionRuntime) {
+        for record in runtime.pending {
+            close(record, runtime: runtime, state: .expired, answer: "Vervallen")
+        }
+    }
+
+    static func describe(_ decision: Decision) -> String {
+        switch decision {
+        case .allow: "Toegestaan"
+        case .deny(let message): "Geweigerd: \(message)"
+        }
+    }
+
     // MARK: Queue
 
     /// Starts queued sessions while slots are free and the limit is not reached.
@@ -361,8 +522,10 @@ public final class SessionManager {
 
     private func pause(until date: Date?) {
         let until = max(pausedUntil ?? .distantPast, date ?? Date().addingTimeInterval(5 * 60))
+        let wasPaused = pausedUntil != nil
         pausedUntil = until
         scheduleResume(at: until)
+        if !wasPaused { onAttention?(.limitReached(until: until)) }
     }
 
     private func scheduleResume(at date: Date) {
@@ -517,9 +680,23 @@ public final class SessionManager {
         case .result(let info):
             runtime.conversation.apply(event)
             turnEnded(info, runtime: runtime)
-        case .controlRequest(let requestId, let subtype, _):
-            // Approvals come in phase 3; refuse anything else so the CLI does not wait for ever.
-            try? process.write(StdinMessage.controlError(requestId, "Kestrel ondersteunt '\(subtype)' nog niet."))
+        case .systemStatus(let mode, _):
+            // After a plan approval with another mode, or a mode switch the CLI made itself.
+            if let mode = PermissionMode(cli: mode), let session = session(id), !session.planOnly,
+               session.permissionMode != mode {
+                update(id) { $0.permissionMode = mode }
+            }
+        case .controlRequest(let requestId, let subtype, let request):
+            if let permission = PermissionRequest(requestId: requestId, request: request) {
+                receive(permission, runtime: runtime, process: process)
+            } else {
+                // Refuse what Kestrel does not handle, so the CLI does not wait for ever.
+                try? process.write(StdinMessage.controlError(requestId, "Kestrel ondersteunt '\(subtype)' niet."))
+            }
+        case .controlCancel(let requestId):
+            if let record = runtime.pending.first(where: { $0.requestId == requestId }) {
+                close(record, runtime: runtime, state: .expired, answer: "Vervallen")
+            }
         default:
             break
         }
@@ -527,6 +704,8 @@ public final class SessionManager {
 
     private func turnEnded(_ info: ResultInfo, runtime: SessionRuntime) {
         let id = runtime.sessionId
+        // Requests end with their turn (the CLI cancels them first); the status goes back to Bezig here.
+        expirePending(runtime)
         runtime.turnActive = false
         runtime.turnStartedAt = nil
 
@@ -580,6 +759,7 @@ public final class SessionManager {
                 s.status = .failed
                 s.lastError = info.resultText ?? "Inloggen bij Claude is mislukt."
             }
+            onAttention?(.failed(sessionId: id, message: info.resultText ?? "Inloggen bij Claude is mislukt."))
             runtime.process?.stop(grace: configuration.stopGrace)
             pump()
             return
@@ -599,6 +779,7 @@ public final class SessionManager {
             guard runtime.turnNumber == turn, !runtime.turnActive,
                   let current = self.session(id), current.status == .running else { return }
             update(id) { $0.status = status }
+            if status == .review { onAttention?(.review(sessionId: id)) }
             pump()
         }
     }
@@ -629,6 +810,7 @@ public final class SessionManager {
         let wasTurnActive = runtime.turnActive
         let reason = runtime.stopReason
         let leftover = runtime.outbox
+        expirePending(runtime)
         runtime.process = nil
         runtime.stopReason = nil
         runtime.turnActive = false
@@ -653,6 +835,7 @@ public final class SessionManager {
                     s.lastError = message
                     if !leftover.isEmpty { s.pendingMessage = Self.join(s.pendingMessage, leftover) }
                 }
+                onAttention?(.failed(sessionId: id, message: message))
             } else if !leftover.isEmpty {
                 update(id) { s in
                     s.pendingMessage = Self.join(s.pendingMessage, leftover)
@@ -679,6 +862,7 @@ public final class SessionManager {
             s.status = .failed
             s.lastError = message
         }
+        onAttention?(.failed(sessionId: id, message: message))
     }
 
     /// Changes a session in memory and in the database.

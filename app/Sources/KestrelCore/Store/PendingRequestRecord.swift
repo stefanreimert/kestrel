@@ -1,0 +1,64 @@
+import Foundation
+import GRDB
+
+/// A permission request, question or plan from Claude that waits for the user (table `pendingRequest`).
+///
+/// Open requests belong to a running `claude` process. When that process stops, or the CLI withdraws the request
+/// (`control_cancel_request`), it is *vervallen*; after `--resume` Claude asks again when it still needs to.
+public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
+    public enum State: String, Codable, Sendable {
+        case open
+        case allowed
+        case denied
+        /// A question or plan that got an answer.
+        case answered
+        /// Withdrawn by the CLI or left open when the process stopped.
+        case expired
+    }
+
+    public var id: Int64?
+    public var sessionId: Int64
+    /// The CLI's `request_id`; only valid for the process that sent it.
+    public var requestId: String
+    public var toolUseId: String?
+    public var kind: PermissionRequest.Kind
+    public var tool: String
+    /// `input` of the request, as JSON.
+    public var input: String
+    public var details: String?
+    /// `permission_suggestions`, as JSON.
+    public var suggestions: String
+    public var createdAt: Date
+    public var answeredAt: Date?
+    public var state: State
+    /// What the user answered, in words (for the conversation and the logs).
+    public var answer: String?
+
+    public static let databaseTableName = "pendingRequest"
+
+    public init(sessionId: Int64, request: PermissionRequest, createdAt: Date = Date()) {
+        self.sessionId = sessionId
+        requestId = request.requestId
+        toolUseId = request.toolUseId
+        kind = request.kind
+        tool = request.toolName
+        input = request.input.compactText
+        details = request.description
+        suggestions = JSONValue.array(request.suggestions).compactText
+        self.createdAt = createdAt
+        state = .open
+    }
+
+    public mutating func didInsert(_ inserted: InsertionSuccess) {
+        id = inserted.rowID
+    }
+
+    public var isOpen: Bool { state == .open }
+
+    /// The request as the CLI sent it.
+    public var request: PermissionRequest {
+        PermissionRequest(requestId: requestId, toolName: tool, input: JSONValue.parse(input) ?? .object([:]),
+                          description: details, toolUseId: toolUseId,
+                          suggestions: JSONValue.parse(suggestions)?.array ?? [])
+    }
+}

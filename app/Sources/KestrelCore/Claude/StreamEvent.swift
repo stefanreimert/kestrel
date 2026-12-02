@@ -144,6 +144,8 @@ public enum StreamEvent: Sendable, Equatable {
     case result(ResultInfo)
     case controlResponse(requestId: String?, success: Bool, error: String?)
     case controlRequest(requestId: String, subtype: String, request: JSONValue)
+    /// The CLI withdraws one of its own requests (interrupt or SIGINT while a permission request was open).
+    case controlCancel(requestId: String)
     /// `stream_event` deltas (only with `--include-partial-messages`).
     case partial
     case unknown(type: String)
@@ -182,6 +184,8 @@ public enum StreamEvent: Sendable, Equatable {
             let request = json["request"] ?? .null
             return .controlRequest(requestId: json["request_id"]?.string ?? "",
                                    subtype: request["subtype"]?.string ?? "", request: request)
+        case "control_cancel_request":
+            return .controlCancel(requestId: json["request_id"]?.string ?? "")
         case "stream_event":
             return .partial
         default:

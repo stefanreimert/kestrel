@@ -3,7 +3,8 @@
 #
 # Replays the recorded stdout in $FAKE_CLAUDE_FIXTURE turn by turn: it waits for a line on stdin, then prints
 # fixture lines up to and including the next `result` event. Control requests on stdin get a success response
-# right away. Closing stdin or SIGINT ends it with exit code 0, like the real CLI.
+# right away. After a `can_use_tool` request in the fixture it waits, like the real CLI, until a
+# `control_response` (or an interrupt) arrives on stdin. Closing stdin or SIGINT ends it with exit code 0.
 #
 #   FAKE_CLAUDE_FIXTURE   fixture to replay (required)
 #   FAKE_CLAUDE_LOG       file that receives the arguments and every stdin line (optional)
@@ -41,6 +42,19 @@ while IFS= read -r input; do
     printf '%s\n' "$out"
     case "$out" in
       *'"type":"result"'*) ended=1; break ;;
+      *'"subtype":"can_use_tool"'*)
+        while IFS= read -r answer; do
+          [ -n "$log" ] && printf 'IN %s\n' "$answer" >> "$log"
+          case "$answer" in
+            *'"type":"control_response"'*) break ;;
+            *'"type":"control_request"'*)
+              id=$(printf '%s' "$answer" | sed -n 's/.*"request_id":"\([^"]*\)".*/\1/p')
+              printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s","response":{}}}\n' "$id"
+              break
+              ;;
+          esac
+        done
+        ;;
     esac
   done
   if [ "$ended" = 0 ]; then

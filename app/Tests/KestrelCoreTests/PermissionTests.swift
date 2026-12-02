@@ -1,0 +1,117 @@
+import Foundation
+import Testing
+@testable import KestrelCore
+
+/// Requests and answers of `--permission-prompt-tool stdio`, against what the real CLI sent and accepted.
+@Suite struct PermissionTests {
+    /// The first `can_use_tool` request in a fixture.
+    func request(in fixture: String, tool: String? = nil) throws -> PermissionRequest {
+        for line in try Fixtures.lines(fixture) {
+            guard case .controlRequest(let id, _, let request) = StreamEvent.decode(line).event,
+                  let permission = PermissionRequest(requestId: id, request: request),
+                  tool == nil || permission.toolName == tool else { continue }
+            return permission
+        }
+        throw TestError("no can_use_tool in \(fixture)")
+    }
+
+    /// The `control_response` lines Kestrel's probe sent, as JSON.
+    func sentResponses(_ fixture: String) throws -> [JSONValue] {
+        try Fixtures.lines(fixture.replacingOccurrences(of: ".jsonl", with: ".stdin.jsonl"))
+            .compactMap(JSONValue.parse)
+            .filter { $0["type"]?.string == "control_response" }
+    }
+
+    func encoded(_ requestId: String, _ decision: Decision) -> JSONValue? {
+        JSONValue.parse(StdinMessage.permission(requestId, decision))
+    }
+
+    @Test func readsABashRequest() throws {
+        let request = try request(in: "stdio-deny.jsonl")
+        #expect(request.kind == .tool)
+        #expect(request.toolName == "Bash")
+        #expect(request.command == "echo hallo > a.txt")
+        #expect(request.summary == "echo hallo > a.txt")
+        #expect(request.description == "Write \"hallo\" to a.txt")
+        #expect(request.toolUseId == "toolu_01H855j9bbEfsdhRD7DAnKqf")
+        #expect(request.suggestedRules == ["Bash(echo hallo *)"])
+        #expect(!request.suggestsAcceptEdits)
+    }
+
+    @Test func writeSuggestsAcceptEdits() throws {
+        let request = try request(in: "stdio-write.jsonl")
+        #expect(request.toolName == "Write")
+        #expect(request.filePath == "/tmp/kestrel-probe/ws/w.txt")
+        #expect(request.suggestedRules.isEmpty)
+        #expect(request.suggestsAcceptEdits)
+    }
+
+    @Test func denyMatchesWhatTheCLIAccepted() throws {
+        let request = try request(in: "stdio-deny.jsonl")
+        #expect(encoded(request.requestId, .deny(message: "Niet nu, dank je.")) == (try sentResponses("stdio-deny.jsonl")).first)
+    }
+
+    @Test func allowWithSessionRule() throws {
+        let request = try request(in: "stdio-session-rule.jsonl")
+        let decision = Decision.allow(updatedInput: request.input, updates: [.addRules(["Bash(touch *)"])])
+        #expect(encoded(request.requestId, decision) == (try sentResponses("stdio-session-rule.jsonl")).first)
+    }
+
+    @Test func plainAllowHasOnlyTheBehavior() {
+        #expect(Decision.allow().json == ["behavior": "allow"])
+    }
+
+    @Test func answersAQuestion() throws {
+        let request = try request(in: "stdio-ask.jsonl")
+        #expect(request.kind == .question)
+        let question = try #require(request.questions.first)
+        #expect(question.question == "Welke kleur wil je?")
+        #expect(question.header == "Kleur")
+        #expect(question.options.map(\.label) == ["Rood", "Blauw"])
+        #expect(question.options.first?.description == "Kies de kleur rood")
+        #expect(!question.multiSelect)
+        #expect(request.suggestions.isEmpty)
+        #expect(encoded(request.requestId, request.answering([question.question: "blauw"]))
+                == (try sentResponses("stdio-ask.jsonl")).first)
+    }
+
+    @Test func answersAMultipleChoiceQuestion() throws {
+        let request = try request(in: "stdio-ask-multi.jsonl")
+        let question = try #require(request.questions.first)
+        #expect(question.multiSelect)
+        let answer = Question.join(["appel", " kiwi ", ""])
+        #expect(answer == "appel, kiwi")
+        #expect(encoded(request.requestId, request.answering([question.question: answer]))
+                == (try sentResponses("stdio-ask-multi.jsonl")).first)
+    }
+
+    @Test func approvesAPlanWithAMode() throws {
+        let request = try request(in: "stdio-plan-setmode.jsonl", tool: "ExitPlanMode")
+        #expect(request.kind == .plan)
+        #expect(request.plan?.contains("plan.txt") == true)
+        #expect(encoded(request.requestId, request.approvingPlan(mode: .acceptEdits))
+                == (try sentResponses("stdio-plan-setmode.jsonl")).first)
+    }
+
+    @Test func cancelRequestIsDecoded() throws {
+        let request = try request(in: "stdio-interrupt-pending.jsonl")
+        let cancels = try Fixtures.lines("stdio-interrupt-pending.jsonl").compactMap { line -> String? in
+            if case .controlCancel(let id) = StreamEvent.decode(line).event { return id }
+            return nil
+        }
+        #expect(cancels == [request.requestId])
+    }
+
+    @Test func rulesRoundTrip() {
+        for rule in ["Bash(npm test *)", "Write", "Bash(git status:*)", "WebFetch(domain:example.com)"] {
+            #expect(PermissionRule.string(from: PermissionRule.json(from: rule)) == rule)
+        }
+        #expect(PermissionRule.json(from: "Bash(echo hallo *)") == ["toolName": "Bash", "ruleContent": "echo hallo *"])
+        #expect(PermissionRule.string(from: ["ruleContent": "x"]) == nil)
+    }
+
+    @Test func otherControlRequestsAreNoPermissionRequests() {
+        #expect(PermissionRequest(requestId: "1", request: ["subtype": "hook_callback"]) == nil)
+        #expect(PermissionRequest(requestId: "1", request: ["subtype": "can_use_tool"]) == nil)
+    }
+}
