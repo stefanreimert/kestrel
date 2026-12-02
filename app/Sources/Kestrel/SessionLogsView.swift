@@ -33,25 +33,42 @@ struct SessionLogsView: View {
                 list
             }
             Divider()
-            sidePanel.frame(width: 300)
+            sidePanel.frame(width: 270)
         }
     }
 
+    /// One row when it fits (Logs.html), otherwise the search field and Live volgen go on a second row.
     private var toolbar: some View {
-        HStack(spacing: 12) {
-            Picker("Filter", selection: $filter) {
-                ForEach(LogEntry.Filter.allCases) { Text($0.displayName).tag($0) }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                filters
+                Spacer(minLength: 0)
+                searchField.frame(width: 200)
+                followToggle
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            TextField("Zoek in logs…", text: $search)
-                .textFieldStyle(.roundedBorder)
-                .frame(maxWidth: 240)
-            Spacer()
-            Toggle("Live volgen", isOn: $follow)
-                .toggleStyle(.checkbox)
+            VStack(alignment: .leading, spacing: 8) {
+                filters
+                HStack(spacing: 12) {
+                    searchField.frame(minWidth: 120, maxWidth: 240)
+                    Spacer(minLength: 0)
+                    followToggle
+                }
+            }
         }
+    }
+
+    private var filters: some View {
+        CompactSegments(options: LogEntry.Filter.allCases, selection: $filter) { $0.displayName }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Filter")
+    }
+
+    private var searchField: some View {
+        TextField("Zoek in logs…", text: $search).textFieldStyle(.roundedBorder)
+    }
+
+    private var followToggle: some View {
+        Toggle("Live volgen", isOn: $follow).toggleStyle(.checkbox).fixedSize()
     }
 
     private var list: some View {

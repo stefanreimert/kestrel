@@ -168,10 +168,11 @@ enum Format {
         }
     }
 
-    /// "12m", "1u 5m", "40s" since a moment.
+    /// "12m", "1u 5m", "<1m" since a moment.
     static func elapsed(since date: Date, now: Date = Date()) -> String {
         let seconds = max(0, Int(now.timeIntervalSince(date)))
-        if seconds < 60 { return "\(seconds)s" }
+        // Rows refresh twice a minute, so seconds would lag.
+        if seconds < 60 { return "<1m" }
         let minutes = seconds / 60
         if minutes < 60 { return "\(minutes)m" }
         return "\(minutes / 60)u \(minutes % 60)m"
@@ -242,5 +243,42 @@ struct PromptEditor: View {
             }
             .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
+    }
+}
+
+/// A segmented control whose segments fit their labels (Logs.html). The native one makes every segment as
+/// wide as the widest, which is too wide for the log filters next to the side panel.
+struct CompactSegments<Value: Hashable>: View {
+    var options: [Value]
+    @Binding var selection: Value
+    var label: (Value) -> String
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options, id: \.self) { option in
+                let selected = option == selection
+                Button {
+                    selection = option
+                } label: {
+                    Text(label(option))
+                        .font(.callout.weight(.medium))
+                        .padding(.horizontal, 10)
+                        .frame(height: 22)
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 5)
+                                    .fill(Color(nsColor: .controlColor))
+                                    .shadow(color: .black.opacity(0.15), radius: 0.5, y: 0.5)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(Color(nsColor: .quaternaryLabelColor).opacity(0.6), in: RoundedRectangle(cornerRadius: 7))
+        .fixedSize()
     }
 }

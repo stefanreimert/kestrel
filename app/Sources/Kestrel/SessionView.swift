@@ -48,9 +48,12 @@ struct SessionView: View {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            Divider()
-            SessionInspector(session: session)
-                .frame(width: 290)
+            if tab == .conversation {
+                // The Logs tab has its own side panel (Logs.html).
+                Divider()
+                SessionInspector(session: session)
+                    .frame(width: 290)
+            }
         }
         .onAppear { manager?.prepare(id) }
     }
@@ -83,8 +86,10 @@ struct SessionView: View {
                     }
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
                 }
-                Spacer()
+                Spacer(minLength: 8)
                 Button("Pauzeer") { manager?.interrupt(id) }
                     .disabled(runtime?.turnActive != true)
                     .help("Onderbreek de beurt; het proces blijft en je typt direct verder (⌘.)")

@@ -20,9 +20,12 @@ public final class SessionRuntime {
     /// Tokens of all turns of the session together.
     public internal(set) var totalUsage = TokenUsage()
 
-    public var hasProcess: Bool { process != nil }
+    /// A `claude` process is running for this session (observed, unlike `process`).
+    public private(set) var hasProcess = false
 
-    @ObservationIgnored var process: ClaudeProcess?
+    @ObservationIgnored var process: ClaudeProcess? {
+        didSet { if hasProcess != (process != nil) { hasProcess = process != nil } }
+    }
     @ObservationIgnored var stopReason: StopReason?
     @ObservationIgnored var idleTask: Task<Void, Never>?
     @ObservationIgnored var lastCost: Double = 0

@@ -110,21 +110,21 @@ struct SidebarView: View {
         @Bindable var model = model
         List(selection: $model.selection) {
             Section("Repositories") {
-                ForEach(model.repos) { repo in
-                    let id = repo.id ?? -1
-                    repoRow(repo, expanded: !collapsed.contains(id))
-                        .tag(AppModel.Selection.repo(id))
-                    if !collapsed.contains(id) {
-                        ForEach(model.worktrees[id] ?? []) { worktree in
-                            worktreeRow(worktree)
-                                .padding(.leading, 22)
-                                .tag(AppModel.Selection.worktree(worktree.id ?? -1))
-                            ForEach(model.openSessions(worktreeId: worktree.id ?? -1)) { session in
-                                SessionRow(session: session)
-                                    .padding(.leading, 40)
-                                    .tag(AppModel.Selection.session(session.id ?? -1))
-                            }
-                        }
+                // One flat list with keys per kind: repo, worktree and session ids overlap, and nested
+                // ForEach in a List mixes up rows with the same id.
+                ForEach(items) { item in
+                    switch item {
+                    case .repo(let repo):
+                        repoRow(repo, expanded: !collapsed.contains(repo.id ?? -1))
+                            .tag(AppModel.Selection.repo(repo.id ?? -1))
+                    case .worktree(let worktree):
+                        worktreeRow(worktree)
+                            .padding(.leading, 22)
+                            .tag(AppModel.Selection.worktree(worktree.id ?? -1))
+                    case .session(let session):
+                        SessionRow(session: session)
+                            .padding(.leading, 40)
+                            .tag(AppModel.Selection.session(session.id ?? -1))
                     }
                 }
             }
@@ -151,6 +151,33 @@ struct SidebarView: View {
             }
             .background(.bar)
         }
+    }
+
+    private enum Item: Identifiable {
+        case repo(Repo)
+        case worktree(Worktree)
+        case session(Session)
+
+        var id: String {
+            switch self {
+            case .repo(let repo): "repo-\(repo.id ?? -1)"
+            case .worktree(let worktree): "worktree-\(worktree.id ?? -1)"
+            case .session(let session): "session-\(session.id ?? -1)"
+            }
+        }
+    }
+
+    private var items: [Item] {
+        var result: [Item] = []
+        for repo in model.repos {
+            result.append(.repo(repo))
+            guard let id = repo.id, !collapsed.contains(id) else { continue }
+            for worktree in model.worktrees[id] ?? [] {
+                result.append(.worktree(worktree))
+                result += model.openSessions(worktreeId: worktree.id ?? -1).map(Item.session)
+            }
+        }
+        return result
     }
 
     /// "1 van 3 bezig · 1 in wachtrij".
