@@ -1,0 +1,427 @@
+import Foundation
+import Testing
+@testable import KestrelCore
+
+/// A repo with worktrees in a temp folder, a database and a session manager that runs the fake `claude`.
+@MainActor
+final class SessionHarness {
+    let dir: TempDir
+    let database: AppDatabase
+    let worktrees: [Worktree]
+    let log: URL
+    var configuration: SessionManager.Configuration
+    var manager: SessionManager
+
+    init(fixture: URL, environment: [String: String] = [:], maxParallel: Int = 3, worktreeCount: Int = 1,
+         idleTimeout: Duration = .seconds(600)) async throws {
+        dir = try TempDir()
+        database = try AppDatabase.inMemory()
+        log = dir.url.appendingPathComponent("fake.log")
+        var settings = try database.settings()
+        settings.claudePath = Fixtures.fakeClaude.path
+        settings.maxParallel = maxParallel
+        try database.save(settings)
+
+        let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir)
+        let repo = try database.insert(Repo(
+            name: "demo", path: checkout.path, remote: nil, defaultBranch: "main",
+            worktreeRoot: dir.url.appendingPathComponent("wt").path, portRangeStart: 3001, portRangeEnd: 3010))
+        let head = try await TestTools.git(["rev-parse", "HEAD"], in: checkout).trimmingCharacters(in: .whitespacesAndNewlines)
+        var made: [Worktree] = []
+        for index in 0..<worktreeCount {
+            let path = dir.url.appendingPathComponent("wt/feat-\(index)", isDirectory: true)
+            try await TestTools.git(["worktree", "add", "-q", "-b", "feat-\(index)", path.path, "origin/main"], in: checkout)
+            made.append(try database.insert(Worktree(
+                repoId: repo.id!, path: path.path, branch: "feat-\(index)", baseBranch: "origin/main",
+                baseCommit: head, port: 3001 + index, setupState: .skipped)))
+        }
+        worktrees = made
+
+        configuration = SessionManager.Configuration()
+        configuration.idleTimeout = idleTimeout
+        configuration.stopGrace = .seconds(5)
+        configuration.home = dir.url.appendingPathComponent("home", isDirectory: true)
+        configuration.extraEnvironment = ["FAKE_CLAUDE_FIXTURE": fixture.path, "FAKE_CLAUDE_LOG": log.path]
+            .merging(environment) { _, new in new }
+        manager = SessionManager(database: database, git: TestTools.gitService, configuration: configuration)
+        manager.reload()
+    }
+
+    var worktreeId: Int64 { worktrees[0].id! }
+
+    /// A new manager on the same database, as after restarting the app.
+    func restart() {
+        manager = SessionManager(database: database, git: TestTools.gitService, configuration: configuration)
+    }
+
+    func status(_ id: Int64) -> SessionStatus? { manager.session(id)?.status }
+
+    func wait(_ what: String, timeout: Duration = .seconds(15), until condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + timeout
+        while !condition() {
+            guard ContinuousClock.now < deadline else { throw TestError("timed out waiting for \(what)") }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    func logLines() -> [String] {
+        ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+    }
+
+    var launches: [String] { logLines().filter { $0.hasPrefix("ARGS ") } }
+    var sentLines: [String] { logLines().filter { $0.hasPrefix("IN ") } }
+
+    /// Writes a fixture of its own (one JSON object per line) and returns its URL.
+    func fixture(_ name: String, _ lines: [String]) throws -> URL {
+        let url = dir.url.appendingPathComponent(name)
+        try (lines.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+}
+
+@MainActor
+@Suite struct SessionManagerTests {
+    let basic = Fixtures.cli("basic-two-turns.jsonl")
+
+    @Test func turnsRunOnOneProcessAndSettle() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo\nmeer tekst", model: .haiku, mode: .acceptEdits)
+        let id = try #require(session.id)
+        #expect(session.title == "Zeg hallo")
+        #expect(!session.planOnly)
+
+        try await h.wait("first turn") { h.status(id) == .idle }
+        let runtime = try #require(h.manager.runtime(id))
+        #expect(h.manager.session(id)?.cliStarted == true)
+        #expect(h.manager.session(id)?.pendingMessage == nil)
+        #expect(runtime.hasProcess)
+        #expect(runtime.reportedModel == "claude-haiku-5-5")
+        #expect(runtime.conversation.items.map(\.kind).prefix(2) == [.user("Zeg hallo\nmeer tekst"), .assistant("hallo")])
+
+        h.manager.send("En nu?", to: id)
+        #expect(h.status(id) == .running)
+        try await h.wait("second turn") { h.status(id) == .idle && !runtime.turnActive }
+        #expect(h.launches.count == 1)
+        #expect(h.launches[0].contains("--session-id \(session.claudeSessionId)"))
+        #expect(h.launches[0].contains("--model haiku --permission-mode acceptEdits"))
+        #expect(h.sentLines.count == 2)
+
+        // Usage per turn, cost as the difference of the cumulative total.
+        let usage = try h.database.usage(sessionId: id)
+        #expect(usage.map(\.outputTokens) == [5, 79])
+        #expect(abs(usage[0].estimatedCostUsd - 0.00221766) < 1e-9)
+        #expect(abs(usage[1].estimatedCostUsd - (0.00432149 - 0.00221766)) < 1e-9)
+        #expect(runtime.totalUsage.output == 84)
+        #expect(h.manager.session(id)?.contextWindow == 1_000_000)
+        #expect((h.manager.session(id)?.contextTokens ?? 0) > 0)
+        await h.manager.shutdown()
+    }
+
+    @Test func changesInTheWorktreeMeanReview() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        try "nieuw\n".write(to: h.worktrees[0].url.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        try await h.wait("review") { h.status(id) == .review }
+        await h.manager.shutdown()
+    }
+
+    @Test func queueRespectsMaxParallel() async throws {
+        let h = try await SessionHarness(fixture: basic, environment: ["FAKE_CLAUDE_DELAY": "0.15"], maxParallel: 1, worktreeCount: 2)
+        let first = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku, mode: .acceptEdits).id!
+        let second = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku, mode: .acceptEdits).id!
+        #expect(h.status(first) == .running)
+        #expect(h.status(second) == .queued)
+        #expect(h.manager.queue.map(\.id) == [second])
+        #expect(h.manager.isBusy)
+        try await h.wait("second starts after the first") { h.status(second) == .running }
+        #expect(h.status(first) == .idle)
+        try await h.wait("second done") { h.status(second) == .idle }
+        #expect(!h.manager.isBusy)
+
+        // Ignoring the limit starts at once.
+        h.manager.send("nog een", to: first)
+        let third = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "drie", model: .haiku, mode: .plan, waitForSlot: false).id!
+        #expect(h.status(third) == .running)
+        await h.manager.shutdown()
+    }
+
+    @Test func secondSessionInAWorktreeMayOnlyPlan() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let first = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "bouw", model: .haiku, mode: .acceptEdits).id!
+        let second = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "denk mee", model: .haiku, mode: .acceptEdits)
+        #expect(second.planOnly)
+        #expect(second.effectiveMode == .plan)
+        try await h.wait("both ran") { h.status(first) == .idle && h.status(second.id!) == .idle }
+        #expect(h.launches.contains { $0.contains("--session-id \(second.claudeSessionId)") && $0.contains("--permission-mode plan") })
+
+        #expect(h.manager.setMode(.acceptEdits, for: second.id!) == false)
+        h.manager.archive(first)
+        #expect(h.status(first) == .done)
+        #expect(h.manager.setMode(.acceptEdits, for: second.id!))
+        #expect(h.manager.session(second.id!)?.planOnly == false)
+        try await h.wait("mode change sent") { h.sentLines.contains { $0.contains("set_permission_mode") && $0.contains("acceptEdits") } }
+        await h.manager.shutdown()
+    }
+
+    @Test func quittingMidTurnContinuesAfterRestart() async throws {
+        let h = try await SessionHarness(fixture: basic, environment: ["FAKE_CLAUDE_DELAY": "0.4"])
+        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "lang werk", model: .haiku, mode: .acceptEdits)
+        let id = session.id!
+        try await h.wait("session known to the CLI") { h.manager.session(id)?.cliStarted == true }
+        #expect(h.manager.runtime(id)?.turnActive == true)
+
+        await h.manager.shutdown()
+        #expect(h.manager.runtime(id)?.hasProcess == false)
+        let saved = try #require(try h.database.session(id: id))
+        #expect(saved.status == .running)
+        #expect(saved.resumeTurn)
+
+        h.restart()
+        h.manager.restore()
+        #expect(h.status(id) == .running)
+        try await h.wait("resumed turn finished", timeout: .seconds(20)) { h.status(id) == .idle }
+        #expect(h.launches.count == 2)
+        #expect(h.launches[1].contains("--resume \(session.claudeSessionId)"))
+        #expect(!h.launches[1].contains("--session-id"))
+        #expect(h.sentLines.last?.contains("De vorige beurt is onderbroken") == true)
+        #expect(h.manager.runtime(id)?.conversation.items.contains { $0.kind == .notice(.resumed) } == true)
+        #expect(h.manager.session(id)?.resumeTurn == false)
+        await h.manager.shutdown()
+    }
+
+    @Test func queuedFirstMessageSurvivesARestart() async throws {
+        let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)
+        let busy = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku, mode: .acceptEdits).id!
+        let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "wacht", model: .haiku, mode: .acceptEdits).id!
+        #expect(h.status(waiting) == .queued)
+        await h.manager.shutdown()
+        _ = busy
+
+        h.restart()
+        h.manager.restore()
+        try await h.wait("queued session ran") { h.status(waiting) == .idle }
+        #expect(h.sentLines.contains { $0.contains("wacht") })
+        await h.manager.shutdown()
+    }
+
+    @Test func idleProcessStopsAndTheNextMessageResumes() async throws {
+        let h = try await SessionHarness(fixture: basic, idleTimeout: .milliseconds(300))
+        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits)
+        let id = session.id!
+        try await h.wait("turn done") { h.status(id) == .idle }
+        let runtime = try #require(h.manager.runtime(id))
+        try await h.wait("idle process stopped") { !runtime.hasProcess }
+        #expect(h.status(id) == .idle)
+
+        h.manager.send("weer verder", to: id)
+        try await h.wait("resumed") { h.launches.count == 2 && h.status(id) == .idle }
+        #expect(h.launches[1].contains("--resume \(session.claudeSessionId)"))
+        #expect(h.sentLines.last?.contains("weer verder") == true)
+        await h.manager.shutdown()
+    }
+
+    @Test func stopDuringATurnSettlesWithoutError() async throws {
+        let h = try await SessionHarness(fixture: basic, environment: ["FAKE_CLAUDE_DELAY": "0.4"])
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "lang", model: .haiku, mode: .acceptEdits).id!
+        try await h.wait("turn running") { h.manager.runtime(id)?.turnActive == true && h.manager.session(id)?.cliStarted == true }
+        h.manager.stop(id)
+        try await h.wait("stopped") { h.manager.runtime(id)?.hasProcess == false && h.status(id) == .idle }
+        #expect(h.manager.session(id)?.lastError == nil)
+    }
+
+    @Test func interruptIsWrittenAsControlRequest() async throws {
+        let h = try await SessionHarness(fixture: basic, environment: ["FAKE_CLAUDE_DELAY": "0.2"])
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "lang", model: .haiku, mode: .acceptEdits).id!
+        try await h.wait("turn running") { h.manager.runtime(id)?.turnActive == true }
+        h.manager.interrupt(id)
+        try await h.wait("control response") {
+            h.manager.runtime(id)?.log.entries.contains { $0.kind == .control && $0.summary.hasPrefix("antwoord interrupt-") } == true
+        }
+        #expect(h.manager.runtime(id)?.hasProcess == true)
+        await h.manager.shutdown()
+    }
+
+    @Test func unexpectedExitIsAFailureWithStderr() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("resume.jsonl"),
+                                         environment: ["FAKE_CLAUDE_EXIT": "3", "FAKE_CLAUDE_STDERR": "Er ging iets mis"])
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "een", model: .haiku, mode: .acceptEdits).id!
+        try await h.wait("first turn") { h.status(id) == .idle }
+        h.manager.send("twee", to: id)
+        try await h.wait("failed") { h.status(id) == .failed }
+        #expect(h.manager.session(id)?.lastError == "Er ging iets mis")
+        #expect(h.manager.runtime(id)?.conversation.items.last?.kind == .notice(.error("Er ging iets mis")))
+
+        // A new message resumes a failed session.
+        h.manager.send("opnieuw", to: id)
+        try await h.wait("relaunched") { h.launches.count == 2 }
+        await h.manager.shutdown()
+    }
+
+    @Test func loginErrorFails() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let fixture = try h.fixture("auth.jsonl", [
+            #"{"type":"system","subtype":"init","session_id":"x","model":"claude-haiku-5-5"}"#,
+            #"{"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login","usage":{"input_tokens":0,"output_tokens":0},"total_cost_usd":0}"#,
+        ])
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = fixture.path
+        h.restart()
+        h.manager.reload()
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        try await h.wait("failed") { h.status(id) == .failed && h.manager.runtime(id)?.hasProcess == false }
+        #expect(h.manager.session(id)?.lastError == "Not logged in · Please run /login")
+    }
+
+    @Test func rateLimitPutsTheSessionBackInTheQueue() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let reset = Int(Date().timeIntervalSince1970) + 3600
+        let fixture = try h.fixture("limit.jsonl", [
+            #"{"type":"system","subtype":"init","session_id":"x","model":"claude-haiku-5-5"}"#,
+            #"{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":\#(reset),"unifiedWindows":{"five_hour":{"utilization":1.0,"resetsAt":\#(reset)}}}}"#,
+            #"{"type":"result","subtype":"success","is_error":true,"result":"Claude usage limit reached","usage":{"input_tokens":1,"output_tokens":0},"total_cost_usd":0}"#,
+        ])
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = fixture.path
+        h.restart()
+        h.manager.reload()
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        try await h.wait("back in the queue") { h.status(id) == .queued && h.manager.runtime(id)?.hasProcess == false }
+        #expect(h.manager.session(id)?.resumeTurn == true)
+        #expect(h.manager.pausedUntil == Date(timeIntervalSince1970: TimeInterval(reset)))
+        #expect(h.manager.rateLimit?.isRejected == true)
+        #expect(try h.database.usage(sessionId: id).first?.rateLimited == true)
+        // The queue waits: nothing starts while paused.
+        h.manager.pump()
+        #expect(h.status(id) == .queued)
+        await h.manager.shutdown()
+    }
+
+    @Test func stoppingAQueuedSessionThatNeverRanEndsIt() async throws {
+        let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)
+        _ = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku, mode: .acceptEdits)
+        let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku, mode: .acceptEdits).id!
+        h.manager.stop(waiting)
+        #expect(h.status(waiting) == .done)
+        #expect(h.manager.queue.isEmpty)
+        await h.manager.shutdown()
+    }
+
+    @Test func missingClaudeFails() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        var settings = try h.database.settings()
+        settings.claudePath = h.dir.url.appendingPathComponent("geen-claude").path
+        try h.database.save(settings)
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        #expect(h.status(id) == .failed)
+        #expect(h.manager.session(id)?.lastError?.contains("niet gevonden") == true)
+    }
+}
+
+@Suite struct ConversationTests {
+    @Test func liveEventsBuildToolCallsAndNotices() throws {
+        var conversation = Conversation()
+        conversation.appendUser("Voer het commando uit")
+        for line in try Fixtures.lines("interrupt-control.jsonl") {
+            conversation.apply(StreamEvent.decode(line).event)
+        }
+        let kinds = conversation.items.map(\.kind)
+        #expect(kinds.first == .user("Voer het commando uit"))
+        let tools = kinds.compactMap { if case .tool(let call) = $0 { call } else { nil } }
+        #expect(tools.first?.name == "Bash")
+        #expect(tools.first?.isError == true)
+        #expect(tools.first?.summary.contains("python3") == true)
+        #expect(kinds.filter { $0 == .notice(.interrupted) }.count == 1)
+        #expect(kinds.contains { if case .assistant = $0 { true } else { false } })
+    }
+
+    @Test func transcriptRebuildsTheConversation() throws {
+        let entries = TranscriptReader.parse(try Fixtures.lines("transcript-interrupted-resumed.jsonl"))
+        #expect(entries.count == 10)
+        #expect(entries.filter(\.isSynthetic).count == 1)
+        let kinds = Conversation.from(transcript: entries).items.map(\.kind)
+        guard case .user(let prompt)? = kinds.first else {
+            Issue.record("first item is not the prompt")
+            return
+        }
+        #expect(prompt.hasPrefix("Voer precies dit commando uit"))
+        let tools = kinds.compactMap { if case .tool(let call) = $0 { call } else { nil } }
+        #expect(tools.count == 2)
+        #expect(tools[0].isError)
+        #expect(tools[1].result?.contains("klaar met") == true)
+        #expect(kinds.contains(.notice(.interrupted)))
+        #expect(kinds.contains(.notice(.resumed)))
+        #expect(!kinds.contains(.assistant("No response requested.")))
+        guard case .assistant(let last)? = kinds.last else {
+            Issue.record("last item is not Claude's answer")
+            return
+        }
+        #expect(last.hasPrefix("Het commando is uitgevoerd"))
+    }
+
+    @Test func transcriptIsFoundByCwdOrBySearching() throws {
+        let home = try TempDir()
+        let projects = TranscriptReader.projectsDirectory(home: home.url)
+        #expect(TranscriptReader.folderName(for: "/tmp/kestrel-probe/ws") == "-tmp-kestrel-probe-ws")
+        #expect(TranscriptReader.folderName(for: "/Users/a.b/feat_x") == "-Users-a-b-feat-x")
+        try home.file(".claude/projects/-tmp-a/s1.jsonl", "{}\n")
+        try home.file(".claude/projects/-elsewhere/s2.jsonl", "{}\n")
+        #expect(TranscriptReader.locate(sessionId: "s1", cwd: "/tmp/a", home: home.url) == projects.appendingPathComponent("-tmp-a/s1.jsonl"))
+        #expect(TranscriptReader.locate(sessionId: "s2", cwd: "/tmp/a", home: home.url)?.lastPathComponent == "s2.jsonl")
+        #expect(TranscriptReader.locate(sessionId: "s3", cwd: nil, home: home.url) == nil)
+    }
+
+    @Test func titleFromPrompt() {
+        #expect(Session.title(for: "  Fix de bug\nmet details") == "Fix de bug")
+        #expect(Session.title(for: "") == "Nieuwe sessie")
+        let long = Session.title(for: String(repeating: "woord ", count: 30))
+        #expect(long.hasSuffix("…"))
+        #expect(long.count <= 61)
+    }
+
+    @Test func logDescribesEvents() throws {
+        var log = SessionLog(limit: 5)
+        for line in try Fixtures.lines("basic-two-turns.jsonl") {
+            let (event, json) = StreamEvent.decode(line)
+            log.add(event, json: json)
+        }
+        #expect(log.entries.count == 5)
+        #expect(log.entries.last?.kind == .result)
+        #expect(LogEntry.Filter.messages.matches(LogEntry(id: 0, time: Date(), kind: .claude, summary: "")))
+        #expect(!LogEntry.Filter.tools.matches(LogEntry(id: 0, time: Date(), kind: .claude, summary: "")))
+        #expect(LogEntry.Filter.errors.matches(LogEntry(id: 0, time: Date(), kind: .tool, summary: "", isError: true)))
+    }
+}
+
+@Suite struct MarkdownTests {
+    @Test func blocks() {
+        let text = """
+        # Plan
+
+        Eerst **dit**, dan
+        - een
+        - twee
+        ```swift
+        let x = 1
+
+        print(x)
+        ```
+        ---
+        Klaar.
+        """
+        #expect(MarkdownBlock.parse(text) == [
+            .heading(level: 1, text: "Plan"),
+            .paragraph("Eerst **dit**, dan\n• een\n• twee"),
+            .code(language: "swift", text: "let x = 1\n\nprint(x)"),
+            .rule,
+            .paragraph("Klaar."),
+        ])
+        #expect(MarkdownBlock.parse("```\nhalf") == [.code(language: nil, text: "half")])
+        #expect(MarkdownBlock.parse("#geen kop") == [.paragraph("#geen kop")])
+        #expect(MarkdownBlock.parse("") == [])
+    }
+
+    @Test func branchSuggestion() {
+        #expect(BranchName.suggest(from: "Voeg Apple Pay toe als betaalmethode in de checkout") == "feat/voeg-apple-pay-toe-als")
+        #expect(BranchName.suggest(from: "Café-menu: één fix!") == "feat/cafe-menu-een-fix")
+        #expect(BranchName.suggest(from: "  ") == "")
+        #expect(BranchName.suggest(from: String(repeating: "a", count: 40)) == "")
+    }
+}

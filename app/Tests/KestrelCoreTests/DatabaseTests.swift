@@ -47,6 +47,54 @@ import Testing
         #expect(!hasRepo)
     }
 
+    @Test func upgradingFromV1KeepsSettingsAndAddsSessions() throws {
+        let dir = try TempDir()
+        let paths = AppPaths(supportDirectory: dir.url)
+        let old = try DatabaseQueue(path: paths.databaseFile.path)
+        try AppDatabase.migrator.migrate(old, upTo: "v1")
+        try old.write { db in try db.execute(sql: "UPDATE settings SET maxParallel = 5") }
+        try old.close()
+
+        let db = try AppDatabase.open(paths: paths)
+        let backup = try #require(db.backupFile)
+        #expect(backup.lastPathComponent.hasSuffix("-v1.sqlite"))
+        let settings = try db.settings()
+        #expect(settings.maxParallel == 5)
+        #expect(settings.defaultPermissionMode == .acceptEdits)
+        #expect(try db.sessions().isEmpty)
+    }
+
+    @Test func sessionsAndUsageRoundTrip() throws {
+        let db = try AppDatabase.inMemory()
+        let repo = try db.insert(Repo(name: "demo", path: "/tmp/demo", remote: nil, defaultBranch: "main",
+                                      worktreeRoot: "/tmp/wt", portRangeStart: 3001, portRangeEnd: 3010))
+        let worktree = try db.insert(Worktree(repoId: repo.id!, path: "/tmp/wt/a", branch: "a", baseBranch: "origin/main", port: 3001))
+        var session = try db.insert(Session(worktreeId: worktree.id!, title: "Iets", model: .sonnet, permissionMode: .plan,
+                                            pendingMessage: "doe iets"))
+        #expect(session.status == .queued)
+        #expect(session.claudeSessionId.count == 36)
+        session.status = .review
+        session.cliStarted = true
+        try db.update(session)
+        // Dates are stored to the millisecond, so compare the rest.
+        let loaded = try #require(try db.session(id: session.id!))
+        #expect(loaded.status == .review)
+        #expect(loaded.cliStarted)
+        #expect(loaded.permissionMode == .plan)
+        #expect(loaded.model == .sonnet)
+        #expect(loaded.pendingMessage == "doe iets")
+        #expect(abs(loaded.startedAt.timeIntervalSince(session.startedAt)) < 0.01)
+
+        try db.insert(UsageRecord(sessionId: session.id!, tokens: TokenUsage(input: 1, output: 2, cacheRead: 3, cacheCreation: 4), estimatedCostUsd: 0.1))
+        try db.insert(UsageRecord(sessionId: session.id!, tokens: TokenUsage(input: 10, output: 20), estimatedCostUsd: 0.2, rateLimited: true))
+        #expect(try db.totalUsage(sessionId: session.id!) == TokenUsage(input: 11, output: 22, cacheRead: 3, cacheCreation: 4))
+
+        // Removing the repo removes its worktrees, sessions and usage.
+        try db.deleteRepo(id: repo.id!)
+        #expect(try db.sessions().isEmpty)
+        #expect(try db.usage(sessionId: session.id!).isEmpty)
+    }
+
     @Test func repoAndWorktreeRoundTrip() throws {
         let db = try AppDatabase.inMemory()
         let repo = try db.insert(Repo(

@@ -8,6 +8,7 @@ final class AppModel {
     enum Selection: Hashable {
         case repo(Int64)
         case worktree(Int64)
+        case session(Int64)
     }
 
     // MARK: State
@@ -29,9 +30,13 @@ final class AppModel {
     private(set) var liveSetupLogs: [Int64: [String]] = [:]
     private(set) var runningSetups: Set<Int64> = []
     private(set) var busyWorktrees: Set<Int64> = []
+    /// Worktrees whose session starts once their setup script is done, with the prompt.
+    private(set) var pendingStarts: [Int64: String] = [:]
 
     var selection: Selection?
     var showLinkRepo = false
+    var newSession: NewSessionRequest?
+    var showClaudeSetup = false
     var newWorktreeRepo: Repo?
     var repoSettings: Repo?
     var trustReview: TrustReviewRequest?
@@ -44,6 +49,9 @@ final class AppModel {
     let gh: GhService?
     private(set) var repoService: RepoService?
     private(set) var worktreeService: WorktreeService?
+    private(set) var sessions: SessionManager?
+    let claude = ClaudeSetup()
+    private let keepAwake = KeepAwake()
 
     init(paths: AppPaths = .standard) {
         git = ToolLocator.standard.locate("git").map { GitService(git: $0) }
@@ -57,6 +65,7 @@ final class AppModel {
                 let worktreeService = WorktreeService(database: database, git: git)
                 try worktreeService.recoverInterruptedSetups()
                 self.worktreeService = worktreeService
+                sessions = SessionManager(database: database, git: git)
             } else {
                 startupError = "Git is niet gevonden. Installeer de Command Line Tools met `xcode-select --install`."
             }
@@ -65,6 +74,12 @@ final class AppModel {
         }
         applyTheme()
         reload()
+        sessions?.restore()
+        claude.settingsPath = settings.claudePath
+        Task {
+            await claude.check()
+            if claude.needsAttention { showClaudeSetup = true }
+        }
     }
 
     // MARK: Reading
@@ -89,8 +104,23 @@ final class AppModel {
         switch selection {
         case .repo(let id): id
         case .worktree(let id): worktree(id: id)?.repoId
+        case .session(let id): session(id: id).flatMap { worktree(id: $0.worktreeId) }?.repoId
         case nil: nil
         }
+    }
+
+    var selectedSessionId: Int64? {
+        if case .session(let id) = selection { return id }
+        return nil
+    }
+
+    func session(id: Int64) -> Session? {
+        sessions?.session(id)
+    }
+
+    /// Open sessions of a worktree, oldest first.
+    func openSessions(worktreeId: Int64) -> [Session] {
+        sessions?.sessions(worktreeId: worktreeId).filter { $0.status != .done } ?? []
     }
 
     /// Reloads repos and worktrees from the database, then git status in the background.
@@ -116,6 +146,7 @@ final class AppModel {
             errorMessage = error.localizedDescription
         }
         if case .worktree(let id) = selection, worktree(id: id) == nil { selection = nil }
+        if case .session(let id) = selection, session(id: id) == nil { selection = nil }
         if case .repo(let id) = selection, repo(id: id) == nil { selection = nil }
         Task { await refreshStatus() }
     }
@@ -199,6 +230,10 @@ final class AppModel {
     /// Removes a worktree; refuses (with a message) when it has uncommitted changes.
     func remove(_ worktree: Worktree) async {
         guard let worktreeService, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
+        if openSessions(worktreeId: id).contains(where: { $0.status.isActive || $0.status == .queued }) {
+            errorMessage = "Er loopt nog een sessie in deze worktree. Stop of archiveer die eerst."
+            return
+        }
         busyWorktrees.insert(id)
         defer { busyWorktrees.remove(id) }
         do {
@@ -218,6 +253,79 @@ final class AppModel {
         NSWorkspace.shared.open(url)
     }
 
+    // MARK: Sessions
+
+    /// Starts a session in an existing worktree and shows it.
+    @discardableResult
+    func startSession(worktree: Worktree, prompt: String, model: ModelChoice, mode: PermissionMode, waitForSlot: Bool = true) -> Session? {
+        guard let sessions, let id = worktree.id else { return nil }
+        do {
+            let session = try sessions.startSession(worktreeId: id, prompt: prompt, model: model, mode: mode, waitForSlot: waitForSlot)
+            if let sid = session.id { selection = .session(sid) }
+            if session.planOnly {
+                show("Deze worktree heeft al een schrijvende sessie; deze sessie mag alleen plannen.")
+            } else if session.status == .queued {
+                show(sessions.pausedUntil != nil ? "Je abonnementslimiet is bereikt; de sessie wacht in de wachtrij." : "Alle plekken zijn bezet; de sessie staat in de wachtrij.")
+            }
+            updateKeepAwake()
+            return session
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// Creates a worktree and shows it; once its setup script is done, the session starts there.
+    func startSessionInNewWorktree(repo: Repo, branch: String, prompt: String, model: ModelChoice, mode: PermissionMode, waitForSlot: Bool) async throws {
+        guard let worktreeService else { return }
+        let created = try await worktreeService.create(repo: repo, branch: branch)
+        reload()
+        guard let id = created.worktree.id else { return }
+        selection = .worktree(id)
+        if let warning = created.fetchWarning { show(warning) }
+        pendingStarts[id] = prompt
+        Task {
+            var worktree = created.worktree
+            if worktree.setupState == .pending {
+                await runSetup(worktree)
+                if let fresh = try? database?.worktree(id: id) { worktree = fresh }
+            }
+            pendingStarts[id] = nil
+            guard worktree.setupState != .failed else {
+                errorMessage = "Het setup-script van \(worktree.branch) is mislukt, dus de sessie is niet gestart. Bekijk de log en start de sessie in de worktree."
+                return
+            }
+            // Only jump to the session when the user is still looking at this worktree.
+            let follow = selection == .worktree(id)
+            let previous = selection
+            startSession(worktree: worktree, prompt: prompt, model: model, mode: mode, waitForSlot: waitForSlot)
+            if !follow { selection = previous }
+        }
+    }
+
+    /// Keeps the Mac awake while an agent is at work (Instellingen).
+    func updateKeepAwake() {
+        keepAwake.set(settings.keepAwake && (sessions?.isBusy ?? false), reason: "Kestrel: Claude-sessies zijn bezig")
+    }
+
+    /// Stops every session process before the app quits; busy turns continue at the next launch.
+    func shutdown() async {
+        await sessions?.shutdown()
+        keepAwake.set(false, reason: "")
+    }
+
+    var hasLiveProcesses: Bool {
+        sessions?.runtimes.values.contains { $0.hasProcess } ?? false
+    }
+
+    func revealTranscript(_ session: Session) {
+        guard let url = sessions?.transcriptURL(for: session) else {
+            show("Claude Code heeft voor deze sessie nog geen transcript.")
+            return
+        }
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+
     // MARK: Settings
 
     func update(_ change: (inout AppSettings) -> Void) {
@@ -228,6 +336,11 @@ final class AppModel {
             try database.save(copy)
             settings = copy
             applyTheme()
+            updateKeepAwake()
+            if claude.settingsPath != copy.claudePath {
+                claude.settingsPath = copy.claudePath
+                Task { await claude.check() }
+            }
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -254,6 +367,14 @@ final class AppModel {
             self?.notice = nil
         }
     }
+}
+
+/// What the Nieuwe sessie sheet starts with.
+struct NewSessionRequest: Identifiable {
+    var repoId: Int64?
+    var worktreeId: Int64?
+    var prompt = ""
+    let id = UUID()
 }
 
 /// A request to look at what a folder brings along and decide on trust.

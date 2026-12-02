@@ -33,4 +33,6 @@ claude -p --input-format stream-json --output-format stream-json --verbose --mod
 | `control-requests.jsonl` | – | `set_permission_mode`, `set_model`, een onbekend verzoek, 1 bericht | `control_response` success/error, `system/status` |
 | `permission-stdio.jsonl` | `--permission-prompt-tool stdio` | 1 bericht + `control_response` | `control_request` `can_use_tool` met `permission_suggestions` |
 | `untrusted-default.jsonl` | – (repo met hook, `.mcp.json` en `CLAUDE.md`) | 1 bericht | Repo-hook draait (`hook_started`/`hook_response`), repo-MCP verbonden |
+| `resume-interrupted.jsonl` | `--resume <id>` na een SIGINT tijdens een tool, `--allowedTools "Bash(python3 *)"` | 1 vervolgbericht | De afgebroken beurt wordt opnieuw uitgevoerd; `system/task_started`/`task_notification` |
+| `transcript-interrupted-resumed.jsonl` | – | – | Ingekort transcript uit `~/.claude/projects/` (alleen `user`, `assistant`, `queue-operation`, `last-prompt`) van die sessie |
 | `untrusted-locked.jsonl` | `--setting-sources user --strict-mcp-config --add-dir <repo>`, env `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` | 1 bericht | Geen hook, geen repo-MCP, wel `CLAUDE.md` |

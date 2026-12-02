@@ -2,7 +2,7 @@ import Foundation
 @testable import KestrelCore
 
 /// A temporary directory that is removed when the value is deinitialized.
-final class TempDir {
+final class TempDir: @unchecked Sendable {
     let url: URL
 
     init() throws {
@@ -68,4 +68,25 @@ enum TestTools {
 struct TestError: Error, CustomStringConvertible {
     let description: String
     init(_ description: String) { self.description = description }
+}
+
+/// Recorded CLI output in `app/Tests/Fixtures/`.
+enum Fixtures {
+    static let directory = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Fixtures", isDirectory: true)
+
+    static let fakeClaude = directory.appendingPathComponent("fake-claude")
+
+    static func cli(_ name: String) -> URL {
+        directory.appendingPathComponent("cli/\(name)")
+    }
+
+    static func lines(_ name: String) throws -> [String] {
+        try String(contentsOf: cli(name), encoding: .utf8).split(separator: "\n").map(String.init)
+    }
+
+    static var allStreamFixtures: [String] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.appendingPathComponent("cli").path)) ?? []
+        return names.filter { $0.hasSuffix(".jsonl") && !$0.hasSuffix(".bridge.jsonl") && !$0.hasPrefix("transcript-") }.sorted()
+    }
 }

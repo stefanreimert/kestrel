@@ -4,6 +4,29 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.2.0] - Sessies
+
+- Claude Code koppelen: Kestrel zoekt de `claude`-CLI, toont versie en login, opent Terminal om in te loggen
+  en doet een korte testsessie met Haiku. Ook bereikbaar via Instellingen › Claude Code.
+- Sessies starten vanuit *Nieuwe sessie* (⌘N) of vanuit een worktree: opdracht, repo, nieuwe of bestaande
+  worktree (branchnaam voorgesteld uit de opdracht), model, toestemmingen en *eerst een plan maken*.
+- Gesprek per sessie: berichten, tool-calls ingeklapt met invoer en resultaat, denkblokken inklapbaar,
+  vervolgberichten (ook tijdens een beurt; ze gaan mee na de beurt), model en modus wisselen.
+- *Pauzeer* onderbreekt de beurt (het proces blijft); *Stop* stopt het proces met SIGINT. Een volgend bericht
+  hervat de sessie met `--resume`. Een proces dat 15 minuten niets doet, stopt vanzelf.
+- App afsluiten stopt alle sessies netjes; bij het openen gaan ze verder. Een beurt die halverwege werd
+  onderbroken, loopt dan door.
+- Wachtrij met maximaal 3 sessies tegelijk (instelbaar); bij een abonnementslimiet pauzeert de wachtrij tot de
+  limiet vrijkomt. Eén schrijvende sessie per worktree; een tweede mag alleen plannen.
+- Statussen *In wachtrij*, *Bezig*, *Review*, *Gereed*, *Fout* en *Klaar* in de sidebar en de kop van de sessie.
+- Inspector met worktree, context, tokens per sessie en de limieten van je abonnement.
+- Logs-tab met alle events van de sessie, filters, zoeken, de JSON van het gekozen event en het transcript in
+  Finder of als export.
+- Mac wakker houden zolang een sessie bezig is (instelbaar).
+- Instellingen: aantal sessies tegelijk, standaardtoestemmingen en Mac wakker houden.
+- Nog geen goedkeuren in de app (fase 3): kies *Edits automatisch* of *Auto*; wat toestemming nodig heeft,
+  wordt geweigerd.
+
 ## [0.1.0] - Fundament
 
 - Repo koppelen vanuit een lokale map of door te klonen van GitHub (`gh`), met per repo een worktree-map,

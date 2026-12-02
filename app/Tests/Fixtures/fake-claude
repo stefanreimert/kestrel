@@ -1,0 +1,50 @@
+#!/bin/bash
+# A stand-in for `claude -p --input-format stream-json --output-format stream-json` in tests.
+#
+# Replays the recorded stdout in $FAKE_CLAUDE_FIXTURE turn by turn: it waits for a line on stdin, then prints
+# fixture lines up to and including the next `result` event. Control requests on stdin get a success response
+# right away. Closing stdin or SIGINT ends it with exit code 0, like the real CLI.
+#
+#   FAKE_CLAUDE_FIXTURE   fixture to replay (required)
+#   FAKE_CLAUDE_LOG       file that receives the arguments and every stdin line (optional)
+#   FAKE_CLAUDE_DELAY     seconds to wait before each printed line (optional, e.g. 0.05)
+#   FAKE_CLAUDE_EXIT      exit code to use when the fixture runs out (optional, default 0)
+#   FAKE_CLAUDE_STDERR    text to print on stderr at start (optional)
+set -u
+
+fixture="${FAKE_CLAUDE_FIXTURE:?FAKE_CLAUDE_FIXTURE is not set}"
+log="${FAKE_CLAUDE_LOG:-}"
+delay="${FAKE_CLAUDE_DELAY:-}"
+
+if [ -n "$log" ]; then
+  { printf 'ARGS'; printf ' %s' "$@"; printf '\n'; } >> "$log"
+fi
+if [ -n "${FAKE_CLAUDE_STDERR:-}" ]; then
+  echo "$FAKE_CLAUDE_STDERR" >&2
+fi
+
+trap 'exit 0' INT
+
+exec 3< "$fixture"
+while IFS= read -r input; do
+  [ -n "$log" ] && printf 'IN %s\n' "$input" >> "$log"
+  case "$input" in
+    *'"type":"control_request"'*)
+      id=$(printf '%s' "$input" | sed -n 's/.*"request_id":"\([^"]*\)".*/\1/p')
+      printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s","response":{}}}\n' "$id"
+      continue
+      ;;
+  esac
+  ended=0
+  while IFS= read -r out <&3; do
+    [ -n "$delay" ] && sleep "$delay"
+    printf '%s\n' "$out"
+    case "$out" in
+      *'"type":"result"'*) ended=1; break ;;
+    esac
+  done
+  if [ "$ended" = 0 ]; then
+    exit "${FAKE_CLAUDE_EXIT:-0}"
+  fi
+done
+exit 0

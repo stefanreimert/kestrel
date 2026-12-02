@@ -154,6 +154,30 @@ enum Format {
         PathFormatting.abbreviate(path)
     }
 
+    /// "2,1 s".
+    static func seconds(_ seconds: Double) -> String {
+        String(format: "%.1f s", seconds).replacingOccurrences(of: ".", with: ",")
+    }
+
+    /// "124k", "1,2M", "850".
+    static func tokens(_ count: Int) -> String {
+        switch count {
+        case ..<1000: return "\(count)"
+        case ..<1_000_000: return "\(Int((Double(count) / 1000).rounded()))k"
+        default: return String(format: "%.1fM", Double(count) / 1_000_000).replacingOccurrences(of: ".", with: ",")
+        }
+    }
+
+    /// "12m", "1u 5m", "<1m" since a moment.
+    static func elapsed(since date: Date, now: Date = Date()) -> String {
+        let seconds = max(0, Int(now.timeIntervalSince(date)))
+        // Rows refresh twice a minute, so seconds would lag.
+        if seconds < 60 { return "<1m" }
+        let minutes = seconds / 60
+        if minutes < 60 { return "\(minutes)m" }
+        return "\(minutes / 60)u \(minutes % 60)m"
+    }
+
     static func ports(_ range: ClosedRange<Int>) -> String {
         "\(range.lowerBound)–\(range.upperBound)"
     }
@@ -166,5 +190,95 @@ extension Repo {
         let state = isTrusted ? "Vertrouwd" : "Niet vertrouwd"
         guard let report, report.runsCode else { return state }
         return "\(state) · \(summary)"
+    }
+}
+
+extension SessionStatus {
+    /// Status colour, as in the designs: green while busy, orange when waiting for you, purple for review.
+    var tint: Color {
+        switch self {
+        case .queued: .gray
+        case .running: .green
+        case .waiting: .orange
+        case .review: .purple
+        case .idle: .blue
+        case .failed: .red
+        case .done: .secondary
+        }
+    }
+}
+
+/// A small coloured status label: "Bezig", "Review", …
+struct StatusBadge: View {
+    var status: SessionStatus
+
+    var body: some View {
+        Text(status.displayName)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(status.tint)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .background(status.tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+/// A multi-line field for a prompt to Claude.
+struct PromptEditor: View {
+    @Binding var text: String
+    var placeholder = ""
+
+    var body: some View {
+        TextEditor(text: $text)
+            .font(.body)
+            .scrollContentBackground(.hidden)
+            .padding(6)
+            .overlay(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text(placeholder)
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .allowsHitTesting(false)
+                }
+            }
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
+    }
+}
+
+/// A segmented control whose segments fit their labels (Logs.html). The native one makes every segment as
+/// wide as the widest, which is too wide for the log filters next to the side panel.
+struct CompactSegments<Value: Hashable>: View {
+    var options: [Value]
+    @Binding var selection: Value
+    var label: (Value) -> String
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options, id: \.self) { option in
+                let selected = option == selection
+                Button {
+                    selection = option
+                } label: {
+                    Text(label(option))
+                        .font(.callout.weight(.medium))
+                        .padding(.horizontal, 10)
+                        .frame(height: 22)
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 5)
+                                    .fill(Color(nsColor: .controlColor))
+                                    .shadow(color: .black.opacity(0.15), radius: 0.5, y: 0.5)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(Color(nsColor: .quaternaryLabelColor).opacity(0.6), in: RoundedRectangle(cornerRadius: 7))
+        .fixedSize()
     }
 }
