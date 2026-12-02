@@ -154,6 +154,29 @@ enum Format {
         PathFormatting.abbreviate(path)
     }
 
+    /// "2,1 s".
+    static func seconds(_ seconds: Double) -> String {
+        String(format: "%.1f s", seconds).replacingOccurrences(of: ".", with: ",")
+    }
+
+    /// "124k", "1,2M", "850".
+    static func tokens(_ count: Int) -> String {
+        switch count {
+        case ..<1000: return "\(count)"
+        case ..<1_000_000: return "\(Int((Double(count) / 1000).rounded()))k"
+        default: return String(format: "%.1fM", Double(count) / 1_000_000).replacingOccurrences(of: ".", with: ",")
+        }
+    }
+
+    /// "12m", "1u 5m", "40s" since a moment.
+    static func elapsed(since date: Date, now: Date = Date()) -> String {
+        let seconds = max(0, Int(now.timeIntervalSince(date)))
+        if seconds < 60 { return "\(seconds)s" }
+        let minutes = seconds / 60
+        if minutes < 60 { return "\(minutes)m" }
+        return "\(minutes / 60)u \(minutes % 60)m"
+    }
+
     static func ports(_ range: ClosedRange<Int>) -> String {
         "\(range.lowerBound)–\(range.upperBound)"
     }
@@ -166,5 +189,34 @@ extension Repo {
         let state = isTrusted ? "Vertrouwd" : "Niet vertrouwd"
         guard let report, report.runsCode else { return state }
         return "\(state) · \(summary)"
+    }
+}
+
+extension SessionStatus {
+    /// Status colour, as in the designs: green while busy, orange when waiting for you, purple for review.
+    var tint: Color {
+        switch self {
+        case .queued: .gray
+        case .running: .green
+        case .waiting: .orange
+        case .review: .purple
+        case .idle: .blue
+        case .failed: .red
+        case .done: .secondary
+        }
+    }
+}
+
+/// A small coloured status label: "Bezig", "Review", …
+struct StatusBadge: View {
+    var status: SessionStatus
+
+    var body: some View {
+        Text(status.displayName)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(status.tint)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .background(status.tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
     }
 }

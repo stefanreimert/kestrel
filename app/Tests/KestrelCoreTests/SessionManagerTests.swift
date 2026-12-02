@@ -389,3 +389,39 @@ final class SessionHarness {
         #expect(LogEntry.Filter.errors.matches(LogEntry(id: 0, time: Date(), kind: .tool, summary: "", isError: true)))
     }
 }
+
+@Suite struct MarkdownTests {
+    @Test func blocks() {
+        let text = """
+        # Plan
+
+        Eerst **dit**, dan
+        - een
+        - twee
+        ```swift
+        let x = 1
+
+        print(x)
+        ```
+        ---
+        Klaar.
+        """
+        #expect(MarkdownBlock.parse(text) == [
+            .heading(level: 1, text: "Plan"),
+            .paragraph("Eerst **dit**, dan\n• een\n• twee"),
+            .code(language: "swift", text: "let x = 1\n\nprint(x)"),
+            .rule,
+            .paragraph("Klaar."),
+        ])
+        #expect(MarkdownBlock.parse("```\nhalf") == [.code(language: nil, text: "half")])
+        #expect(MarkdownBlock.parse("#geen kop") == [.paragraph("#geen kop")])
+        #expect(MarkdownBlock.parse("") == [])
+    }
+
+    @Test func branchSuggestion() {
+        #expect(BranchName.suggest(from: "Voeg Apple Pay toe als betaalmethode in de checkout") == "feat/voeg-apple-pay-toe-als")
+        #expect(BranchName.suggest(from: "Café-menu: één fix!") == "feat/cafe-menu-een-fix")
+        #expect(BranchName.suggest(from: "  ") == "")
+        #expect(BranchName.suggest(from: String(repeating: "a", count: 40)) == "")
+    }
+}

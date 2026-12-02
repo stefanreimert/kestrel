@@ -83,6 +83,13 @@ public struct ClaudeCLI: Sendable {
         public var model: String?
         public var duration: TimeInterval
         public var message: String
+
+        public init(succeeded: Bool, model: String?, duration: TimeInterval, message: String) {
+            self.succeeded = succeeded
+            self.model = model
+            self.duration = duration
+            self.message = message
+        }
     }
 
     /// A short prompt with haiku in an empty temporary folder, to show that sessions work.

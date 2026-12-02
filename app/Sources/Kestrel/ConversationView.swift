@@ -1,0 +1,335 @@
+import SwiftUI
+import KestrelCore
+
+/// The Gesprek tab: messages, collapsed tool calls, collapsible thinking and notices.
+struct ConversationView: View {
+    var runtime: SessionRuntime
+    /// Paths in tool calls are shown relative to this folder.
+    var worktreePath: String
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    let items = runtime.conversation.items
+                    if items.isEmpty && !runtime.turnActive {
+                        Text("Nog geen berichten.")
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.top, 40)
+                    }
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        row(item, startsReply: startsReply(at: index, in: items))
+                            .id(item.id)
+                    }
+                    if runtime.turnActive {
+                        BusyRow(since: runtime.turnStartedAt)
+                    }
+                    ForEach(Array(runtime.outbox.enumerated()), id: \.offset) { _, text in
+                        UserMessage(text: text, waiting: true)
+                    }
+                    Color.clear.frame(height: 1).id("bottom")
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 18)
+                .frame(maxWidth: 860, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            .onChange(of: runtime.conversation.items.count) { scroll(proxy) }
+            .onChange(of: runtime.turnActive) { scroll(proxy) }
+            .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
+        }
+    }
+
+    private func scroll(_ proxy: ScrollViewProxy) {
+        withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo("bottom", anchor: .bottom) }
+    }
+
+    /// Claude's avatar goes on the first assistant row after a user message or notice.
+    private func startsReply(at index: Int, in items: [ConversationItem]) -> Bool {
+        guard index > 0 else { return true }
+        switch items[index - 1].kind {
+        case .user, .notice: return true
+        default: return false
+        }
+    }
+
+    @ViewBuilder private func row(_ item: ConversationItem, startsReply: Bool) -> some View {
+        switch item.kind {
+        case .user(let text):
+            UserMessage(text: text)
+        case .assistant(let text):
+            ReplyRow(showsAvatar: startsReply) { MarkdownText(text: text) }
+        case .thinking(let text):
+            ReplyRow(showsAvatar: startsReply) { ThinkingRow(text: text) }
+        case .tool(let call):
+            ReplyRow(showsAvatar: startsReply) { ToolCallRow(call: call, worktreePath: worktreePath) }
+        case .notice(let notice):
+            NoticeRow(notice: notice)
+        }
+    }
+}
+
+private struct UserMessage: View {
+    var text: String
+    var waiting = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(text)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if waiting {
+                Label("Wordt verstuurd zodra de beurt klaar is", systemImage: "clock")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        .opacity(waiting ? 0.7 : 1)
+        .padding(.top, 6)
+    }
+}
+
+/// Indents Claude's side of the conversation, with the avatar on the first row of a reply.
+private struct ReplyRow<Content: View>: View {
+    var showsAvatar: Bool
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Group {
+                if showsAvatar {
+                    Text("C")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 22, height: 22)
+                        .background(Color.orange.gradient, in: Circle())
+                } else {
+                    Color.clear.frame(width: 22, height: 1)
+                }
+            }
+            content.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+private struct ThinkingRow: View {
+    var text: String
+    @State private var expanded = false
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $expanded) {
+            Text(text)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
+        } label: {
+            Label("Denkt na", systemImage: "brain")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// One tool call: a single line, expanded on click with its input and result.
+struct ToolCallRow: View {
+    var call: ToolCall
+    var worktreePath: String
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                expanded.toggle()
+            } label: {
+                HStack(spacing: 8) {
+                    statusIcon.frame(width: 14)
+                    Text(call.name).fontWeight(.semibold)
+                    Text(summary)
+                        .font(.system(.callout, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: 8)
+                    if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
+                    Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                        .font(.caption2).foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .font(.callout)
+            .help(call.summary)
+
+            if expanded {
+                VStack(alignment: .leading, spacing: 8) {
+                    CodeBox(text: inputText, caption: "Invoer")
+                    if let result = call.result {
+                        CodeBox(text: Self.clip(result), caption: call.isError ? "Fout" : "Resultaat", isError: call.isError)
+                    }
+                }
+                .padding(.leading, 22)
+            }
+        }
+        .padding(.vertical, 5)
+        .padding(.horizontal, 10)
+        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor).opacity(0.6)))
+    }
+
+    @ViewBuilder private var statusIcon: some View {
+        if !call.isFinished {
+            ProgressView().controlSize(.mini)
+        } else if call.isError {
+            Image(systemName: "xmark").foregroundStyle(.red)
+        } else {
+            Image(systemName: "checkmark").foregroundStyle(.green)
+        }
+    }
+
+    private var summary: String {
+        let text = call.summary
+        let prefix = worktreePath.hasSuffix("/") ? worktreePath : worktreePath + "/"
+        return text.hasPrefix(prefix) ? String(text.dropFirst(prefix.count)) : text
+    }
+
+    /// "214 regels" for a read, "loopt…" while busy.
+    private var detail: String? {
+        guard let result = call.result else { return "loopt…" }
+        if call.isError { return "fout" }
+        let lines = result.split(separator: "\n", omittingEmptySubsequences: false).count
+        return lines > 1 ? "\(lines) regels" : nil
+    }
+
+    private var inputText: String {
+        if let command = call.input["command"]?.string { return command }
+        return call.input.prettyText
+    }
+
+    static func clip(_ text: String, lines: Int = 80) -> String {
+        let all = text.split(separator: "\n", omittingEmptySubsequences: false)
+        guard all.count > lines else { return text }
+        return all.prefix(lines).joined(separator: "\n") + "\n… nog \(all.count - lines) regels"
+    }
+}
+
+struct CodeBox: View {
+    var text: String
+    var caption: String?
+    var isError = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if let caption {
+                Text(caption).font(.caption).foregroundStyle(isError ? .red : .secondary)
+            }
+            ScrollView(.horizontal) {
+                Text(text.isEmpty ? "(leeg)" : text)
+                    .font(.system(.caption, design: .monospaced))
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+        }
+    }
+}
+
+private struct NoticeRow: View {
+    var notice: ConversationItem.Notice
+
+    var body: some View {
+        Label(text, systemImage: icon)
+            .font(.callout)
+            .foregroundStyle(color)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 2)
+    }
+
+    private var text: String {
+        switch notice {
+        case .interrupted: "Onderbroken"
+        case .resumed: "Hervat na het afsluiten van Kestrel: Claude gaat verder waar het gebleven was."
+        case .error(let message): message
+        case .info(let message): message
+        }
+    }
+
+    private var icon: String {
+        switch notice {
+        case .interrupted: "pause.circle"
+        case .resumed: "arrow.clockwise.circle"
+        case .error: "exclamationmark.triangle.fill"
+        case .info: "info.circle"
+        }
+    }
+
+    private var color: Color {
+        switch notice {
+        case .error: .red
+        default: .secondary
+        }
+    }
+}
+
+/// "Claude is bezig… 0:41", ticking.
+private struct BusyRow: View {
+    var since: Date?
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Claude is bezig…")
+                if let since {
+                    Text(Self.clock(context.date.timeIntervalSince(since)))
+                        .monospacedDigit()
+                }
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .padding(.leading, 32)
+        }
+    }
+
+    static func clock(_ seconds: TimeInterval) -> String {
+        let total = max(0, Int(seconds))
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Claude's markdown: paragraphs and lists with inline styling, headings and code blocks.
+struct MarkdownText: View {
+    var text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(MarkdownBlock.parse(text).enumerated()), id: \.offset) { _, block in
+                switch block {
+                case .paragraph(let paragraph):
+                    Text(Self.inline(paragraph))
+                        .fixedSize(horizontal: false, vertical: true)
+                case .heading(let level, let heading):
+                    Text(Self.inline(heading))
+                        .font(level <= 2 ? .title3.weight(.semibold) : .headline)
+                        .padding(.top, 2)
+                case .code(_, let code):
+                    CodeBox(text: code)
+                case .rule:
+                    Divider()
+                }
+            }
+        }
+        .textSelection(.enabled)
+    }
+
+    static func inline(_ text: String) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+    }
+}

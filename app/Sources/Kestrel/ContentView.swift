@@ -26,6 +26,7 @@ struct ContentView: View {
         .sheet(item: $model.newWorktreeRepo) { NewWorktreeSheet(repo: $0) }
         .sheet(item: $model.repoSettings) { RepoSettingsSheet(repo: $0) }
         .sheet(item: $model.trustReview) { TrustReviewSheet(request: $0) }
+        .sheet(isPresented: $model.showClaudeSetup) { ClaudeSetupSheet() }
         .alert("Dat lukte niet", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: {
@@ -51,6 +52,8 @@ struct ContentView: View {
             if let repo = model.repo(id: id) { RepoOverviewView(repo: repo).id(id) } else { placeholder }
         case .worktree(let id):
             if let worktree = model.worktree(id: id) { WorktreeDetailView(worktree: worktree).id(id) } else { placeholder }
+        case .session(let id):
+            if let session = model.session(id: id) { SessionView(session: session).id(id) } else { placeholder }
         case nil:
             placeholder
         }
