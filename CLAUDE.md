@@ -51,4 +51,19 @@ Lees eerst:
 
 ## Commando's
 
-Nog in te vullen tijdens fase 1 (bouwen, testen, installeren, release).
+Vanuit de root van de repo:
+
+```bash
+swift build --package-path app                 # bouwen (debug)
+swift test --package-path app                  # alle tests
+scripts/dev.sh                                 # debug-bundel bouwen en openen
+scripts/dev.sh --temp-data                     # idem, met een lege database in /tmp
+scripts/install.sh                             # release bouwen, naar /Applications, openen
+KESTREL_INSTALL_DIR=/tmp/x scripts/install.sh --no-open   # installatiescript proberen zonder /Applications
+```
+
+- `scripts/bundle.sh <debug|release> <map>` maakt `Kestrel.app` (Info.plist uit `VERSION`, ad-hoc
+  gesigneerd); `dev.sh` en `install.sh` gebruiken het.
+- `KESTREL_SUPPORT_DIR` laat de app een andere datamap gebruiken dan
+  `~/Library/Application Support/Kestrel`.
+- Release (`scripts/release.sh`) komt in fase 5; tot dan: mergen en taggen met de hand.

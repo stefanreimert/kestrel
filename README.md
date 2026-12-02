@@ -15,5 +15,5 @@ brew install --cask claude-code
 brew install gh && gh auth login
 claude                                   # één keer inloggen met je abonnement
 gh repo clone <jij>/kestrel ~/Developer/kestrel
-~/Developer/kestrel/scripts/install.sh  # beschikbaar vanaf fase 1
+~/Developer/kestrel/scripts/install.sh
 ```
