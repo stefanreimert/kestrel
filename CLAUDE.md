@@ -14,8 +14,8 @@ Lees eerst:
 
 - De app start per sessie de `claude`-CLI van de gebruiker (Homebrew) met stream-json in/uit, `cwd` = worktree.
   Geen Agent SDK, geen Node.
-- Approvals lopen via `--permission-prompt-tool` naar `kestrel-mcp` (een klein MCP-programma in de app) en via
-  een lokale socket naar de app.
+- Approvals, vragen en plannen lopen over stdin/stdout van hetzelfde `claude`-proces
+  (`--permission-prompt-tool stdio`, `control_request`/`control_response`). Geen apart MCP-programma.
 - Git-werk via `git` en `gh`. Opslag in SQLite met migraties en een back-up vóór elke migratie.
 
 ## Regels
@@ -26,7 +26,7 @@ Lees eerst:
   `docs/NOTES.md` voordat je erop bouwt.
 - Processen altijd starten met een argumentenlijst, nooit via een shell-string met invoer. Uitzondering: het
   setup-script van een repo, dat de gebruiker zelf invult.
-- Sessies stoppen met SIGINT, nooit met SIGTERM.
+- Onderbreken met een `interrupt` op stdin; stoppen met SIGINT, nooit met SIGTERM.
 - Een worktree met niet-gecommitte wijzigingen wordt nooit automatisch verwijderd.
 - Hooks en MCP-servers van een repo pas gebruiken nadat de gebruiker de repo heeft vertrouwd.
 - Geen secrets in bestanden, logs of tests. Kestrel bewaart geen Claude-login.
