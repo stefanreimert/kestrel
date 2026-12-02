@@ -101,8 +101,10 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
     public var repoId: Int64
     public var path: String
     public var branch: String
-    /// The ref the branch started from, e.g. `origin/main`.
+    /// The ref the branch started from and is compared with, e.g. `origin/main`.
     public var baseBranch: String
+    /// HEAD right after the worktree was created; tells a merged branch from an untouched one.
+    public var baseCommit: String?
     public var port: Int?
     public var createdAt: Date
     public var prNumber: Int?
@@ -115,8 +117,8 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
     public static let databaseTableName = "worktree"
 
     public init(
-        id: Int64? = nil, repoId: Int64, path: String, branch: String, baseBranch: String, port: Int?,
-        createdAt: Date = Date(), prNumber: Int? = nil, status: WorktreeState = .active,
+        id: Int64? = nil, repoId: Int64, path: String, branch: String, baseBranch: String, baseCommit: String? = nil,
+        port: Int?, createdAt: Date = Date(), prNumber: Int? = nil, status: WorktreeState = .active,
         setupState: SetupState = .pending, setupExitCode: Int? = nil, setupLog: String = "",
         setupDuration: Double? = nil
     ) {
@@ -125,6 +127,7 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
         self.path = path
         self.branch = branch
         self.baseBranch = baseBranch
+        self.baseCommit = baseCommit
         self.port = port
         self.createdAt = createdAt
         self.prNumber = prNumber

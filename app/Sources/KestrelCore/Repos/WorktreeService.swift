@@ -1,0 +1,253 @@
+import Foundation
+
+public enum WorktreeError: Error, LocalizedError, Equatable {
+    case invalidBranchName(String)
+    case branchCheckedOut(String, path: String)
+    case folderExists(String)
+    case uncommittedChanges(Int)
+
+    public var errorDescription: String? {
+        switch self {
+        case .invalidBranchName(let name):
+            name.isEmpty ? "Geef een branchnaam op." : "‘\(name)’ is geen geldige branchnaam."
+        case .branchCheckedOut(let name, let path):
+            "\(name) is al uitgecheckt in \(PathFormatting.abbreviate(path))."
+        case .folderExists(let path):
+            "\(PathFormatting.abbreviate(path)) bestaat al."
+        case .uncommittedChanges(let count):
+            count == 1
+                ? "Er is 1 niet-gecommitte wijziging. Commit of verwijder die eerst; Kestrel gooit geen werk weg."
+                : "Er zijn \(count) niet-gecommitte wijzigingen. Commit of verwijder die eerst; Kestrel gooit geen werk weg."
+        }
+    }
+}
+
+/// Where a new worktree will come from and go to.
+public struct WorktreePlan: Sendable, Equatable {
+    public enum Source: Sendable, Equatable {
+        /// A new branch starting at `startPoint`.
+        case newBranch(startPoint: String)
+        /// A local branch that is not checked out anywhere yet.
+        case existingBranch
+        /// A new local branch that tracks the remote branch of the same name.
+        case remoteBranch(String)
+    }
+
+    public var branch: String
+    public var path: URL
+    public var source: Source
+    /// The ref status and "ahead" are measured against, e.g. `origin/main`.
+    public var compareRef: String
+    public var port: Int?
+
+    /// Dutch description of the start point, e.g. "origin/main".
+    public var startDescription: String {
+        switch source {
+        case .newBranch(let startPoint): startPoint
+        case .existingBranch: "bestaande branch \(branch)"
+        case .remoteBranch(let ref): ref
+        }
+    }
+}
+
+/// A row in the repo overview: the main checkout or a worktree Kestrel made.
+public struct WorktreeRow: Sendable, Identifiable, Equatable {
+    public var path: URL
+    public var branch: String?
+    /// Nil for the main checkout.
+    public var worktree: Worktree?
+    /// Nil when git could not read the folder.
+    public var status: GitStatus?
+    /// The folder is gone from disk.
+    public var isMissing: Bool
+    /// Clean, and its commits are in the default branch: removing it loses nothing.
+    public var canCleanUp: Bool
+
+    public var id: String { path.path }
+    public var isMain: Bool { worktree == nil }
+}
+
+public struct RemovalResult: Sendable, Equatable {
+    /// False when git kept the branch because it is not merged.
+    public var branchDeleted: Bool
+}
+
+/// Creating, listing and removing worktrees.
+public struct WorktreeService: Sendable {
+    public let database: AppDatabase
+    public let git: GitService
+    public var setupRunner = SetupScriptRunner()
+    public var ports = PortAllocator()
+    public var scanner = TrustScanner()
+
+    public init(database: AppDatabase, git: GitService) {
+        self.database = database
+        self.git = git
+    }
+
+    /// `feat/apple-pay` → `feat-apple-pay`.
+    public static func folderName(for branch: String) -> String {
+        let mapped = branch.map { ch -> Character in
+            ch == "/" || ch == ":" || ch == "\\" || ch == " " ? "-" : ch
+        }
+        let name = String(mapped).trimmingCharacters(in: CharacterSet(charactersIn: ".-"))
+        return name.isEmpty ? "worktree" : name
+    }
+
+    /// The ref new branches start from: `origin/<default>` when it exists, else the local default branch.
+    public func defaultStartPoint(for repo: Repo) async -> String {
+        let remote = "origin/\(repo.defaultBranch)"
+        if (try? await git.refExists(remote, in: repo.url)) == true { return remote }
+        return repo.defaultBranch
+    }
+
+    /// Validates the branch and works out folder, start point and port. Changes nothing.
+    public func plan(repo: Repo, branch rawBranch: String) async throws -> WorktreePlan {
+        let branch = rawBranch.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard try await git.isValidBranchName(branch, in: repo.url) else {
+            throw WorktreeError.invalidBranchName(branch)
+        }
+        let path = repo.worktreeRootURL.appendingPathComponent(Self.folderName(for: branch), isDirectory: true)
+        if FileManager.default.fileExists(atPath: path.path) {
+            throw WorktreeError.folderExists(path.path)
+        }
+        let compareRef = await defaultStartPoint(for: repo)
+        let source: WorktreePlan.Source
+        if try await git.branchExists(branch, in: repo.url) {
+            if let holder = try await git.listWorktrees(repo.url).first(where: { $0.branch == branch }) {
+                throw WorktreeError.branchCheckedOut(branch, path: holder.path)
+            }
+            source = .existingBranch
+        } else if try await git.refExists("origin/\(branch)", in: repo.url) {
+            source = .remoteBranch("origin/\(branch)")
+        } else {
+            source = .newBranch(startPoint: compareRef)
+        }
+        let port = ports.allocate(in: repo.portRange, taken: try database.takenPorts())
+        return WorktreePlan(branch: branch, path: path, source: source, compareRef: compareRef, port: port)
+    }
+
+    public struct Created: Sendable {
+        public var worktree: Worktree
+        /// Set when `git fetch` failed and the worktree started from the last fetched state.
+        public var fetchWarning: String?
+    }
+
+    /// Fetches, adds the worktree and records it. The setup script runs separately with `runSetup`.
+    public func create(repo: Repo, branch: String, fetch: Bool = true) async throws -> Created {
+        guard let repoId = repo.id else { throw RepoError.notARepository(repo.path) }
+        var warning: String?
+        if fetch, repo.remote != nil {
+            do {
+                try await git.fetch(repo.url)
+            } catch {
+                warning = "Ophalen van origin is mislukt; de worktree start vanaf de laatst opgehaalde stand. (\(error))"
+            }
+        }
+        let plan = try await plan(repo: repo, branch: branch)
+        try FileManager.default.createDirectory(at: repo.worktreeRootURL, withIntermediateDirectories: true)
+        switch plan.source {
+        case .newBranch(let startPoint):
+            try await git.addWorktree(repo: repo.url, path: plan.path, newBranch: plan.branch, startPoint: startPoint)
+        case .existingBranch:
+            try await git.addWorktree(repo: repo.url, path: plan.path, existingBranch: plan.branch)
+        case .remoteBranch(let ref):
+            try await git.addWorktree(repo: repo.url, path: plan.path, newBranch: plan.branch, startPoint: ref)
+        }
+        let head = try? await git.headCommit(plan.path)
+        let hasScript = !repo.setupScript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let record = try database.insert(Worktree(
+            repoId: repoId, path: plan.path.path, branch: plan.branch, baseBranch: plan.compareRef,
+            baseCommit: head, port: plan.port, setupState: hasScript ? .pending : .skipped))
+        return Created(worktree: record, fetchWarning: warning)
+    }
+
+    /// Runs the repo's setup script in the worktree and stores log, exit code and duration.
+    @discardableResult
+    public func runSetup(_ worktree: Worktree, repo: Repo, onLine: (@Sendable (String) -> Void)? = nil) async throws -> Worktree {
+        var record = worktree
+        guard !repo.setupScript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            record.setupState = .skipped
+            try database.update(record)
+            return record
+        }
+        record.setupState = .running
+        record.setupLog = ""
+        record.setupExitCode = nil
+        record.setupDuration = nil
+        try database.update(record)
+        do {
+            let result = try await setupRunner.run(
+                script: repo.setupScript, worktree: worktree.url, repoRoot: repo.url, port: worktree.port, onLine: onLine)
+            record.setupState = result.succeeded ? .succeeded : .failed
+            record.setupExitCode = Int(result.exitCode)
+            record.setupLog = result.log
+            record.setupDuration = result.duration
+        } catch {
+            record.setupState = .failed
+            record.setupLog = "Het setup-script kon niet starten: \(error)"
+        }
+        try database.update(record)
+        return record
+    }
+
+    /// Marks setups that were still running when the app quit as failed.
+    public func recoverInterruptedSetups() throws {
+        for var worktree in try database.worktrees(setupState: .running) {
+            worktree.setupState = .failed
+            worktree.setupLog += (worktree.setupLog.isEmpty ? "" : "\n") + "Onderbroken: Kestrel werd afgesloten terwijl het setup-script liep."
+            try database.update(worktree)
+        }
+    }
+
+    /// The main checkout followed by the worktrees Kestrel made, each with its git status.
+    public func rows(for repo: Repo) async throws -> [WorktreeRow] {
+        guard let repoId = repo.id else { return [] }
+        let listed = (try? await git.listWorktrees(repo.url)) ?? []
+        let listedPaths = Set(listed.map(\.path))
+        let mainBranch = listed.first?.branch
+        var rows: [WorktreeRow] = [WorktreeRow(
+            path: repo.url, branch: mainBranch, worktree: nil,
+            status: try? await git.status(repo.url, compareRef: nil), isMissing: false, canCleanUp: false)]
+
+        for worktree in try database.worktrees(repoId: repoId) {
+            let exists = FileManager.default.fileExists(atPath: worktree.path)
+            let status = exists ? try? await git.status(worktree.url, compareRef: worktree.baseBranch) : nil
+            var canCleanUp = false
+            if let status, status.isClean, status.ahead == 0 {
+                if worktree.status == .merged {
+                    canCleanUp = true
+                } else if let base = worktree.baseCommit, let head = try? await git.headCommit(worktree.url) {
+                    // HEAD moved on and is now part of the default branch.
+                    canCleanUp = head != base
+                }
+            }
+            rows.append(WorktreeRow(
+                path: worktree.url, branch: worktree.branch, worktree: worktree, status: status,
+                isMissing: !exists || !listedPaths.contains(worktree.path), canCleanUp: canCleanUp))
+        }
+        return rows
+    }
+
+    /// Removes the worktree folder (never with uncommitted changes) and deletes its branch when it is merged.
+    @discardableResult
+    public func remove(_ worktree: Worktree, repo: Repo) async throws -> RemovalResult {
+        if FileManager.default.fileExists(atPath: worktree.path) {
+            let status = try await git.status(worktree.url, compareRef: nil)
+            guard status.isClean else { throw WorktreeError.uncommittedChanges(status.changedFiles) }
+            try await git.removeWorktree(repo: repo.url, path: worktree.url)
+        } else {
+            try await git.pruneWorktrees(repo.url)
+        }
+        let deleted = try await git.deleteMergedBranch(worktree.branch, in: repo.url)
+        var record = worktree
+        record.status = .removed
+        try database.update(record)
+        return RemovalResult(branchDeleted: deleted)
+    }
+
+    /// Whether `worktree` still brings along what the repo had when it was trusted.
+    public func trustState(of worktree: Worktree, repo: Repo) -> TrustState {
+        scanner.trustState(of: repo, at: worktree.url)
+    }
+}

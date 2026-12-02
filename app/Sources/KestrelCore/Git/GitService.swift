@@ -124,6 +124,20 @@ public struct GitService: Sendable {
         try await checked(["worktree", "add", "-b", newBranch, path.path, startPoint], in: repo)
     }
 
+    /// Adds a worktree for a branch that already exists locally.
+    public func addWorktree(repo: URL, path: URL, existingBranch: String) async throws {
+        try await checked(["worktree", "add", path.path, existingBranch], in: repo)
+    }
+
+    /// Forgets worktrees whose folder no longer exists.
+    public func pruneWorktrees(_ repo: URL) async throws {
+        try await checked(["worktree", "prune"], in: repo)
+    }
+
+    public func headCommit(_ path: URL) async throws -> String {
+        try await checked(["rev-parse", "HEAD"], in: path).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     public func listWorktrees(_ repo: URL) async throws -> [GitWorktreeEntry] {
         let out = try await checked(["worktree", "list", "--porcelain"], in: repo)
         return Self.parseWorktreeList(out)

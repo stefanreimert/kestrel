@@ -85,6 +85,7 @@ public final class AppDatabase: Sendable {
                 t.column("path", .text).notNull()
                 t.column("branch", .text).notNull()
                 t.column("baseBranch", .text).notNull()
+                t.column("baseCommit", .text)
                 t.column("port", .integer)
                 t.column("createdAt", .datetime).notNull()
                 t.column("prNumber", .integer)
@@ -156,6 +157,19 @@ extension AppDatabase {
                 .order(Column("createdAt"))
                 .fetchAll(db)
         }
+    }
+
+    /// Ports held by worktrees that have not been removed, across all repos.
+    public func takenPorts() throws -> Set<Int> {
+        try writer.read { db in
+            let ports = try Int.fetchAll(db, sql: "SELECT port FROM worktree WHERE port IS NOT NULL AND status != ?", arguments: [WorktreeState.removed.rawValue])
+            return Set(ports)
+        }
+    }
+
+    /// Worktrees whose setup script was still running, e.g. because the app quit.
+    public func worktrees(setupState: SetupState) throws -> [Worktree] {
+        try writer.read { db in try Worktree.filter(Column("setupState") == setupState.rawValue).fetchAll(db) }
     }
 
     public func worktree(id: Int64) throws -> Worktree? {
