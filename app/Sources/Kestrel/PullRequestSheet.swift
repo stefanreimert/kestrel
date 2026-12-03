@@ -58,7 +58,7 @@ struct PullRequestSheet: View {
                     }
                     .font(.callout).foregroundStyle(.secondary)
                 } else {
-                    Text(proposalNote ?? "Teksten voorgesteld door Claude op basis van de diff. Pas gerust aan.")
+                    Text(proposalNote ?? String(localized: "Teksten voorgesteld door Claude op basis van de diff. Pas gerust aan."))
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
@@ -128,7 +128,7 @@ struct PullRequestSheet: View {
     private var steps: some View {
         VStack(alignment: .leading, spacing: 8) {
             PanelHeading(title: "Wat er gebeurt")
-            stepRow(1, .commit, "Commit", "git add -A · git commit" + (changes.map { " — \($0.files.count) \($0.files.count == 1 ? "bestand" : "bestanden"), +\($0.additions) −\($0.deletions)" } ?? ""))
+            stepRow(1, .commit, "Commit", "git add -A · git commit" + (changes.map { " — " + ($0.files.count == 1 ? String(localized: "1 bestand") : String(localized: "\($0.files.count) bestanden")) + ", +\($0.additions) −\($0.deletions)" } ?? ""))
             stepRow(2, .push, "Push", "git push -u origin \(worktree.branch)")
             stepRow(3, .create, "Pull request", "gh pr create --base \(base.isEmpty ? "…" : base)")
             HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -233,11 +233,11 @@ struct PullRequestSheet: View {
     private func propose() async {
         guard let sessions = model.sessions, let id = session.id else { return }
         guard session.status != .done else {
-            proposalNote = "De sessie is gearchiveerd; vul de teksten zelf in."
+            proposalNote = String(localized: "De sessie is gearchiveerd; vul de teksten zelf in.")
             return
         }
         guard sessions.runtime(id)?.turnActive != true else {
-            proposalNote = "Claude is nog bezig; vul de teksten zelf in of wacht tot de beurt klaar is."
+            proposalNote = String(localized: "Claude is nog bezig; vul de teksten zelf in of wacht tot de beurt klaar is.")
             return
         }
         proposing = true
@@ -249,7 +249,7 @@ struct PullRequestSheet: View {
             title = parsed.title
             prBody = parsed.body
         } else {
-            proposalNote = "Claude gaf geen bruikbaar voorstel; vul de teksten zelf in."
+            proposalNote = String(localized: "Claude gaf geen bruikbaar voorstel; vul de teksten zelf in.")
         }
     }
 

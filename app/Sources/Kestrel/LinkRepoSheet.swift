@@ -5,9 +5,15 @@ import KestrelCore
 /// Repo koppelen: choose a local folder or clone from GitHub, set the repo's options, then the trust step.
 struct LinkRepoSheet: View {
     enum Mode: String, CaseIterable, Identifiable {
-        case local = "Lokale map"
-        case clone = "Klonen van GitHub"
+        case local, clone
         var id: String { rawValue }
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .local: "Lokale map"
+            case .clone: "Klonen van GitHub"
+            }
+        }
     }
 
     @Environment(AppModel.self) private var model
@@ -33,7 +39,7 @@ struct LinkRepoSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         Picker("", selection: $mode) {
-                            ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+                            ForEach(Mode.allCases) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
@@ -124,8 +130,8 @@ struct LinkRepoSheet: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Kies"
-        panel.message = "Kies de map van een git-repo"
+        panel.prompt = String(localized: "Kies")
+        panel.message = String(localized: "Kies de map van een git-repo")
         if panel.runModal() == .OK, let url = panel.url {
             folderText = Format.path(url.path)
         }
@@ -240,11 +246,11 @@ struct LinkRepoSheet: View {
         guard var draft else { return }
         draft.worktreeRoot = draft.worktreeRoot.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !draft.worktreeRoot.isEmpty else {
-            linkError = "Geef een map voor worktrees op."
+            linkError = String(localized: "Geef een map voor worktrees op.")
             return
         }
         guard draft.portRangeStart > 0, draft.portRangeEnd >= draft.portRangeStart, draft.portRangeEnd <= 65535 else {
-            linkError = "Het poortbereik klopt niet."
+            linkError = String(localized: "Het poortbereik klopt niet.")
             return
         }
         do {
@@ -311,9 +317,9 @@ struct CloneFromGitHub: View {
             }
             .frame(height: 160)
         case .noGh:
-            message("De GitHub CLI (gh) is niet gevonden. Installeer die met `brew install gh`.")
+            message(String(localized: "De GitHub CLI (gh) is niet gevonden. Installeer die met `brew install gh`."))
         case .notLoggedIn:
-            message("Je bent niet ingelogd bij gh. Voer `gh auth login` uit in Terminal en open dit venster opnieuw.")
+            message(String(localized: "Je bent niet ingelogd bij gh. Voer `gh auth login` uit in Terminal en open dit venster opnieuw."))
         case .failed(let text):
             message(text)
         case .loaded:
@@ -384,7 +390,7 @@ struct CloneFromGitHub: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.prompt = "Kies"
+        panel.prompt = String(localized: "Kies")
         if panel.runModal() == .OK, let url = panel.url {
             parentText = Format.path(url.path)
         }

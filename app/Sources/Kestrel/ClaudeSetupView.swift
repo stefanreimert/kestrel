@@ -36,7 +36,7 @@ struct ClaudeSetupView: View {
         StepRow(state: claude.checking ? .busy : (claude.executable == nil ? .problem : (claude.isTooOld ? .warning : .done))) {
             if let url = claude.executable {
                 Text("Claude Code gevonden").fontWeight(.medium)
-                Text([Format.path(url.path), claude.version.map { "versie \($0)" }, claude.channel].compactMap { $0 }.joined(separator: " · "))
+                Text([Format.path(url.path), claude.version.map { String(localized: "versie \($0.description)") }, claude.channel].compactMap { $0 }.joined(separator: " · "))
                     .font(.callout.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                 if claude.isTooOld {
                     Text("Ouder dan de laagste geteste versie (\(ClaudeVersion.lowestTested.description)). Werk bij met `brew upgrade --cask claude-code`.")
@@ -48,8 +48,13 @@ struct ClaudeSetupView: View {
                 Text("Claude Code zoeken…").fontWeight(.medium)
             } else {
                 Text("Claude Code niet gevonden").fontWeight(.medium)
-                Text("Gezocht in /opt/homebrew/bin, /usr/local/bin\(model.settings.claudePath.map { " en \($0)" } ?? "").")
-                    .font(.callout).foregroundStyle(.secondary)
+                if let path = model.settings.claudePath {
+                    Text("Gezocht in /opt/homebrew/bin, /usr/local/bin en \(path).")
+                        .font(.callout).foregroundStyle(.secondary)
+                } else {
+                    Text("Gezocht in /opt/homebrew/bin en /usr/local/bin.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
             }
         } actions: {
             Button("Ander pad…", action: choosePath)
@@ -100,7 +105,7 @@ struct ClaudeSetupView: View {
             if let test = claude.test {
                 Text(test.succeeded ? "Testsessie gelukt" : "Testsessie mislukt").fontWeight(.medium)
                 Text(test.succeeded
-                     ? ["Korte prompt in een tijdelijke map", test.model, Format.seconds(test.duration)].compactMap { $0 }.joined(separator: " · ")
+                     ? [String(localized: "Korte prompt in een tijdelijke map"), test.model, Format.seconds(test.duration)].compactMap { $0 }.joined(separator: " · ")
                      : test.message)
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -139,11 +144,11 @@ struct ClaudeSetupView: View {
         panel.canChooseDirectories = false
         panel.treatsFilePackagesAsDirectories = true
         panel.showsHiddenFiles = true
-        panel.prompt = "Kies"
-        panel.message = "Kies het claude-programma"
+        panel.prompt = String(localized: "Kies")
+        panel.message = String(localized: "Kies het claude-programma")
         if panel.runModal() == .OK, let url = panel.url {
             guard FileManager.default.isExecutableFile(atPath: url.path) else {
-                model.errorMessage = "\(url.lastPathComponent) is geen uitvoerbaar programma."
+                model.errorMessage = String(localized: "\(url.lastPathComponent) is geen uitvoerbaar programma.")
                 return
             }
             model.update { $0.claudePath = url.path }

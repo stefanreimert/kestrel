@@ -21,7 +21,7 @@ struct TrustSummaryList: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
             ForEach(report.instructionFiles, id: \.self) { file in
-                item(file, detail: "projectinstructies")
+                item(file, detail: String(localized: "projectinstructies"))
             }
             ForEach(settingsFiles, id: \.path) { file in
                 item(file.path, detail: file.detail) {
@@ -43,10 +43,10 @@ struct TrustSummaryList: View {
                 note("Plugins", report.plugins.joined(separator: ", "))
             }
             if !report.mcpServers.isEmpty || report.unreadableFiles.contains(".mcp.json") {
-                item(".mcp.json", detail: report.mcpServers.count == 1 ? "1 MCP-server" : "\(report.mcpServers.count) MCP-servers") {
+                item(".mcp.json", detail: report.mcpServers.count == 1 ? String(localized: "1 MCP-server") : String(localized: "\(report.mcpServers.count) MCP-servers")) {
                     ForEach(report.mcpServers, id: \.self) { server in
                         switch server.kind {
-                        case .command(let command): line("\(server.name) · lokaal commando: \(command)")
+                        case .command(let command): line("\(server.name) · " + String(localized: "lokaal commando: \(command)"))
                         case .url(let url): line("\(server.name) · \(url)")
                         case .other: line(server.name)
                         }
@@ -69,10 +69,10 @@ struct TrustSummaryList: View {
             let hooks = report.hooks.filter { $0.source.hasPrefix(path) }.count
             let helpers = report.helpers.filter { $0.source.hasPrefix(path) }.count
             var parts: [String] = []
-            if hooks > 0 { parts.append(hooks == 1 ? "1 hook" : "\(hooks) hooks") }
-            if helpers > 0 { parts.append(helpers == 1 ? "1 hulpcommando" : "\(helpers) hulpcommando's") }
-            if path.hasSuffix("local.json") { parts.append("lokaal") }
-            return (path, parts.isEmpty ? "instellingen" : parts.joined(separator: " · "))
+            if hooks > 0 { parts.append(hooks == 1 ? String(localized: "1 hook") : String(localized: "\(hooks) hooks")) }
+            if helpers > 0 { parts.append(helpers == 1 ? String(localized: "1 hulpcommando") : String(localized: "\(helpers) hulpcommando's")) }
+            if path.hasSuffix("local.json") { parts.append(String(localized: "lokaal")) }
+            return (path, parts.isEmpty ? String(localized: "instellingen") : parts.joined(separator: " · "))
         }
     }
 
@@ -104,8 +104,8 @@ struct TrustSummaryList: View {
             .textSelection(.enabled)
     }
 
-    private func note(_ title: String, _ value: String) -> some View {
-        (Text(title + ": ").foregroundStyle(.secondary) + Text(value))
+    private func note(_ title: LocalizedStringKey, _ value: String) -> some View {
+        (Text(title).foregroundStyle(.secondary) + Text(verbatim: ": ").foregroundStyle(.secondary) + Text(value))
             .font(.caption)
             .textSelection(.enabled)
     }
@@ -132,11 +132,11 @@ struct FilePreviewSheet: View {
 
     private var contents: String {
         guard let data = try? Data(contentsOf: preview.url, options: .mappedIfSafe) else {
-            return "Kon \(preview.title) niet lezen."
+            return String(localized: "Kon \(preview.title) niet lezen.")
         }
         let limit = 256 * 1024
         let text = String(decoding: data.prefix(limit), as: UTF8.self)
-        return data.count > limit ? text + "\n… (afgekapt)" : text
+        return data.count > limit ? text + "\n" + String(localized: "… (afgekapt)") : text
     }
 }
 

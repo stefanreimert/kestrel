@@ -229,8 +229,8 @@ struct NewSessionSheet: View {
 
     private func setupLine(_ repo: Repo, _ plan: WorktreePlan) -> String {
         let script = repo.setupScript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? "Geen setup-script" : "Setup-script draait eerst"
-        let port = plan.port.map { "dev-server krijgt poort \($0)" } ?? "geen vrije poort in \(Format.ports(repo.portRange))"
+            ? String(localized: "Geen setup-script") : String(localized: "Setup-script draait eerst")
+        let port = plan.port.map { String(localized: "dev-server krijgt poort \($0)") } ?? String(localized: "geen vrije poort in \(Format.ports(repo.portRange))")
         return "\(script) · \(port)"
     }
 

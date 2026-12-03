@@ -21,7 +21,8 @@ let package = Package(
         ),
         .executableTarget(
             name: "Kestrel",
-            dependencies: ["KestrelCore", .product(name: "SwiftTerm", package: "SwiftTerm")]
+            dependencies: ["KestrelCore", .product(name: "SwiftTerm", package: "SwiftTerm")],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "KestrelCoreTests",

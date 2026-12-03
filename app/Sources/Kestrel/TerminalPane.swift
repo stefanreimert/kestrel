@@ -121,12 +121,12 @@ struct TerminalPane: View {
     private func share(_ tab: TerminalTab) {
         guard let id = session.id else { return }
         guard let message = TerminalShare.message(title: tab.title, text: tab.text) else {
-            model.show("Er is nog geen output om te delen.")
+            model.show(String(localized: "Er is nog geen output om te delen."))
             return
         }
         model.sessions?.send(message, to: id)
         model.updateKeepAwake()
-        model.show("Output gedeeld met Claude.")
+        model.show(String(localized: "Output gedeeld met Claude."))
         onShared()
     }
 }
