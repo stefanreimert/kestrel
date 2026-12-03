@@ -206,6 +206,20 @@ public final class AppDatabase: Sendable {
                 t.primaryKey(["worktreeId", "path"])
             }
         }
+        migrator.registerMigration("v5") { db in
+            try db.create(table: "seinhuisSettings") { t in
+                t.primaryKey("repoId", .integer).references("repo", onDelete: .cascade)
+                t.column("autoUpdate", .boolean).notNull().defaults(to: false)
+                t.column("numberingRule", .text)
+            }
+            try db.create(table: "numberSeries") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("repo", onDelete: .cascade).notNull()
+                t.column("name", .text).notNull()
+                t.column("path", .text).notNull()
+                t.column("pattern", .text).notNull()
+            }
+        }
         return migrator
     }
 }
@@ -355,6 +369,34 @@ extension AppDatabase {
             if let sessionId { query = query.filter(Column("sessionId") == sessionId) }
             return try query.updateAll(db, Column("state").set(to: PendingRequest.State.expired.rawValue),
                                        Column("answeredAt").set(to: date))
+        }
+    }
+
+    // MARK: Conflictoverzicht
+
+    /// The conflict overview options of a repo; the defaults when none were saved.
+    public func seinhuisSettings(repoId: Int64) throws -> ConflictOverviewSettings {
+        try writer.read { db in try ConflictOverviewSettings.fetchOne(db, key: repoId) } ?? ConflictOverviewSettings(repoId: repoId)
+    }
+
+    public func save(_ settings: ConflictOverviewSettings) throws {
+        try writer.write { db in try settings.save(db) }
+    }
+
+    public func numberSeries(repoId: Int64) throws -> [NumberSeries] {
+        try writer.read { db in try NumberSeries.filter(Column("repoId") == repoId).order(Column("id")).fetchAll(db) }
+    }
+
+    /// Replaces the series of a repo with `series` (the repo settings sheet saves them as one list).
+    public func replaceNumberSeries(_ series: [NumberSeries], repoId: Int64) throws {
+        try writer.write { db in
+            try NumberSeries.filter(Column("repoId") == repoId).deleteAll(db)
+            for item in series {
+                var copy = item
+                copy.id = nil
+                copy.repoId = repoId
+                try copy.insert(db)
+            }
         }
     }
 }

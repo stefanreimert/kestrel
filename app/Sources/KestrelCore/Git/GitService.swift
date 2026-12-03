@@ -60,13 +60,18 @@ public struct GitService: Sendable {
         return env
     }
 
-    func run(_ args: [String], in dir: URL, timeout: Duration? = .seconds(120)) async throws -> CommandResult {
-        try await runner.run(git, ["-C", dir.path] + args, environment: Self.environment(), timeout: timeout)
+    func run(
+        _ args: [String], in dir: URL, timeout: Duration? = .seconds(120), extraEnvironment: [String: String] = [:]
+    ) async throws -> CommandResult {
+        let env = Self.environment().merging(extraEnvironment) { _, new in new }
+        return try await runner.run(git, ["-C", dir.path] + args, environment: env, timeout: timeout)
     }
 
     @discardableResult
-    func checked(_ args: [String], in dir: URL, timeout: Duration? = .seconds(120)) async throws -> String {
-        let result = try await run(args, in: dir, timeout: timeout)
+    func checked(
+        _ args: [String], in dir: URL, timeout: Duration? = .seconds(120), extraEnvironment: [String: String] = [:]
+    ) async throws -> String {
+        let result = try await run(args, in: dir, timeout: timeout, extraEnvironment: extraEnvironment)
         guard result.succeeded else {
             throw GitError(command: args.joined(separator: " "), message: result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))
         }
