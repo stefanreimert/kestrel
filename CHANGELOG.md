@@ -17,10 +17,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - De inspector en de sidebar tonen de PR en de CI-status (elke minuut bijgewerkt). Wordt de CI rood, dan krijg
   je een melding en stuur je de fout met één klik naar Claude.
 - Na de merge archiveert Kestrel de sessies en ruimt het de worktree en lokale branch op (beide in te
-  stellen per PR). Met niet-gecommitte wijzigingen blijft de worktree staan.
+  stellen per PR). Met niet-gecommitte wijzigingen blijft de worktree staan. Een sessie waarvan de worktree is
+  opgeruimd blijft leesbaar, maar kan niet meer verder.
 - Tabblad *Terminal*: terminals in de worktree met `PORT`, `WORKTREE` en `REPO_ROOT`, een dev-server-tab
   (commando per repo in de repo-instellingen) met herstarten en stoppen, de commando's van Claude met hun
   uitvoer, *Laatste 50 regels naar Claude sturen* en *Open in Terminal.app*.
+- In een smal venster klappen de zijpanelen van *Diff* en *Terminal* in; de knop met het paneel-icoon haalt ze
+  terug.
 - Status, diff en review-status werken live bij als er iets in de worktree verandert (FSEvents).
 - Opgelost: *Repo koppelen* liep vast als je de map veranderde nadat er al een repo was gevonden.
 
