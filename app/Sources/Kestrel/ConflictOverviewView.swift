@@ -12,51 +12,71 @@ struct ConflictOverviewView: View {
     private var signals: RepoSignals? { model.conflictOverview?.signals[repoId] }
     private var isScanning: Bool { model.conflictOverview?.scanning.contains(repoId) == true }
 
+    /// Below this width the side panel moves under the overview, so the worktree table keeps its room
+    /// (at the window's minimum width the panel would leave it barely 400 points).
+    private static let sidePanelMinWidth: CGFloat = 1000
+
     var body: some View {
-        HStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    header
-                    if let signals {
-                        content(signals)
-                    } else {
-                        HStack(spacing: 8) {
-                            ProgressView().controlSize(.small)
-                            Text("Het conflictoverzicht kijkt naar de worktrees…").foregroundStyle(.secondary)
-                        }
+        GeometryReader { proxy in
+            if proxy.size.width >= Self.sidePanelMinWidth {
+                HStack(spacing: 0) {
+                    ScrollView {
+                        overview
+                            .padding(24)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    Divider()
+                    ScrollView {
+                        ConflictOverviewSidePanel(repo: repo, isBeside: true).padding(20)
+                    }
+                    .frame(width: 300)
                 }
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        overview
+                        Divider()
+                        ConflictOverviewSidePanel(repo: repo, isBeside: false)
+                    }
+                    .padding(24)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-            Divider()
-            ScrollView {
-                ConflictOverviewSidePanel(repo: repo).padding(20)
-            }
-            .frame(width: 300)
         }
         .task {
             if signals == nil { await model.conflictOverview?.scan(repoId: repoId) }
         }
     }
 
+    private var overview: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            header
+            if let signals {
+                content(signals)
+            } else {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Het conflictoverzicht kijkt naar de worktrees…").foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
     // MARK: Header
 
     private var header: some View {
-        let updatable = model.conflictOverview?.updatable(repoId: repoId).count ?? 0
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("Conflictoverzicht").font(.largeTitle.weight(.semibold))
-                Text(repo.name).font(.title3).foregroundStyle(.secondary)
-                Spacer()
-                if isScanning { ProgressView().controlSize(.small) }
-                Button("Nu ophalen") { Task { await model.conflictOverview?.refresh(repoId: repoId) } }
-                    .disabled(isScanning)
-                    .help("git fetch origin \(repo.defaultBranch), daarna alles opnieuw controleren")
-                Button("Alles bijwerken (\(updatable))") { model.updateAll(repoId: repoId) }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(updatable == 0)
-                    .help("Werkt elke worktree bij die achterloopt en dat zonder conflict, zonder lopende beurt en zonder niet-gecommitte wijzigingen kan")
+        VStack(alignment: .leading, spacing: 8) {
+            // The buttons go under the title when they do not fit beside it.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    title
+                    Spacer(minLength: 16)
+                    headerButtons
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    title
+                    headerButtons
+                }
             }
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 Text(metaLine(now: context.date))
@@ -67,6 +87,29 @@ struct ConflictOverviewView: View {
             }
             if let signals { summaryChips(signals) }
         }
+    }
+
+    private var title: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("Conflictoverzicht").font(.largeTitle.weight(.semibold))
+            Text(repo.name).font(.title3).foregroundStyle(.secondary)
+                .lineLimit(1).truncationMode(.middle)
+        }
+    }
+
+    private var headerButtons: some View {
+        let updatable = model.conflictOverview?.updatable(repoId: repoId).count ?? 0
+        return HStack(spacing: 10) {
+            if isScanning { ProgressView().controlSize(.small) }
+            Button("Nu ophalen") { Task { await model.conflictOverview?.refresh(repoId: repoId) } }
+                .disabled(isScanning)
+                .help("git fetch origin \(repo.defaultBranch), daarna alles opnieuw controleren")
+            Button("Alles bijwerken (\(updatable))") { model.updateAll(repoId: repoId) }
+                .buttonStyle(.borderedProminent)
+                .disabled(updatable == 0)
+                .help("Werkt elke worktree bij die achterloopt en dat zonder conflict, zonder lopende beurt en zonder niet-gecommitte wijzigingen kan")
+        }
+        .fixedSize()
     }
 
     private func metaLine(now: Date) -> String {
@@ -105,9 +148,16 @@ struct ConflictOverviewView: View {
     @ViewBuilder private func content(_ signals: RepoSignals) -> some View {
         worktreesSection(signals)
         if !signals.overlaps.isEmpty || !signals.mergeOrder.isEmpty {
-            HStack(alignment: .top, spacing: 16) {
-                if !signals.overlaps.isEmpty { sharedFiles(signals).frame(maxWidth: .infinity) }
-                if !signals.mergeOrder.isEmpty { mergeOrder(signals).frame(maxWidth: .infinity) }
+            // Side by side when both fit, else one under the other.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 16) {
+                    if !signals.overlaps.isEmpty { sharedFiles(signals).frame(maxWidth: .infinity) }
+                    if !signals.mergeOrder.isEmpty { mergeOrder(signals).frame(maxWidth: .infinity) }
+                }
+                VStack(alignment: .leading, spacing: 22) {
+                    if !signals.overlaps.isEmpty { sharedFiles(signals) }
+                    if !signals.mergeOrder.isEmpty { mergeOrder(signals) }
+                }
             }
         }
     }
@@ -124,23 +174,13 @@ struct ConflictOverviewView: View {
                     .font(.callout).foregroundStyle(.secondary)
             } else {
                 Card {
-                    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 0) {
-                        GridRow {
-                            Text("Branch")
-                            Text("Gewijzigd")
-                            Text("Achter")
-                            Text("Botst of raakt")
-                            Text("")
-                        }
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical, 8)
-                        ForEach(signals.worktrees) { item in
-                            Divider().gridCellUnsizedAxes(.horizontal)
-                            row(item, signals: signals)
-                        }
+                    // The widest layout that fits: the table with the buttons in their own column, the table with
+                    // the buttons under each row, or one block per worktree.
+                    ViewThatFits(in: .horizontal) {
+                        worktreeTable(signals, actionsBelow: false)
+                        worktreeTable(signals, actionsBelow: true)
+                        worktreeList(signals)
                     }
-                    .padding(.horizontal, 14)
                 }
                 Text("Bijwerken doet git merge \(signals.base), alleen zonder lopende beurt en zonder niet-gecommitte wijzigingen. Bij een voorspeld conflict of niet-gecommit werk begint Kestrel niet zelf: Claude doet het in de eigen sessie, met approvals zoals altijd.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -149,47 +189,132 @@ struct ConflictOverviewView: View {
         }
     }
 
-    private func row(_ item: WorktreeSignals, signals: RepoSignals) -> some View {
-        let worktree = model.worktree(id: item.worktreeId)
-        return GridRow(alignment: .top) {
-            VStack(alignment: .leading, spacing: 2) {
-                Button {
-                    model.selection = .worktree(item.worktreeId)
-                } label: {
-                    Text(item.branch).font(.system(.callout, design: .monospaced).weight(.medium))
-                        .lineLimit(1).truncationMode(.middle)
-                }
-                .buttonStyle(.plain)
-                .help("Open de worktree")
-                if let worktree { WorktreeSubline(worktree: worktree) }
+    /// The worktrees as a table; with `actionsBelow` the buttons get a line of their own under each row.
+    private func worktreeTable(_ signals: RepoSignals, actionsBelow: Bool) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 0) {
+            GridRow {
+                Text("Branch")
+                Text("Gewijzigd")
+                Text("Achter")
+                Text("Botst of raakt")
+                if !actionsBelow { Text("") }
             }
-            .frame(minWidth: 160, alignment: .leading)
-            VStack(alignment: .leading, spacing: 2) {
-                if let error = item.error {
-                    Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
-                } else {
-                    LineCounts(files: item.files.count, additions: item.additions, deletions: item.deletions)
-                    if item.hasUncommittedChanges {
-                        Text("niet-gecommit werk telt mee").font(.caption).foregroundStyle(.secondary)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+            .padding(.vertical, 8)
+            ForEach(signals.worktrees) { item in
+                let worktree = model.worktree(id: item.worktreeId)
+                Divider().gridCellUnsizedAxes(.horizontal)
+                GridRow(alignment: .top) {
+                    branchCell(item, worktree: worktree)
+                        .tableCell(maxWidth: 300)
+                        .frame(minWidth: 160, alignment: .leading)
+                    changedCell(item)
+                        .tableCell(maxWidth: 180)
+                    behindCell(item)
+                    SignalList(worktreeId: item.worktreeId, signals: signals)
+                        .tableCell(maxWidth: 220)
+                    if !actionsBelow {
+                        HStack {
+                            Spacer(minLength: 0)
+                            if let worktree { ConflictOverviewActions(worktree: worktree, base: repo.defaultBranch) }
+                        }
+                        .gridColumnAlignment(.trailing)
                     }
                 }
-            }
-            Group {
-                if item.behind > 0 {
-                    Text("\(item.behind) achter").monospacedDigit()
-                } else {
-                    Text("bij").foregroundStyle(.secondary)
+                .font(.callout)
+                .padding(.vertical, 9)
+                if actionsBelow, let worktree, hasActions(item) {
+                    GridRow {
+                        HStack {
+                            Spacer(minLength: 0)
+                            ConflictOverviewActions(worktree: worktree, base: repo.defaultBranch)
+                        }
+                        .gridCellColumns(4)
+                    }
+                    .font(.callout)
+                    .padding(.bottom, 9)
                 }
             }
-            SignalList(worktreeId: item.worktreeId, signals: signals)
-            HStack {
-                Spacer(minLength: 0)
-                if let worktree { ConflictOverviewActions(worktree: worktree, base: repo.defaultBranch) }
-            }
-            .gridColumnAlignment(.trailing)
         }
-        .font(.callout)
-        .padding(.vertical, 9)
+        .padding(.horizontal, 14)
+    }
+
+    /// The worktrees one under the other, for when even the table with the buttons under each row is too wide.
+    private func worktreeList(_ signals: RepoSignals) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(signals.worktrees.enumerated()), id: \.element.id) { index, item in
+                let worktree = model.worktree(id: item.worktreeId)
+                if index > 0 { Divider() }
+                VStack(alignment: .leading, spacing: 6) {
+                    branchCell(item, worktree: worktree)
+                    if let error = item.error {
+                        Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                LineCounts(files: item.files.count, additions: item.additions, deletions: item.deletions)
+                                Text(verbatim: "·").foregroundStyle(.secondary)
+                                behindCell(item)
+                            }
+                            if item.hasUncommittedChanges {
+                                Text("niet-gecommit werk telt mee").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    if !item.baseConflicts.isEmpty || !signals.overlaps(of: item.worktreeId).isEmpty {
+                        SignalList(worktreeId: item.worktreeId, signals: signals)
+                    }
+                    if let worktree, hasActions(item) {
+                        ConflictOverviewActions(worktree: worktree, base: repo.defaultBranch, alignment: .leading)
+                    }
+                }
+                .font(.callout)
+                .padding(.vertical, 10)
+            }
+        }
+        .padding(.horizontal, 14)
+    }
+
+    private func branchCell(_ item: WorktreeSignals, worktree: Worktree?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Button {
+                model.selection = .worktree(item.worktreeId)
+            } label: {
+                Text(item.branch).font(.system(.callout, design: .monospaced).weight(.medium))
+                    .lineLimit(1).truncationMode(.middle)
+            }
+            .buttonStyle(.plain)
+            .help("Open de worktree")
+            if let worktree { WorktreeSubline(worktree: worktree) }
+        }
+    }
+
+    private func changedCell(_ item: WorktreeSignals) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let error = item.error {
+                Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            } else {
+                LineCounts(files: item.files.count, additions: item.additions, deletions: item.deletions)
+                if item.hasUncommittedChanges {
+                    Text("niet-gecommit werk telt mee").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func behindCell(_ item: WorktreeSignals) -> some View {
+        if item.behind > 0 {
+            Text("\(item.behind) achter").monospacedDigit()
+        } else {
+            Text("bij").foregroundStyle(.secondary)
+        }
+    }
+
+    /// Whether `ConflictOverviewActions` shows more than *Niets te doen*; without that the narrow layouts leave the buttons out.
+    private func hasActions(_ item: WorktreeSignals) -> Bool {
+        model.conflictOverview?.updating.contains(item.worktreeId) == true
+            || (item.error == nil && (item.behind > 0 || !item.baseConflicts.isEmpty))
     }
 
     private func sharedFiles(_ signals: RepoSignals) -> some View {
@@ -279,6 +404,33 @@ struct ConflictOverviewView: View {
 }
 
 // MARK: - Pieces
+
+private extension View {
+    /// A table cell that takes the width its content wants, at most `maxWidth`: wider text wraps or shortens there.
+    /// The table then never squeezes a branch name while there is room, and its measured width is what it needs.
+    func tableCell(maxWidth: CGFloat) -> some View {
+        CappedWidth(maxWidth: maxWidth) { self }
+    }
+}
+
+/// Lays out its one child at the child's ideal width, or at `maxWidth` when that is less.
+private struct CappedWidth: Layout {
+    var maxWidth: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first.map(size(of:)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let child = subviews.first else { return }
+        child.place(at: bounds.origin, proposal: ProposedViewSize(size(of: child)))
+    }
+
+    private func size(of child: LayoutSubview) -> CGSize {
+        let ideal = child.sizeThatFits(.unspecified)
+        return ideal.width <= maxWidth ? ideal : child.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+    }
+}
 
 /// A small coloured label: "Botst met main", "raakt".
 struct SignalChip: View {
@@ -388,6 +540,8 @@ struct ConflictOverviewActions: View {
     var worktree: Worktree
     /// The default branch, for the button text.
     var base: String
+    /// How the buttons and the line under them line up: trailing in the table, leading under a worktree.
+    var alignment: HorizontalAlignment = .trailing
 
     @Environment(AppModel.self) private var model
 
@@ -415,7 +569,7 @@ struct ConflictOverviewActions: View {
                 .buttonStyle(.borderedProminent)
                 .fixedSize()
         case .busy:
-            VStack(alignment: .trailing, spacing: 3) {
+            VStack(alignment: alignment, spacing: 3) {
                 HStack(spacing: 6) {
                     Button("Bijwerken") {}.disabled(true)
                     if !item.baseConflicts.isEmpty {
@@ -427,7 +581,7 @@ struct ConflictOverviewActions: View {
                 Text("Claude is bezig").font(.caption).foregroundStyle(.secondary)
             }
         case .uncommittedChanges:
-            VStack(alignment: .trailing, spacing: 3) {
+            VStack(alignment: alignment, spacing: 3) {
                 Button("Laat Claude bijwerken") { model.askClaudeToUpdate(worktree) }
                     .help("Claude commit eerst het werk, merget dan \(base) en draait de tests")
                     .fixedSize()
@@ -469,36 +623,54 @@ struct ConflictOverviewSection: View {
     }
 }
 
-/// The right-hand panel of the conflict overview: automatic updating and how it works.
+/// The right-hand panel of the conflict overview: automatic updating and how it works. In a narrow window it sits under the
+/// overview instead, with its two parts side by side.
 private struct ConflictOverviewSidePanel: View {
     var repo: Repo
+    /// Beside the overview (the parts one under the other) or under it (side by side).
+    var isBeside: Bool
 
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        if isBeside {
+            VStack(alignment: .leading, spacing: 24) {
+                updating
+                howItWorks
+            }
+        } else {
+            HStack(alignment: .top, spacing: 24) {
+                updating.frame(maxWidth: .infinity, alignment: .leading)
+                howItWorks.frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var updating: some View {
         let repoId = repo.id ?? -1
         let _ = model.conflictOverviewRevision
         let settings = model.seinhuisSettings(repoId: repoId)
-        VStack(alignment: .leading, spacing: 24) {
-            VStack(alignment: .leading, spacing: 8) {
-                PanelHeading(title: "Bijwerken")
-                Toggle(isOn: Binding(get: { settings.autoUpdate }, set: { value in
-                    var copy = settings
-                    copy.autoUpdate = value
-                    model.save(copy)
-                })) {
-                    Text("Automatisch bijwerken met \(repo.defaultBranch)")
-                }
-                Text("Als het zonder conflict kan, er geen beurt loopt en alles gecommit is. Staat standaard uit.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        return VStack(alignment: .leading, spacing: 8) {
+            PanelHeading(title: "Bijwerken")
+            Toggle(isOn: Binding(get: { settings.autoUpdate }, set: { value in
+                var copy = settings
+                copy.autoUpdate = value
+                model.save(copy)
+            })) {
+                Text("Automatisch bijwerken met \(repo.defaultBranch)")
             }
-            VStack(alignment: .leading, spacing: 6) {
-                PanelHeading(title: "Hoe het werkt")
-                Text("Het conflictoverzicht kijkt na elke beurt en commit, na een merge, en elke 5 minuten na git fetch. Het voorspelt merges met git merge-tree; geen worktree verandert. Eén melding per nieuw conflict.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text("Als het zonder conflict kan, er geen beurt loopt en alles gecommit is. Staat standaard uit.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var howItWorks: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            PanelHeading(title: "Hoe het werkt")
+            Text("Het conflictoverzicht kijkt na elke beurt en commit, na een merge, en elke 5 minuten na git fetch. Het voorspelt merges met git merge-tree; geen worktree verandert. Eén melding per nieuw conflict.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
