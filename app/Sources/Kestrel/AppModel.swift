@@ -68,7 +68,8 @@ final class AppModel {
 
     init(paths: AppPaths = .standard) {
         git = ToolLocator.standard.locate("git").map { GitService(git: $0) }
-        gh = ToolLocator.standard.locate("gh").map { GhService(gh: $0) }
+        // KESTREL_GH: another gh, for trying pull requests without GitHub (a fake that answers from files).
+        gh = ToolLocator.standard.locate("gh", override: ProcessInfo.processInfo.environment["KESTREL_GH"]).map { GhService(gh: $0) }
         var opened: AppDatabase?
         do {
             let database = try AppDatabase.open(paths: paths)
