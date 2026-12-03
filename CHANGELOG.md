@@ -4,6 +4,15 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.5.3] - Repo-overzicht in een smal venster
+
+- Het repo-overzicht past ook in een smal venster. Bij ongeveer 980 punten breed met lange paden of
+  branchnamen viel de reponaam links weg, werd de sidebar smaller geduwd en liep het paneel rechts buiten het
+  venster. Nu staan *Instellingen* en *Wat de repo meebrengt* onder het overzicht zodra het repo-overzicht
+  smaller is dan 1000 punten, gaat *Repo-instellingen* onder de naam als die er niet naast past, en staat elke
+  worktree als eigen regel (status en poort onder de branch, een lange branchnaam in het midden ingekort) als de
+  tabel anders te breed wordt. Houd je de muis op een ingekorte naam, branch of map, dan zie je hem helemaal.
+
 ## [0.5.2] - Conflictoverzicht in een smal venster
 
 - Het conflictoverzicht past ook in een smal venster. Bij ongeveer 980 punten breed viel de titel links weg en liep het
