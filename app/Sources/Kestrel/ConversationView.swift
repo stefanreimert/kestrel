@@ -34,6 +34,8 @@ struct ConversationView: View {
                     }
                     if runtime.turnActive && runtime.pending.isEmpty {
                         BusyRow(since: runtime.turnStartedAt)
+                    } else if !runtime.turnActive && !runtime.backgroundAgents.isEmpty {
+                        BackgroundRow(agents: runtime.backgroundAgents)
                     }
                     ForEach(Array(runtime.outbox.enumerated()), id: \.offset) { _, text in
                         UserMessage(text: text, waiting: true)
@@ -385,6 +387,29 @@ private struct BusyRow: View {
     static func clock(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Subagents that still work after the turn; Claude continues by itself when they are done.
+private struct BackgroundRow: View {
+    var agents: [BackgroundTaskInfo]
+
+    private var names: [String] { agents.compactMap { $0.description ?? $0.subagentType } }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            Text(agents.count == 1 ? "1 agent werkt op de achtergrond…" : "\(agents.count) agents werken op de achtergrond…")
+            if !names.isEmpty {
+                Text(names.joined(separator: ", "))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .padding(.leading, 32)
     }
 }
 
