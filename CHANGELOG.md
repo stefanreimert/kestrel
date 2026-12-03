@@ -4,6 +4,16 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.5.2] - Conflictoverzicht in een smal venster
+
+- Het conflictoverzicht past ook in een smal venster. Bij ongeveer 980 punten breed viel de titel links weg en liep het
+  paneel rechts buiten het venster. Nu staan *Bijwerken* en *Hoe het werkt* onder het overzicht zodra het
+  Conflictoverzicht smaller is dan 1000 punten, gaan de knoppen per worktree onder de rij als de tabel anders te breed
+  wordt, en staat in een nog smaller venster elke worktree als eigen blok.
+- In de tabel van het conflictoverzicht wordt een branchnaam niet meer ingekort zolang er ruimte is. Een lange lijst
+  bestanden bij *Botst of raakt* en een lang pad bij *Dezelfde bestanden* lopen door op de volgende regel in
+  plaats van het scherm breder te maken.
+
 ## [0.5.1] - Conflictoverzicht zonder nummers
 
 - De nummerafspraak en de genummerde lijsten zijn weg. De afspraak ging standaard mee met elke sessie in elke
