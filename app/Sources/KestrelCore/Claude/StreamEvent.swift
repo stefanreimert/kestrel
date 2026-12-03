@@ -108,6 +108,25 @@ public struct RateLimitInfo: Sendable, Equatable {
     public var isRejected: Bool { status == "rejected" }
 }
 
+/// A task the CLI runs in the background, from `system/background_tasks_changed` (NOTES, "Subagents en modellen").
+public struct BackgroundTaskInfo: Sendable, Equatable {
+    public var id: String
+    /// `local_agent` for a subagent; other kinds (such as commands) exist too.
+    public var type: String
+    public var description: String?
+    public var subagentType: String?
+
+    public init(id: String, type: String, description: String? = nil, subagentType: String? = nil) {
+        self.id = id
+        self.type = type
+        self.description = description
+        self.subagentType = subagentType
+    }
+
+    /// A subagent: when it finishes, the CLI starts a turn of its own to read its answer.
+    public var isAgent: Bool { type.hasSuffix("_agent") }
+}
+
 public struct ResultInfo: Sendable, Equatable {
     public var subtype: String
     public var isError: Bool
@@ -136,6 +155,8 @@ public enum StreamEvent: Sendable, Equatable {
     case systemInit(SystemInit)
     case systemStatus(permissionMode: String?, status: String?)
     case apiRetry(attempt: Int?, maxRetries: Int?, delayMs: Int?, error: String?)
+    /// The full list of tasks that now run in the background (`system/background_tasks_changed`).
+    case backgroundTasks([BackgroundTaskInfo])
     /// Any other `system` subtype (hooks, thinking tokens, tasks, compaction…).
     case system(subtype: String)
     case assistant(blocks: [ContentBlock], usage: TokenUsage?, parentToolUseId: String?, model: String?)
@@ -211,6 +232,13 @@ public enum StreamEvent: Sendable, Equatable {
             let error = json["error"]?.string ?? json["error"]?["type"]?.string ?? json["error_status"].map { $0.compactText }
             return .apiRetry(attempt: json["attempt"]?.int, maxRetries: json["max_retries"]?.int,
                              delayMs: json["retry_delay_ms"]?.int, error: error)
+        case "background_tasks_changed":
+            return .backgroundTasks((json["tasks"]?.array ?? []).compactMap { task in
+                guard let id = task["task_id"]?.string else { return nil }
+                return BackgroundTaskInfo(id: id, type: task["task_type"]?.string ?? "",
+                                      description: task["description"]?.string,
+                                      subagentType: task["subagent_type"]?.string)
+            })
         default:
             return .system(subtype: subtype)
         }

@@ -88,16 +88,27 @@ public struct Conversation: Sendable, Equatable {
 
     public init() {}
 
-    /// The message Kestrel sends to continue a turn that was cut off (NOTES, "Hervatten").
-    public static let continuationMessage =
-        "De vorige beurt is onderbroken doordat Kestrel werd afgesloten. Ga verder waar je gebleven was."
+    /// The message Kestrel sends to continue a turn that was cut off (NOTES, "Hervatten"), in the app's language.
+    public static var continuationMessage: String { continuationMessage(language: Localization.language) }
+
+    static func continuationMessage(language: String) -> String {
+        Localization.string(
+            "De vorige beurt is onderbroken doordat Kestrel werd afgesloten. Ga verder waar je gebleven was.",
+            language: language)
+    }
+
+    /// The continuation message in every language, so a transcript from before a language switch still shows it
+    /// as a notice.
+    static func isContinuationMessage(_ text: String) -> Bool {
+        Localization.supported.contains { continuationMessage(language: $0) == text }
+    }
 
     static let interruptMarker = "[Request interrupted by user"
 
     public var isEmpty: Bool { items.isEmpty }
 
     public mutating func appendUser(_ text: String) {
-        if text == Self.continuationMessage {
+        if Self.isContinuationMessage(text) {
             append(.notice(.resumed))
         } else {
             append(.user(text))
@@ -212,9 +223,9 @@ public struct Conversation: Sendable, Equatable {
 
     static func errorText(_ info: ResultInfo) -> String {
         switch info.subtype {
-        case "error_max_turns": "De beurt stopte: het maximale aantal stappen is bereikt."
-        case "error_during_execution": "De beurt stopte door een fout."
-        default: "De beurt eindigde met een fout (\(info.subtype))."
+        case "error_max_turns": localized("De beurt stopte: het maximale aantal stappen is bereikt.")
+        case "error_during_execution": localized("De beurt stopte door een fout.")
+        default: localized("De beurt eindigde met een fout (\(info.subtype)).")
         }
     }
 }

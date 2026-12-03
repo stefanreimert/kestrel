@@ -7,13 +7,13 @@ public enum SessionStatus: String, Codable, CaseIterable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .queued: "In wachtrij"
-        case .running: "Bezig"
-        case .waiting: "Wacht op jou"
-        case .review: "Review"
-        case .idle: "Gereed"
-        case .failed: "Fout"
-        case .done: "Klaar"
+        case .queued: localized("In wachtrij")
+        case .running: localized("Bezig")
+        case .waiting: localized("Wacht op jou")
+        case .review: localized("Review")
+        case .idle: localized("Gereed")
+        case .failed: localized("Fout")
+        case .done: localized("Klaar")
         }
     }
 
@@ -90,7 +90,7 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public static func title(for prompt: String, limit: Int = 60) -> String {
         let line = prompt.split(whereSeparator: \.isNewline).first.map(String.init)?
             .trimmingCharacters(in: .whitespaces) ?? ""
-        guard !line.isEmpty else { return "Nieuwe sessie" }
+        guard !line.isEmpty else { return localized("Nieuwe sessie") }
         guard line.count > limit else { return line }
         let cut = line.prefix(limit)
         let word = cut.lastIndex(of: " ").map { cut[..<$0] } ?? cut

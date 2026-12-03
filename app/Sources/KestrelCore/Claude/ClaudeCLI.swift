@@ -99,7 +99,7 @@ public struct ClaudeCLI: Sendable {
         defer { try? FileManager.default.removeItem(at: folder) }
         let start = Date()
         let args = ["-p", "--output-format", "stream-json", "--verbose", "--model", "haiku",
-                    "--setting-sources", "user", "--strict-mcp-config", "Antwoord alleen met: ok"]
+                    "--setting-sources", "user", "--strict-mcp-config", localized("Antwoord alleen met: ok")]
         let result = try await runner.run(executable, args, cwd: folder, environment: ProcessEnvironment.base(), timeout: .seconds(90))
         var model: String?
         var outcome: ResultInfo?
@@ -116,6 +116,6 @@ public struct ClaudeCLI: Sendable {
         }
         let reason = outcome?.resultText ?? result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
         return TestRun(succeeded: false, model: model, duration: duration,
-                       message: reason.isEmpty ? "Geen antwoord (exit \(result.exitCode))." : reason)
+                       message: reason.isEmpty ? localized("Geen antwoord (exit \(result.exitCode)).") : reason)
     }
 }

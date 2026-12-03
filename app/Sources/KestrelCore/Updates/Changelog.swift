@@ -18,7 +18,7 @@ public struct ChangelogSection: Equatable, Sendable {
 
     /// "0.4.0 · Titel", or "Nog niet uitgebracht".
     public var heading: String {
-        guard let version else { return "Nog niet uitgebracht" }
+        guard let version else { return localized("Nog niet uitgebracht") }
         if let title, !title.isEmpty { return "\(version) · \(title)" }
         return version.description
     }

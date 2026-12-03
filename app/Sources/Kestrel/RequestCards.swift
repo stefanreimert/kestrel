@@ -19,8 +19,8 @@ struct RequestCard: View {
 
 /// The frame all three cards share: tinted, with a dot and a heading.
 private struct RequestFrame<Content: View>: View {
-    var title: String
-    var subtitle: String?
+    var title: LocalizedStringKey
+    var subtitle: LocalizedStringKey?
     var tint: Color = .orange
     @ViewBuilder var content: Content
 
@@ -28,7 +28,7 @@ private struct RequestFrame<Content: View>: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Circle().fill(tint).frame(width: 8, height: 8)
-                (Text(title).fontWeight(.semibold) + Text(subtitle.map { " \($0)" } ?? "").foregroundStyle(.secondary))
+                (Text(title).fontWeight(.semibold) + (subtitle.map { Text(verbatim: " ") + Text($0) } ?? Text(verbatim: "")).foregroundStyle(.secondary))
                     .fixedSize(horizontal: false, vertical: true)
             }
             content
@@ -43,13 +43,13 @@ private struct RequestFrame<Content: View>: View {
 
 /// "⌘↩" next to a button title, on the card that has the shortcut.
 private struct ShortcutLabel: View {
-    var title: String
+    var title: LocalizedStringKey
     @Environment(\.isPrimaryRequest) private var isPrimary
 
     var body: some View {
         HStack(spacing: 6) {
             Text(title)
-            if isPrimary { Text("⌘↩").opacity(0.7) }
+            if isPrimary { Text(verbatim: "⌘↩").opacity(0.7) }
         }
     }
 }
@@ -96,7 +96,7 @@ private struct ApprovalCard: View {
             CodeBox(text: detail)
             FlowLayout(spacing: 8) {
                 Button {
-                    model.answer(record, .allow(), summary: "Toegestaan")
+                    model.answer(record, .allow(), summary: String(localized: "Toegestaan"))
                 } label: {
                     ShortcutLabel(title: "Eenmalig toestaan")
                 }
@@ -108,7 +108,7 @@ private struct ApprovalCard: View {
                 }
                 if request.suggestsAcceptEdits && !session.planOnly {
                     Button("Edits automatisch") {
-                        model.answer(record, .allow(updates: [.setMode(.acceptEdits)]), summary: "Toegestaan · Edits automatisch")
+                        model.answer(record, .allow(updates: [.setMode(.acceptEdits)]), summary: String(localized: "Toegestaan · Edits automatisch"))
                     }
                     .help("Sta dit toe en laat Claude in deze sessie voortaan zonder vragen bestanden bewerken")
                 }
@@ -133,8 +133,8 @@ private struct ApprovalCard: View {
                 Button("Annuleren") { denying = false }
                 Button("Weigeren") {
                     let text = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-                    model.answer(record, .deny(message: text.isEmpty ? "De gebruiker heeft dit geweigerd." : text),
-                                 summary: text.isEmpty ? "Geweigerd" : "Geweigerd: \(text)")
+                    model.answer(record, .deny(message: text.isEmpty ? String(localized: "De gebruiker heeft dit geweigerd.") : text),
+                                 summary: text.isEmpty ? String(localized: "Geweigerd") : String(localized: "Geweigerd: \(text)"))
                     denying = false
                 }
                 .keyboardShortcut(.defaultAction)
@@ -159,7 +159,7 @@ private struct ApprovalCard: View {
                 + "\n+ " + new.replacingOccurrences(of: "\n", with: "\n+ ")
         case "MultiEdit":
             let count = input["edits"]?.array?.count ?? 0
-            return relative(request.filePath ?? "") + "\n\n\(count) wijzigingen"
+            return relative(request.filePath ?? "") + "\n\n" + String(localized: "\(count) wijzigingen")
         default:
             return input.prettyText
         }
@@ -198,8 +198,8 @@ private struct QuestionCard: View {
                 .keyboardShortcut(isPrimary ? .approve : nil)
                 .disabled(!complete)
                 Button("Niet beantwoorden") {
-                    model.answer(record, .deny(message: "De gebruiker beantwoordt deze vraag niet. Ga verder op eigen inzicht of vraag het anders."),
-                                 summary: "Niet beantwoord")
+                    model.answer(record, .deny(message: String(localized: "De gebruiker beantwoordt deze vraag niet. Ga verder op eigen inzicht of vraag het anders.")),
+                                 summary: String(localized: "Niet beantwoord"))
                 }
             }
         }
@@ -295,7 +295,7 @@ private struct PlanCard: View {
     var body: some View {
         RequestFrame(title: "Plan ter goedkeuring", subtitle: "· Claude schrijft pas code na jouw akkoord", tint: .purple) {
             // The whole plan, without a scroll view of its own: the conversation already scrolls.
-            MarkdownText(text: record.request.plan ?? "(leeg plan)")
+            MarkdownText(text: record.request.plan ?? String(localized: "(leeg plan)"))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
                 .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
@@ -316,8 +316,8 @@ private struct PlanCard: View {
                 Button("Aanpassen…") { revising = true }
                     .popover(isPresented: $revising, arrowEdge: .bottom) { reviseForm }
                 Button("Afwijzen") {
-                    model.answer(record, .deny(message: "Het plan is afgewezen. Maak geen nieuw plan en wacht op mijn volgende bericht."),
-                                 summary: "Plan afgewezen")
+                    model.answer(record, .deny(message: String(localized: "Het plan is afgewezen. Maak geen nieuw plan en wacht op mijn volgende bericht.")),
+                                 summary: String(localized: "Plan afgewezen"))
                 }
                 Picker("Daarna:", selection: $mode) {
                     ForEach([PermissionMode.default, .acceptEdits, .auto]) { Text($0.displayName).tag($0) }
@@ -357,7 +357,7 @@ private struct PlanCard: View {
         if session.planOnly {
             model.buildPlanInOwnWorktree(record, mode: mode)
         } else {
-            model.answer(record, record.request.approvingPlan(mode: mode), summary: "Plan akkoord · \(mode.displayName)")
+            model.answer(record, record.request.approvingPlan(mode: mode), summary: String(localized: "Plan akkoord · \(mode.displayName)"))
         }
     }
 }

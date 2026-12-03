@@ -31,7 +31,11 @@ Lees eerst:
 - Hooks en MCP-servers van een repo pas gebruiken nadat de gebruiker de repo heeft vertrouwd.
 - Geen secrets in bestanden, logs of tests. Kestrel bewaart geen Claude-login.
 - Parse de stream-json-output tolerant: onbekende events en velden overslaan, nooit crashen.
-- UI-teksten in het Nederlands; code, identifiers, commits en PR's in het Engels.
+- UI-teksten in het Nederlands én het Engels. Schrijf de Nederlandse tekst in de code (dat is de sleutel): in
+  SwiftUI als letterlijke tekst of `String(localized:)`, in Core met `localized("…")`. Zet de Engelse vertaling
+  in de String Catalog van het target (`app/Sources/<target>/Resources/Localizable.xcstrings`);
+  `scripts/sync-strings.sh` vindt nieuwe teksten en `LocalizationTests` eist voor elke tekst een vertaling.
+- Code, identifiers, commits en PR's in het Engels.
 - Native macOS-stijl met systeemkleuren, zodat licht en donker vanzelf werken.
 
 ## Testen
@@ -39,6 +43,8 @@ Lees eerst:
 - Logica zit in `KestrelCore` en heeft tests. UI-code blijft dun.
 - Sessietests gebruiken een nep-`claude` (een script dat opgenomen stream-json uit `app/Tests/Fixtures/`
   afspeelt), zodat tests geen tokens kosten.
+- Core-teksten zijn in tests Nederlands (`Localization.language` blijft `nl`); zet die taal niet in een test,
+  maar gebruik `Localization.string(_:language:)`.
 - Echte proefruns met de CLI alleen in tijdelijke mappen, met korte prompts en een klein model (`--model haiku`).
 
 ## Werkafspraken
@@ -59,6 +65,7 @@ swift test --package-path app                  # alle tests
 scripts/dev.sh                                 # debug-bundel bouwen en openen
 scripts/dev.sh --temp-data                     # idem, met een lege database in /tmp
 scripts/install.sh                             # release bouwen, naar /Applications, openen
+scripts/sync-strings.sh                        # nieuwe teksten in de String Catalogs zetten en vertalingen controleren
 KESTREL_INSTALL_DIR=/tmp/x scripts/install.sh --no-open   # installatiescript proberen zonder /Applications
 ```
 
@@ -69,6 +76,8 @@ KESTREL_INSTALL_DIR=/tmp/x scripts/install.sh --no-open   # installatiescript pr
   `KESTREL_INSTALL_DIR`, `KESTREL_BUNDLE_ID` en open met `open --env KESTREL_SUPPORT_DIR=…`.
 - `scripts/make-icon.sh` maakt `app/Resources/AppIcon.icns` (en een PNG van 1024 px) uit
   `docs/logo/kestrel-icon.svg`. Draai het na een wijziging aan het logo en commit beide.
+- De app in het Engels proberen zonder je instelling te veranderen: `open <app> --args -AppleLanguages '(en)'`
+  (een startargument wordt niet bewaard; Instellingen toont dan wel de herstart-melding).
 - `KESTREL_SUPPORT_DIR` laat de app een andere datamap gebruiken dan
   `~/Library/Application Support/Kestrel`.
 - `KESTREL_GH` laat de app een andere `gh` gebruiken, bijv. een nep-`gh` die uit bestanden antwoordt, om

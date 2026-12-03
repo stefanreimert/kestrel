@@ -264,13 +264,13 @@ private struct FileDiffView: View {
     }
 
     private var emptyNote: String? {
-        if file.isBinary { return "Binair bestand; er is geen tekst-diff." }
-        if file.isTooLarge { return "Dit bestand is te groot om hier te tonen." }
+        if file.isBinary { return String(localized: "Binair bestand; er is geen tekst-diff.") }
+        if file.isTooLarge { return String(localized: "Dit bestand is te groot om hier te tonen.") }
         if file.hunks.isEmpty {
             switch file.change {
-            case .renamed: return "Hernoemd van \(file.oldPath ?? "?"); de inhoud is gelijk."
-            case .copied: return "Gekopieerd van \(file.oldPath ?? "?"); de inhoud is gelijk."
-            default: return file.modeChange != nil ? "Alleen de rechten zijn gewijzigd." : "Leeg bestand."
+            case .renamed: return String(localized: "Hernoemd van \(file.oldPath ?? "?"); de inhoud is gelijk.")
+            case .copied: return String(localized: "Gekopieerd van \(file.oldPath ?? "?"); de inhoud is gelijk.")
+            default: return file.modeChange != nil ? String(localized: "Alleen de rechten zijn gewijzigd.") : String(localized: "Leeg bestand.")
             }
         }
         return nil
@@ -300,7 +300,7 @@ private struct DiffLineRow: View {
             Text(sign)
                 .foregroundStyle(signColor)
                 .frame(width: 16, alignment: .center)
-            Text(line.kind == .noNewline ? "\\ Geen nieuwe regel aan het einde" : (line.text.isEmpty ? " " : line.text))
+            Text(line.kind == .noNewline ? String(localized: "\\ Geen nieuwe regel aan het einde") : (line.text.isEmpty ? " " : line.text))
                 .foregroundStyle(line.kind == .noNewline ? .secondary : .primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -387,14 +387,14 @@ private struct CommentBox: View {
         guard let sessions = model.sessions, let id = session.id else { return }
         if store.send([comment], to: id, sessions: sessions) {
             model.updateKeepAwake()
-            model.show("Opmerking naar Claude gestuurd.")
+            model.show(String(localized: "Opmerking naar Claude gestuurd."))
         }
     }
 }
 
 private struct CommentEditor: View {
     var initial: String
-    var placeholder: String
+    var placeholder: LocalizedStringKey
     var save: (String) -> Void
     var cancel: () -> Void
 
@@ -516,7 +516,7 @@ private struct ReviewSidePanel: View {
         let count = store.comments.count
         if store.send(to: id, sessions: sessions) {
             model.updateKeepAwake()
-            model.show(count == 1 ? "Opmerking naar Claude gestuurd." : "\(count) opmerkingen naar Claude gestuurd.")
+            model.show(count == 1 ? String(localized: "Opmerking naar Claude gestuurd.") : String(localized: "\(count) opmerkingen naar Claude gestuurd."))
         }
     }
 }

@@ -34,6 +34,8 @@ struct ConversationView: View {
                     }
                     if runtime.turnActive && runtime.pending.isEmpty {
                         BusyRow(since: runtime.turnStartedAt)
+                    } else if !runtime.turnActive && !runtime.backgroundAgents.isEmpty {
+                        BackgroundRow(agents: runtime.backgroundAgents)
                     }
                     ForEach(Array(runtime.outbox.enumerated()), id: \.offset) { _, text in
                         UserMessage(text: text, waiting: true)
@@ -186,9 +188,9 @@ struct ToolCallRow: View {
 
             if expanded {
                 VStack(alignment: .leading, spacing: 8) {
-                    CodeBox(text: inputText, caption: "Invoer")
+                    CodeBox(text: inputText, caption: String(localized: "Invoer"))
                     if let result = call.result {
-                        CodeBox(text: Self.clip(result), caption: call.isError ? "Fout" : "Resultaat", isError: call.isError)
+                        CodeBox(text: Self.clip(result), caption: call.isError ? String(localized: "Fout") : String(localized: "Resultaat"), isError: call.isError)
                     }
                 }
                 .padding(.leading, 22)
@@ -218,10 +220,10 @@ struct ToolCallRow: View {
 
     /// "214 regels" for a read, "loopt…" while busy.
     private var detail: String? {
-        guard let result = call.result else { return "loopt…" }
-        if call.isError { return "fout" }
+        guard let result = call.result else { return String(localized: "loopt…") }
+        if call.isError { return String(localized: "fout") }
         let lines = result.split(separator: "\n", omittingEmptySubsequences: false).count
-        return lines > 1 ? "\(lines) regels" : nil
+        return lines > 1 ? String(localized: "\(lines) regels") : nil
     }
 
     private var inputText: String {
@@ -232,7 +234,7 @@ struct ToolCallRow: View {
     static func clip(_ text: String, lines: Int = 80) -> String {
         let all = text.split(separator: "\n", omittingEmptySubsequences: false)
         guard all.count > lines else { return text }
-        return all.prefix(lines).joined(separator: "\n") + "\n… nog \(all.count - lines) regels"
+        return all.prefix(lines).joined(separator: "\n") + "\n" + String(localized: "… nog \(all.count - lines) regels")
     }
 }
 
@@ -287,8 +289,8 @@ private struct PlanRow: View {
     }
 
     private var title: String {
-        if !call.isFinished { return "Plan wacht op akkoord" }
-        return call.isError ? "Plan niet uitgevoerd" : "Plan goedgekeurd"
+        if !call.isFinished { return String(localized: "Plan wacht op akkoord") }
+        return call.isError ? String(localized: "Plan niet uitgevoerd") : String(localized: "Plan goedgekeurd")
     }
 
     private var icon: String {
@@ -312,7 +314,7 @@ struct CodeBox: View {
                 Text(caption).font(.caption).foregroundStyle(isError ? .red : .secondary)
             }
             ScrollView(.horizontal) {
-                Text(text.isEmpty ? "(leeg)" : text)
+                Text(text.isEmpty ? String(localized: "(leeg)") : text)
                     .font(.system(.caption, design: .monospaced))
                     .textSelection(.enabled)
                     .fixedSize(horizontal: true, vertical: false)
@@ -338,8 +340,8 @@ private struct NoticeRow: View {
 
     private var text: String {
         switch notice {
-        case .interrupted: "Onderbroken"
-        case .resumed: "Hervat na het afsluiten van Kestrel: Claude gaat verder waar het gebleven was."
+        case .interrupted: String(localized: "Onderbroken")
+        case .resumed: String(localized: "Hervat na het afsluiten van Kestrel: Claude gaat verder waar het gebleven was.")
         case .error(let message): message
         case .info(let message): message
         }
@@ -385,6 +387,33 @@ private struct BusyRow: View {
     static func clock(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Subagents that still work after the turn; Claude continues by itself when they are done.
+private struct BackgroundRow: View {
+    var agents: [BackgroundTaskInfo]
+
+    private var names: [String] { agents.compactMap { $0.description ?? $0.subagentType } }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            if agents.count == 1 {
+                Text("1 agent werkt op de achtergrond…")
+            } else {
+                Text("\(agents.count) agents werken op de achtergrond…")
+            }
+            if !names.isEmpty {
+                Text(names.joined(separator: ", "))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .padding(.leading, 32)
     }
 }
 

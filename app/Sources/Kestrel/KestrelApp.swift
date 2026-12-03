@@ -1,10 +1,18 @@
 import AppKit
 import SwiftUI
+import KestrelCore
 
 @main
 struct KestrelApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var model = AppModel()
+    @State private var model: AppModel
+
+    init() {
+        // Core's texts in the language macOS chose for the app (Instellingen › Algemeen › Taal), before any of
+        // them is made.
+        Localization.language = Localization.preferredLanguage(of: .main)
+        _model = State(initialValue: AppModel())
+    }
 
     var body: some Scene {
         Window("Kestrel", id: "main") {
