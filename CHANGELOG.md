@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.5.3] - Repo-overzicht in een smal venster
+
 - Het repo-overzicht past ook in een smal venster. Bij ongeveer 980 punten breed met lange paden of
   branchnamen viel de reponaam links weg, werd de sidebar smaller geduwd en liep het paneel rechts buiten het
   venster. Nu staan *Instellingen* en *Wat de repo meebrengt* onder het overzicht zodra het repo-overzicht
