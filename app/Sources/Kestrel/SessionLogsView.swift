@@ -154,7 +154,7 @@ struct SessionLogsView: View {
 
     private func export() {
         guard let source = model.sessions?.transcriptURL(for: session) else {
-            model.show("Claude Code heeft voor deze sessie nog geen transcript.")
+            model.show(String(localized: "Claude Code heeft voor deze sessie nog geen transcript."))
             return
         }
         let panel = NSSavePanel()

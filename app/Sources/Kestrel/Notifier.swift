@@ -34,9 +34,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         self.center = center
         center.delegate = self
         // No `.foreground` on Toestaan and Weigeren: answering does not bring the app to the front.
-        let allow = UNNotificationAction(identifier: Action.allow, title: "Toestaan", options: [])
-        let deny = UNNotificationAction(identifier: Action.deny, title: "Weigeren", options: [.destructive])
-        let open = UNNotificationAction(identifier: Action.open, title: "Openen", options: [.foreground])
+        let allow = UNNotificationAction(identifier: Action.allow, title: String(localized: "Toestaan"), options: [])
+        let deny = UNNotificationAction(identifier: Action.deny, title: String(localized: "Weigeren"), options: [.destructive])
+        let open = UNNotificationAction(identifier: Action.open, title: String(localized: "Openen"), options: [.foreground])
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Category.safeRequest, actions: [allow, deny, open], intentIdentifiers: []),
             UNNotificationCategory(identifier: Category.request, actions: [open, deny], intentIdentifiers: []),
@@ -78,7 +78,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             case .tool:
                 let safety = model.sessions?.safety(of: record) ?? .unsafe(SafeCommandClassifier.unknown)
                 content.body = model.displayPath(request.summary, sessionId: sessionId)
-                if let reason = safety.reason { content.body += "\n\(reason): goedkeuren kan alleen in de app." }
+                if let reason = safety.reason { content.body += "\n" + String(localized: "\(reason): goedkeuren kan alleen in de app.") }
                 content.categoryIdentifier = safety.isSafe ? Category.safeRequest : Category.request
             case .question:
                 content.body = request.questions.map(\.question).joined(separator: "\n")
@@ -90,20 +90,21 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         case .review(let sessionId):
             guard let session = model.session(id: sessionId) else { return }
             identifier = "review-\(sessionId)"
-            content.title = "\(session.title) is klaar voor review"
-            content.body = model.worktree(id: session.worktreeId).map { "Wijzigingen in \($0.branch)" } ?? ""
+            content.title = String(localized: "\(session.title) is klaar voor review")
+            content.body = model.worktree(id: session.worktreeId).map { String(localized: "Wijzigingen in \($0.branch)") } ?? ""
             content.userInfo = ["sessionId": sessionId]
         case .failed(let sessionId, let message):
             guard let session = model.session(id: sessionId) else { return }
             identifier = "failed-\(sessionId)"
-            content.title = "\(session.title) is gestopt met een fout"
+            content.title = String(localized: "\(session.title) is gestopt met een fout")
             content.body = message
             content.userInfo = ["sessionId": sessionId]
         case .limitReached(let until):
             identifier = "limit"
-            content.title = "Abonnementslimiet bereikt"
-            let time = until.map { " tot \($0.formatted(date: .omitted, time: .shortened))" } ?? ""
-            content.body = "Sessies wachten\(time). Lopende beurten maken hun werk af."
+            content.title = String(localized: "Abonnementslimiet bereikt")
+            content.body = until.map {
+                String(localized: "Sessies wachten tot \($0.formatted(date: .omitted, time: .shortened)). Lopende beurten maken hun werk af.")
+            } ?? String(localized: "Sessies wachten. Lopende beurten maken hun werk af.")
         case .requestClosed:
             return
         }
@@ -117,7 +118,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         guard UserDefaults.standard.string(forKey: key) != update.commit else { return }
         UserDefaults.standard.set(update.commit, forKey: key)
         let content = UNMutableNotificationContent()
-        content.title = "Kestrel \(update.version) is beschikbaar"
+        content.title = String(localized: "Kestrel \(update.version.description) is beschikbaar")
         content.body = update.changes.first?.items.first ?? update.label
         content.categoryIdentifier = Category.plain
         content.userInfo = ["kind": "update"]
@@ -128,9 +129,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func post(checksFailed checks: [CheckRun], worktree: Worktree) {
         guard let center, let model, model.settings.notificationsEnabled, let id = worktree.id else { return }
         let content = UNMutableNotificationContent()
-        content.title = "CI rood · \(worktree.branch)"
+        content.title = String(localized: "CI rood · \(worktree.branch)")
         let failed = checks.filter { $0.bucket == .fail || $0.bucket == .cancel }.map(\.name)
-        content.body = (worktree.prNumber.map { "#\($0): " } ?? "") + (failed.isEmpty ? "Een controle is mislukt." : failed.joined(separator: ", ") + " mislukt.")
+        content.body = (worktree.prNumber.map { "#\($0): " } ?? "") + (failed.isEmpty ? String(localized: "Een controle is mislukt.") : String(localized: "\(failed.joined(separator: ", ")) mislukt."))
         content.sound = .default
         content.categoryIdentifier = Category.plain
         if let session = model.sessions?.sessions(worktreeId: id).last?.id { content.userInfo = ["sessionId": session] }
@@ -141,7 +142,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func post(merged info: PullRequestInfo, worktree: Worktree, note: String?, sessionId: Int64?) {
         guard let center, model?.settings.notificationsEnabled == true else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Pull request #\(info.number) gemerged"
+        content.title = String(localized: "Pull request #\(info.number) gemerged")
         content.body = [worktree.branch, note].compactMap { $0 }.joined(separator: " · ")
         content.categoryIdentifier = Category.plain
         if let sessionId { content.userInfo = ["sessionId": sessionId] }
@@ -196,10 +197,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                 open(sessionId)
                 return
             }
-            model.answer(record, .allow(), summary: "Toegestaan vanuit een melding")
+            model.answer(record, .allow(), summary: String(localized: "Toegestaan vanuit een melding"))
         case Action.deny:
             guard let requestId, let record = model.sessions?.request(requestId) else { return }
-            model.answer(record, .deny(message: "De gebruiker heeft dit geweigerd."), summary: "Geweigerd vanuit een melding")
+            model.answer(record, .deny(message: String(localized: "De gebruiker heeft dit geweigerd.")), summary: String(localized: "Geweigerd vanuit een melding"))
         case UNNotificationDismissActionIdentifier:
             break
         default:

@@ -45,18 +45,18 @@ public struct ReviewComment: Codable, Hashable, Sendable, Identifiable, Fetchabl
     /// The message to Claude for one or more comments.
     public static func message(for comments: [ReviewComment]) -> String {
         let sorted = comments.sorted { ($0.path, $0.side == .old ? 0 : 1, $0.line) < ($1.path, $1.side == .old ? 0 : 1, $1.line) }
-        var text = comments.count == 1
-            ? "Een opmerking bij de review van je wijzigingen:\n"
-            : "Opmerkingen bij de review van je wijzigingen:\n"
+        var text = (comments.count == 1
+            ? localized("Een opmerking bij de review van je wijzigingen:")
+            : localized("Opmerkingen bij de review van je wijzigingen:")) + "\n"
         for comment in sorted {
-            let place = comment.side == .old ? "regel \(comment.line) (verwijderd)" : "regel \(comment.line)"
+            let place = comment.side == .old ? localized("regel \(comment.line) (verwijderd)") : localized("regel \(comment.line)")
             text += "\n- `\(comment.path)`, \(place)"
             let code = comment.lineText.trimmingCharacters(in: .whitespaces)
             if !code.isEmpty { text += ": `\(code.replacingOccurrences(of: "`", with: "'"))`" }
             text += "\n  " + comment.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 .replacingOccurrences(of: "\n", with: "\n  ")
         }
-        text += "\n\nVerwerk ze in de code."
+        text += "\n\n" + localized("Verwerk ze in de code.")
         return text
     }
 }

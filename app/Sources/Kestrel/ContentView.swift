@@ -207,11 +207,11 @@ struct SidebarView: View {
         let queued = sessions.queue.count
         let waiting = sessions.openRequests.count
         guard active > 0 || queued > 0 || waiting > 0 || sessions.pausedUntil != nil else { return nil }
-        var parts = ["\(active) van \(model.settings.maxParallel) bezig"]
-        if queued > 0 { parts.append("\(queued) in wachtrij") }
-        if waiting > 0 { parts.append(waiting == 1 ? "1 wacht op jou" : "\(waiting) wachten op jou") }
+        var parts = [String(localized: "\(active) van \(model.settings.maxParallel) bezig")]
+        if queued > 0 { parts.append(String(localized: "\(queued) in wachtrij")) }
+        if waiting > 0 { parts.append(waiting == 1 ? String(localized: "1 wacht op jou") : String(localized: "\(waiting) wachten op jou")) }
         if let until = sessions.pausedUntil {
-            parts.append("limiet tot \(until.formatted(date: .omitted, time: .shortened))")
+            parts.append(String(localized: "limiet tot \(until.formatted(date: .omitted, time: .shortened))"))
         }
         return parts.joined(separator: " · ")
     }
@@ -300,14 +300,21 @@ private struct WaitingMenu: View {
                 Button {
                     model.selection = .session(record.sessionId)
                 } label: {
-                    Text("\(model.session(id: record.sessionId)?.title ?? "Sessie") \(record.request.wantsTo)")
+                    Text(verbatim: "\(model.session(id: record.sessionId)?.title ?? String(localized: "Sessie")) \(record.request.wantsTo)")
                 }
             }
         } label: {
-            Label(open.isEmpty ? "Niets wacht op jou" : "\(open.count) wacht\(open.count == 1 ? "" : "en") op jou",
-                  systemImage: open.isEmpty ? "bell" : "bell.badge.fill")
+            Label(Self.waitingText(open.count), systemImage: open.isEmpty ? "bell" : "bell.badge.fill")
         }
-        .help(open.isEmpty ? "Niets wacht op jou" : "\(open.count) wacht\(open.count == 1 ? "" : "en") op jou")
+        .help(Self.waitingText(open.count))
+    }
+
+    private static func waitingText(_ count: Int) -> LocalizedStringKey {
+        switch count {
+        case 0: "Niets wacht op jou"
+        case 1: "1 wacht op jou"
+        default: "\(count) wachten op jou"
+        }
     }
 }
 

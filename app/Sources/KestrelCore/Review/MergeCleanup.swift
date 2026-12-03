@@ -38,24 +38,26 @@ public struct MergeCleanup {
             }
         }
         let archived = archive && !active.isEmpty
-            ? (active.count == 1 ? "Sessie gearchiveerd. " : "\(active.count) sessies gearchiveerd. ") : ""
+            ? (active.count == 1 ? localized("Sessie gearchiveerd.") : localized("\(active.count) sessies gearchiveerd.")) : nil
+        func note(_ text: String) -> String { [archived, text].compactMap { $0 }.joined(separator: " ") }
 
-        guard worktree.cleanupAfterMerge else { return archived.isEmpty ? nil : archived.trimmingCharacters(in: .whitespaces) }
+        guard worktree.cleanupAfterMerge else { return archived }
         if let dirty {
-            let what = dirty == 1 ? "is 1 niet-gecommitte wijziging" : "zijn \(dirty) niet-gecommitte wijzigingen"
-            return archived + "Worktree niet opgeruimd: er \(what). Kestrel gooit geen werk weg."
+            return note(dirty == 1
+                ? localized("Worktree niet opgeruimd: er is 1 niet-gecommitte wijziging. Kestrel gooit geen werk weg.")
+                : localized("Worktree niet opgeruimd: er zijn \(dirty) niet-gecommitte wijzigingen. Kestrel gooit geen werk weg."))
         }
         guard let repo = try? database.repo(id: worktree.repoId), let current = try? database.worktree(id: id) else {
-            return archived + "Opruimen mislukt: de repo is niet gevonden."
+            return note(localized("Opruimen mislukt: de repo is niet gevonden."))
         }
         do {
             let result = try await worktrees.remove(current, repo: repo, mergedHead: mergedHead)
-            return archived + (result.branchDeleted
-                ? "Worktree en branch \(worktree.branch) opgeruimd."
-                : "Worktree opgeruimd; branch \(worktree.branch) bewaard, want git ziet hem niet als gemerged.")
+            return note(result.branchDeleted
+                ? localized("Worktree en branch \(worktree.branch) opgeruimd.")
+                : localized("Worktree opgeruimd; branch \(worktree.branch) bewaard, want git ziet hem niet als gemerged."))
         } catch {
             let message = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
-            return archived + "Opruimen mislukt: \(message)"
+            return note(localized("Opruimen mislukt: \(message)"))
         }
     }
 }

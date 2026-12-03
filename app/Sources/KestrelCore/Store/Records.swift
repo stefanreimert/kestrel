@@ -23,9 +23,9 @@ public enum ThemeChoice: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var displayName: String {
         switch self {
-        case .system: "Systeem"
-        case .light: "Licht"
-        case .dark: "Donker"
+        case .system: localized("Systeem")
+        case .light: localized("Licht")
+        case .dark: localized("Donker")
         }
     }
 }

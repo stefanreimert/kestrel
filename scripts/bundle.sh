@@ -34,6 +34,17 @@ cp "$BIN_DIR/Kestrel" "$APP/Contents/MacOS/Kestrel"
 for bundle in "$BIN_DIR"/*.bundle; do
   [ -e "$bundle" ] && cp -R "$bundle" "$APP/Contents/Resources/"
 done
+# The app's own translations (nl.lproj, en.lproj from app/Sources/Kestrel/Resources/Localizable.xcstrings) go
+# next to the app: SwiftUI looks up its texts in the main bundle. Core finds its own in its resource bundle.
+cp -R "$BIN_DIR/Kestrel_Kestrel.bundle/Contents/Resources/"*.lproj "$APP/Contents/Resources/"
+for language in nl en; do
+  for dir in "$APP/Contents/Resources" "$APP/Contents/Resources/Kestrel_KestrelCore.bundle/Contents/Resources"; do
+    if [ ! -f "$dir/$language.lproj/Localizable.strings" ]; then
+      echo "Vertalingen ontbreken: $dir/$language.lproj" >&2
+      exit 1
+    fi
+  done
+done
 # App icon, made from docs/logo/kestrel-icon.svg by scripts/make-icon.sh.
 cp "$PACKAGE/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
@@ -48,6 +59,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleLocalizations</key><array><string>nl</string><string>en</string></array>
   <key>CFBundleName</key><string>Kestrel</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>

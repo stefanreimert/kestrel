@@ -126,7 +126,7 @@ struct RepoOverviewView: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 16)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(row.branch ?? "losgekoppelde HEAD").fontWeight(.medium)
+                    Text(row.branch ?? String(localized: "losgekoppelde HEAD")).fontWeight(.medium)
                         .lineLimit(1).truncationMode(.middle)
                         .fixedSize(horizontal: true, vertical: false)
                     if row.isMain {
@@ -194,7 +194,7 @@ struct RepoOverviewView: View {
                 KeyValueRow(label: "Standaardmodel", value: repo.defaultModel.displayName)
                 KeyValueRow(label: "Poortbereik", value: Format.ports(repo.portRange))
                 Text("Setup-script").font(.callout).foregroundStyle(.secondary)
-                Text(repo.setupScript.isEmpty ? "Geen" : repo.setupScript)
+                Text(repo.setupScript.isEmpty ? String(localized: "Geen") : repo.setupScript)
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(repo.setupScript.isEmpty ? .secondary : .primary)
                     .textSelection(.enabled)

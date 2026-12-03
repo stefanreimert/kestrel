@@ -29,8 +29,8 @@ final class ClaudeSetup {
     /// "cask claude-code (stabiel)" when the binary comes from Homebrew.
     var channel: String? {
         guard let path = executable?.resolvingSymlinksInPath().path, path.contains("/Caskroom/") else { return nil }
-        if path.contains("/Caskroom/claude-code@latest/") { return "cask claude-code@latest (nieuwste)" }
-        if path.contains("/Caskroom/claude-code/") { return "cask claude-code (stabiel)" }
+        if path.contains("/Caskroom/claude-code@latest/") { return String(localized: "cask claude-code@latest (nieuwste)") }
+        if path.contains("/Caskroom/claude-code/") { return String(localized: "cask claude-code (stabiel)") }
         return "Homebrew"
     }
 
@@ -51,7 +51,7 @@ final class ClaudeSetup {
         do {
             version = try await cli.version()
             auth = try await cli.authStatus()
-            if auth == nil { problem = "De inlogstatus kon niet worden gelezen." }
+            if auth == nil { problem = String(localized: "De inlogstatus kon niet worden gelezen.") }
         } catch {
             problem = error.localizedDescription
         }
@@ -77,7 +77,7 @@ final class ClaudeSetup {
             try script.write(to: file, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
         } catch {
-            problem = "Terminal openen lukte niet: \(error.localizedDescription)"
+            problem = String(localized: "Terminal openen lukte niet: \(error.localizedDescription)")
             return
         }
         if let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") {

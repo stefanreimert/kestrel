@@ -132,22 +132,22 @@ public enum ChecksSummary: Equatable, Sendable {
 
     public var text: String {
         switch self {
-        case .none: "Geen controles"
-        case .pending(let done, let total): "Controles bezig (\(done) van \(total))"
-        case .passed(let count): count == 1 ? "Controle geslaagd" : "\(count) controles geslaagd"
-        case .failed(let names): names.count == 1 ? "\(names[0]) mislukt" : "\(names.count) controles mislukt"
+        case .none: localized("Geen controles")
+        case .pending(let done, let total): localized("Controles bezig (\(done) van \(total))")
+        case .passed(let count): count == 1 ? localized("Controle geslaagd") : localized("\(count) controles geslaagd")
+        case .failed(let names): names.count == 1 ? localized("\(names[0]) mislukt") : localized("\(names.count) controles mislukt")
         }
     }
 
     /// The message to Claude about a red build.
     public static func failureMessage(_ checks: [CheckRun], pullRequest: Int) -> String {
         let failed = checks.filter { $0.bucket == .fail || $0.bucket == .cancel }
-        var text = "De CI van pull request #\(pullRequest) is rood:\n"
+        var text = localized("De CI van pull request #\(pullRequest) is rood:") + "\n"
         for check in failed {
             text += "\n- \(check.workflow.map { "\($0) › " } ?? "")\(check.name)"
             if let link = check.link, !link.isEmpty { text += ": \(link)" }
         }
-        text += "\n\nZoek de oorzaak (bijvoorbeeld met `gh run view --log-failed`), los het op en commit de oplossing."
+        text += "\n\n" + localized("Zoek de oorzaak (bijvoorbeeld met `gh run view --log-failed`), los het op en commit de oplossing.")
         return text
     }
 }
@@ -172,12 +172,12 @@ public struct PullRequestService: Sendable {
         progress(.commit, .running)
         let status = try await git.checked(["status", "--porcelain"], in: worktree)
         if status.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            progress(.commit, .skipped("Niets te committen"))
+            progress(.commit, .skipped(localized("Niets te committen")))
         } else {
             let message = draft.commitMessage.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !message.isEmpty else {
-                progress(.commit, .failed("Het commit-bericht is leeg."))
-                throw GhError(message: "Het commit-bericht is leeg.")
+                progress(.commit, .failed(localized("Het commit-bericht is leeg.")))
+                throw GhError(message: localized("Het commit-bericht is leeg."))
             }
             try await step(.commit, progress) {
                 try await git.checked(["add", "-A"], in: worktree)
@@ -204,13 +204,13 @@ public struct PullRequestService: Sendable {
         let result = try await gh.run(args, in: worktree, timeout: .seconds(120))
         let output = result.stdout + "\n" + result.stderr
         guard let url = Self.pullRequestURL(in: output) else {
-            let message = Self.firstLine(result.stderr) ?? "gh pr create is mislukt."
+            let message = Self.firstLine(result.stderr) ?? localized("gh pr create is mislukt.")
             progress(.create, .failed(message))
             throw GhError(message: message)
         }
         let number = Self.number(from: url) ?? 0
         let existing = !result.succeeded
-        progress(.create, .done(existing ? "Bestond al: #\(number)" : "#\(number)"))
+        progress(.create, .done(existing ? localized("Bestond al: #\(number)") : "#\(number)"))
         return PullRequestInfo(number: number, url: url, state: .open, isDraft: draft.isDraft, title: draft.title)
     }
 
@@ -219,14 +219,14 @@ public struct PullRequestService: Sendable {
             try await body()
         } catch {
             let message = (error as? GitError)?.message ?? error.localizedDescription
-            progress(step, .failed(message.isEmpty ? "Mislukt" : message))
+            progress(step, .failed(message.isEmpty ? localized("Mislukt") : message))
             throw error
         }
     }
 
     public func view(_ number: Int, in worktree: URL) async throws -> PullRequestInfo {
         let result = try await gh.run(["pr", "view", String(number), "--json", "number,url,state,isDraft,mergedAt,title,headRefOid"], in: worktree, timeout: .seconds(60))
-        guard result.succeeded else { throw GhError(message: Self.firstLine(result.stderr) ?? "gh pr view is mislukt.") }
+        guard result.succeeded else { throw GhError(message: Self.firstLine(result.stderr) ?? localized("gh pr view is mislukt.")) }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try decoder.decode(PullRequestInfo.self, from: Data(result.stdout.utf8))
@@ -242,7 +242,7 @@ public struct PullRequestService: Sendable {
         }
         let all = (result.stdout + result.stderr).lowercased()
         if all.contains("no checks reported") { return [] }
-        throw GhError(message: Self.firstLine(result.stderr) ?? "gh pr checks is mislukt.")
+        throw GhError(message: Self.firstLine(result.stderr) ?? localized("gh pr checks is mislukt."))
     }
 
     /// The GitHub login, for "gh ingelogd als …".
@@ -267,39 +267,71 @@ public struct PullRequestService: Sendable {
     }
 }
 
-/// Claude proposes the commit message and the PR text in the session itself, so it knows what it did.
+/// Claude proposes the commit message and the PR text in the session itself, so it knows what it did. The texts
+/// come in the app's language (SPEC, Besluiten: "Taal en thema").
 public enum PullRequestProposal {
-    public static func prompt(base: String) -> String {
-        """
-        Stel een commit-bericht en een pull request voor de wijzigingen in deze worktree voor (naar \(base)). \
-        Volg de stijl van eerdere commits in deze repo, ook de taal. Verander niets aan de bestanden en antwoord \
-        alleen in dit formaat:
+    public static func prompt(base: String) -> String { prompt(base: base, language: Localization.language) }
 
-        COMMIT:
-        <commit-bericht: korte eerste regel, eventueel een witregel en meer uitleg>
-        TITEL:
-        <titel van de pull request>
-        BESCHRIJVING:
-        <beschrijving in Markdown: wat er verandert en hoe het getest is>
-        """
+    static func prompt(base: String, language: String) -> String {
+        let markers = Markers(language: language)
+        return Localization.string("""
+            Stel een commit-bericht en een pull request voor de wijzigingen in deze worktree voor (naar \(base)). \
+            Volg de stijl van eerdere commits in deze repo, maar schrijf in het Nederlands. Verander niets aan de \
+            bestanden en antwoord alleen in dit formaat:
+            """, language: language) + """
+
+
+            \(markers.commit):
+            \(Localization.string("<commit-bericht: korte eerste regel, eventueel een witregel en meer uitleg>", language: language))
+            \(markers.title):
+            \(Localization.string("<titel van de pull request>", language: language))
+            \(markers.body):
+            \(Localization.string("<beschrijving in Markdown: wat er verandert en hoe het getest is>", language: language))
+            """
     }
+
+    /// The section headings of the answer in one language.
+    struct Markers {
+        var commit = "COMMIT"
+        var title: String
+        var body: String
+
+        init(language: String) {
+            title = Localization.string("TITEL", language: language)
+            body = Localization.string("BESCHRIJVING", language: language)
+        }
+
+        /// Heading (`TITEL:`) → section, for every language, so an answer to a prompt in the other language parses too.
+        static var all: [String: Section] {
+            var all: [String: Section] = [:]
+            for markers in Localization.supported.map(Markers.init(language:)) {
+                all[markers.commit + ":"] = .commit
+                all[markers.title.uppercased() + ":"] = .title
+                all[markers.body.uppercased() + ":"] = .body
+            }
+            return all
+        }
+    }
+
+    enum Section { case commit, title, body }
 
     /// Commit message, title and body from Claude's answer; nil when the markers are missing.
     public static func parse(_ text: String) -> (commit: String, title: String, body: String)? {
-        var sections: [String: [String]] = [:]
-        var current: String?
+        let markers = Markers.all
+        var sections: [Section: [String]] = [:]
+        var current: Section?
         for line in text.components(separatedBy: "\n") {
             let marker = line.trimmingCharacters(in: .whitespaces)
                 .trimmingCharacters(in: CharacterSet(charactersIn: "*#` "))
                 .uppercased()
-            if ["COMMIT:", "TITEL:", "BESCHRIJVING:"].contains(marker) {
-                current = String(marker.dropLast())
-                sections[current!] = []
+            if let section = markers[marker] {
+                current = section
+                sections[section] = []
             } else if let current {
                 sections[current]?.append(line)
             }
         }
-        func value(_ key: String) -> String? {
+        func value(_ key: Section) -> String? {
             guard var lines = sections[key] else { return nil }
             // Drop a code fence around the section.
             while let first = lines.first, first.trimmingCharacters(in: .whitespaces).isEmpty || first.hasPrefix("```") { lines.removeFirst() }
@@ -307,8 +339,8 @@ public enum PullRequestProposal {
             let text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
             return text.isEmpty ? nil : text
         }
-        guard let commit = value("COMMIT"), let title = value("TITEL") else { return nil }
-        return (commit, title.split(whereSeparator: \.isNewline).first.map(String.init) ?? title, value("BESCHRIJVING") ?? "")
+        guard let commit = value(.commit), let title = value(.title) else { return nil }
+        return (commit, title.split(whereSeparator: \.isNewline).first.map(String.init) ?? title, value(.body) ?? "")
     }
 }
 

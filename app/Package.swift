@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Kestrel",
+    defaultLocalization: "nl",
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "Kestrel", targets: ["Kestrel"]),
@@ -15,11 +16,13 @@ let package = Package(
     targets: [
         .target(
             name: "KestrelCore",
-            dependencies: [.product(name: "GRDB", package: "GRDB.swift")]
+            dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
+            resources: [.process("Resources")]
         ),
         .executableTarget(
             name: "Kestrel",
-            dependencies: ["KestrelCore", .product(name: "SwiftTerm", package: "SwiftTerm")]
+            dependencies: ["KestrelCore", .product(name: "SwiftTerm", package: "SwiftTerm")],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "KestrelCoreTests",

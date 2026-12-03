@@ -42,6 +42,10 @@ final class AppModel {
     var trustReview: TrustReviewRequest?
     var errorMessage: String?
     private(set) var notice: String?
+    /// The language chosen in Instellingen (`AppleLanguages` of the app); macOS applies it at the next launch.
+    private(set) var languageChoice = LanguageChoice.stored(in: .standard, domain: AppModel.defaultsDomain)
+    /// The language this run of the app uses.
+    let runningLanguage = Localization.language
 
     // MARK: Services
 
@@ -66,7 +70,10 @@ final class AppModel {
     /// Plans whose own worktree is being made, so a second click does nothing.
     private(set) var buildingPlans: Set<Int64> = []
 
+    @ObservationIgnored private let paths: AppPaths
+
     init(paths: AppPaths = .standard) {
+        self.paths = paths
         git = ToolLocator.standard.locate("git").map { GitService(git: $0) }
         // KESTREL_GH: another gh, for trying pull requests without GitHub (a fake that answers from files).
         gh = ToolLocator.standard.locate("gh", override: ProcessInfo.processInfo.environment["KESTREL_GH"]).map { GhService(gh: $0) }
@@ -86,10 +93,10 @@ final class AppModel {
                     pullRequests = PullRequestMonitor(database: database, service: PullRequestService(git: git, gh: gh))
                 }
             } else {
-                startupError = "Git is niet gevonden. Installeer de Command Line Tools met `xcode-select --install`."
+                startupError = String(localized: "Git is niet gevonden. Installeer de Command Line Tools met `xcode-select --install`.")
             }
         } catch {
-            startupError = "De database kon niet worden geopend: \(error.localizedDescription)"
+            startupError = String(localized: "De database kon niet worden geopend: \(error.localizedDescription)")
         }
         updates = UpdateManager(
             installed: InstalledApp(bundle: .main),
@@ -273,7 +280,7 @@ final class AppModel {
         let repo = try repoService.link(draft, trusted: trusted)
         reload()
         if let id = repo.id { selection = .repo(id) }
-        show("\(repo.name) is gekoppeld.")
+        show(String(localized: "\(repo.name) is gekoppeld."))
     }
 
     func save(_ repo: Repo) {
@@ -292,7 +299,7 @@ final class AppModel {
         do {
             try repoService.setTrusted(repo, trusted, folder: folder)
             reload()
-            show(trusted ? "\(repo.name) is vertrouwd." : "Vertrouwen ingetrokken: sessies draaien zonder hooks en MCP-servers.")
+            show(trusted ? String(localized: "\(repo.name) is vertrouwd.") : String(localized: "Vertrouwen ingetrokken: sessies draaien zonder hooks en MCP-servers."))
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -337,7 +344,7 @@ final class AppModel {
     func remove(_ worktree: Worktree) async {
         guard let worktreeService, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
         if openSessions(worktreeId: id).contains(where: { $0.status.isActive || $0.status == .queued }) {
-            errorMessage = "Er loopt nog een sessie in deze worktree. Stop of archiveer die eerst."
+            errorMessage = String(localized: "Er loopt nog een sessie in deze worktree. Stop of archiveer die eerst.")
             return
         }
         busyWorktrees.insert(id)
@@ -349,8 +356,8 @@ final class AppModel {
             if selection == .worktree(id) { selection = .repo(worktree.repoId) }
             reload()
             show(result.branchDeleted
-                ? "Worktree en branch \(worktree.branch) zijn opgeruimd."
-                : "Worktree verwijderd. Branch \(worktree.branch) blijft bestaan, want die is nog niet gemerged.")
+                ? String(localized: "Worktree en branch \(worktree.branch) zijn opgeruimd.")
+                : String(localized: "Worktree verwijderd. Branch \(worktree.branch) blijft bestaan, want die is nog niet gemerged."))
         } catch {
             errorMessage = error.localizedDescription
             await refreshStatus()
@@ -381,9 +388,9 @@ final class AppModel {
             let session = try sessions.startSession(worktreeId: id, prompt: prompt, model: model, mode: mode, waitForSlot: waitForSlot)
             if let sid = session.id { selection = .session(sid) }
             if session.planOnly {
-                show("Deze worktree heeft al een schrijvende sessie; deze sessie mag alleen plannen.")
+                show(String(localized: "Deze worktree heeft al een schrijvende sessie; deze sessie mag alleen plannen."))
             } else if session.status == .queued {
-                show(sessions.pausedUntil != nil ? "Je abonnementslimiet is bereikt; de sessie wacht in de wachtrij." : "Alle plekken zijn bezet; de sessie staat in de wachtrij.")
+                show(sessions.pausedUntil != nil ? String(localized: "Je abonnementslimiet is bereikt; de sessie wacht in de wachtrij.") : String(localized: "Alle plekken zijn bezet; de sessie staat in de wachtrij."))
             }
             updateKeepAwake()
             return session
@@ -410,7 +417,7 @@ final class AppModel {
             }
             pendingStarts[id] = nil
             guard worktree.setupState != .failed else {
-                errorMessage = "Het setup-script van \(worktree.branch) is mislukt, dus de sessie is niet gestart. Bekijk de log en start de sessie in de worktree."
+                errorMessage = String(localized: "Het setup-script van \(worktree.branch) is mislukt, dus de sessie is niet gestart. Bekijk de log en start de sessie in de worktree.")
                 return
             }
             // Only jump to the session when the user is still looking at this worktree.
@@ -423,7 +430,7 @@ final class AppModel {
 
     /// Keeps the Mac awake while an agent is at work (Instellingen).
     func updateKeepAwake() {
-        keepAwake.set(settings.keepAwake && (sessions?.isBusy ?? false), reason: "Kestrel: Claude-sessies zijn bezig")
+        keepAwake.set(settings.keepAwake && (sessions?.isBusy ?? false), reason: String(localized: "Kestrel: Claude-sessies zijn bezig"))
     }
 
     /// Stops every session process before the app quits; busy turns continue at the next launch.
@@ -444,7 +451,7 @@ final class AppModel {
     func answer(_ record: PendingRequest, _ decision: Decision, summary: String) {
         guard let sessions, let id = record.id else { return }
         if !sessions.answer(id, decision, summary: summary) {
-            show("Deze vraag is al beantwoord of vervallen.")
+            show(String(localized: "Deze vraag is al beantwoord of vervallen."))
         }
         notifier.updateBadge()
     }
@@ -455,9 +462,9 @@ final class AppModel {
         if sessions.allowAlways(id) {
             reload()
             let rules = record.request.suggestedRules.joined(separator: ", ")
-            show("Altijd toegestaan in deze repo: \(rules)")
+            show(String(localized: "Altijd toegestaan in deze repo: \(rules)"))
         } else {
-            show("Deze vraag is al beantwoord of vervallen.")
+            show(String(localized: "Deze vraag is al beantwoord of vervallen."))
         }
         notifier.updateBadge()
     }
@@ -466,7 +473,7 @@ final class AppModel {
     func revisePlan(_ record: PendingRequest, feedback: String) {
         let text = feedback.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        answer(record, .deny(message: "Pas het plan aan: \(text)"), summary: "Aanpassen: \(text)")
+        answer(record, .deny(message: String(localized: "Pas het plan aan: \(text)")), summary: String(localized: "Aanpassen: \(text)"))
     }
 
     /// The plan of a plan-only session (SPEC, Besluiten "Plan van een tweede sessie"): a new worktree with its
@@ -482,14 +489,14 @@ final class AppModel {
             do {
                 let branch = try await freeBranch(for: session.title, in: repo)
                 // The first line becomes the new session's title.
-                let prompt = "\(session.title)\n\nVoer dit plan uit; het is in een andere sessie goedgekeurd:\n\n\(plan)"
+                let prompt = "\(session.title)\n\n" + String(localized: "Voer dit plan uit; het is in een andere sessie goedgekeurd:") + "\n\n\(plan)"
                 try await startSessionInNewWorktree(repo: repo, branch: branch, prompt: prompt, model: session.model,
                                                     mode: mode, waitForSlot: true)
-                sessions.answer(id, .deny(message: "Het plan is goedgekeurd en wordt in een eigen worktree uitgevoerd door een nieuwe sessie. Je hoeft hier niets meer te doen."),
-                                summary: "Plan akkoord · bouwt in \(branch)")
+                sessions.answer(id, .deny(message: String(localized: "Het plan is goedgekeurd en wordt in een eigen worktree uitgevoerd door een nieuwe sessie. Je hoeft hier niets meer te doen.")),
+                                summary: String(localized: "Plan akkoord · bouwt in \(branch)"))
                 sessions.archive(sessionId)
                 notifier.updateBadge()
-                show("Het plan wordt gebouwd in \(branch).")
+                show(String(localized: "Het plan wordt gebouwd in \(branch)."))
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -521,7 +528,7 @@ final class AppModel {
 
     func revealTranscript(_ session: Session) {
         guard let url = sessions?.transcriptURL(for: session) else {
-            show("Claude Code heeft voor deze sessie nog geen transcript.")
+            show(String(localized: "Claude Code heeft voor deze sessie nog geen transcript."))
             return
         }
         NSWorkspace.shared.activateFileViewerSelecting([url])
@@ -553,6 +560,34 @@ final class AppModel {
         case .system: NSApp?.appearance = nil
         case .light: NSApp?.appearance = NSAppearance(named: .aqua)
         case .dark: NSApp?.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+
+    // MARK: Language
+
+    private static var defaultsDomain: String { Bundle.main.bundleIdentifier ?? ProcessInfo.processInfo.processName }
+
+    func setLanguage(_ choice: LanguageChoice) {
+        choice.store(in: .standard)
+        languageChoice = choice
+    }
+
+    /// The chosen language differs from the one this run uses, so it needs a restart.
+    var languageNeedsRestart: Bool {
+        languageChoice.language(system: LanguageChoice.systemLanguage()) != runningLanguage
+    }
+
+    /// A restart is only possible from the app bundle, not from `swift run`.
+    var canRelaunch: Bool { Bundle.main.bundleURL.pathExtension == "app" }
+
+    /// Quits the normal way (sessions stop with SIGINT and resume) and opens the app again.
+    func relaunch() {
+        do {
+            try AppRelaunch(pid: ProcessInfo.processInfo.processIdentifier, app: Bundle.main.bundleURL,
+                            supportDirectory: paths.supportOverride).launch()
+            NSApp.terminate(nil)
+        } catch {
+            errorMessage = String(localized: "Herstarten lukte niet: \(error.localizedDescription)")
         }
     }
 

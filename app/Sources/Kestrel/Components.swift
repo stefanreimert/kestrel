@@ -15,7 +15,7 @@ struct Card<Content: View>: View {
 
 /// Small uppercase-ish heading for the right-hand panels.
 struct PanelHeading: View {
-    var title: String
+    var title: LocalizedStringKey
 
     var body: some View {
         Text(title)
@@ -25,7 +25,7 @@ struct PanelHeading: View {
 }
 
 struct KeyValueRow: View {
-    var label: String
+    var label: LocalizedStringKey
     var value: String
     var monospaced = false
 
@@ -44,8 +44,8 @@ struct KeyValueRow: View {
 
 /// A label above a form control, as in the designs.
 struct FieldLabel<Content: View>: View {
-    var title: String
-    var caption: String?
+    var title: LocalizedStringKey
+    var caption: LocalizedStringKey?
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -62,12 +62,12 @@ struct FieldLabel<Content: View>: View {
 /// Monospaced, selectable log text that follows new output.
 struct LogView: View {
     var text: String
-    var placeholder = "Nog geen uitvoer."
+    var placeholder: LocalizedStringKey = "Nog geen uitvoer."
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                Text(text.isEmpty ? placeholder : text)
+                (text.isEmpty ? Text(placeholder) : Text(verbatim: text))
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(text.isEmpty ? .secondary : .primary)
                     .textSelection(.enabled)
@@ -88,15 +88,29 @@ struct Banner<Actions: View>: View {
     enum Style { case success, warning, failure, progress, info }
 
     var style: Style
-    var text: String
+    var text: Text
     @ViewBuilder var actions: Actions
+
+    init(style: Style, text: LocalizedStringKey, @ViewBuilder actions: () -> Actions) {
+        self.style = style
+        self.text = Text(text)
+        self.actions = actions()
+    }
+
+    /// For text that is already localized, such as an error from Core.
+    @_disfavoredOverload
+    init(style: Style, text: String, @ViewBuilder actions: () -> Actions) {
+        self.style = style
+        self.text = Text(verbatim: text)
+        self.actions = actions()
+    }
 
     var body: some View {
         HStack(spacing: 10) {
             icon
             // No fixedSize: at the zero width SwiftUI asks for when it computes the window's minimum size, a
             // fixed-height text reports one letter per line, and the whole window turns blank.
-            Text(text).font(.callout).layoutPriority(1)
+            text.font(.callout).layoutPriority(1)
             Spacer(minLength: 8)
             actions
         }
@@ -127,6 +141,11 @@ struct Banner<Actions: View>: View {
 }
 
 extension Banner where Actions == EmptyView {
+    init(style: Style, text: LocalizedStringKey) {
+        self.init(style: style, text: text) { EmptyView() }
+    }
+
+    @_disfavoredOverload
     init(style: Style, text: String) {
         self.init(style: style, text: text) { EmptyView() }
     }
@@ -144,9 +163,9 @@ enum Format {
 
     /// "schoon", "3 gewijzigd · 2 ↑ · 1 ↓".
     static func status(_ status: GitStatus?) -> String {
-        guard let status else { return "onbekend" }
+        guard let status else { return String(localized: "onbekend") }
         var parts: [String] = []
-        parts.append(status.isClean ? "schoon" : "\(status.changedFiles) gewijzigd")
+        parts.append(status.isClean ? String(localized: "schoon") : String(localized: "\(status.changedFiles) gewijzigd"))
         if status.ahead > 0 { parts.append("\(status.ahead) ↑") }
         if status.behind > 0 { parts.append("\(status.behind) ↓") }
         return parts.joined(separator: " · ")
@@ -156,9 +175,9 @@ enum Format {
         PathFormatting.abbreviate(path)
     }
 
-    /// "2,1 s".
+    /// "2,1 s" (Dutch) or "2.1 s" (English).
     static func seconds(_ seconds: Double) -> String {
-        String(format: "%.1f s", seconds).replacingOccurrences(of: ".", with: ",")
+        seconds.formatted(.number.precision(.fractionLength(1)).locale(Localization.locale)) + " s"
     }
 
     /// "124k", "1,2M", "850".
@@ -166,18 +185,18 @@ enum Format {
         switch count {
         case ..<1000: return "\(count)"
         case ..<1_000_000: return "\(Int((Double(count) / 1000).rounded()))k"
-        default: return String(format: "%.1fM", Double(count) / 1_000_000).replacingOccurrences(of: ".", with: ",")
+        default: return (Double(count) / 1_000_000).formatted(.number.precision(.fractionLength(1)).locale(Localization.locale)) + "M"
         }
     }
 
-    /// "12m", "1u 5m", "<1m" since a moment.
+    /// "12m", "1u 5m" (Dutch) or "1h 5m" (English), "<1m" since a moment.
     static func elapsed(since date: Date, now: Date = Date()) -> String {
         let seconds = max(0, Int(now.timeIntervalSince(date)))
         // Rows refresh twice a minute, so seconds would lag.
         if seconds < 60 { return "<1m" }
         let minutes = seconds / 60
         if minutes < 60 { return "\(minutes)m" }
-        return "\(minutes / 60)u \(minutes % 60)m"
+        return String(localized: "\(minutes / 60)u \(minutes % 60)m")
     }
 
     static func ports(_ range: ClosedRange<Int>) -> String {
@@ -189,7 +208,7 @@ extension Repo {
     /// "Vertrouwd · 2 hooks · 1 MCP-server" or "Niet vertrouwd".
     func trustLine(_ report: TrustReport?) -> String {
         let summary = report?.summary ?? ""
-        let state = isTrusted ? "Vertrouwd" : "Niet vertrouwd"
+        let state = isTrusted ? String(localized: "Vertrouwd") : String(localized: "Niet vertrouwd")
         guard let report, report.runsCode else { return state }
         return "\(state) · \(summary)"
     }
@@ -227,7 +246,7 @@ struct StatusBadge: View {
 /// A multi-line field for a prompt to Claude.
 struct PromptEditor: View {
     @Binding var text: String
-    var placeholder = ""
+    var placeholder: LocalizedStringKey = ""
 
     var body: some View {
         TextEditor(text: $text)
