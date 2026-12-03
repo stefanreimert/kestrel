@@ -249,6 +249,22 @@
         }
       }
     },
+    "%lld agents werken op de achtergrond…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld agents are working in the background…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld agents werken op de achtergrond…"
+          }
+        }
+      }
+    },
     "%lld bestanden" : {
       "localizations" : {
         "en" : {
@@ -552,6 +568,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 MCP-server"
+          }
+        }
+      }
+    },
+    "1 agent werkt op de achtergrond…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agent is working in the background…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agent werkt op de achtergrond…"
           }
         }
       }
