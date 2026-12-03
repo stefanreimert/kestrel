@@ -14,6 +14,9 @@ struct DiffView: View {
 
     @Environment(AppModel.self) private var model
     @State private var selectedPath: String?
+    /// Nil: the side panel shows when there is room for it.
+    @State private var showPanel: Bool?
+    @State private var isWide = true
 
     private var selected: FileDiff? {
         store.files.first { $0.path == selectedPath } ?? store.files.first
@@ -24,16 +27,24 @@ struct DiffView: View {
             toolbar
             Divider()
             if let changes = store.changes, !changes.isEmpty {
-                HStack(spacing: 0) {
-                    fileList.frame(width: 250)
-                    Divider()
-                    if let file = selected {
-                        FileDiffView(file: file, store: store, session: session, worktree: worktree)
-                            .id(file.path)
+                GeometryReader { geometry in
+                    let wide = geometry.size.width >= 980
+                    HStack(spacing: 0) {
+                        fileList.frame(width: geometry.size.width < 760 ? 190 : 230)
+                        Divider()
+                        if let file = selected {
+                            FileDiffView(file: file, store: store, session: session, worktree: worktree)
+                                .id(file.path)
+                                .frame(minWidth: 320)
+                        }
+                        if showPanel ?? wide {
+                            Divider()
+                            ReviewSidePanel(session: session, store: store, select: { selectedPath = $0 }, runInTerminal: runInTerminal)
+                                .frame(width: 270)
+                        }
                     }
-                    Divider()
-                    ReviewSidePanel(session: session, store: store, select: { selectedPath = $0 }, runInTerminal: runInTerminal)
-                        .frame(width: 280)
+                    .onAppear { isWide = wide }
+                    .onChange(of: wide) { isWide = wide; showPanel = nil }
                 }
             } else if let error = store.error {
                 ContentUnavailableView("De diff kon niet worden gelezen", systemImage: "exclamationmark.triangle", description: Text(error))
@@ -66,6 +77,12 @@ struct DiffView: View {
             }
             Button("Vernieuwen") { Task { await store.refresh() } }
                 .help("Lees de diff opnieuw")
+            Button {
+                showPanel = !(showPanel ?? isWide)
+            } label: {
+                Label(store.comments.isEmpty ? "Paneel" : "Paneel (\(store.comments.count))", systemImage: "sidebar.right")
+            }
+            .help("Samenvatting van Claude, controles en je opmerkingen tonen of verbergen")
             Button("Commit & PR maken", action: commitAndPR)
                 .buttonStyle(.borderedProminent)
                 .disabled(store.changes?.isEmpty ?? true)
@@ -195,8 +212,7 @@ private struct FileDiffView: View {
                                 } cancel: {
                                     commenting = nil
                                 }
-                                .padding(.leading, 96)
-                                .padding(.trailing, 16)
+                                .padding(.horizontal, 16)
                                 .padding(.vertical, 6)
                             }
                         }
@@ -214,6 +230,7 @@ private struct FileDiffView: View {
                 .font(.system(.callout, design: .monospaced).weight(.medium))
                 .lineLimit(1).truncationMode(.middle)
                 .textSelection(.enabled)
+                .help(file.path)
             if let old = file.oldPath, file.change == .renamed || file.change == .copied {
                 Text("← \(old)").font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
@@ -223,15 +240,22 @@ private struct FileDiffView: View {
                     Text("−\(file.deletions)").foregroundStyle(.red)
                 }
                 .font(.callout).monospacedDigit()
+                .fixedSize()
             }
             if let mode = file.modeChange {
-                Text(mode).font(.caption).foregroundStyle(.secondary)
+                Text(mode).font(.caption).foregroundStyle(.secondary).fixedSize()
             }
             Spacer(minLength: 8)
             Toggle("Bekeken", isOn: Binding(get: { store.isReviewed(file) }, set: { store.setReviewed(file, $0) }))
                 .toggleStyle(.checkbox)
-            Button("Open in editor") { model.openInEditor(worktree.url.appendingPathComponent(file.path)) }
-                .disabled(file.change == .deleted)
+                .fixedSize()
+            Button {
+                model.openInEditor(worktree.url.appendingPathComponent(file.path))
+            } label: {
+                Image(systemName: "arrow.up.forward.app")
+            }
+            .help("Open in editor")
+            .disabled(file.change == .deleted)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -291,7 +315,7 @@ private struct DiffLineRow: View {
     private func number(_ value: Int?) -> some View {
         Text(value.map(String.init) ?? "")
             .foregroundStyle(.tertiary)
-            .frame(width: 38, alignment: .trailing)
+            .frame(width: 34, alignment: .trailing)
             .padding(.trailing, 4)
     }
 
@@ -353,8 +377,7 @@ private struct CommentBox: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor.opacity(0.4)))
-        .padding(.leading, 96)
-        .padding(.trailing, 16)
+        .padding(.horizontal, 16)
         .padding(.vertical, 4)
     }
 
@@ -421,8 +444,9 @@ private struct ReviewSidePanel: View {
     }
 
     @ViewBuilder private var summary: some View {
+        // Claude's last text, but not its answer to *Commit & PR maken*.
         let text = runtime?.conversation.items.reversed().lazy.compactMap { item -> String? in
-            if case .assistant(let text) = item.kind { return text }
+            if case .assistant(let text) = item.kind, PullRequestProposal.parse(text) == nil { return text }
             return nil
         }.first
         VStack(alignment: .leading, spacing: 8) {

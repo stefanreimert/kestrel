@@ -12,11 +12,27 @@ struct TerminalPane: View {
 
     @Environment(AppModel.self) private var model
 
+    /// Nil: the side panel shows when there is room for it.
+    @State private var showPanel: Bool?
+    @State private var isWide = true
+
     private var store: TerminalStore { model.terminals }
     private var worktreeId: Int64 { worktree.id ?? -1 }
     private var repo: Repo? { model.repo(id: worktree.repoId) }
 
     var body: some View {
+        GeometryReader { geometry in
+            let wide = geometry.size.width >= 900
+            content(showPanel: showPanel ?? wide)
+                .onAppear { isWide = wide }
+                .onChange(of: wide) { isWide = wide; showPanel = nil }
+        }
+        .onAppear {
+            if store.tabs(for: worktreeId).isEmpty { store.open(.shell, worktree: worktree, repo: repo) }
+        }
+    }
+
+    private func content(showPanel: Bool) -> some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 tabBar
@@ -37,12 +53,11 @@ struct TerminalPane: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            Divider()
-            TerminalSidePanel(session: session, worktree: worktree)
-                .frame(width: 290)
-        }
-        .onAppear {
-            if store.tabs(for: worktreeId).isEmpty { store.open(.shell, worktree: worktree, repo: repo) }
+            if showPanel {
+                Divider()
+                TerminalSidePanel(session: session, worktree: worktree)
+                    .frame(width: 290)
+            }
         }
     }
 
@@ -75,6 +90,13 @@ struct TerminalPane: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
                 .help(worktree.path)
+            Button {
+                showPanel = !(showPanel ?? isWide)
+            } label: {
+                Image(systemName: "sidebar.right")
+            }
+            .buttonStyle(.borderless)
+            .help("Processen, commando's van Claude en omgeving tonen of verbergen")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -85,8 +107,10 @@ struct TerminalPane: View {
             Image(systemName: "lock").foregroundStyle(.secondary)
             Text("Deze terminal is van jou; Claude ziet de output alleen als je hem deelt.")
                 .font(.caption).foregroundStyle(.secondary)
+                .lineLimit(2)
             Spacer(minLength: 8)
             Button("Laatste 50 regels naar Claude sturen") { share(tab) }
+                .fixedSize()
                 .disabled(session.status == .done)
                 .help(session.status == .done ? "De sessie is gearchiveerd" : "Stuurt de laatste 50 regels van dit tabblad naar \(session.title)")
         }
@@ -204,7 +228,7 @@ private struct TerminalSidePanel: View {
                             Circle().fill(tab.isBusy ? Color.green : Color.secondary).frame(width: 7, height: 7)
                             Text("dev server").font(.callout.weight(.medium))
                             Spacer()
-                            if let port = worktree.port { Text(":\(port)").font(.callout).monospacedDigit() }
+                            if let port = worktree.port { Text(verbatim: ":\(port)").font(.callout).monospacedDigit() }
                         }
                         Text("\(devCommand) · \(tab.isBusy ? "loopt \(Format.elapsed(since: tab.startedAt, now: context.date))" : "gestopt")")
                             .font(.caption).foregroundStyle(.secondary).lineLimit(2)
