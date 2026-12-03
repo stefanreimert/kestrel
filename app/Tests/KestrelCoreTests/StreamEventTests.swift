@@ -19,6 +19,20 @@ import Testing
         #expect(!results.isEmpty, "\(name): every recorded run ends a turn")
     }
 
+    @Test func backgroundTasksComeAndGo() throws {
+        let lists = try Fixtures.lines("background-agent.jsonl").compactMap { line -> [BackgroundTaskInfo]? in
+            if case .backgroundTasks(let tasks) = StreamEvent.decode(line).event { return tasks }
+            return nil
+        }
+        #expect(lists.count == 2)
+        let task = try #require(lists.first?.first)
+        #expect(task == BackgroundTaskInfo(id: "a05cd956d91dce2f9", type: "local_agent",
+                                           description: "Zoek bestand met banaan", subagentType: "zoeker"))
+        #expect(task.isAgent)
+        #expect(!BackgroundTaskInfo(id: "b", type: "local_bash").isAgent)
+        #expect(lists.last == [])
+    }
+
     @Test func basicTurnFields() throws {
         let events = try Fixtures.lines("basic-two-turns.jsonl").map { StreamEvent.decode($0).event }
         guard case .systemInit(let info)? = events.first else {
