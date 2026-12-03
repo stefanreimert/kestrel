@@ -29,15 +29,17 @@ struct DiffView: View {
             if let changes = store.changes, !changes.isEmpty {
                 GeometryReader { geometry in
                     let wide = geometry.size.width >= 980
+                    let panel = showPanel ?? wide
                     HStack(spacing: 0) {
-                        fileList.frame(width: geometry.size.width < 760 ? 190 : 230)
+                        // Narrow windows: a smaller file list, more so when the panel is shown anyway.
+                        fileList.frame(width: geometry.size.width >= 760 ? 230 : panel ? 160 : 190)
                         Divider()
                         if let file = selected {
                             FileDiffView(file: file, store: store, session: session, worktree: worktree)
                                 .id(file.path)
-                                .frame(minWidth: 320)
+                                .frame(maxWidth: .infinity)
                         }
-                        if showPanel ?? wide {
+                        if panel {
                             Divider()
                             ReviewSidePanel(session: session, store: store, select: { selectedPath = $0 }, runInTerminal: runInTerminal)
                                 .frame(width: 270)
