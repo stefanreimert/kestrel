@@ -1,8 +1,8 @@
 import Foundation
 
 /// Reads what git can see about a repo's worktrees, without tokens (SPEC, "Conflictoverzicht"; PLAN, fase 5 task 2):
-/// changed files and overlap, conflicts with the base branch and between worktrees, how far behind each one is, the
-/// merge order and numbers that clash.
+/// changed files and overlap, conflicts with the base branch and between worktrees, how far behind each one is, and
+/// the merge order.
 ///
 /// Uncommitted work counts: each worktree is read through a snapshot commit of its working tree
 /// (`GitService.snapshot`), so the prediction is about the work as it is, not only what was committed. Nothing in
@@ -28,7 +28,7 @@ public struct SignalScanner: Sendable {
         return repo.defaultBranch
     }
 
-    public func scan(repo: Repo, worktrees: [Worktree], series: [NumberSeries] = [], now: Date = Date()) async -> RepoSignals {
+    public func scan(repo: Repo, worktrees: [Worktree], now: Date = Date()) async -> RepoSignals {
         let base = await baseRef(for: repo)
         var signals = RepoSignals(repoId: repo.id ?? -1, base: base, scannedAt: now)
         var snapshots: [Int64: String] = [:]
@@ -64,10 +64,6 @@ public struct SignalScanner: Sendable {
             return (id, pr)
         }
         signals.mergeOrder = RepoSignals.mergeOrder(of: candidates, worktrees: signals.worktrees, overlaps: signals.overlaps)
-
-        for item in series {
-            await scanNumbers(item, base: base, repo: repo.url, snapshots: snapshots, into: &signals)
-        }
         return signals
     }
 
@@ -85,59 +81,6 @@ public struct SignalScanner: Sendable {
             worktreeId: worktree.id ?? -1, branch: worktree.branch, files: files,
             hasUncommittedChanges: snapshot != head, behind: behind, baseConflicts: conflicts)
         return (result, snapshot)
-    }
-
-    // MARK: Numbers
-
-    /// A number that a worktree added (it is not in its merge base) and that the base branch or another worktree
-    /// uses with another title.
-    private func scanNumbers(_ series: NumberSeries, base: String, repo: URL, snapshots: [Int64: String],
-                             into signals: inout RepoSignals) async {
-        guard let pattern = try? NSRegularExpression(pattern: series.pattern) else {
-            signals.seriesProblems[series.name] = localized("Het patroon is geen geldige reguliere expressie.")
-            return
-        }
-        let baseItems = await items(series, at: base, pattern: pattern, repo: repo)
-        var added: [(id: Int64, items: [String: String])] = []
-        var labels = baseItems.labels
-        for worktree in signals.worktrees {
-            guard let snapshot = snapshots[worktree.worktreeId] else { continue }
-            let mine = await items(series, at: snapshot, pattern: pattern, repo: repo)
-            var before = NumberedItems()
-            if let mergeBase = try? await git.mergeBase(base, snapshot, in: repo) {
-                before = await items(series, at: mergeBase, pattern: pattern, repo: repo)
-            }
-            let new = mine.titles.filter { before.titles[$0.key] == nil }
-            guard !new.isEmpty else { continue }
-            labels.merge(mine.labels) { old, _ in old }
-            added.append((worktree.worktreeId, new))
-            for (number, title) in new.sorted(by: { $0.key.localizedStandardCompare($1.key) == .orderedAscending }) {
-                if let other = baseItems.titles[number], !NumberedItems.sameTitle(title, other) {
-                    signals.numbers.append(NumberClash(series: series.name, number: number, label: labels[number],
-                                                       worktreeId: worktree.worktreeId, title: title, other: .base,
-                                                       otherTitle: other))
-                }
-            }
-        }
-        for (index, a) in added.enumerated() {
-            for b in added.dropFirst(index + 1) {
-                for (number, title) in a.items.sorted(by: { $0.key.localizedStandardCompare($1.key) == .orderedAscending }) {
-                    guard let other = b.items[number], !NumberedItems.sameTitle(title, other) else { continue }
-                    signals.numbers.append(NumberClash(series: series.name, number: number, label: labels[number],
-                                                       worktreeId: a.id, title: title, other: .worktree(b.id),
-                                                       otherTitle: other))
-                }
-            }
-        }
-    }
-
-    private func items(_ series: NumberSeries, at ref: String, pattern: NSRegularExpression, repo: URL) async -> NumberedItems {
-        if series.isFolder {
-            let names = (try? await git.fileNames(in: series.path, at: ref, in: repo)) ?? []
-            return NumberedItems.parse(fileNames: names, pattern: pattern)
-        }
-        guard let text = try? await git.show(series.path, at: ref, in: repo) else { return NumberedItems() }
-        return NumberedItems.parse(lines: text, pattern: pattern)
     }
 
     static func message(_ error: Error) -> String {

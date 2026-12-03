@@ -170,8 +170,7 @@ public final class ConflictOverviewMonitor {
         }
         scanning.insert(repoId)
         let worktrees = (try? database.worktrees(repoId: repoId)) ?? []
-        let series = (try? database.numberSeries(repoId: repoId)) ?? []
-        let result = await scanner.scan(repo: repo, worktrees: worktrees, series: series)
+        let result = await scanner.scan(repo: repo, worktrees: worktrees)
         signals[repoId] = result
         scanning.remove(repoId)
         report(result, repo: repo)

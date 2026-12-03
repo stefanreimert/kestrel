@@ -67,13 +67,6 @@ extension GitService {
         try await checked(["fetch", "--quiet", "--no-tags", remote, branch], in: repo, timeout: .seconds(180))
     }
 
-    /// The best common ancestor of two commits, or nil when they have none.
-    public func mergeBase(_ a: String, _ b: String, in repo: URL) async throws -> String? {
-        let result = try await run(["merge-base", a, b], in: repo)
-        let base = result.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
-        return result.succeeded && !base.isEmpty ? base : nil
-    }
-
     /// Merges `ref` into the checkout at `path` with `git merge --no-edit`. When it conflicts after all, runs
     /// `git merge --abort` and reports the files, so the worktree is as it was. Other failures throw.
     public func merge(_ ref: String, in path: URL) async throws -> MergeOutcome {
@@ -136,14 +129,6 @@ extension GitService {
             ["-c", "core.quotePath=false", "diff", "--numstat", "--no-renames", "--no-ext-diff", "-z", "\(base)...\(commit)"],
             in: repo, timeout: .seconds(120))
         return Self.parseNumstat(out)
-    }
-
-    /// The names of the files directly in `folder` at `ref` (for numbered items with one file each).
-    public func fileNames(in folder: String, at ref: String, in repo: URL) async throws -> [String] {
-        let trimmed = folder.hasSuffix("/") ? String(folder.dropLast()) : folder
-        let result = try await run(["ls-tree", "--name-only", "-z", "\(ref):\(trimmed)"], in: repo)
-        guard result.succeeded else { return [] }
-        return result.stdout.split(separator: "\0").map(String.init).filter { !$0.isEmpty }
     }
 
     // MARK: Parsing

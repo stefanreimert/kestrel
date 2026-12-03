@@ -616,7 +616,7 @@ public final class SessionManager {
         var config = LaunchConfig.make(claude: claude, worktree: worktree.url, options: .init(
             sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model,
             mode: session.effectiveMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
-            repoRoot: repo.url, appendSystemPrompt: repo.id.flatMap { try? database.seinhuisSettings(repoId: $0) }?.systemPrompt))
+            repoRoot: repo.url))
         config.environment.merge(configuration.extraEnvironment) { _, new in new }
 
         prepare(id)

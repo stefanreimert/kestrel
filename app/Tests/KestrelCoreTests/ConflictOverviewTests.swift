@@ -76,8 +76,8 @@ final class ConflictOverviewRepo {
         try await TestTools.git(["fetch", "-q", "origin"], in: checkout)
     }
 
-    func scan(series: [NumberSeries] = []) async -> RepoSignals {
-        await SignalScanner(git: git).scan(repo: repo, worktrees: Array(worktrees.values), series: series)
+    func scan() async -> RepoSignals {
+        await SignalScanner(git: git).scan(repo: repo, worktrees: Array(worktrees.values))
     }
 
     func status(_ branch: String) async throws -> String {
@@ -256,79 +256,6 @@ final class ConflictOverviewRepo {
         #expect(Set(signals.mergeOrder.dropFirst()) == [r.id("feat-a"), r.id("feat-b")])
         #expect(!signals.mergeOrder.contains(r.id("feat-d")))
     }
-
-    // MARK: Numbers
-
-    static let bugs = "# Bugs\n\n## B-1: Inloggen faalt\n## B-2: Export traag\n\nZie ook B-1.\n"
-
-    @Test @MainActor func sameNumberWithAnotherTitleInTwoBranches() async throws {
-        let r = try await ConflictOverviewRepo(files: ["docs/BUGS.md": Self.bugs])
-        try await r.add("feat-a")
-        try await r.add("feat-b")
-        try await r.add("feat-c")
-        try r.write("feat-a", "docs/BUGS.md", Self.bugs + "## B-3: Knop verdwijnt\n")
-        try await r.commit("feat-a")
-        try r.write("feat-b", "docs/BUGS.md", Self.bugs + "## B-3: Datum verkeerd\n")
-        // The same item in two branches is not a clash.
-        try r.write("feat-c", "docs/BUGS.md", Self.bugs + "## B-3 · knop verdwijnt\n")
-        let series = NumberSeries(repoId: r.repoId, name: "Bugs", path: "docs/BUGS.md", pattern: #"B-(\d+)"#)
-
-        let signals = await r.scan(series: [series])
-        #expect(signals.numbers.count == 2)
-        let a = r.id("feat-a"), b = r.id("feat-b"), c = r.id("feat-c")
-        let pairs = Set(signals.numbers.map { [$0.worktreeId, { if case .worktree(let o) = $0.other { o } else { -1 } }($0)].sorted() })
-        #expect(pairs == [[a, b].sorted(), [b, c].sorted()])
-        #expect(signals.numbers.allSatisfy { $0.number == "3" && $0.series == "Bugs" })
-        #expect(signals.numbers(of: c).count == 1)
-        // All three append to the same list, so their work also conflicts: three worktrees plus two numbers.
-        #expect(signals.attentionCount == 5)
-    }
-
-    @Test @MainActor func numberThatMainUsesForSomethingElse() async throws {
-        let r = try await ConflictOverviewRepo(files: ["docs/BUGS.md": Self.bugs])
-        try await r.add("feat-a")
-        try await r.add("feat-b")
-        try r.write("feat-a", "docs/BUGS.md", Self.bugs + "## B-3: Knop verdwijnt\n")
-        // feat-b renames an existing item: not a new number, so no clash.
-        try r.write("feat-b", "docs/BUGS.md", Self.bugs.replacingOccurrences(of: "Export traag", with: "Export erg traag"))
-        try await r.advanceMain { try r.write(nil, "docs/BUGS.md", Self.bugs + "## B-3: Crash bij starten\n") }
-
-        let signals = await r.scan(series: [NumberSeries(repoId: r.repoId, name: "Bugs", path: "docs/BUGS.md", pattern: #"B-(\d+)"#)])
-        #expect(signals.numbers == [NumberClash(series: "Bugs", number: "3", label: "B-3", worktreeId: r.id("feat-a"),
-                                                title: "Knop verdwijnt", other: .base, otherTitle: "Crash bij starten")])
-    }
-
-    @Test @MainActor func numbersInAFolderWithOneFilePerItem() async throws {
-        let r = try await ConflictOverviewRepo(files: ["docs/bugs/0001-inloggen.md": "x\n"])
-        try await r.add("feat-a")
-        try await r.add("feat-b")
-        try r.write("feat-a", "docs/bugs/0002-knop.md", "a\n")
-        try r.write("feat-b", "docs/bugs/0002-datum.md", "b\n")
-        let series = NumberSeries(repoId: r.repoId, name: "Bugs", path: "docs/bugs/", pattern: #"^(\d+)-"#)
-        let signals = await r.scan(series: [series])
-        #expect(signals.numbers.count == 1)
-        #expect(signals.numbers.first?.number == "0002")
-        #expect(signals.numbers.first?.label == "0002")
-        #expect(Set([signals.numbers.first?.title, signals.numbers.first?.otherTitle]) == ["knop", "datum"])
-    }
-
-    @Test @MainActor func invalidPatternIsReported() async throws {
-        let r = try await ConflictOverviewRepo()
-        try await r.add("feat-a")
-        let signals = await r.scan(series: [NumberSeries(repoId: r.repoId, name: "Kapot", path: "x.md", pattern: "B-(")])
-        #expect(signals.seriesProblems["Kapot"] != nil)
-    }
-
-    @Test func numberedItemsTakeTheFirstLineAsDefinition() throws {
-        let pattern = try NSRegularExpression(pattern: #"B-(\d+)"#)
-        let items = NumberedItems.parse(lines: "- [ ] B-7: Iets **kapot**\nZie B-7 hierboven\n| B-8 | Tabel |\n", pattern: pattern)
-        #expect(items.titles == ["7": "Iets **kapot", "8": "Tabel"])
-        #expect(items.labels == ["7": "B-7", "8": "B-8"])
-        #expect(NumberedItems.sameTitle("Iets kapot!", "iets   KAPOT"))
-        #expect(!NumberedItems.sameTitle("Iets kapot", "Iets anders"))
-        let whole = try NSRegularExpression(pattern: #"PLAN-\d+"#)
-        #expect(NumberedItems.parse(lines: "PLAN-3 doel", pattern: whole).titles == ["PLAN-3": "doel"])
-    }
 }
 
 @Suite @MainActor struct ConflictOverviewMonitorTests {
@@ -472,22 +399,17 @@ final class ConflictOverviewRepo {
         #expect(h.sentLines.last?.contains("git merge origin/main") == true)
     }
 
-    @Test func sessionsGetTheNumberingAgreement() async throws {
+    @Test func sessionsGetNoSystemPromptFromKestrel() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
-        let repoId = h.worktrees[0].repoId
-        try h.database.save(ConflictOverviewSettings(repoId: repoId, numberingRule: "Gebruik issues."))
+        try h.database.save(ConflictOverviewSettings(repoId: h.worktrees[0].repoId, autoUpdate: true))
         let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits)
         try await h.wait("launch") { !h.launches.isEmpty }
-        #expect(h.launches[0].contains("--append-system-prompt Afspraak over nummers in deze repo (van Kestrel):"))
-        // The fake logs the arguments on one line, so the second line of the prompt is on the next.
-        #expect(h.logLines().dropFirst().first?.hasPrefix("Gebruik issues.") == true)
+        #expect(!h.launches[0].contains("--append-system-prompt"))
         h.manager.stop(session.id!)
     }
 
-    @Test func numberingAgreementDefaultsAndCanBeEmptied() {
-        #expect(ConflictOverviewSettings(repoId: 1).effectiveNumberingRule == ConflictOverviewSettings.standardNumberingRule)
-        #expect(ConflictOverviewSettings.standardNumberingRule.contains("gh issue create"))
-        #expect(ConflictOverviewSettings(repoId: 1, numberingRule: "  ").systemPrompt == nil)
+    @Test func launchConfigCanStillAppendASystemPrompt() {
+        // Kept for the orchestrator's role (PLAN, fase 6); ordinary sessions do not use it.
         let options = LaunchConfig.Options(sessionId: "x", resume: true, model: .haiku, mode: .plan, trusted: true,
                                            appendSystemPrompt: "Regel")
         let args = LaunchConfig.make(claude: URL(fileURLWithPath: "/bin/claude"), worktree: URL(fileURLWithPath: "/tmp"), options: options).arguments
@@ -498,18 +420,34 @@ final class ConflictOverviewRepo {
         #expect(!none.contains("--append-system-prompt"))
     }
 
-    @Test func settingsAndSeriesAreStored() throws {
+    @Test func settingsAreStored() throws {
         let database = try AppDatabase.inMemory()
         let repo = try database.insert(Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main",
                                             worktreeRoot: "/tmp/wt", portRangeStart: 1, portRangeEnd: 2))
         #expect(try database.seinhuisSettings(repoId: repo.id!) == ConflictOverviewSettings(repoId: repo.id!))
-        try database.save(ConflictOverviewSettings(repoId: repo.id!, autoUpdate: true, numberingRule: ""))
+        try database.save(ConflictOverviewSettings(repoId: repo.id!, autoUpdate: true))
         #expect(try database.seinhuisSettings(repoId: repo.id!).autoUpdate)
-        #expect(try database.seinhuisSettings(repoId: repo.id!).numberingRule == "")
-        try database.replaceNumberSeries([NumberSeries(repoId: 0, name: "Bugs", path: "BUGS.md", pattern: #"B-(\d+)"#)], repoId: repo.id!)
-        try database.replaceNumberSeries([NumberSeries(repoId: 0, name: "Plan", path: "PLAN.md", pattern: #"P(\d+)"#)], repoId: repo.id!)
-        #expect(try database.numberSeries(repoId: repo.id!).map(\.name) == ["Plan"])
-        try database.deleteRepo(id: repo.id!)
-        #expect(try database.numberSeries(repoId: repo.id!).isEmpty)
+    }
+
+    @Test func settingsFromVersion050StillLoadAndSave() throws {
+        // v0.5.0 stored a numbering rule and numbered lists; v0.5.1 leaves them unused (spec, Besluiten).
+        let database = try AppDatabase.inMemory()
+        let repo = try database.insert(Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main",
+                                            worktreeRoot: "/tmp/wt", portRangeStart: 1, portRangeEnd: 2))
+        let id = repo.id!
+        try database.writer.write { db in
+            try db.execute(sql: "INSERT INTO seinhuisSettings (repoId, autoUpdate, numberingRule) VALUES (?, 1, 'Gebruik issues.')",
+                           arguments: [id])
+            try db.execute(sql: "INSERT INTO numberSeries (repoId, name, path, pattern) VALUES (?, 'Bugs', 'BUGS.md', 'B-(\\d+)')",
+                           arguments: [id])
+        }
+        #expect(try database.seinhuisSettings(repoId: id).autoUpdate)
+        try database.save(ConflictOverviewSettings(repoId: id, autoUpdate: false))
+        #expect(try !database.seinhuisSettings(repoId: id).autoUpdate)
+        let rule = try database.writer.read { db in
+            try String.fetchOne(db, sql: "SELECT numberingRule FROM seinhuisSettings WHERE repoId = ?", arguments: [id])
+        }
+        #expect(rule == "Gebruik issues.")
+        try database.deleteRepo(id: id)
     }
 }

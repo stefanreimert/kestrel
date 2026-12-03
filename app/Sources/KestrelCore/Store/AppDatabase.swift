@@ -383,20 +383,4 @@ extension AppDatabase {
         try writer.write { db in try settings.save(db) }
     }
 
-    public func numberSeries(repoId: Int64) throws -> [NumberSeries] {
-        try writer.read { db in try NumberSeries.filter(Column("repoId") == repoId).order(Column("id")).fetchAll(db) }
-    }
-
-    /// Replaces the series of a repo with `series` (the repo settings sheet saves them as one list).
-    public func replaceNumberSeries(_ series: [NumberSeries], repoId: Int64) throws {
-        try writer.write { db in
-            try NumberSeries.filter(Column("repoId") == repoId).deleteAll(db)
-            for item in series {
-                var copy = item
-                copy.id = nil
-                copy.repoId = repoId
-                try copy.insert(db)
-            }
-        }
-    }
 }

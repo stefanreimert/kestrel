@@ -55,7 +55,8 @@ public struct LaunchConfig: Sendable, Equatable {
         public var port: Int?
         /// Main checkout of the repo, as `REPO_ROOT`.
         public var repoRoot: URL?
-        /// Extra system prompt, such as the repo's numbering agreement (`--append-system-prompt`).
+        /// Extra system prompt (`--append-system-prompt`). Ordinary sessions get none; the conflict overview orchestrator
+        /// will get its role this way (PLAN, fase 6).
         public var appendSystemPrompt: String?
 
         public init(sessionId: String, resume: Bool, model: ModelChoice, mode: PermissionMode, trusted: Bool,

@@ -51,39 +51,6 @@ public struct WorktreeOverlap: Sendable, Equatable {
     }
 }
 
-/// A number that a branch uses for something else than the base branch or another branch does.
-public struct NumberClash: Sendable, Equatable {
-    public enum Other: Sendable, Equatable, Hashable {
-        case base
-        case worktree(Int64)
-    }
-
-    public var series: String
-    public var number: String
-    /// How the number is written, such as `B-14`.
-    public var label: String
-    public var worktreeId: Int64
-    public var title: String
-    public var other: Other
-    public var otherTitle: String
-
-    public init(series: String, number: String, label: String? = nil, worktreeId: Int64, title: String, other: Other,
-                otherTitle: String) {
-        self.series = series
-        self.number = number
-        self.label = label ?? number
-        self.worktreeId = worktreeId
-        self.title = title
-        self.other = other
-        self.otherTitle = otherTitle
-    }
-
-    /// Whether `id` is one of the two sides.
-    public func involves(_ id: Int64) -> Bool {
-        worktreeId == id || other == .worktree(id)
-    }
-}
-
 /// A conflict the conflict overview has seen, to notify once per new one (PLAN, besluit H).
 public enum ConflictKey: Sendable, Hashable {
     case base(worktreeId: Int64)
@@ -99,22 +66,16 @@ public struct RepoSignals: Sendable, Equatable {
     public var worktrees: [WorktreeSignals]
     /// Pairs of worktrees that change the same files.
     public var overlaps: [WorktreeOverlap]
-    public var numbers: [NumberClash]
-    /// Series whose file or pattern could not be read, with the reason.
-    public var seriesProblems: [String: String]
     /// Worktrees with an open pull request, in the suggested merge order.
     public var mergeOrder: [Int64]
 
     public init(repoId: Int64, base: String, scannedAt: Date = Date(), worktrees: [WorktreeSignals] = [],
-                overlaps: [WorktreeOverlap] = [], numbers: [NumberClash] = [], seriesProblems: [String: String] = [:],
-                mergeOrder: [Int64] = []) {
+                overlaps: [WorktreeOverlap] = [], mergeOrder: [Int64] = []) {
         self.repoId = repoId
         self.base = base
         self.scannedAt = scannedAt
         self.worktrees = worktrees
         self.overlaps = overlaps
-        self.numbers = numbers
-        self.seriesProblems = seriesProblems
         self.mergeOrder = mergeOrder
     }
 
@@ -132,10 +93,6 @@ public struct RepoSignals: Sendable, Equatable {
         overlaps.filter { $0.first == id || $0.second == id }
     }
 
-    public func numbers(of id: Int64) -> [NumberClash] {
-        numbers.filter { $0.involves(id) }
-    }
-
     /// Every conflict there is now.
     public var conflictKeys: Set<ConflictKey> {
         var keys = Set(worktrees.filter { !$0.baseConflicts.isEmpty }.map { ConflictKey.base(worktreeId: $0.worktreeId) })
@@ -148,9 +105,9 @@ public struct RepoSignals: Sendable, Equatable {
         !(worktree(id)?.baseConflicts.isEmpty ?? true) || overlaps(of: id).contains { !$0.conflicts.isEmpty }
     }
 
-    /// What deserves attention in the sidebar: worktrees with a conflict plus numbers that clash.
+    /// What deserves attention in the sidebar: worktrees with a conflict.
     public var attentionCount: Int {
-        worktrees.filter { hasConflict($0.worktreeId) }.count + numbers.count
+        worktrees.filter { hasConflict($0.worktreeId) }.count
     }
 
     /// Merge order (SPEC: "de PR die met de minste andere worktrees botst eerst"): first the ones that do not
