@@ -49,7 +49,7 @@ struct SessionView: View {
                     case .conversation:
                         ConversationView(runtime: runtime, session: session, worktreePath: worktree?.path ?? "")
                         Divider()
-                        Composer(session: session, runtime: runtime)
+                        Composer(session: session, runtime: runtime, worktreeGone: liveWorktree == nil)
                     case .diff:
                         if let worktree = liveWorktree, let review {
                             DiffView(session: session, worktree: worktree, store: review, runInTerminal: { command in
@@ -174,7 +174,9 @@ struct SessionView: View {
                     Banner(style: .info, text: queueText)
                 }
             case .done:
-                Banner(style: .info, text: "Gearchiveerd. Stuur een bericht om de sessie te hervatten.")
+                Banner(style: .info, text: liveWorktree == nil
+                       ? "Gearchiveerd. De worktree is opgeruimd, dus deze sessie kan niet verder; het gesprek blijft hier te lezen."
+                       : "Gearchiveerd. Stuur een bericht om de sessie te hervatten.")
             default:
                 EmptyView()
             }
@@ -208,6 +210,8 @@ struct SessionView: View {
 private struct Composer: View {
     var session: Session
     var runtime: SessionRuntime
+    /// The worktree folder is gone: the session cannot run again.
+    var worktreeGone = false
 
     @Environment(AppModel.self) private var model
     @State private var draft = ""
@@ -227,6 +231,7 @@ private struct Composer: View {
                     .padding(.vertical, 8)
                     .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
+                    .disabled(worktreeGone)
                 Button(action: send) {
                     Image(systemName: "arrow.up.circle.fill").font(.title)
                 }
@@ -262,6 +267,7 @@ private struct Composer: View {
     }
 
     private var placeholder: String {
+        if worktreeGone { return "De worktree is opgeruimd; deze sessie kan niet verder." }
         if waitingPlan != nil { return "Of geef feedback op het plan…" }
         return runtime.turnActive ? "Typ alvast verder; het bericht gaat mee na deze beurt…" : "Geef een vervolgopdracht…"
     }
@@ -272,7 +278,7 @@ private struct Composer: View {
     }
 
     private var canSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !worktreeGone && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var contextText: String? {

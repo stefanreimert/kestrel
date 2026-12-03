@@ -43,7 +43,8 @@ struct PullRequestSheet: View {
 
     private var repo: Repo? { model.repo(id: worktree.repoId) }
     private var changes: WorktreeChanges? { model.reviewStore(for: worktree.id ?? -1)?.changes }
-    private var existingPR: Int? { worktree.status == .prOpen ? worktree.prNumber : nil }
+    /// The pull request that was already open when the sheet appeared; new commits go into it.
+    @State private var existingPR: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -61,7 +62,7 @@ struct PullRequestSheet: View {
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
-            if let existingPR {
+            if let existingPR, created == nil {
                 Banner(style: .info, text: "Er is al een pull request (#\(existingPR)); nieuwe commits komen daarin.")
             }
             form.disabled(running || created != nil)
@@ -216,6 +217,7 @@ struct PullRequestSheet: View {
     // MARK: Actions
 
     private func prepare() async {
+        existingPR = worktree.status == .prOpen ? worktree.prNumber : nil
         base = Self.branchName(worktree.baseBranch).isEmpty ? (repo?.defaultBranch ?? "main") : Self.branchName(worktree.baseBranch)
         cleanupAfterMerge = worktree.cleanupAfterMerge
         archiveAfterMerge = worktree.archiveAfterMerge
