@@ -195,9 +195,9 @@ struct RepoSettingsSheet: View {
                 ForEach($series) { $item in
                     HStack(spacing: 6) {
                         TextField("Naam", text: $item.name).frame(width: 110)
-                        TextField("docs/BUGS.md", text: $item.path)
+                        TextField(text: $item.path, prompt: Text(verbatim: "docs/BUGS.md")) { Text("Pad") }
                             .font(.system(.body, design: .monospaced))
-                        TextField("B-(\\d+)", text: $item.pattern)
+                        TextField(text: $item.pattern, prompt: Text(verbatim: "B-(\\d+)")) { Text("Patroon") }
                             .font(.system(.body, design: .monospaced))
                             .frame(width: 130)
                             .foregroundStyle(item.pattern.isEmpty || item.isValidPattern ? Color.primary : Color.red)

@@ -481,7 +481,7 @@ final class AppModel {
                 if case .conflicted = result.outcome {
                     errorMessage = result.notice
                 } else {
-                    show(String(localized: "\(worktree.branch): \(result.notice)"))
+                    show("\(worktree.branch): \(result.notice)")
                 }
                 worktreeChanged(id)
             } catch {

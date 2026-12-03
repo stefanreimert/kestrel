@@ -1941,6 +1941,22 @@
         }
       }
     },
+    "Kestrel heeft %@ in deze branch gemerged (1 commit)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel merged %@ into this branch (1 commit)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel heeft %@ in deze branch gemerged (1 commit)."
+          }
+        }
+      }
+    },
     "Kestrel kan niet schrijven in %@; er is niets gewisseld." : {
       "localizations" : {
         "en" : {

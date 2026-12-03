@@ -272,7 +272,7 @@ struct ConflictOverviewView: View {
 
     private func orderNote(_ id: Int64, _ signals: RepoSignals) -> String {
         if let item = signals.worktree(id), !item.baseConflicts.isEmpty {
-            return String(localized: "botst met \(signals.base): eerst bijwerken")
+            return String(localized: "botst met \(signals.baseName): eerst bijwerken")
         }
         let others = signals.overlaps(of: id).filter { !$0.conflicts.isEmpty }.compactMap { $0.other(than: id) }
         guard !others.isEmpty else { return String(localized: "botst met niemand") }
@@ -288,10 +288,9 @@ struct ConflictOverviewView: View {
                         if index > 0 { Divider() }
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             SignalChip(text: Text(verbatim: clash.label), tint: .orange)
-                            Text(verbatim: "\(branch(clash.worktreeId, signals)): “\(clash.title)”")
-                            Text("en").foregroundStyle(.secondary)
-                            Text(verbatim: "\(otherName(clash.other, signals)): “\(clash.otherTitle)”")
-                            Spacer()
+                            Text("\(branch(clash.worktreeId, signals)): “\(clash.title)” en \(otherName(clash.other, signals)): “\(clash.otherTitle)”")
+                                .truncationMode(.middle)
+                            Spacer(minLength: 8)
                             Text(verbatim: clash.series).font(.caption).foregroundStyle(.secondary)
                         }
                         .font(.callout)
@@ -299,11 +298,11 @@ struct ConflictOverviewView: View {
                         .padding(.horizontal, 14).padding(.vertical, 10)
                     }
                 }
-                Text("Hetzelfde nummer voor iets anders. Geef er een een nieuw nummer, of laat het nummeren aan main over (de nummerafspraak).")
+                Text("Hetzelfde nummer voor iets anders. Geef er één een nieuw nummer, of laat het nummeren aan main over (de nummerafspraak).")
                     .font(.caption).foregroundStyle(.secondary)
             }
             ForEach(signals.seriesProblems.sorted(by: { $0.key < $1.key }), id: \.key) { name, problem in
-                Banner(style: .warning, text: String(localized: "\(name): \(problem)"))
+                Banner(style: .warning, text: "\(name): \(problem)" as String)
             }
         }
     }
@@ -314,7 +313,7 @@ struct ConflictOverviewView: View {
 
     private func otherName(_ other: NumberClash.Other, _ signals: RepoSignals) -> String {
         switch other {
-        case .base: signals.base
+        case .base: signals.baseName
         case .worktree(let id): branch(id, signals)
         }
     }
@@ -331,10 +330,11 @@ struct SignalChip: View {
         text
             .font(.caption.weight(.semibold))
             .foregroundStyle(tint == .gray ? Color.secondary : tint)
-            .lineLimit(1)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(tint.opacity(0.14), in: Capsule())
+            .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
     }
 }
 
@@ -389,7 +389,7 @@ struct SignalList: View {
         VStack(alignment: .leading, spacing: 5) {
             if let item, !item.baseConflicts.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
-                    SignalChip(text: Text("Botst met \(signals.base)"), tint: .red)
+                    SignalChip(text: Text("Botst met \(signals.baseName)"), tint: .red)
                     files(item.baseConflicts)
                 }
             }
@@ -430,7 +430,7 @@ struct SignalList: View {
     private func otherName(_ clash: NumberClash) -> String {
         let other: Int64? = if case .worktree(let id) = clash.other { id } else { nil }
         if clash.worktreeId != worktreeId { return name(clash.worktreeId) }
-        return other.map { name($0) } ?? signals.base
+        return other.map { name($0) } ?? signals.baseName
     }
 }
 
@@ -452,7 +452,7 @@ struct ConflictOverviewActions: View {
             }
         } else if let item, item.error == nil {
             if item.behind == 0 && item.baseConflicts.isEmpty {
-                Text("Niets te doen").font(.caption).foregroundStyle(.secondary)
+                Text("Niets te doen").font(.caption).foregroundStyle(.secondary).fixedSize()
             } else {
                 buttons(item)
             }
@@ -464,6 +464,7 @@ struct ConflictOverviewActions: View {
         case nil:
             Button("Bijwerken met \(base)") { model.updateWithBase(worktree) }
                 .buttonStyle(.borderedProminent)
+                .fixedSize()
         case .busy:
             VStack(alignment: .trailing, spacing: 3) {
                 HStack(spacing: 6) {
@@ -473,17 +474,20 @@ struct ConflictOverviewActions: View {
                             .help("Het bericht gaat naar de sessie zodra deze beurt klaar is")
                     }
                 }
+                .fixedSize()
                 Text("Claude is bezig").font(.caption).foregroundStyle(.secondary)
             }
         case .uncommittedChanges:
             VStack(alignment: .trailing, spacing: 3) {
                 Button("Laat Claude bijwerken") { model.askClaudeToUpdate(worktree) }
                     .help("Claude commit eerst het werk, merget dan \(base) en draait de tests")
+                    .fixedSize()
                 Text("Niet-gecommit werk").font(.caption).foregroundStyle(.secondary)
             }
         case .conflictPredicted:
             Button("Laat Claude oplossen") { model.askClaudeToUpdate(worktree) }
                 .help("Claude merget \(base), lost de conflicten op en draait de tests")
+                .fixedSize()
         case .worktreeMissing:
             EmptyView()
         }

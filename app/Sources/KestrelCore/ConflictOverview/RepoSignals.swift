@@ -118,6 +118,11 @@ public struct RepoSignals: Sendable, Equatable {
         self.mergeOrder = mergeOrder
     }
 
+    /// The base branch without the remote, such as `main` for `origin/main`: short enough for a label.
+    public var baseName: String {
+        base.hasPrefix("origin/") ? String(base.dropFirst("origin/".count)) : base
+    }
+
     public func worktree(_ id: Int64) -> WorktreeSignals? {
         worktrees.first { $0.worktreeId == id }
     }

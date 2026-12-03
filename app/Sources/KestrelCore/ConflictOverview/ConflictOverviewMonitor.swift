@@ -38,6 +38,7 @@ public struct UpdateResult: Sendable, Equatable {
     /// The line in the conversation.
     public var notice: String {
         switch outcome {
+        case .merged where commits == 1: localized("Kestrel heeft \(base) in deze branch gemerged (1 commit).")
         case .merged: localized("Kestrel heeft \(base) in deze branch gemerged (\(commits) commits).")
         case .upToDate: localized("Deze branch had \(base) al.")
         case .conflicted(let files):
