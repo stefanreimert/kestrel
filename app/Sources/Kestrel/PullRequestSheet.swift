@@ -236,7 +236,7 @@ struct PullRequestSheet: View {
             proposalNote = String(localized: "De sessie is gearchiveerd; vul de teksten zelf in.")
             return
         }
-        guard sessions.runtime(id)?.turnActive != true else {
+        guard sessions.runtime(id)?.isWorking != true else {
             proposalNote = String(localized: "Claude is nog bezig; vul de teksten zelf in of wacht tot de beurt klaar is.")
             return
         }

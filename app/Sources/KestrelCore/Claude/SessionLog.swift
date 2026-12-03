@@ -95,6 +95,9 @@ public struct SessionLog: Sendable, Equatable {
             if let error { parts.append(error) }
             if let delay { parts.append(localized("wacht \(Self.seconds(delay))")) }
             return [(.retry, parts.joined(separator: " · "), false)]
+        case .backgroundTasks(let tasks):
+            let names = tasks.map { $0.subagentType ?? $0.description ?? $0.type }
+            return [(.system, ([localized("achtergrond")] + (names.isEmpty ? [localized("geen taken meer")] : names)).joined(separator: " · "), false)]
         case .system(let subtype):
             return [(.system, subtype.isEmpty ? "system" : subtype, false)]
         case .assistant(let blocks, _, let parent, _):

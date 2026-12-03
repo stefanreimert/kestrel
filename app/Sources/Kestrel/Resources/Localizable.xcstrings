@@ -249,6 +249,16 @@
         }
       }
     },
+    "%lld agents werken op de achtergrond…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld agents working in the background…"
+          }
+        }
+      }
+    },
     "%lld bestanden" : {
       "localizations" : {
         "en" : {
@@ -552,6 +562,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 MCP-server"
+          }
+        }
+      }
+    },
+    "1 agent werkt op de achtergrond…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agent working in the background…"
           }
         }
       }
