@@ -162,7 +162,8 @@ struct SessionView: View {
         VStack(alignment: .leading, spacing: 6) {
             switch session.status {
             case .failed:
-                Banner(style: .failure, text: (session.lastError ?? "De sessie stopte met een fout.") + " Stuur een bericht om het opnieuw te proberen.") {
+                Banner(style: .failure, text: (session.lastError ?? String(localized: "De sessie stopte met een fout.")) + " "
+                       + String(localized: "Stuur een bericht om het opnieuw te proberen.")) {
                     if session.lastError.map(isLoginProblem) == true {
                         Button("Claude Code koppelen…") { model.showClaudeSetup = true }
                     }
@@ -190,19 +191,22 @@ struct SessionView: View {
     private var queueText: String {
         let queue = manager?.queue ?? []
         let place = (queue.firstIndex { $0.id == id } ?? 0) + 1
-        return "In de wachtrij (plek \(place) van \(queue.count)): de sessie start zodra er een plek vrij is."
+        return String(localized: "In de wachtrij (plek \(place) van \(queue.count)): de sessie start zodra er een plek vrij is.")
     }
 
     /// A plan-only session says why it may only plan.
     private var modeNote: String? {
         guard session.planOnly else { return nil }
         let writer = manager?.writer(worktreeId: session.worktreeId)?.title
-        return "Eén schrijvende sessie per worktree\(writer.map { ": \($0) schrijft hier al" } ?? ""). Deze sessie mag hier alleen plannen; na akkoord bouwt een nieuwe sessie het plan in een eigen worktree."
+        return writer.map {
+            String(localized: "Eén schrijvende sessie per worktree: \($0) schrijft hier al. Deze sessie mag hier alleen plannen; na akkoord bouwt een nieuwe sessie het plan in een eigen worktree.")
+        } ?? String(localized: "Eén schrijvende sessie per worktree. Deze sessie mag hier alleen plannen; na akkoord bouwt een nieuwe sessie het plan in een eigen worktree.")
     }
 
     private func isLoginProblem(_ text: String) -> Bool {
         let lower = text.lowercased()
-        return lower.contains("login") || lower.contains("logged in") || lower.contains("niet gevonden") || lower.contains("api key")
+        return lower.contains("login") || lower.contains("logged in") || lower.contains("niet gevonden") || lower.contains("not found")
+            || lower.contains("api key")
     }
 }
 
@@ -267,9 +271,10 @@ private struct Composer: View {
     }
 
     private var placeholder: String {
-        if worktreeGone { return "De worktree is opgeruimd; deze sessie kan niet verder." }
-        if waitingPlan != nil { return "Of geef feedback op het plan…" }
-        return runtime.turnActive ? "Typ alvast verder; het bericht gaat mee na deze beurt…" : "Geef een vervolgopdracht…"
+        if worktreeGone { return String(localized: "De worktree is opgeruimd; deze sessie kan niet verder.") }
+        if waitingPlan != nil { return String(localized: "Of geef feedback op het plan…") }
+        return runtime.turnActive
+            ? String(localized: "Typ alvast verder; het bericht gaat mee na deze beurt…") : String(localized: "Geef een vervolgopdracht…")
     }
 
     /// A plan that waits for approval: what you type is feedback on it.
@@ -302,7 +307,7 @@ private struct Composer: View {
 
     private func changeMode(_ mode: PermissionMode) {
         if model.sessions?.setMode(mode, for: id) == false {
-            model.show("Deze worktree heeft al een schrijvende sessie; deze sessie mag alleen plannen.")
+            model.show(String(localized: "Deze worktree heeft al een schrijvende sessie; deze sessie mag alleen plannen."))
         }
     }
 }
@@ -415,7 +420,7 @@ private struct SessionInspector: View {
 }
 
 private struct LimitRow: View {
-    var label: String
+    var label: LocalizedStringKey
     var value: Double
     var resets: Date?
 
@@ -424,7 +429,7 @@ private struct LimitRow: View {
             HStack {
                 Text(label)
                 Spacer()
-                Text("\(Int((value * 100).rounded()))%").monospacedDigit()
+                Text(verbatim: "\(Int((value * 100).rounded()))%").monospacedDigit()
             }
             .font(.callout)
             ProgressView(value: min(1, max(0, value)))
@@ -504,12 +509,12 @@ struct PullRequestSection: View {
     }
 
     private func stateText(_ status: PullRequestMonitor.Status?) -> String {
-        if worktree.status == .merged { return "Gemerged" }
-        guard let info = status?.info else { return "Open" }
+        if worktree.status == .merged { return String(localized: "Gemerged") }
+        guard let info = status?.info else { return String(localized: "Open") }
         switch info.state {
-        case .open: return info.isDraft == true ? "Concept" : "Open"
-        case .closed: return "Gesloten"
-        case .merged: return "Gemerged"
+        case .open: return info.isDraft == true ? String(localized: "Concept") : String(localized: "Open")
+        case .closed: return String(localized: "Gesloten")
+        case .merged: return String(localized: "Gemerged")
         }
     }
 }

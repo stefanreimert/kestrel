@@ -76,18 +76,18 @@ public struct PermissionRequest: Sendable, Equatable {
     /// What Claude wants, after the session title: "wil een commando uitvoeren".
     public var wantsTo: String {
         switch toolName {
-        case "Bash": return "wil een commando uitvoeren"
-        case "Write": return "wil een bestand schrijven"
-        case "Edit", "MultiEdit", "NotebookEdit": return "wil een bestand bewerken"
-        case "WebFetch": return "wil een webpagina ophalen"
-        case "WebSearch": return "wil op het web zoeken"
-        case "AskUserQuestion": return "heeft een vraag"
-        case "ExitPlanMode": return "heeft een plan klaar"
+        case "Bash": return localized("wil een commando uitvoeren")
+        case "Write": return localized("wil een bestand schrijven")
+        case "Edit", "MultiEdit", "NotebookEdit": return localized("wil een bestand bewerken")
+        case "WebFetch": return localized("wil een webpagina ophalen")
+        case "WebSearch": return localized("wil op het web zoeken")
+        case "AskUserQuestion": return localized("heeft een vraag")
+        case "ExitPlanMode": return localized("heeft een plan klaar")
         default:
             // MCP tools are called mcp__<server>__<tool>.
             let parts = toolName.components(separatedBy: "__")
-            if parts.count == 3, parts[0] == "mcp" { return "wil \(parts[2]) van \(parts[1]) gebruiken" }
-            return "wil \(displayName ?? toolName) gebruiken"
+            if parts.count == 3, parts[0] == "mcp" { return localized("wil \(parts[2]) van \(parts[1]) gebruiken") }
+            return localized("wil \(displayName ?? toolName) gebruiken")
         }
     }
 

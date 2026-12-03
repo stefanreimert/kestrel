@@ -7,9 +7,9 @@ public enum RepoError: Error, LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .notARepository(let path): "\(PathFormatting.abbreviate(path)) is geen git-repo."
-        case .alreadyLinked(let name): "Deze repo is al gekoppeld als \(name)."
-        case .folderExists(let path): "\(PathFormatting.abbreviate(path)) bestaat al."
+        case .notARepository(let path): localized("\(PathFormatting.abbreviate(path)) is geen git-repo.")
+        case .alreadyLinked(let name): localized("Deze repo is al gekoppeld als \(name).")
+        case .folderExists(let path): localized("\(PathFormatting.abbreviate(path)) bestaat al.")
         }
     }
 }

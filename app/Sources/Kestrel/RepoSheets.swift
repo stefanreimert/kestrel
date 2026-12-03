@@ -61,9 +61,9 @@ struct NewWorktreeSheet: View {
 
     private func details(_ plan: WorktreePlan) -> String {
         let script = repo.setupScript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? "Geen setup-script" : "Setup-script draait eerst"
-        let port = plan.port.map { "dev-server krijgt poort \($0)" }
-            ?? "geen vrije poort in \(Format.ports(repo.portRange))"
+            ? String(localized: "Geen setup-script") : String(localized: "Setup-script draait eerst")
+        let port = plan.port.map { String(localized: "dev-server krijgt poort \($0)") }
+            ?? String(localized: "geen vrije poort in \(Format.ports(repo.portRange))")
         return "\(script) · \(port)"
     }
 
@@ -162,11 +162,11 @@ struct RepoSettingsSheet: View {
         repo.defaultBranch = repo.defaultBranch.trimmingCharacters(in: .whitespacesAndNewlines)
         repo.devCommand = repo.devCommand.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !repo.name.isEmpty, !repo.worktreeRoot.isEmpty, !repo.defaultBranch.isEmpty else {
-            error = "Naam, map en standaardbranch mogen niet leeg zijn."
+            error = String(localized: "Naam, map en standaardbranch mogen niet leeg zijn.")
             return
         }
         guard repo.portRangeStart > 0, repo.portRangeEnd >= repo.portRangeStart, repo.portRangeEnd <= 65535 else {
-            error = "Het poortbereik klopt niet."
+            error = String(localized: "Het poortbereik klopt niet.")
             return
         }
         model.save(repo)

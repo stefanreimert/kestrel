@@ -109,12 +109,12 @@ public final class UpdateManager {
         sourceProblem = nil
         guard installed != nil else { return }
         guard let path = sourceSetting ?? installed?.sourcePath else {
-            sourceProblem = "Onbekend waar de bron staat. Kies de map met je checkout van Kestrel."
+            sourceProblem = localized("Onbekend waar de bron staat. Kies de map met je checkout van Kestrel.")
             return
         }
         let url = PathFormatting.url(path)
         guard FileManager.default.fileExists(atPath: url.appendingPathComponent(".git").path) else {
-            sourceProblem = "\(PathFormatting.abbreviate(url.path)) is geen git-checkout. Kies de map met je checkout van Kestrel."
+            sourceProblem = localized("\(PathFormatting.abbreviate(url.path)) is geen git-checkout. Kies de map met je checkout van Kestrel.")
             return
         }
         source = url
@@ -250,7 +250,7 @@ public final class UpdateManager {
         guard let installed, let previousDirectory else { return }
         let parent = installed.appURL.deletingLastPathComponent().path
         guard FileManager.default.isWritableFile(atPath: parent) else {
-            problem = "Kestrel kan niet schrijven in \(parent); er is niets gewisseld."
+            problem = localized("Kestrel kan niet schrijven in \(parent); er is niets gewisseld.")
             phase = .idle
             return
         }
@@ -261,7 +261,7 @@ public final class UpdateManager {
                 pid: pid, current: installed.appURL, replacement: replacement, previousDirectory: previousDirectory,
                 currentVersion: installed.version.description, supportDirectory: paths.supportOverride))
         } catch {
-            problem = "Wisselen is niet gelukt: \(Self.message(error))"
+            problem = localized("Wisselen is niet gelukt: \(Self.message(error))")
             phase = .idle
             return
         }

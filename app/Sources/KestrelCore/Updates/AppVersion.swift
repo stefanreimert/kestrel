@@ -47,8 +47,8 @@ public enum UpdateChannel: String, CaseIterable, Codable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .releases: "Releases (tags)"
-        case .latest: "Nieuwste (main)"
+        case .releases: localized("Releases (tags)")
+        case .latest: localized("Nieuwste (main)")
         }
     }
 }

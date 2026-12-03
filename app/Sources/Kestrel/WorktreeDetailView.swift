@@ -77,7 +77,7 @@ struct WorktreeDetailView: View {
     }
 
     @ViewBuilder private var setupBanner: some View {
-        let port = worktree.port.map { " · dev-server-poort \($0)" } ?? ""
+        let port = worktree.port.map { " · " + String(localized: "dev-server-poort \($0)") } ?? ""
         if isRunning {
             Banner(style: .progress, text: "Setup-script loopt…\(port)")
         } else {
@@ -87,7 +87,8 @@ struct WorktreeDetailView: View {
             case .skipped:
                 Banner(style: .success, text: "Worktree klaar · geen setup-script\(port)")
             case .failed:
-                Banner(style: .failure, text: worktree.setupExitCode.map { "Setup-script mislukt (exit \($0))" } ?? "Setup-script mislukt") {
+                Banner(style: .failure, text: worktree.setupExitCode.map { String(localized: "Setup-script mislukt (exit \($0))") }
+                       ?? String(localized: "Setup-script mislukt")) {
                     Button("Opnieuw") { Task { await model.runSetup(worktree) } }
                 }
             case .pending:
@@ -213,9 +214,9 @@ struct WorktreeDetailView: View {
     }
 
     private var statusLine: String {
-        guard let status = row?.status else { return row?.isMissing == true ? "map ontbreekt" : "…" }
+        guard let status = row?.status else { return row?.isMissing == true ? String(localized: "map ontbreekt") : "…" }
         var text = Format.status(status)
-        if status.ahead == 0 { text += " · 0 vooruit" }
+        if status.ahead == 0 { text += " · " + String(localized: "0 vooruit") }
         return text
     }
 
@@ -223,7 +224,7 @@ struct WorktreeDetailView: View {
         if isRunning { return (model.liveSetupLogs[id] ?? []).joined(separator: "\n") }
         var text = worktree.setupLog
         if let code = worktree.setupExitCode {
-            text += (text.isEmpty ? "" : "\n") + (code == 0 ? "✓ klaar (exit 0)" : "✗ mislukt (exit \(code))")
+            text += (text.isEmpty ? "" : "\n") + (code == 0 ? "✓ " + String(localized: "klaar (exit 0)") : "✗ " + String(localized: "mislukt (exit \(code))"))
         }
         return text
     }

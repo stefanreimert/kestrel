@@ -9,6 +9,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   tot Claude het antwoord van de agent heeft verwerkt. Het gesprek toont hoeveel agents er op de achtergrond
   werken. Het proces wordt in die tijd niet meer gestopt omdat er geen activiteit was. Een beurt die Claude
   daarna zelf begint, telt mee als gewone beurt.
+- Kestrel is er nu ook in het Engels. Kies in Instellingen › Algemeen › Weergave *Systeem* (de taal van
+  macOS), *Nederlands* of *English*; de nieuwe taal geldt na een herstart, met de knop *Nu herstarten*. De taal
+  per app in Systeeminstellingen › Algemeen › Taal en regio werkt ook.
+- Berichten die Kestrel naar Claude stuurt (verder na een herstart, opmerkingen uit de review, *Delen met
+  Claude*, *Fout naar Claude sturen*) en de commit- en PR-tekst die Claude voorstelt, volgen de taal van de app.
 
 ## [0.4.0] - Review en pull requests
 

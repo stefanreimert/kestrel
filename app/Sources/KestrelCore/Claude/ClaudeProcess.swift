@@ -192,7 +192,7 @@ public enum ClaudeProcessError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notRunning: "Het claude-proces draait niet meer."
+        case .notRunning: localized("Het claude-proces draait niet meer.")
         }
     }
 }

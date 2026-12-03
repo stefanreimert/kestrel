@@ -55,15 +55,19 @@ public struct TrustReport: Sendable, Equatable {
             && commands.isEmpty && unreadableFiles.isEmpty
     }
 
-    /// Short Dutch summary, e.g. "2 hooks · 1 MCP-server".
+    /// Short summary, e.g. "2 hooks · 1 MCP-server".
     public var summary: String {
         var parts: [String] = []
-        if !hooks.isEmpty { parts.append(hooks.count == 1 ? "1 hook" : "\(hooks.count) hooks") }
-        if !mcpServers.isEmpty { parts.append(mcpServers.count == 1 ? "1 MCP-server" : "\(mcpServers.count) MCP-servers") }
-        if !helpers.isEmpty { parts.append(helpers.count == 1 ? "1 hulpcommando" : "\(helpers.count) hulpcommando's") }
-        if !plugins.isEmpty { parts.append(plugins.count == 1 ? "1 plugin" : "\(plugins.count) plugins") }
-        if !envKeys.isEmpty { parts.append(envKeys.count == 1 ? "1 omgevingsvariabele" : "\(envKeys.count) omgevingsvariabelen") }
-        if parts.isEmpty { return instructionFiles.isEmpty ? "Brengt niets mee" : "Alleen instructies" }
+        if !hooks.isEmpty { parts.append(hooks.count == 1 ? localized("1 hook") : localized("\(hooks.count) hooks")) }
+        if !mcpServers.isEmpty {
+            parts.append(mcpServers.count == 1 ? localized("1 MCP-server") : localized("\(mcpServers.count) MCP-servers"))
+        }
+        if !helpers.isEmpty { parts.append(helpers.count == 1 ? localized("1 hulpcommando") : localized("\(helpers.count) hulpcommando's")) }
+        if !plugins.isEmpty { parts.append(plugins.count == 1 ? localized("1 plugin") : localized("\(plugins.count) plugins")) }
+        if !envKeys.isEmpty {
+            parts.append(envKeys.count == 1 ? localized("1 omgevingsvariabele") : localized("\(envKeys.count) omgevingsvariabelen"))
+        }
+        if parts.isEmpty { return instructionFiles.isEmpty ? localized("Brengt niets mee") : localized("Alleen instructies") }
         return parts.joined(separator: " · ")
     }
 }
@@ -79,10 +83,12 @@ public enum TrustState: Sendable, Equatable {
 public struct TrustScanner: Sendable {
     public init() {}
 
-    static let settingsFiles: [(path: String, label: String)] = [
-        (".claude/settings.json", ".claude/settings.json"),
-        (".claude/settings.local.json", ".claude/settings.local.json (lokaal)"),
-    ]
+    static var settingsFiles: [(path: String, label: String)] {
+        [
+            (".claude/settings.json", ".claude/settings.json"),
+            (".claude/settings.local.json", localized(".claude/settings.local.json (lokaal)")),
+        ]
+    }
     static let helperKeys = ["apiKeyHelper", "awsAuthRefresh", "awsCredentialExport", "gcpAuthRefresh", "otelHeadersHelper"]
     static let maxHashedFileSize = 5 * 1024 * 1024
     static let maxFingerprintFiles = 2000

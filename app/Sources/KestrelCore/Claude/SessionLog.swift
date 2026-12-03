@@ -7,15 +7,15 @@ public struct LogEntry: Identifiable, Sendable, Equatable {
 
         public var displayName: String {
             switch self {
-            case .user: "jij"
+            case .user: localized("jij")
             case .claude: "claude"
             case .tool: "tool"
-            case .permission: "toestemming"
+            case .permission: localized("toestemming")
             case .system: "system"
             case .retry: "retry"
-            case .result: "resultaat"
+            case .result: localized("resultaat")
             case .control: "control"
-            case .error: "fout"
+            case .error: localized("fout")
             }
         }
     }
@@ -27,11 +27,11 @@ public struct LogEntry: Identifiable, Sendable, Equatable {
 
         public var displayName: String {
             switch self {
-            case .all: "Alles"
-            case .messages: "Berichten"
-            case .tools: "Tools"
-            case .permissions: "Toestemmingen"
-            case .errors: "Fouten"
+            case .all: localized("Alles")
+            case .messages: localized("Berichten")
+            case .tools: localized("Tools")
+            case .permissions: localized("Toestemmingen")
+            case .errors: localized("Fouten")
             }
         }
 
@@ -82,18 +82,18 @@ public struct SessionLog: Sendable, Equatable {
         switch event {
         case .systemInit(let info):
             var parts = ["init", "model \(info.model ?? "?")", "\(info.tools.count) tools"]
-            if let mode = info.permissionMode { parts.append("modus \(mode)") }
+            if let mode = info.permissionMode { parts.append(localized("modus \(mode)")) }
             if !info.mcpServers.isEmpty {
                 parts.append("MCP: " + info.mcpServers.map { "\($0.name) (\($0.status))" }.joined(separator: ", "))
             }
             return [(.system, parts.joined(separator: " · "), false)]
         case .systemStatus(let mode, let status):
-            return [(.system, ["status", status, mode.map { "modus \($0)" }].compactMap { $0 }.joined(separator: " · "), false)]
+            return [(.system, ["status", status, mode.map { localized("modus \($0)") }].compactMap { $0 }.joined(separator: " · "), false)]
         case .apiRetry(let attempt, let max, let delay, let error):
             var parts = ["api_retry"]
-            if let attempt { parts.append("poging \(attempt)" + (max.map { " van \($0)" } ?? "")) }
+            if let attempt { parts.append(max.map { localized("poging \(attempt) van \($0)") } ?? localized("poging \(attempt)")) }
             if let error { parts.append(error) }
-            if let delay { parts.append("wacht \(Self.seconds(delay))") }
+            if let delay { parts.append(localized("wacht \(Self.seconds(delay))")) }
             return [(.retry, parts.joined(separator: " · "), false)]
         case .backgroundTasks(let tasks):
             let names = tasks.map { $0.subagentType ?? $0.description ?? $0.type }
@@ -105,7 +105,7 @@ public struct SessionLog: Sendable, Equatable {
             return blocks.compactMap { block in
                 switch block {
                 case .text(let text): (.claude, prefix + Self.short(text), false)
-                case .thinking: (.claude, prefix + "denkt na", false)
+                case .thinking: (.claude, prefix + localized("denkt na"), false)
                 case .toolUse(_, let name, let input):
                     (.tool, prefix + "\(name) \(ToolCall(id: "", name: name, input: input).summary)", false)
                 default: nil
@@ -115,37 +115,37 @@ public struct SessionLog: Sendable, Equatable {
             return blocks.compactMap { block in
                 switch block {
                 case .toolResult(_, let content, let isError):
-                    (.tool, "→ " + (content.isEmpty ? "(leeg)" : Self.short(content)), isError)
+                    (.tool, "→ " + (content.isEmpty ? localized("(leeg)") : Self.short(content)), isError)
                 case .text(let text): (.user, (isReplay ? "replay · " : "") + Self.short(text), false)
                 default: nil
                 }
             }
         case .rateLimit(let info):
-            var parts = ["limiet", info.status]
-            if let five = info.fiveHourUtilization { parts.append("5 uur \(Int((five * 100).rounded()))%") }
-            if let week = info.sevenDayUtilization { parts.append("week \(Int((week * 100).rounded()))%") }
+            var parts = [localized("limiet"), info.status]
+            if let five = info.fiveHourUtilization { parts.append(localized("5 uur \(Int((five * 100).rounded()))%")) }
+            if let week = info.sevenDayUtilization { parts.append(localized("week \(Int((week * 100).rounded()))%")) }
             return [(.system, parts.joined(separator: " · "), info.isRejected)]
         case .result(let info):
             var parts = [info.subtype]
-            if let turns = info.numTurns { parts.append("\(turns) stappen") }
+            if let turns = info.numTurns { parts.append(localized("\(turns) stappen")) }
             parts.append("\(info.usage.total) tokens")
             if let ms = info.durationMs { parts.append(Self.seconds(ms)) }
-            if info.permissionDenials > 0 { parts.append("\(info.permissionDenials) geweigerd") }
+            if info.permissionDenials > 0 { parts.append(localized("\(info.permissionDenials) geweigerd")) }
             if info.isError, let text = info.resultText { parts.append(Self.short(text)) }
             return [(.result, parts.joined(separator: " · "), info.isError && !info.wasInterrupted)]
         case .controlResponse(let id, let success, let error):
-            return [(.control, "antwoord \(id ?? "?") · " + (success ? "ok" : (error ?? "fout")), !success)]
+            return [(.control, localized("antwoord \(id ?? "?")") + " · " + (success ? "ok" : (error ?? localized("fout"))), !success)]
         case .controlRequest(_, let subtype, let request):
             let kind: LogEntry.Kind = subtype == "can_use_tool" ? .permission : .control
             return [(kind, [subtype, request["tool_name"]?.string].compactMap { $0 }.joined(separator: " · "), false)]
         case .controlCancel(let id):
-            return [(.permission, "vraag \(id.prefix(8)) vervallen", false)]
+            return [(.permission, localized("vraag \(String(id.prefix(8))) vervallen"), false)]
         case .partial:
             return []
         case .unknown(let type):
-            return [(.system, "onbekend event \(type.isEmpty ? "zonder type" : type)", false)]
+            return [(.system, type.isEmpty ? localized("onbekend event zonder type") : localized("onbekend event \(type)"), false)]
         case .malformed:
-            return [(.error, "regel zonder geldige JSON", true)]
+            return [(.error, localized("regel zonder geldige JSON"), true)]
         }
     }
 
@@ -155,6 +155,8 @@ public struct SessionLog: Sendable, Equatable {
     }
 
     static func seconds(_ ms: Int) -> String {
-        ms < 10_000 ? String(format: "%.1f s", Double(ms) / 1000).replacingOccurrences(of: ".", with: ",") : "\(ms / 1000) s"
+        ms < 10_000
+            ? (Double(ms) / 1000).formatted(.number.precision(.fractionLength(1)).locale(Localization.locale)) + " s"
+            : "\(ms / 1000) s"
     }
 }

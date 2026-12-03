@@ -5,7 +5,7 @@ public struct GitError: Error, LocalizedError, CustomStringConvertible, Sendable
     public var message: String
 
     public var description: String {
-        message.isEmpty ? "git \(command) is mislukt" : message
+        message.isEmpty ? localized("git \(command) is mislukt") : message
     }
 
     public var errorDescription: String? { description }

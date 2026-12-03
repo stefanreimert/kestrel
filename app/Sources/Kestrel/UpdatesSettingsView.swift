@@ -119,10 +119,10 @@ struct UpdatesSettings: View {
     }
 
     private var checkStatus: String {
-        var text = "Bij opstarten en daarna elke 6 uur"
+        var text = String(localized: "Bij opstarten en daarna elke 6 uur")
         if let check = updates.lastCheck {
-            text += " · laatst: \(Self.relativeDay(check.checkedAt)) \(check.checkedAt.formatted(date: .omitted, time: .shortened))"
-            if check.available == nil { text += " · je hebt de nieuwste versie" }
+            text += " · " + String(localized: "laatst: \(Self.relativeDay(check.checkedAt)) \(check.checkedAt.formatted(date: .omitted, time: .shortened))")
+            if check.available == nil { text += " · " + String(localized: "je hebt de nieuwste versie") }
         }
         return text
     }
@@ -179,7 +179,7 @@ struct UpdatesSettings: View {
 
     private var waitLabel: String {
         let busy = model.sessions?.activeCount ?? 0
-        return busy > 0 ? "Zodra alle agents klaar zijn (nu \(busy) bezig)" : "Zodra alle agents klaar zijn"
+        return busy > 0 ? String(localized: "Zodra alle agents klaar zijn (nu \(busy) bezig)") : String(localized: "Zodra alle agents klaar zijn")
     }
 
     @ViewBuilder private func phaseView(_ update: AvailableUpdate) -> some View {
@@ -228,7 +228,7 @@ struct UpdatesSettings: View {
         }
     }
 
-    private func buildButton(title: String) -> some View {
+    private func buildButton(title: LocalizedStringKey) -> some View {
         HStack(alignment: .center) {
             Text("De nieuwe versie wordt eerst naast de huidige gebouwd; mislukt dat, dan verandert er niets.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -302,14 +302,14 @@ struct UpdatesSettings: View {
     private func installedDetail(_ installed: InstalledApp) -> String {
         var parts: [String] = []
         if let commit = installed.commit { parts.append(commit) }
-        if let built = installed.builtAt { parts.append("gebouwd \(built.formatted(.dateTime.day().month(.abbreviated)))") }
+        if let built = installed.builtAt { parts.append(String(localized: "gebouwd \(built.formatted(.dateTime.day().month(.abbreviated)))")) }
         return parts.joined(separator: " · ")
     }
 
     private static func relativeDay(_ date: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "vandaag" }
-        if calendar.isDateInYesterday(date) { return "gisteren" }
+        if calendar.isDateInToday(date) { return String(localized: "vandaag") }
+        if calendar.isDateInYesterday(date) { return String(localized: "gisteren") }
         return date.formatted(.dateTime.day().month(.abbreviated))
     }
 
@@ -317,8 +317,8 @@ struct UpdatesSettings: View {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.prompt = "Kies"
-        panel.message = "Kies de map met je checkout van Kestrel."
+        panel.prompt = String(localized: "Kies")
+        panel.message = String(localized: "Kies de map met je checkout van Kestrel.")
         if let source = updates.source { panel.directoryURL = source }
         if panel.runModal() == .OK, let url = panel.url {
             model.update { $0.sourcePath = PathFormatting.abbreviate(url.path) }

@@ -44,6 +44,21 @@ private struct GeneralSettings: View {
                     ForEach(ThemeChoice.allCases) { Text($0.displayName).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                Picker("Taal", selection: Binding(get: { model.languageChoice }, set: { model.setLanguage($0) })) {
+                    ForEach(LanguageChoice.allCases) { Text($0.displayName).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                if model.languageNeedsRestart {
+                    HStack {
+                        Text("De nieuwe taal geldt na een herstart van Kestrel. Lopende sessies stoppen netjes en gaan daarna verder.")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        if model.canRelaunch {
+                            Button("Nu herstarten") { model.relaunch() }
+                        }
+                    }
+                }
             }
             Section {
                 Stepper(value: Binding(get: { model.settings.maxParallel }, set: { value in model.update { $0.maxParallel = value } }),
@@ -107,7 +122,7 @@ private struct GeneralSettings: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.prompt = "Kies"
+        panel.prompt = String(localized: "Kies")
         panel.directoryURL = PathFormatting.url(model.settings.worktreeBaseDir)
         if panel.runModal() == .OK, let url = panel.url {
             model.update { $0.worktreeBaseDir = PathFormatting.abbreviate(url.path) }

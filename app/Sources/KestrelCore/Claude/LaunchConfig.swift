@@ -11,19 +11,19 @@ public enum PermissionMode: String, Codable, CaseIterable, Sendable, Identifiabl
 
     public var displayName: String {
         switch self {
-        case .default: "Handmatig"
-        case .acceptEdits: "Edits automatisch"
-        case .auto: "Auto"
-        case .plan: "Alleen plannen"
+        case .default: localized("Handmatig")
+        case .acceptEdits: localized("Edits automatisch")
+        case .auto: localized("Auto")
+        case .plan: localized("Alleen plannen")
         }
     }
 
     public var explanation: String {
         switch self {
-        case .default: "Vraag bij elke bewerking en elk commando"
-        case .acceptEdits: "Bestanden bewerken mag, commando's vragen"
-        case .auto: "Een classifier beoordeelt acties; twijfel komt bij jou"
-        case .plan: "Alleen lezen en een plan maken, niets wijzigen"
+        case .default: localized("Vraag bij elke bewerking en elk commando")
+        case .acceptEdits: localized("Bestanden bewerken mag, commando's vragen")
+        case .auto: localized("Een classifier beoordeelt acties; twijfel komt bij jou")
+        case .plan: localized("Alleen lezen en een plan maken, niets wijzigen")
         }
     }
 

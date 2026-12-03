@@ -20,16 +20,16 @@ public enum CommandSafety: Sendable, Equatable {
 /// recognise: a command is safe only when every part of it is on the list below. Shell constructs it cannot
 /// check (command substitution, subshells, here-documents, background jobs) make the whole command unsafe.
 public enum SafeCommandClassifier {
-    public static let deletes = "Verwijdert bestanden"
-    public static let installs = "Installeert software"
-    public static let network = "Gebruikt het netwerk"
-    public static let pushes = "Pusht naar een remote"
-    public static let discards = "Kan wijzigingen weggooien"
-    public static let admin = "Vraagt beheerdersrechten"
-    public static let outside = "Schrijft buiten de worktree"
-    public static let unchecked = "Commando dat niet te controleren is"
-    public static let unknown = "Niet als veilig herkend"
-    public static let conversation = "Vraag of plan van Claude"
+    public static var deletes: String { localized("Verwijdert bestanden") }
+    public static var installs: String { localized("Installeert software") }
+    public static var network: String { localized("Gebruikt het netwerk") }
+    public static var pushes: String { localized("Pusht naar een remote") }
+    public static var discards: String { localized("Kan wijzigingen weggooien") }
+    public static var admin: String { localized("Vraagt beheerdersrechten") }
+    public static var outside: String { localized("Schrijft buiten de worktree") }
+    public static var unchecked: String { localized("Commando dat niet te controleren is") }
+    public static var unknown: String { localized("Niet als veilig herkend") }
+    public static var conversation: String { localized("Vraag of plan van Claude") }
 
     public static func classify(_ request: PermissionRequest, worktree: String) -> CommandSafety {
         switch request.toolName {
