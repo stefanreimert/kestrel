@@ -51,6 +51,6 @@ public struct ClaudeCommand: Identifiable, Equatable, Sendable {
 
     static func isCheck(_ command: String) -> Bool {
         let words = command.lowercased().split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == "-") })
-        return words.contains { checkWords.contains(String($0)) }
+        return words.contains { checkWords.contains(String($0.drop { $0 == "-" })) }
     }
 }

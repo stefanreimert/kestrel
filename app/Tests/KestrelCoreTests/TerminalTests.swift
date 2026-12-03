@@ -44,6 +44,7 @@ import Testing
         #expect(checks.map(\.id) == ["5", "4"])
         #expect(ClaudeCommand.isCheck("swift test --package-path app"))
         #expect(ClaudeCommand.isCheck("npm run lint"))
+        #expect(ClaudeCommand.isCheck("node --check app.js"))
         #expect(!ClaudeCommand.isCheck("git status"))
         #expect(!ClaudeCommand.isCheck("cat latest.txt"))
     }
