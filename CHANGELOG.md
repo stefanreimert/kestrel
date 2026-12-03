@@ -4,6 +4,21 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- *Conflictoverzicht* per repo (in de sidebar onder de repo): welke worktrees dezelfde bestanden wijzigen, welke met
+  main of met elkaar zouden botsen (met de bestanden), hoe ver elke worktree achterloopt, de mergevolgorde van
+  open PR's en dubbele nummers. Alles via git, zonder tokens; niet-gecommit werk telt mee en geen worktree
+  verandert. Het conflictoverzicht kijkt na elke beurt en commit, na een merge en elke 5 minuten na `git fetch`, en geeft
+  één melding per nieuw conflict. De sidebar toont per worktree *botst* of hoeveel commits hij achterloopt.
+- *Bijwerken met main* per worktree en *Alles bijwerken*: Kestrel doet `git merge` zonder lopende beurt en
+  zonder niet-gecommitte wijzigingen, en zet een regel in het gesprek. Bij een voorspeld conflict *Laat Claude
+  oplossen*, bij niet-gecommit werk *Laat Claude bijwerken*: het bericht gaat naar de sessie van de worktree, of
+  naar een nieuwe sessie. *Automatisch bijwerken* is een instelling per repo en staat standaard uit.
+- Nummerafspraak per repo (repo-instellingen): elke nieuwe sessie krijgt hem mee; standaard worden nieuwe bugs
+  een GitHub-issue en krijgen punten in plannen pas op main een nummer. Met *genummerde lijsten* (een bestand
+  zoals `docs/BUGS.md` of een map met één bestand per punt) meldt het conflictoverzicht een nummer dat twee branches, of
+  een branch en main, voor iets anders gebruiken.
+- De inspector van een sessie of worktree toont het conflictoverzicht: achterstand, wat botst en de knoppen.
+
 - Kestrel is er nu ook in het Engels. Kies in Instellingen › Algemeen › Weergave *Systeem* (de taal van
   macOS), *Nederlands* of *English*; de nieuwe taal geldt na een herstart, met de knop *Nu herstarten*. De taal
   per app in Systeeminstellingen › Algemeen › Taal en regio werkt ook.
