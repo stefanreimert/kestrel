@@ -1,0 +1,585 @@
+import SwiftUI
+import KestrelCore
+
+/// Werkruimte · Conflictoverzicht (Conflictoverzicht.html): per repo which worktrees touch the same files, which conflict with the base
+/// branch or each other, how far behind they are, the merge order, numbers that clash, and updating.
+struct ConflictOverviewView: View {
+    var repo: Repo
+
+    @Environment(AppModel.self) private var model
+
+    private var repoId: Int64 { repo.id ?? -1 }
+    private var signals: RepoSignals? { model.conflictOverview?.signals[repoId] }
+    private var isScanning: Bool { model.conflictOverview?.scanning.contains(repoId) == true }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    header
+                    if let signals {
+                        content(signals)
+                    } else {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Het conflictoverzicht kijkt naar de worktrees…").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Divider()
+            ScrollView {
+                ConflictOverviewSidePanel(repo: repo).padding(20)
+            }
+            .frame(width: 300)
+        }
+        .task {
+            if signals == nil { await model.conflictOverview?.scan(repoId: repoId) }
+        }
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        let updatable = model.conflictOverview?.updatable(repoId: repoId).count ?? 0
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("Conflictoverzicht").font(.largeTitle.weight(.semibold))
+                Text(repo.name).font(.title3).foregroundStyle(.secondary)
+                Spacer()
+                if isScanning { ProgressView().controlSize(.small) }
+                Button("Nu ophalen") { Task { await model.conflictOverview?.refresh(repoId: repoId) } }
+                    .disabled(isScanning)
+                    .help("git fetch origin \(repo.defaultBranch), daarna alles opnieuw controleren")
+                Button("Alles bijwerken (\(updatable))") { model.updateAll(repoId: repoId) }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(updatable == 0)
+                    .help("Werkt elke worktree bij die achterloopt en dat zonder conflict, zonder lopende beurt en zonder niet-gecommitte wijzigingen kan")
+            }
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                Text(metaLine(now: context.date))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            if let error = model.conflictOverview?.fetchErrors[repoId] {
+                Banner(style: .warning, text: String(localized: "Ophalen mislukte: \(error) Het conflictoverzicht gebruikt wat eerder is opgehaald."))
+            }
+            if let signals { summaryChips(signals) }
+        }
+    }
+
+    private func metaLine(now: Date) -> String {
+        var parts: [String] = []
+        if let signals { parts.append(String(localized: "Vergeleken met \(signals.base)")) }
+        if let fetched = model.conflictOverview?.fetchedAt[repoId] {
+            parts.append(String(localized: "opgehaald \(fetched.formatted(.relative(presentation: .named, unitsStyle: .abbreviated))) · elke 5 minuten"))
+        } else if repo.remote == nil {
+            parts.append(String(localized: "geen remote; vergelijkt met de lokale branch"))
+        }
+        if let scanned = signals?.scannedAt {
+            parts.append(String(localized: "gecontroleerd \(scanned.formatted(date: .omitted, time: .shortened))"))
+        }
+        parts.append(String(localized: "zonder tokens"))
+        return parts.joined(separator: " · ")
+    }
+
+    @ViewBuilder private func summaryChips(_ signals: RepoSignals) -> some View {
+        let base = signals.worktrees.filter { !$0.baseConflicts.isEmpty }.count
+        let pairs = signals.overlaps.filter { !$0.conflicts.isEmpty }.count
+        let touching = signals.overlaps.filter(\.conflicts.isEmpty).count
+        let behind = signals.worktrees.filter { $0.behind > 0 }.count
+        FlowLayout(spacing: 6) {
+            if base > 0 { SignalChip(text: Text("\(base) botst met main"), tint: .red) }
+            if pairs > 0 { SignalChip(text: Text(pairs == 1 ? "1 paar botst" : "\(pairs) paren botsen"), tint: .orange) }
+            if touching > 0 { SignalChip(text: Text(touching == 1 ? "1 paar raakt elkaar" : "\(touching) paren raken elkaar"), tint: .blue) }
+            if !signals.numbers.isEmpty {
+                SignalChip(text: Text(signals.numbers.count == 1 ? "1 dubbel nummer" : "\(signals.numbers.count) dubbele nummers"), tint: .orange)
+            }
+            if behind > 0 { SignalChip(text: Text(behind == 1 ? "1 loopt achter" : "\(behind) lopen achter"), tint: .gray) }
+            if base + pairs + touching + behind + signals.numbers.count == 0, !signals.worktrees.isEmpty {
+                SignalChip(text: Text("Alles bij en niets botst"), tint: .green)
+            }
+        }
+    }
+
+    // MARK: Content
+
+    @ViewBuilder private func content(_ signals: RepoSignals) -> some View {
+        worktreesSection(signals)
+        if !signals.overlaps.isEmpty || !signals.mergeOrder.isEmpty {
+            HStack(alignment: .top, spacing: 16) {
+                if !signals.overlaps.isEmpty { sharedFiles(signals).frame(maxWidth: .infinity) }
+                if !signals.mergeOrder.isEmpty { mergeOrder(signals).frame(maxWidth: .infinity) }
+            }
+        }
+        if !signals.numbers.isEmpty || !signals.seriesProblems.isEmpty {
+            numbers(signals)
+        }
+    }
+
+    private func worktreesSection(_ signals: RepoSignals) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Worktrees").font(.title3.weight(.semibold))
+                Text("\(signals.worktrees.count) actief · gemerged en opgeruimd tellen niet mee")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            if signals.worktrees.isEmpty {
+                Text("Nog geen actieve worktrees. Het conflictoverzicht kijkt naar de worktrees die Kestrel maakte en die nog niet gemerged zijn.")
+                    .font(.callout).foregroundStyle(.secondary)
+            } else {
+                Card {
+                    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 0) {
+                        GridRow {
+                            Text("Branch")
+                            Text("Gewijzigd")
+                            Text("Achter")
+                            Text("Botst of raakt")
+                            Text("")
+                        }
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 8)
+                        ForEach(signals.worktrees) { item in
+                            Divider().gridCellUnsizedAxes(.horizontal)
+                            row(item, signals: signals)
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                }
+                Text("Bijwerken doet git merge \(signals.base), alleen zonder lopende beurt en zonder niet-gecommitte wijzigingen. Bij een voorspeld conflict of niet-gecommit werk begint Kestrel niet zelf: Claude doet het in de eigen sessie, met approvals zoals altijd.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func row(_ item: WorktreeSignals, signals: RepoSignals) -> some View {
+        let worktree = model.worktree(id: item.worktreeId)
+        return GridRow(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Button {
+                    model.selection = .worktree(item.worktreeId)
+                } label: {
+                    Text(item.branch).font(.system(.callout, design: .monospaced).weight(.medium))
+                        .lineLimit(1).truncationMode(.middle)
+                }
+                .buttonStyle(.plain)
+                .help("Open de worktree")
+                if let worktree { WorktreeSubline(worktree: worktree) }
+            }
+            .frame(minWidth: 160, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                if let error = item.error {
+                    Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    LineCounts(files: item.files.count, additions: item.additions, deletions: item.deletions)
+                    if item.hasUncommittedChanges {
+                        Text("niet-gecommit werk telt mee").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Group {
+                if item.behind > 0 {
+                    Text("\(item.behind) achter").monospacedDigit()
+                } else {
+                    Text("bij").foregroundStyle(.secondary)
+                }
+            }
+            SignalList(worktreeId: item.worktreeId, signals: signals)
+            HStack {
+                Spacer(minLength: 0)
+                if let worktree { ConflictOverviewActions(worktree: worktree, base: repo.defaultBranch) }
+            }
+            .gridColumnAlignment(.trailing)
+        }
+        .font(.callout)
+        .padding(.vertical, 9)
+    }
+
+    private func sharedFiles(_ signals: RepoSignals) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Dezelfde bestanden").font(.title3.weight(.semibold))
+            Card {
+                ForEach(Array(signals.overlaps.enumerated()), id: \.offset) { index, pair in
+                    if index > 0 { Divider() }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(branch(pair.first, signals)).font(.system(.callout, design: .monospaced))
+                            Image(systemName: "arrow.left.arrow.right").font(.caption).foregroundStyle(.secondary)
+                            Text(branch(pair.second, signals)).font(.system(.callout, design: .monospaced))
+                            Spacer()
+                            if pair.conflicts.isEmpty {
+                                SignalChip(text: Text("raakt"), tint: .blue)
+                            } else {
+                                SignalChip(text: Text("botst"), tint: .orange)
+                            }
+                        }
+                        .lineLimit(1)
+                        FlowLayout(spacing: 8) {
+                            ForEach(pair.files.prefix(8), id: \.self) { file in
+                                HStack(spacing: 3) {
+                                    Text(file).font(.system(.caption, design: .monospaced))
+                                    if pair.conflicts.contains(file) {
+                                        Text("botst").font(.caption).foregroundStyle(.red)
+                                    }
+                                }
+                                .foregroundStyle(.secondary)
+                            }
+                            if pair.files.count > 8 {
+                                Text("en \(pair.files.count - 8) meer").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        if pair.conflicts.isEmpty {
+                            Text("Git voegt deze wijzigingen zelf samen.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                }
+            }
+        }
+    }
+
+    private func mergeOrder(_ signals: RepoSignals) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Mergevolgorde").font(.title3.weight(.semibold))
+            Card {
+                ForEach(Array(signals.mergeOrder.enumerated()), id: \.element) { index, id in
+                    if index > 0 { Divider() }
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(verbatim: "\(index + 1)").font(.callout.weight(.semibold)).monospacedDigit()
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                if let worktree = model.worktree(id: id), let number = worktree.prNumber {
+                                    if let url = worktree.prUrl.flatMap(URL.init(string:)) {
+                                        Link("#\(number)", destination: url)
+                                    } else {
+                                        Text(verbatim: "#\(number)")
+                                    }
+                                }
+                                Text(branch(id, signals)).font(.system(.callout, design: .monospaced))
+                            }
+                            Text(orderNote(id, signals)).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                }
+            }
+            Text("De PR die met de minste andere worktrees botst eerst.").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func orderNote(_ id: Int64, _ signals: RepoSignals) -> String {
+        if let item = signals.worktree(id), !item.baseConflicts.isEmpty {
+            return String(localized: "botst met \(signals.base): eerst bijwerken")
+        }
+        let others = signals.overlaps(of: id).filter { !$0.conflicts.isEmpty }.compactMap { $0.other(than: id) }
+        guard !others.isEmpty else { return String(localized: "botst met niemand") }
+        return String(localized: "botst met \(others.map { branch($0, signals) }.joined(separator: ", "))")
+    }
+
+    private func numbers(_ signals: RepoSignals) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Dubbele nummers").font(.title3.weight(.semibold))
+            if !signals.numbers.isEmpty {
+                Card {
+                    ForEach(Array(signals.numbers.enumerated()), id: \.offset) { index, clash in
+                        if index > 0 { Divider() }
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            SignalChip(text: Text(verbatim: clash.label), tint: .orange)
+                            Text(verbatim: "\(branch(clash.worktreeId, signals)): “\(clash.title)”")
+                            Text("en").foregroundStyle(.secondary)
+                            Text(verbatim: "\(otherName(clash.other, signals)): “\(clash.otherTitle)”")
+                            Spacer()
+                            Text(verbatim: clash.series).font(.caption).foregroundStyle(.secondary)
+                        }
+                        .font(.callout)
+                        .lineLimit(1)
+                        .padding(.horizontal, 14).padding(.vertical, 10)
+                    }
+                }
+                Text("Hetzelfde nummer voor iets anders. Geef er een een nieuw nummer, of laat het nummeren aan main over (de nummerafspraak).")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(signals.seriesProblems.sorted(by: { $0.key < $1.key }), id: \.key) { name, problem in
+                Banner(style: .warning, text: String(localized: "\(name): \(problem)"))
+            }
+        }
+    }
+
+    private func branch(_ id: Int64, _ signals: RepoSignals) -> String {
+        signals.worktree(id)?.branch ?? model.worktree(id: id)?.branch ?? "?"
+    }
+
+    private func otherName(_ other: NumberClash.Other, _ signals: RepoSignals) -> String {
+        switch other {
+        case .base: signals.base
+        case .worktree(let id): branch(id, signals)
+        }
+    }
+}
+
+// MARK: - Pieces
+
+/// A small coloured label: "Botst met main", "raakt", "B-14".
+struct SignalChip: View {
+    var text: Text
+    var tint: Color
+
+    var body: some View {
+        text
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(tint == .gray ? Color.secondary : tint)
+            .lineLimit(1)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(tint.opacity(0.14), in: Capsule())
+    }
+}
+
+/// "7 bestanden +240 −31".
+private struct LineCounts: View {
+    var files: Int
+    var additions: Int
+    var deletions: Int
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(files == 1 ? "1 bestand" : "\(files) bestanden")
+            if additions > 0 { Text(verbatim: "+\(additions)").foregroundStyle(.green).monospacedDigit() }
+            if deletions > 0 { Text(verbatim: "−\(deletions)").foregroundStyle(.red).monospacedDigit() }
+        }
+    }
+}
+
+/// The session or pull request of a worktree, under its branch.
+private struct WorktreeSubline: View {
+    var worktree: Worktree
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let session = model.openSessions(worktreeId: worktree.id ?? -1).last
+        HStack(spacing: 5) {
+            if let session {
+                Circle().fill(session.status.tint).frame(width: 6, height: 6)
+                Text(verbatim: session.title).lineLimit(1)
+            } else {
+                Text("nog geen sessie")
+            }
+            if let number = worktree.prNumber, worktree.status == .prOpen {
+                Text(verbatim: "· PR #\(number)")
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+}
+
+/// What the conflict overview says about one worktree: conflicts, overlap and numbers, each with the files.
+struct SignalList: View {
+    var worktreeId: Int64
+    var signals: RepoSignals
+
+    var body: some View {
+        let item = signals.worktree(worktreeId)
+        let overlaps = signals.overlaps(of: worktreeId)
+        let numbers = signals.numbers(of: worktreeId)
+        VStack(alignment: .leading, spacing: 5) {
+            if let item, !item.baseConflicts.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    SignalChip(text: Text("Botst met \(signals.base)"), tint: .red)
+                    files(item.baseConflicts)
+                }
+            }
+            ForEach(overlaps.filter { !$0.conflicts.isEmpty }, id: \.second) { pair in
+                VStack(alignment: .leading, spacing: 2) {
+                    SignalChip(text: Text("Botst met \(name(pair.other(than: worktreeId)))"), tint: .orange)
+                    files(pair.conflicts)
+                }
+            }
+            ForEach(overlaps.filter(\.conflicts.isEmpty), id: \.second) { pair in
+                VStack(alignment: .leading, spacing: 2) {
+                    SignalChip(text: Text("Raakt ook \(name(pair.other(than: worktreeId)))"), tint: .blue)
+                    Text(pair.files.count == 1 ? "1 bestand, botst niet" : "\(pair.files.count) bestanden, botst niet")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            ForEach(Array(numbers.enumerated()), id: \.offset) { _, clash in
+                SignalChip(text: Text("\(clash.label) staat ook in \(otherName(clash))"), tint: .orange)
+            }
+            if (item?.baseConflicts.isEmpty ?? true) && overlaps.isEmpty && numbers.isEmpty {
+                Text(verbatim: "—").foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func files(_ paths: [String]) -> some View {
+        Text(verbatim: paths.prefix(3).joined(separator: ", ") + (paths.count > 3 ? " …" : ""))
+            .font(.system(.caption, design: .monospaced))
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+            .help(paths.joined(separator: "\n"))
+    }
+
+    private func name(_ id: Int64?) -> String {
+        id.flatMap { signals.worktree($0)?.branch } ?? "?"
+    }
+
+    private func otherName(_ clash: NumberClash) -> String {
+        let other: Int64? = if case .worktree(let id) = clash.other { id } else { nil }
+        if clash.worktreeId != worktreeId { return name(clash.worktreeId) }
+        return other.map { name($0) } ?? signals.base
+    }
+}
+
+/// The buttons to bring a worktree up to date: Kestrel itself, or Claude when it needs help.
+struct ConflictOverviewActions: View {
+    var worktree: Worktree
+    /// The default branch, for the button text.
+    var base: String
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let id = worktree.id ?? -1
+        let item = model.conflictOverview?.signals[worktree.repoId]?.worktree(id)
+        if model.conflictOverview?.updating.contains(id) == true {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Bijwerken…").foregroundStyle(.secondary)
+            }
+        } else if let item, item.error == nil {
+            if item.behind == 0 && item.baseConflicts.isEmpty {
+                Text("Niets te doen").font(.caption).foregroundStyle(.secondary)
+            } else {
+                buttons(item)
+            }
+        }
+    }
+
+    @ViewBuilder private func buttons(_ item: WorktreeSignals) -> some View {
+        switch model.conflictOverview?.blocker(worktreeId: item.worktreeId) {
+        case nil:
+            Button("Bijwerken met \(base)") { model.updateWithBase(worktree) }
+                .buttonStyle(.borderedProminent)
+        case .busy:
+            VStack(alignment: .trailing, spacing: 3) {
+                HStack(spacing: 6) {
+                    Button("Bijwerken") {}.disabled(true)
+                    if !item.baseConflicts.isEmpty {
+                        Button("Laat Claude oplossen") { model.askClaudeToUpdate(worktree) }
+                            .help("Het bericht gaat naar de sessie zodra deze beurt klaar is")
+                    }
+                }
+                Text("Claude is bezig").font(.caption).foregroundStyle(.secondary)
+            }
+        case .uncommittedChanges:
+            VStack(alignment: .trailing, spacing: 3) {
+                Button("Laat Claude bijwerken") { model.askClaudeToUpdate(worktree) }
+                    .help("Claude commit eerst het werk, merget dan \(base) en draait de tests")
+                Text("Niet-gecommit werk").font(.caption).foregroundStyle(.secondary)
+            }
+        case .conflictPredicted:
+            Button("Laat Claude oplossen") { model.askClaudeToUpdate(worktree) }
+                .help("Claude merget \(base), lost de conflicten op en draait de tests")
+        case .worktreeMissing:
+            EmptyView()
+        }
+    }
+}
+
+/// The conflict overview in the inspector of a session or worktree: how far behind, what conflicts, and the buttons.
+struct ConflictOverviewSection: View {
+    var worktree: Worktree
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let id = worktree.id ?? -1
+        if let signals = model.conflictOverview?.signals[worktree.repoId], let item = signals.worktree(id) {
+            VStack(alignment: .leading, spacing: 8) {
+                PanelHeading(title: "Conflictoverzicht")
+                if let error = item.error {
+                    Text(error).font(.caption).foregroundStyle(.red)
+                } else {
+                    KeyValueRow(label: "Achterstand",
+                                value: item.behind > 0 ? String(localized: "\(item.behind) commits op \(signals.base)") : String(localized: "geen"))
+                    SignalList(worktreeId: id, signals: signals)
+                    ConflictOverviewActions(worktree: worktree, base: model.repo(id: worktree.repoId)?.defaultBranch ?? "main")
+                }
+                Button("Open het conflictoverzicht") { model.selection = .conflictOverview(worktree.repoId) }
+                    .buttonStyle(.link)
+            }
+        }
+    }
+}
+
+/// The right-hand panel of the conflict overview: automatic updating, the numbering agreement and the numbered lists.
+private struct ConflictOverviewSidePanel: View {
+    var repo: Repo
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let repoId = repo.id ?? -1
+        let _ = model.conflictOverviewRevision
+        let settings = model.seinhuisSettings(repoId: repoId)
+        let series = model.numberSeries(repoId: repoId)
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 8) {
+                PanelHeading(title: "Bijwerken")
+                Toggle(isOn: Binding(get: { settings.autoUpdate }, set: { value in
+                    var copy = settings
+                    copy.autoUpdate = value
+                    model.save(copy)
+                })) {
+                    Text("Automatisch bijwerken met \(repo.defaultBranch)")
+                }
+                Text("Als het zonder conflict kan, er geen beurt loopt en alles gecommit is. Staat standaard uit.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                PanelHeading(title: "Nummerafspraak")
+                Text(verbatim: settings.effectiveNumberingRule ?? String(localized: "Geen afspraak."))
+                    .font(.callout)
+                    .foregroundStyle(settings.effectiveNumberingRule == nil ? .secondary : .primary)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
+                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+                Text("Elke sessie van deze repo krijgt dit mee. Een wijziging geldt voor nieuwe sessies.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                PanelHeading(title: "Genummerde lijsten")
+                if series.isEmpty {
+                    Text("Nog geen lijsten. Voeg er een toe om dubbele nummers te zien, bijvoorbeeld docs/BUGS.md met B-(\\d+).")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(series) { item in
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(verbatim: item.name)
+                        Spacer()
+                        Text(verbatim: "\(item.path) · \(item.pattern)")
+                            .font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
+                            .lineLimit(1).truncationMode(.middle)
+                    }
+                    .font(.callout)
+                }
+                Button("Wijzig in repo-instellingen…") { model.repoSettings = repo }
+                    .buttonStyle(.link)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                PanelHeading(title: "Hoe het werkt")
+                Text("Het conflictoverzicht kijkt na elke beurt en commit, na een merge, en elke 5 minuten na git fetch. Het voorspelt merges met git merge-tree; geen worktree verandert. Eén melding per nieuw conflict.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}

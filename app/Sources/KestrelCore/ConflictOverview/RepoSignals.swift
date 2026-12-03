@@ -60,14 +60,18 @@ public struct NumberClash: Sendable, Equatable {
 
     public var series: String
     public var number: String
+    /// How the number is written, such as `B-14`.
+    public var label: String
     public var worktreeId: Int64
     public var title: String
     public var other: Other
     public var otherTitle: String
 
-    public init(series: String, number: String, worktreeId: Int64, title: String, other: Other, otherTitle: String) {
+    public init(series: String, number: String, label: String? = nil, worktreeId: Int64, title: String, other: Other,
+                otherTitle: String) {
         self.series = series
         self.number = number
+        self.label = label ?? number
         self.worktreeId = worktreeId
         self.title = title
         self.other = other

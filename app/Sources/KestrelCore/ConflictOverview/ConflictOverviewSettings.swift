@@ -69,33 +69,38 @@ public struct NumberSeries: Codable, Hashable, Sendable, Identifiable, Fetchable
 /// The numbered items found in one version of a series: number → title (the first line or file name with it).
 public struct NumberedItems: Sendable, Equatable {
     public var titles: [String: String]
+    /// Number → the text the pattern matched, such as `B-14` for the number `14`.
+    public var labels: [String: String] = [:]
 
-    public init(titles: [String: String] = [:]) {
+    public init(titles: [String: String] = [:], labels: [String: String] = [:]) {
         self.titles = titles
+        self.labels = labels
     }
 
     /// Items in the lines of a file: the first line with a number defines it, later mentions are references.
     public static func parse(lines text: String, pattern: NSRegularExpression) -> NumberedItems {
-        var titles: [String: String] = [:]
+        var items = NumberedItems()
         for line in text.split(omittingEmptySubsequences: true, whereSeparator: \.isNewline) {
-            guard let (number, title) = match(String(line), pattern) else { continue }
-            if titles[number] == nil { titles[number] = title }
+            guard let found = match(String(line), pattern), items.titles[found.number] == nil else { continue }
+            items.titles[found.number] = found.title
+            items.labels[found.number] = found.label
         }
-        return NumberedItems(titles: titles)
+        return items
     }
 
     /// Items in file names, one per file; the title is the name without the number and the extension.
     public static func parse(fileNames: [String], pattern: NSRegularExpression) -> NumberedItems {
-        var titles: [String: String] = [:]
+        var items = NumberedItems()
         for name in fileNames.sorted() {
             let stem = (name as NSString).deletingPathExtension
-            guard let (number, title) = match(stem, pattern) else { continue }
-            if titles[number] == nil { titles[number] = title }
+            guard let found = match(stem, pattern), items.titles[found.number] == nil else { continue }
+            items.titles[found.number] = found.title
+            items.labels[found.number] = found.label
         }
-        return NumberedItems(titles: titles)
+        return items
     }
 
-    private static func match(_ text: String, _ pattern: NSRegularExpression) -> (String, String)? {
+    private static func match(_ text: String, _ pattern: NSRegularExpression) -> (number: String, title: String, label: String)? {
         let range = NSRange(text.startIndex..., in: text)
         guard let result = pattern.firstMatch(in: text, range: range) else { return nil }
         let numberRange = result.numberOfRanges > 1 && result.range(at: 1).location != NSNotFound ? result.range(at: 1) : result.range
@@ -104,7 +109,9 @@ public struct NumberedItems: Sendable, Equatable {
         guard !number.isEmpty else { return nil }
         var rest = text
         rest.removeSubrange(whole)
-        return (number, rest.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters).union(.symbols)))
+        let label = String(text[whole]).trimmingCharacters(in: .whitespaces.union(.punctuationCharacters).union(.symbols))
+        return (number, rest.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters).union(.symbols)),
+                label.isEmpty ? number : label)
     }
 
     /// Titles that only differ in case, spacing or punctuation are the same item.

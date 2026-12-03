@@ -294,7 +294,7 @@ final class ConflictOverviewRepo {
         try await r.advanceMain { try r.write(nil, "docs/BUGS.md", Self.bugs + "## B-3: Crash bij starten\n") }
 
         let signals = await r.scan(series: [NumberSeries(repoId: r.repoId, name: "Bugs", path: "docs/BUGS.md", pattern: #"B-(\d+)"#)])
-        #expect(signals.numbers == [NumberClash(series: "Bugs", number: "3", worktreeId: r.id("feat-a"),
+        #expect(signals.numbers == [NumberClash(series: "Bugs", number: "3", label: "B-3", worktreeId: r.id("feat-a"),
                                                 title: "Knop verdwijnt", other: .base, otherTitle: "Crash bij starten")])
     }
 
@@ -308,6 +308,7 @@ final class ConflictOverviewRepo {
         let signals = await r.scan(series: [series])
         #expect(signals.numbers.count == 1)
         #expect(signals.numbers.first?.number == "0002")
+        #expect(signals.numbers.first?.label == "0002")
         #expect(Set([signals.numbers.first?.title, signals.numbers.first?.otherTitle]) == ["knop", "datum"])
     }
 
@@ -322,6 +323,7 @@ final class ConflictOverviewRepo {
         let pattern = try NSRegularExpression(pattern: #"B-(\d+)"#)
         let items = NumberedItems.parse(lines: "- [ ] B-7: Iets **kapot**\nZie B-7 hierboven\n| B-8 | Tabel |\n", pattern: pattern)
         #expect(items.titles == ["7": "Iets **kapot", "8": "Tabel"])
+        #expect(items.labels == ["7": "B-7", "8": "B-8"])
         #expect(NumberedItems.sameTitle("Iets kapot!", "iets   KAPOT"))
         #expect(!NumberedItems.sameTitle("Iets kapot", "Iets anders"))
         let whole = try NSRegularExpression(pattern: #"PLAN-\d+"#)

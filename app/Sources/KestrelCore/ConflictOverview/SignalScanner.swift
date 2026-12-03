@@ -99,6 +99,7 @@ public struct SignalScanner: Sendable {
         }
         let baseItems = await items(series, at: base, pattern: pattern, repo: repo)
         var added: [(id: Int64, items: [String: String])] = []
+        var labels = baseItems.labels
         for worktree in signals.worktrees {
             guard let snapshot = snapshots[worktree.worktreeId] else { continue }
             let mine = await items(series, at: snapshot, pattern: pattern, repo: repo)
@@ -108,11 +109,13 @@ public struct SignalScanner: Sendable {
             }
             let new = mine.titles.filter { before.titles[$0.key] == nil }
             guard !new.isEmpty else { continue }
+            labels.merge(mine.labels) { old, _ in old }
             added.append((worktree.worktreeId, new))
             for (number, title) in new.sorted(by: { $0.key.localizedStandardCompare($1.key) == .orderedAscending }) {
                 if let other = baseItems.titles[number], !NumberedItems.sameTitle(title, other) {
-                    signals.numbers.append(NumberClash(series: series.name, number: number, worktreeId: worktree.worktreeId,
-                                                       title: title, other: .base, otherTitle: other))
+                    signals.numbers.append(NumberClash(series: series.name, number: number, label: labels[number],
+                                                       worktreeId: worktree.worktreeId, title: title, other: .base,
+                                                       otherTitle: other))
                 }
             }
         }
@@ -120,8 +123,9 @@ public struct SignalScanner: Sendable {
             for b in added.dropFirst(index + 1) {
                 for (number, title) in a.items.sorted(by: { $0.key.localizedStandardCompare($1.key) == .orderedAscending }) {
                     guard let other = b.items[number], !NumberedItems.sameTitle(title, other) else { continue }
-                    signals.numbers.append(NumberClash(series: series.name, number: number, worktreeId: a.id,
-                                                       title: title, other: .worktree(b.id), otherTitle: other))
+                    signals.numbers.append(NumberClash(series: series.name, number: number, label: labels[number],
+                                                       worktreeId: a.id, title: title, other: .worktree(b.id),
+                                                       otherTitle: other))
                 }
             }
         }
