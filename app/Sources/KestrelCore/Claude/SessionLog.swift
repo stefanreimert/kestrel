@@ -97,7 +97,7 @@ public struct SessionLog: Sendable, Equatable {
             return [(.retry, parts.joined(separator: " · "), false)]
         case .backgroundTasks(let tasks):
             let names = tasks.map { $0.subagentType ?? $0.description ?? $0.type }
-            return [(.system, (["achtergrond"] + (names.isEmpty ? ["geen taken meer"] : names)).joined(separator: " · "), false)]
+            return [(.system, ([localized("achtergrond")] + (names.isEmpty ? [localized("geen taken meer")] : names)).joined(separator: " · "), false)]
         case .system(let subtype):
             return [(.system, subtype.isEmpty ? "system" : subtype, false)]
         case .assistant(let blocks, _, let parent, _):

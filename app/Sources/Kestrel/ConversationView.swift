@@ -399,7 +399,11 @@ private struct BackgroundRow: View {
     var body: some View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
-            Text(agents.count == 1 ? "1 agent werkt op de achtergrond…" : "\(agents.count) agents werken op de achtergrond…")
+            if agents.count == 1 {
+                Text("1 agent werkt op de achtergrond…")
+            } else {
+                Text("\(agents.count) agents werken op de achtergrond…")
+            }
             if !names.isEmpty {
                 Text(names.joined(separator: ", "))
                     .lineLimit(1)

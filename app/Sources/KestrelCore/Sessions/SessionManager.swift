@@ -727,8 +727,8 @@ public final class SessionManager {
             // Every turn starts with `init`. Without a message from us, the CLI started it itself, e.g. to read
             // the answer of a subagent that ran in the background (NOTES, "Subagents en modellen").
             if !runtime.turnActive, runtime.stopReason == nil {
-                runtime.log.add(.system, "Claude Code begint zelf een beurt (achtergrondtaak klaar)")
-                runtime.conversation.appendNotice(.info("Een taak op de achtergrond is klaar; Claude gaat verder."))
+                runtime.log.add(.system, localized("Claude Code begint zelf een beurt (achtergrondtaak klaar)"))
+                runtime.conversation.appendNotice(.info(localized("Een taak op de achtergrond is klaar; Claude gaat verder.")))
                 turnStarted(runtime)
             }
         case .backgroundTasks(let tasks):

@@ -737,6 +737,16 @@
         }
       }
     },
+    "Claude Code begint zelf een beurt (achtergrondtaak klaar)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code starts a turn itself (background task done)"
+          }
+        }
+      }
+    },
     "Claude Code is niet gevonden. Installeer het met Homebrew of stel het pad in bij Instellingen." : {
       "localizations" : {
         "en" : {
@@ -1117,6 +1127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Een opmerking bij de review van je wijzigingen:"
+          }
+        }
+      }
+    },
+    "Een taak op de achtergrond is klaar; Claude gaat verder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A background task is done; Claude continues."
           }
         }
       }
@@ -2305,6 +2325,16 @@
         }
       }
     },
+    "achtergrond" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "background"
+          }
+        }
+      }
+    },
     "antwoord %@" : {
       "localizations" : {
         "en" : {
@@ -2445,6 +2475,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "geen activiteit: proces gestopt; het volgende bericht hervat de sessie"
+          }
+        }
+      }
+    },
+    "geen taken meer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no tasks left"
           }
         }
       }
