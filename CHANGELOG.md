@@ -4,6 +4,12 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- Opgelost: een sessie waarin Claude een agent op de achtergrond liet werken, ging al naar *Review* of
+  *Gereed* terwijl die agent nog bezig was. Nu blijft de sessie *Bezig* (en houdt hij zijn plek in de wachtrij)
+  tot Claude het antwoord van de agent heeft verwerkt. Het gesprek toont hoeveel agents er op de achtergrond
+  werken. Het proces wordt in die tijd niet meer gestopt omdat er geen activiteit was. Een beurt die Claude
+  daarna zelf begint, telt mee als gewone beurt.
+
 ## [0.4.0] - Review en pull requests
 
 - Tabblad *Diff* bij een sessie: alle wijzigingen van de worktree tegen de base branch (ook wat Claude al

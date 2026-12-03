@@ -21,6 +21,13 @@ public final class SessionRuntime {
     public internal(set) var totalUsage = TokenUsage()
     /// Permission requests, questions and plans that wait for the user, oldest first.
     public internal(set) var pending: [PendingRequest] = []
+    /// Tasks the CLI runs in the background (`background_tasks_changed`); they can outlast the turn.
+    public internal(set) var backgroundTasks: [BackgroundTaskInfo] = []
+
+    /// Subagents in the background. When they finish, the CLI starts a turn of its own (NOTES).
+    public var backgroundAgents: [BackgroundTaskInfo] { backgroundTasks.filter(\.isAgent) }
+    /// Claude is at work: a turn runs, or subagents do after it.
+    public var isWorking: Bool { turnActive || !backgroundAgents.isEmpty }
 
     /// A `claude` process is running for this session (observed, unlike `process`).
     public private(set) var hasProcess = false
@@ -78,6 +85,8 @@ public final class SessionManager {
         /// How long a SIGINT gets before SIGKILL.
         public var stopGrace: Duration = .seconds(8)
         public var shutdownTimeout: Duration = .seconds(12)
+        /// How long to wait for the turn the CLI starts itself after its background subagents finished.
+        public var backgroundSettleDelay: Duration = .seconds(2)
         /// Added to every process environment (tests use it for the fake `claude`).
         public var extraEnvironment: [String: String] = [:]
         /// Home folder whose `.claude/projects` holds the transcripts.
@@ -190,7 +199,8 @@ public final class SessionManager {
         for runtime in runtimes.values where runtime.process != nil {
             let id = runtime.sessionId
             runtime.idleTask?.cancel()
-            let busy = runtime.turnActive
+            // Subagents in the background stop with the process; their turn continues after the restart.
+            let busy = runtime.isWorking
             let leftover = runtime.outbox
             runtime.outbox = []
             runtime.stopReason = .shutdown
@@ -263,7 +273,7 @@ public final class SessionManager {
     /// Sends `text` and waits for the answer of that turn (its `result` text), e.g. for the commit and PR proposal.
     /// Nil when a turn is already running, the session is archived, the turn fails or it takes longer than `timeout`.
     public func ask(_ text: String, sessionId id: Int64, timeout: Duration = .seconds(300)) async -> String? {
-        guard let session = session(id), session.status != .done, runtimes[id]?.turnActive != true,
+        guard let session = session(id), session.status != .done, runtimes[id]?.isWorking != true,
               runtimes[id]?.outbox.isEmpty ?? true else { return nil }
         let key = UUID()
         return await withCheckedContinuation { continuation in
@@ -508,7 +518,7 @@ public final class SessionManager {
         do { try database.update(closed) } catch { report(error) }
         if state == .expired { runtime.log.add(.permission, "\(record.tool) · vervallen") }
         if runtime.pending.isEmpty, session(runtime.sessionId)?.status == .waiting {
-            update(runtime.sessionId) { $0.status = runtime.turnActive ? .running : .idle }
+            update(runtime.sessionId) { $0.status = runtime.isWorking ? .running : .idle }
         }
         if let id = record.id { onAttention?(.requestClosed(requestId: id)) }
     }
@@ -651,18 +661,22 @@ public final class SessionManager {
             runtime.log.add(.error, "bericht versturen mislukt: \(error.localizedDescription)", isError: true)
             return false
         }
+        runtime.conversation.appendUser(text)
+        runtime.log.add(.user, SessionLog.short(text), json: JSONValue.parse(line))
+        turnStarted(runtime)
+        return true
+    }
+
+    private func turnStarted(_ runtime: SessionRuntime) {
         runtime.idleTask?.cancel()
         runtime.turnActive = true
         runtime.turnStartedAt = Date()
         runtime.turnNumber += 1
         runtime.rateLimitedThisTurn = false
-        runtime.conversation.appendUser(text)
-        runtime.log.add(.user, SessionLog.short(text), json: JSONValue.parse(line))
         update(runtime.sessionId) { s in
             s.status = .running
             s.lastActivityAt = Date()
         }
-        return true
     }
 
     private func handle(_ output: ClaudeProcess.Output, from process: ClaudeProcess, id: Int64) {
@@ -690,6 +704,21 @@ public final class SessionManager {
                     s.cliStarted = true
                     s.pendingMessage = nil
                 }
+            }
+            // Every turn starts with `init`. Without a message from us, the CLI started it itself, e.g. to read
+            // the answer of a subagent that ran in the background (NOTES, "Subagents en modellen").
+            if !runtime.turnActive, runtime.stopReason == nil {
+                runtime.log.add(.system, "Claude Code begint zelf een beurt (achtergrondtaak klaar)")
+                runtime.conversation.appendNotice(.info("Een taak op de achtergrond is klaar; Claude gaat verder."))
+                turnStarted(runtime)
+            }
+        case .backgroundTasks(let tasks):
+            let hadAgents = !runtime.backgroundAgents.isEmpty
+            runtime.backgroundTasks = tasks
+            // The CLI normally starts its own turn right away; settle in case it does not.
+            if hadAgents, runtime.backgroundAgents.isEmpty, !runtime.turnActive, runtime.stopReason == nil {
+                settleAfterTurn(runtime, after: configuration.backgroundSettleDelay)
+                scheduleIdleStop(runtime)
             }
         case .assistant(_, let usage, let parent, _):
             runtime.conversation.apply(event)
@@ -734,7 +763,8 @@ public final class SessionManager {
         let id = runtime.sessionId
         resumeWaiters(id, with: info.isError ? nil : info.resultText)
         // Requests end with their turn (the CLI cancels them first); the status goes back to Bezig here.
-        expirePending(runtime)
+        // Subagents in the background can still ask, so their requests stay open.
+        if runtime.backgroundAgents.isEmpty { expirePending(runtime) }
         runtime.turnActive = false
         runtime.turnStartedAt = nil
 
@@ -794,18 +824,22 @@ public final class SessionManager {
             return
         }
         if sendNext(runtime) { return }
+        // Subagents still work: the session stays Bezig until the turn the CLI starts for their answers ends.
+        guard runtime.backgroundAgents.isEmpty else { return }
         settleAfterTurn(runtime)
         scheduleIdleStop(runtime)
     }
 
-    /// After a turn: *Review* or *Gereed*, depending on the worktree. Only applies while no new turn started.
-    private func settleAfterTurn(_ runtime: SessionRuntime) {
+    /// After a turn: *Review* or *Gereed*, depending on the worktree. Only applies while no new turn started and
+    /// no subagent works in the background.
+    private func settleAfterTurn(_ runtime: SessionRuntime, after delay: Duration = .zero) {
         let id = runtime.sessionId
         let turn = runtime.turnNumber
         Task {
+            if delay > .zero { try? await Task.sleep(for: delay) }
             guard let session = session(id), let worktree = try? database.worktree(id: session.worktreeId) else { return }
             let status = await reviewStatus(worktree)
-            guard runtime.turnNumber == turn, !runtime.turnActive,
+            guard runtime.turnNumber == turn, !runtime.isWorking,
                   let current = self.session(id), current.status == .running else { return }
             update(id) { $0.status = status }
             if status == .review { onAttention?(.review(sessionId: id)) }
@@ -826,7 +860,7 @@ public final class SessionManager {
         let grace = configuration.stopGrace
         runtime.idleTask = Task { [weak runtime] in
             try? await Task.sleep(for: timeout)
-            guard !Task.isCancelled, let runtime, !runtime.turnActive, runtime.stopReason == nil,
+            guard !Task.isCancelled, let runtime, !runtime.isWorking, runtime.stopReason == nil,
                   let process = runtime.process else { return }
             runtime.stopReason = .idle
             runtime.log.add(.system, "geen activiteit: proces gestopt; het volgende bericht hervat de sessie")
@@ -837,9 +871,10 @@ public final class SessionManager {
     private func exited(_ code: Int32, runtime: SessionRuntime) {
         let id = runtime.sessionId
         resumeWaiters(id, with: nil)
-        let wasTurnActive = runtime.turnActive
+        let wasTurnActive = runtime.isWorking
         let reason = runtime.stopReason
         let leftover = runtime.outbox
+        runtime.backgroundTasks = []
         expirePending(runtime)
         runtime.process = nil
         runtime.stopReason = nil
