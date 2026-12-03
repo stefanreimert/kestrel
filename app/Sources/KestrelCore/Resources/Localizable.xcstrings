@@ -465,6 +465,22 @@
         }
       }
     },
+    "Afspraak over nummers in deze repo (van Kestrel):" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numbering agreement for this repo (from Kestrel):"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afspraak over nummers in deze repo (van Kestrel):"
+          }
+        }
+      }
+    },
     "Alleen instructies" : {
       "localizations" : {
         "en" : {
@@ -657,6 +673,38 @@
         }
       }
     },
+    "Bijwerken met %@ botste toch in %@; de merge is afgebroken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating with %1$@ conflicted after all in %2$@; the merge was aborted."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bijwerken met %1$@ botste toch in %2$@; de merge is afgebroken."
+          }
+        }
+      }
+    },
+    "Bijwerken zou botsen in %@. Laat Claude de conflicten oplossen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating would conflict in %@. Let Claude resolve the conflicts."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bijwerken zou botsen in %@. Laat Claude de conflicten oplossen."
+          }
+        }
+      }
+    },
     "Brengt niets mee" : {
       "localizations" : {
         "en" : {
@@ -743,6 +791,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commando dat niet te controleren is"
+          }
+        }
+      }
+    },
+    "Commit eerst je huidige werk." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit your current work first."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit eerst je huidige werk."
           }
         }
       }
@@ -875,6 +939,38 @@
         }
       }
     },
+    "De worktree heeft niet-gecommitte wijzigingen. Bijwerken kan pas als alles gecommit is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The worktree has uncommitted changes. Updating is possible once everything is committed."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De worktree heeft niet-gecommitte wijzigingen. Bijwerken kan pas als alles gecommit is."
+          }
+        }
+      }
+    },
+    "De worktree heeft nog geen commits." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The worktree has no commits yet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De worktree heeft nog geen commits."
+          }
+        }
+      }
+    },
     "De worktree van deze sessie bestaat niet meer." : {
       "localizations" : {
         "en" : {
@@ -887,6 +983,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De worktree van deze sessie bestaat niet meer."
+          }
+        }
+      }
+    },
+    "Deze branch had %@ al." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This branch already had %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze branch had %@ al."
           }
         }
       }
@@ -923,6 +1035,22 @@
         }
       }
     },
+    "Deze worktree bestaat niet meer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This worktree no longer exists."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze worktree bestaat niet meer."
+          }
+        }
+      }
+    },
     "Donker" : {
       "localizations" : {
         "en" : {
@@ -935,6 +1063,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Donker"
+          }
+        }
+      }
+    },
+    "Draai daarna de tests en commit de merge als alles werkt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then run the tests and commit the merge when everything works."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draai daarna de tests en commit de merge als alles werkt."
           }
         }
       }
@@ -1009,6 +1153,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Er is 1 niet-gecommitte wijziging. Commit of verwijder die eerst; Kestrel gooit geen werk weg."
+          }
+        }
+      }
+    },
+    "Er loopt een beurt in deze worktree. Bijwerken kan als Claude klaar is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A turn is running in this worktree. Updating is possible when Claude is done."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er loopt een beurt in deze worktree. Bijwerken kan als Claude klaar is."
           }
         }
       }
@@ -1285,6 +1445,22 @@
         }
       }
     },
+    "Het patroon is geen geldige reguliere expressie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pattern is not a valid regular expression."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het patroon is geen geldige reguliere expressie."
+          }
+        }
+      }
+    },
     "Het setup-script kon niet starten: %@" : {
       "localizations" : {
         "en" : {
@@ -1457,6 +1633,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niets te committen"
+          }
+        }
+      }
+    },
+    "Nieuwe bugs worden een GitHub-issue (`gh issue create`). Geef nieuwe punten in plannen geen nummer; dat gebeurt op main na de merge." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New bugs become a GitHub issue (`gh issue create`). Do not number new items in plans; that happens on main after the merge."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe bugs worden een GitHub-issue (`gh issue create`). Geef nieuwe punten in plannen geen nummer; dat gebeurt op main na de merge."
           }
         }
       }
@@ -1733,6 +1925,38 @@
         }
       }
     },
+    "Kestrel heeft %@ in deze branch gemerged (%lld commits)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel merged %1$@ into this branch (%2$lld commits)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel heeft %1$@ in deze branch gemerged (%2$lld commits)."
+          }
+        }
+      }
+    },
+    "Kestrel heeft %@ in deze branch gemerged (1 commit)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel merged %@ into this branch (1 commit)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel heeft %@ in deze branch gemerged (1 commit)."
+          }
+        }
+      }
+    },
     "Kestrel kan niet schrijven in %@; er is niets gewisseld." : {
       "localizations" : {
         "en" : {
@@ -1909,6 +2133,38 @@
         }
       }
     },
+    "Voer `git merge %@` uit en los de conflicten op in: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run `git merge %1$@` and resolve the conflicts in: %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voer `git merge %1$@` uit en los de conflicten op in: %2$@."
+          }
+        }
+      }
+    },
+    "Voer `git merge %@` uit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run `git merge %@`."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voer `git merge %@` uit."
+          }
+        }
+      }
+    },
     "Vraag bij elke bewerking en elk commando" : {
       "localizations" : {
         "en" : {
@@ -1969,6 +2225,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wacht op jou"
+          }
+        }
+      }
+    },
+    "Werk deze branch bij met %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update this branch with %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werk deze branch bij met %@."
           }
         }
       }

@@ -7,6 +7,8 @@ import KestrelCore
 final class AppModel {
     enum Selection: Hashable {
         case repo(Int64)
+        /// The conflict overview of a repo.
+        case conflictOverview(Int64)
         case worktree(Int64)
         case session(Int64)
     }
@@ -56,6 +58,8 @@ final class AppModel {
     private(set) var sessions: SessionManager?
     /// Follows open pull requests: CI and merge (nil without gh).
     private(set) var pullRequests: PullRequestMonitor?
+    /// Overlap, conflicts and numbers per repo, and updating worktrees with the base branch.
+    private(set) var conflictOverview: ConflictOverviewMonitor?
     @ObservationIgnored private var reviewStores: [Int64: ReviewStore] = [:]
     @ObservationIgnored private var watchers: [Int64: [DirectoryWatcher]] = [:]
     @ObservationIgnored private var changeTasks: [Int64: Task<Void, Never>] = [:]
@@ -88,7 +92,9 @@ final class AppModel {
                 let worktreeService = WorktreeService(database: database, git: git)
                 try worktreeService.recoverInterruptedSetups()
                 self.worktreeService = worktreeService
-                sessions = SessionManager(database: database, git: git)
+                let sessions = SessionManager(database: database, git: git)
+                self.sessions = sessions
+                conflictOverview = ConflictOverviewMonitor(database: database, git: git, sessions: sessions)
                 if let gh {
                     pullRequests = PullRequestMonitor(database: database, service: PullRequestService(git: git, gh: gh))
                 }
@@ -111,6 +117,12 @@ final class AppModel {
         pullRequests?.onMerged = { [weak self] worktree, info in await self?.afterMerge(worktree, info) }
         pullRequests?.onChecksFailed = { [weak self] worktree, checks in self?.notifier.post(checksFailed: checks, worktree: worktree) }
         pullRequests?.start()
+        sessions?.onTurnEnded = { [weak self] worktreeId in self?.conflictOverview?.scheduleScan(worktreeId: worktreeId) }
+        conflictOverview?.onNewConflict = { [weak self] repo, key, signals in self?.notifier.post(conflict: key, repo: repo, signals: signals) }
+        conflictOverview?.onAutoUpdated = { [weak self] worktree, result in
+            self?.show(String(localized: "\(worktree.branch) is bijgewerkt met \(result.base)."))
+        }
+        conflictOverview?.start()
         updates.activeAgents = { [weak self] in self?.sessions?.activeCount ?? 0 }
         updates.quit = { NSApp.terminate(nil) }
         updates.onNewUpdate = { [weak self] update in self?.notifier.post(update: update) }
@@ -143,7 +155,7 @@ final class AppModel {
 
     var selectedRepoId: Int64? {
         switch selection {
-        case .repo(let id): id
+        case .repo(let id), .conflictOverview(let id): id
         case .worktree(let id): worktree(id: id)?.repoId
         case .session(let id): session(id: id).flatMap { worktree(id: $0.worktreeId) }?.repoId
         case nil: nil
@@ -189,6 +201,7 @@ final class AppModel {
         if case .worktree(let id) = selection, worktree(id: id) == nil { selection = nil }
         if case .session(let id) = selection, session(id: id) == nil { selection = nil }
         if case .repo(let id) = selection, repo(id: id) == nil { selection = nil }
+        if case .conflictOverview(let id) = selection, repo(id: id) == nil { selection = nil }
         updateWatchers()
         Task { await refreshStatus() }
     }
@@ -219,11 +232,18 @@ final class AppModel {
             let changed: @Sendable ([String]) -> Void = { [weak self] _ in
                 Task { @MainActor in self?.worktreeChanged(id) }
             }
+            // A commit, merge or checkout: the conflict overview looks again (SPEC, "Conflictoverzicht": "Wanneer").
+            let committed: @Sendable ([String]) -> Void = { [weak self] _ in
+                Task { @MainActor in
+                    self?.worktreeChanged(id)
+                    self?.conflictOverview?.scheduleScan(worktreeId: id)
+                }
+            }
             watchers[id] = [DirectoryWatcher(paths: [worktree.path], ignoring: ["node_modules", ".build", "DerivedData", ".git"], handler: changed)]
             Task {
                 // The index changes when git only looks (git status refreshes it): HEAD and its log say more.
                 guard let gitDir = try? await git?.gitDirectory(worktree.url), watchers[id] != nil else { return }
-                watchers[id]?.append(DirectoryWatcher(paths: [gitDir.path], latency: 1, ignoring: ["index", "index.lock", "objects"], handler: changed))
+                watchers[id]?.append(DirectoryWatcher(paths: [gitDir.path], latency: 1, ignoring: ["index", "index.lock", "objects"], handler: committed))
             }
         }
     }
@@ -270,6 +290,7 @@ final class AppModel {
         }
         reload()
         notifier.post(merged: info, worktree: worktree, note: note, sessionId: latest)
+        Task { await conflictOverview?.afterMerge(repoId: worktree.repoId) }
         return note
     }
 
@@ -279,6 +300,7 @@ final class AppModel {
         guard let repoService else { return }
         let repo = try repoService.link(draft, trusted: trusted)
         reload()
+        if let id = repo.id { Task { await conflictOverview?.refresh(repoId: id) } }
         if let id = repo.id { selection = .repo(id) }
         show(String(localized: "\(repo.name) is gekoppeld."))
     }
@@ -312,6 +334,7 @@ final class AppModel {
         guard let worktreeService else { return }
         let created = try await worktreeService.create(repo: repo, branch: branch)
         reload()
+        conflictOverview?.scheduleScan(repoId: created.worktree.repoId)
         if let id = created.worktree.id { selection = .worktree(id) }
         if let warning = created.fetchWarning { show(warning) }
         if created.worktree.setupState == .pending {
@@ -351,6 +374,7 @@ final class AppModel {
         defer { busyWorktrees.remove(id) }
         do {
             let result = try await worktreeService.remove(worktree, repo: repo)
+            conflictOverview?.scheduleScan(repoId: worktree.repoId)
             terminals.closeAll(worktreeId: id)
             reviewStores[id] = nil
             if selection == .worktree(id) { selection = .repo(worktree.repoId) }
@@ -436,6 +460,7 @@ final class AppModel {
     /// Stops every session process before the app quits; busy turns continue at the next launch.
     func shutdown() async {
         pullRequests?.stop()
+        conflictOverview?.stop()
         terminals.closeEverything()
         await sessions?.shutdown()
         keepAwake.set(false, reason: "")
@@ -444,6 +469,82 @@ final class AppModel {
     var hasLiveProcesses: Bool {
         sessions?.runtimes.values.contains { $0.hasProcess } ?? false
     }
+
+    // MARK: Conflictoverzicht
+
+    /// *Bijwerken met main*: Kestrel merges the base branch in itself; a line goes into the conversation.
+    func updateWithBase(_ worktree: Worktree) {
+        guard let conflictOverview, let id = worktree.id else { return }
+        Task {
+            do {
+                let result = try await conflictOverview.update(worktreeId: id)
+                if case .conflicted = result.outcome {
+                    errorMessage = result.notice
+                } else {
+                    show("\(worktree.branch): \(result.notice)")
+                }
+                worktreeChanged(id)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// *Alles bijwerken*: every worktree of the repo that Kestrel can update itself.
+    func updateAll(repoId: Int64) {
+        guard let conflictOverview else { return }
+        Task {
+            let results = await conflictOverview.updateAll(repoId: repoId)
+            let merged = results.values.filter { if case .success(let r) = $0, r.outcome == .merged { true } else { false } }.count
+            let failed = results.filter { if case .success(let r) = $1, case .conflicted = r.outcome { true } else if case .failure = $1 { true } else { false } }
+            for id in results.keys { worktreeChanged(id) }
+            if failed.isEmpty {
+                show(merged == 1 ? String(localized: "1 worktree bijgewerkt.") : String(localized: "\(merged) worktrees bijgewerkt."))
+            } else {
+                let branches = failed.keys.compactMap { worktree(id: $0)?.branch }.sorted().joined(separator: ", ")
+                errorMessage = String(localized: "\(merged) bijgewerkt; niet gelukt: \(branches). Bekijk ze in het conflictoverzicht.")
+            }
+        }
+    }
+
+    /// *Laat Claude oplossen* or *Laat Claude bijwerken*: a message to the worktree's session, or a new session.
+    func askClaudeToUpdate(_ worktree: Worktree) {
+        guard let conflictOverview, let id = worktree.id else { return }
+        do {
+            let hadWriter = sessions?.writer(worktreeId: id) != nil
+            guard let session = try conflictOverview.askClaudeToUpdate(worktreeId: id) else { return }
+            updateKeepAwake()
+            show(hadWriter
+                ? String(localized: "Gestuurd naar \(session.title).")
+                : String(localized: "Nieuwe sessie in \(worktree.branch) werkt de branch bij."))
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func seinhuisSettings(repoId: Int64) -> ConflictOverviewSettings {
+        (try? database?.seinhuisSettings(repoId: repoId)) ?? ConflictOverviewSettings(repoId: repoId)
+    }
+
+    func numberSeries(repoId: Int64) -> [NumberSeries] {
+        (try? database?.numberSeries(repoId: repoId)) ?? []
+    }
+
+    /// Saves the conflict overview options (and the series when given) and looks again.
+    func save(_ settings: ConflictOverviewSettings, series: [NumberSeries]? = nil) {
+        guard let database else { return }
+        do {
+            try database.save(settings)
+            if let series { try database.replaceNumberSeries(series, repoId: settings.repoId) }
+            conflictOverviewRevision += 1
+            conflictOverview?.scheduleScan(repoId: settings.repoId)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Changes when Conflictoverzicht options are saved, so views that read them from the database redraw.
+    private(set) var conflictOverviewRevision = 0
 
     // MARK: Requests (approvals, questions, plans)
 

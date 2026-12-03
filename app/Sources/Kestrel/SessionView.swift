@@ -326,6 +326,7 @@ private struct SessionInspector: View {
             VStack(alignment: .leading, spacing: 22) {
                 if let worktree {
                     worktreeSection(worktree)
+                    ConflictOverviewSection(worktree: worktree)
                     PullRequestSection(session: session, worktree: worktree)
                 }
                 contextSection

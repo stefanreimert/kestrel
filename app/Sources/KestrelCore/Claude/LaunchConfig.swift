@@ -55,9 +55,11 @@ public struct LaunchConfig: Sendable, Equatable {
         public var port: Int?
         /// Main checkout of the repo, as `REPO_ROOT`.
         public var repoRoot: URL?
+        /// Extra system prompt, such as the repo's numbering agreement (`--append-system-prompt`).
+        public var appendSystemPrompt: String?
 
         public init(sessionId: String, resume: Bool, model: ModelChoice, mode: PermissionMode, trusted: Bool,
-                    allowRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil) {
+                    allowRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil, appendSystemPrompt: String? = nil) {
             self.sessionId = sessionId
             self.resume = resume
             self.model = model
@@ -66,6 +68,7 @@ public struct LaunchConfig: Sendable, Equatable {
             self.allowRules = allowRules
             self.port = port
             self.repoRoot = repoRoot
+            self.appendSystemPrompt = appendSystemPrompt
         }
     }
 
@@ -85,6 +88,11 @@ public struct LaunchConfig: Sendable, Equatable {
         args += ["--permission-prompt-tool", "stdio"]
         if !options.allowRules.isEmpty {
             args += ["--allowedTools"] + options.allowRules
+        }
+        // Also when resuming: the CLI keeps the prompt of the first request until the conversation is compacted,
+        // and after that this one applies (NOTES, "Systeemprompt aanvullen").
+        if let extra = options.appendSystemPrompt?.trimmingCharacters(in: .whitespacesAndNewlines), !extra.isEmpty {
+            args += ["--append-system-prompt", extra]
         }
 
         var env = baseEnvironment

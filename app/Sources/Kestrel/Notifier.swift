@@ -149,6 +149,38 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         center.add(UNNotificationRequest(identifier: "merged-\(info.number)-\(worktree.id ?? 0)", content: content, trigger: nil))
     }
 
+    /// A new conflict in the conflict overview: once per conflict (PLAN, besluit H).
+    func post(conflict key: ConflictKey, repo: Repo, signals: RepoSignals) {
+        guard let center, let model, model.settings.notificationsEnabled, let repoId = repo.id else { return }
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "\(repo.name): nieuw conflict")
+        let identifier: String
+        switch key {
+        case .base(let id):
+            let branch = signals.worktree(id)?.branch ?? "?"
+            let files = Self.fileList(signals.worktree(id)?.baseConflicts ?? [])
+            content.body = String(localized: "\(branch) botst met \(signals.base) in \(files).")
+            identifier = "conflict-base-\(id)"
+        case .pair(let a, let b):
+            let first = signals.worktree(a)?.branch ?? "?"
+            let second = signals.worktree(b)?.branch ?? "?"
+            let files = Self.fileList(signals.overlaps.first { $0.first == a && $0.second == b }?.conflicts ?? [])
+            content.body = String(localized: "\(first) botst met \(second) in \(files).")
+            identifier = "conflict-\(a)-\(b)"
+        }
+        content.sound = .default
+        content.categoryIdentifier = Category.plain
+        content.userInfo = ["kind": "conflictOverview", "repoId": repoId]
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+    }
+
+    /// "a.swift, b.swift en 3 meer".
+    static func fileList(_ paths: [String]) -> String {
+        let names = paths.map { ($0 as NSString).lastPathComponent }
+        guard names.count > 3 else { return names.joined(separator: ", ") }
+        return String(localized: "\(names.prefix(2).joined(separator: ", ")) en \(names.count - 2) meer")
+    }
+
     /// The number of waiting requests on the Dock icon.
     func updateBadge() {
         let count = model?.sessions?.openRequests.count ?? 0
@@ -172,7 +204,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         let sessionId = (info["sessionId"] as? NSNumber)?.int64Value
         let requestId = (info["requestId"] as? NSNumber)?.int64Value
         let kind = info["kind"] as? String
-        await MainActor.run { self.handle(action: action, kind: kind, sessionId: sessionId, requestId: requestId) }
+        let repoId = (info["repoId"] as? NSNumber)?.int64Value
+        await MainActor.run { self.handle(action: action, kind: kind, sessionId: sessionId, requestId: requestId, repoId: repoId) }
     }
 
     nonisolated func userNotificationCenter(
@@ -183,10 +216,17 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         return quiet ? [.list] : [.banner, .list, .sound]
     }
 
-    private func handle(action: String, kind: String?, sessionId: Int64?, requestId: Int64?) {
+    private func handle(action: String, kind: String?, sessionId: Int64?, requestId: Int64?, repoId: Int64? = nil) {
         guard let model else { return }
         if kind == "update" {
             if action != UNNotificationDismissActionIdentifier { model.showUpdates() }
+            return
+        }
+        if kind == "conflictOverview" {
+            if action != UNNotificationDismissActionIdentifier, let repoId {
+                model.selection = .conflictOverview(repoId)
+                open(nil)
+            }
             return
         }
         switch action {

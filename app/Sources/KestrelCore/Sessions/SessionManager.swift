@@ -106,6 +106,8 @@ public final class SessionManager {
     public var problem: String?
     /// Called for notifications: waiting requests, review, errors and the subscription limit.
     @ObservationIgnored public var onAttention: (@MainActor (Attention) -> Void)?
+    /// A turn ended, with the worktree it ran in (the conflict overview looks again).
+    @ObservationIgnored public var onTurnEnded: (@MainActor (_ worktreeId: Int64) -> Void)?
     /// Callers of `ask` waiting for the end of a turn, by session.
     @ObservationIgnored private var turnWaiters: [Int64: [UUID: CheckedContinuation<String?, Never>]] = [:]
 
@@ -141,6 +143,13 @@ public final class SessionManager {
 
     /// Some agent is at work: keep the Mac awake.
     public var isBusy: Bool { sessions.contains { $0.status.isActive } }
+
+    /// Whether a turn runs in the worktree (or a subagent of one in the background).
+    public func isWorking(worktreeId: Int64) -> Bool {
+        sessions(worktreeId: worktreeId).contains { session in
+            session.status.isActive || (session.id.flatMap { runtimes[$0]?.isWorking } ?? false)
+        }
+    }
 
     /// The session that may write in this worktree, if any.
     public func writer(worktreeId: Int64) -> Session? {
@@ -294,6 +303,16 @@ public final class SessionManager {
     private func resumeWaiters(_ id: Int64, with text: String?) {
         guard let waiters = turnWaiters.removeValue(forKey: id) else { return }
         for continuation in waiters.values { continuation.resume(returning: text) }
+    }
+
+    /// A line in the conversation of the worktree's open sessions, e.g. that Kestrel merged the base branch in.
+    /// Only for this run of the app: the conversation is rebuilt from Claude Code's transcript.
+    public func addNotice(_ text: String, worktreeId: Int64) {
+        for session in sessions(worktreeId: worktreeId) where session.status != .done {
+            guard let id = session.id else { continue }
+            prepare(id)
+            runtimeFor(id).conversation.appendNotice(.info(text))
+        }
     }
 
     /// Ends the current turn; the process stays, so you can type on (⌘.).
@@ -597,7 +616,7 @@ public final class SessionManager {
         var config = LaunchConfig.make(claude: claude, worktree: worktree.url, options: .init(
             sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model,
             mode: session.effectiveMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
-            repoRoot: repo.url))
+            repoRoot: repo.url, appendSystemPrompt: repo.id.flatMap { try? database.seinhuisSettings(repoId: $0) }?.systemPrompt))
         config.environment.merge(configuration.extraEnvironment) { _, new in new }
 
         prepare(id)
@@ -767,6 +786,7 @@ public final class SessionManager {
         if runtime.backgroundAgents.isEmpty { expirePending(runtime) }
         runtime.turnActive = false
         runtime.turnStartedAt = nil
+        if let worktreeId = session(id)?.worktreeId { onTurnEnded?(worktreeId) }
 
         // `total_cost_usd` adds up since the process started; the usage itself is per turn (NOTES).
         let total = info.totalCostUsd ?? runtime.lastCost

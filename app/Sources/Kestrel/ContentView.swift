@@ -70,6 +70,8 @@ struct ContentView: View {
         switch model.selection {
         case .repo(let id):
             if let repo = model.repo(id: id) { RepoOverviewView(repo: repo).id(id) } else { placeholder }
+        case .conflictOverview(let id):
+            if let repo = model.repo(id: id) { ConflictOverviewView(repo: repo).id(id) } else { placeholder }
         case .worktree(let id):
             if let worktree = model.worktree(id: id) { WorktreeDetailView(worktree: worktree).id(id) } else { placeholder }
         case .session(let id):
@@ -124,6 +126,10 @@ struct SidebarView: View {
                     case .repo(let repo):
                         repoRow(repo, expanded: !collapsed.contains(repo.id ?? -1))
                             .tag(AppModel.Selection.repo(repo.id ?? -1))
+                    case .conflictOverview(let repo):
+                        conflictOverviewRow(repo)
+                            .padding(.leading, 22)
+                            .tag(AppModel.Selection.conflictOverview(repo.id ?? -1))
                     case .worktree(let worktree):
                         worktreeRow(worktree)
                             .padding(.leading, 22)
@@ -175,12 +181,14 @@ struct SidebarView: View {
 
     private enum Item: Identifiable {
         case repo(Repo)
+        case conflictOverview(Repo)
         case worktree(Worktree)
         case session(Session)
 
         var id: String {
             switch self {
             case .repo(let repo): "repo-\(repo.id ?? -1)"
+            case .conflictOverview(let repo): "conflictOverview-\(repo.id ?? -1)"
             case .worktree(let worktree): "worktree-\(worktree.id ?? -1)"
             case .session(let session): "session-\(session.id ?? -1)"
             }
@@ -192,6 +200,7 @@ struct SidebarView: View {
         for repo in model.repos {
             result.append(.repo(repo))
             guard let id = repo.id, !collapsed.contains(id) else { continue }
+            result.append(.conflictOverview(repo))
             for worktree in model.worktrees[id] ?? [] {
                 result.append(.worktree(worktree))
                 result += model.openSessions(worktreeId: worktree.id ?? -1).map(Item.session)
@@ -244,6 +253,46 @@ struct SidebarView: View {
         }
     }
 
+    /// The conflict overview of a repo, with how many things need a look.
+    private func conflictOverviewRow(_ repo: Repo) -> some View {
+        let id = repo.id ?? -1
+        let count = model.conflictOverview?.signals[id]?.attentionCount ?? 0
+        return HStack(spacing: 4) {
+            Label("Conflictoverzicht", systemImage: "light.beacon.max")
+            Spacer()
+            if model.conflictOverview?.scanning.contains(id) == true, model.conflictOverview?.signals[id] == nil {
+                ProgressView().controlSize(.mini)
+            } else if count > 0 {
+                Text(verbatim: "\(count)")
+                    .font(.caption2.weight(.bold)).monospacedDigit()
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6).padding(.vertical, 1)
+                    .background(Color.orange, in: Capsule())
+                    .help(count == 1 ? "1 punt vraagt aandacht" : "\(count) punten vragen aandacht")
+            }
+        }
+        .contextMenu {
+            Button("Nu ophalen en controleren") { Task { await model.conflictOverview?.refresh(repoId: id) } }
+        }
+    }
+
+    /// "botst" or "5 achter" next to a worktree, from the conflict overview.
+    @ViewBuilder private func signalMarker(_ worktree: Worktree) -> some View {
+        let id = worktree.id ?? -1
+        if let signals = model.conflictOverview?.signals[worktree.repoId] {
+            if signals.hasConflict(id) {
+                Label("botst", systemImage: "exclamationmark.triangle.fill")
+                    .labelStyle(.titleAndIcon)
+                    .font(.caption2).foregroundStyle(.orange)
+                    .help("Botst met main of een andere worktree; zie het conflictoverzicht")
+            } else if let behind = signals.worktree(id)?.behind, behind > 0 {
+                Text("\(behind) achter")
+                    .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+                    .help("\(behind) commits achter op \(signals.base)")
+            }
+        }
+    }
+
     @ViewBuilder private func ciIcon(_ summary: ChecksSummary?) -> some View {
         switch summary {
         case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).help("CI geslaagd")
@@ -257,7 +306,11 @@ struct SidebarView: View {
         let running = model.runningSetups.contains(worktree.id ?? -1)
         let hasSessions = !model.openSessions(worktreeId: worktree.id ?? -1).isEmpty
         return VStack(alignment: .leading, spacing: 1) {
-            Text(worktree.branch).lineLimit(1).truncationMode(.middle)
+            HStack(spacing: 4) {
+                Text(worktree.branch).lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 4)
+                signalMarker(worktree)
+            }
             HStack(spacing: 4) {
                 if running {
                     ProgressView().controlSize(.mini)
