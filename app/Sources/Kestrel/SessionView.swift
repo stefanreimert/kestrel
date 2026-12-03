@@ -7,14 +7,21 @@ struct SessionView: View {
 
     @Environment(AppModel.self) private var model
     @State private var tab: Tab = .conversation
+    @State private var showPullRequest = false
 
-    enum Tab: Hashable { case conversation, logs }
+    enum Tab: Hashable { case conversation, diff, terminal, logs }
 
     private var id: Int64 { session.id ?? -1 }
     private var manager: SessionManager? { model.sessions }
     private var runtime: SessionRuntime? { manager?.runtime(id) }
     private var worktree: Worktree? { model.worktree(id: session.worktreeId) }
     private var repo: Repo? { model.repo(id: worktree?.repoId) }
+    private var review: ReviewStore? { model.reviewStore(for: session.worktreeId) }
+    /// Diff and terminal need the worktree folder.
+    private var liveWorktree: Worktree? {
+        guard let worktree, worktree.status != .removed, FileManager.default.fileExists(atPath: worktree.path) else { return nil }
+        return worktree
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -26,6 +33,8 @@ struct SessionView: View {
                 banners.padding(.horizontal, 24)
                 Picker("Weergave", selection: $tab) {
                     Text("Gesprek").tag(Tab.conversation)
+                    Text(diffLabel).tag(Tab.diff)
+                    Text("Terminal").tag(Tab.terminal)
                     Text("Logs").tag(Tab.logs)
                 }
                 .pickerStyle(.segmented)
@@ -41,6 +50,21 @@ struct SessionView: View {
                         ConversationView(runtime: runtime, session: session, worktreePath: worktree?.path ?? "")
                         Divider()
                         Composer(session: session, runtime: runtime)
+                    case .diff:
+                        if let worktree = liveWorktree, let review {
+                            DiffView(session: session, worktree: worktree, store: review, runInTerminal: { command in
+                                model.terminals.open(.command(command), worktree: worktree, repo: repo)
+                                tab = .terminal
+                            }, commitAndPR: { showPullRequest = true })
+                        } else {
+                            worktreeGone
+                        }
+                    case .terminal:
+                        if let worktree = liveWorktree {
+                            TerminalPane(session: session, worktree: worktree, onShared: { tab = .conversation })
+                        } else {
+                            worktreeGone
+                        }
                     case .logs:
                         SessionLogsView(session: session, runtime: runtime)
                     }
@@ -55,7 +79,24 @@ struct SessionView: View {
                     .frame(width: 290)
             }
         }
-        .onAppear { manager?.prepare(id) }
+        .onAppear {
+            manager?.prepare(id)
+            if let review, review.changes == nil, liveWorktree != nil { Task { await review.refresh() } }
+        }
+        .sheet(isPresented: $showPullRequest) {
+            if let worktree { PullRequestSheet(session: session, worktree: worktree) }
+        }
+    }
+
+    private var diffLabel: String {
+        guard let count = review?.changes?.files.count, count > 0 else { return "Diff" }
+        return "Diff \(count)"
+    }
+
+    private var worktreeGone: some View {
+        ContentUnavailableView("De worktree is opgeruimd", systemImage: "tray",
+                               description: Text("De map van deze worktree bestaat niet meer."))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: Header
@@ -101,6 +142,8 @@ struct SessionView: View {
                         Button("Open worktree in Finder") { model.openInFinder(worktree.url) }
                         Button("Ga naar worktree") { if let wid = worktree.id { model.selection = .worktree(wid) } }
                     }
+                    Button("Commit & PR maken…") { showPullRequest = true }
+                        .disabled(liveWorktree == nil)
                     Divider()
                     Button("Archiveren") { manager?.archive(id) }
                         .disabled(session.status == .done)
@@ -270,7 +313,10 @@ private struct SessionInspector: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                if let worktree { worktreeSection(worktree) }
+                if let worktree {
+                    worktreeSection(worktree)
+                    PullRequestSection(session: session, worktree: worktree)
+                }
                 contextSection
                 tokensSection
                 limitsSection
@@ -382,5 +428,101 @@ private struct LimitRow: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+/// The pull request of the worktree: state, CI checks, and a red build to Claude in one click.
+struct PullRequestSection: View {
+    var session: Session
+    var worktree: Worktree
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let number = worktree.prNumber, worktree.status == .prOpen || worktree.status == .merged, let wid = worktree.id {
+            let status = model.pullRequests?.statuses[wid]
+            VStack(alignment: .leading, spacing: 8) {
+                PanelHeading(title: "Pull request")
+                HStack {
+                    if let link = (status?.info.url ?? worktree.prUrl).flatMap(URL.init(string:)) {
+                        Link("#\(number)", destination: link)
+                    } else {
+                        Text("#\(number)")
+                    }
+                    if let title = status?.info.title { Text(title).lineLimit(1).foregroundStyle(.secondary) }
+                    Spacer()
+                    Text(stateText(status)).foregroundStyle(.secondary)
+                }
+                .font(.callout)
+                if worktree.status == .merged {
+                    if let note = model.pullRequests?.mergeNotes[wid] {
+                        Text(note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                } else if let status {
+                    ChecksLabel(summary: status.summary)
+                    let failed = status.checks.filter { $0.bucket == .fail || $0.bucket == .cancel }
+                    ForEach(failed) { check in
+                        HStack {
+                            Image(systemName: "xmark").foregroundStyle(.red)
+                            if let link = check.link.flatMap(URL.init(string:)), !(check.link ?? "").isEmpty {
+                                Link(check.name, destination: link)
+                            } else {
+                                Text(check.name)
+                            }
+                        }
+                        .font(.caption)
+                    }
+                    if !failed.isEmpty {
+                        Button("Fout naar Claude sturen") {
+                            if let id = session.id {
+                                model.sessions?.send(ChecksSummary.failureMessage(status.checks, pullRequest: number), to: id)
+                                model.updateKeepAwake()
+                            }
+                        }
+                        .disabled(session.status == .done)
+                    }
+                    if let error = status.error {
+                        Text(error).font(.caption).foregroundStyle(.orange).lineLimit(3)
+                    }
+                    TimelineView(.periodic(from: .now, by: 30)) { context in
+                        Text("Bijgewerkt \(Format.elapsed(since: status.checkedAt, now: context.date)) geleden")
+                            .font(.caption).foregroundStyle(.tertiary)
+                    }
+                }
+                if worktree.status == .prOpen {
+                    Button("Vernieuwen") { Task { await model.pullRequests?.refresh(wid) } }
+                        .controlSize(.small)
+                }
+            }
+        }
+    }
+
+    private func stateText(_ status: PullRequestMonitor.Status?) -> String {
+        if worktree.status == .merged { return "Gemerged" }
+        guard let info = status?.info else { return "Open" }
+        switch info.state {
+        case .open: return info.isDraft == true ? "Concept" : "Open"
+        case .closed: return "Gesloten"
+        case .merged: return "Gemerged"
+        }
+    }
+}
+
+/// "3 controles geslaagd" with a coloured icon.
+struct ChecksLabel: View {
+    var summary: ChecksSummary
+
+    var body: some View {
+        Label {
+            Text(summary.text)
+        } icon: {
+            switch summary {
+            case .none: Image(systemName: "circle.dashed").foregroundStyle(.secondary)
+            case .pending: Image(systemName: "clock").foregroundStyle(.orange)
+            case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            case .failed: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+            }
+        }
+        .font(.callout)
     }
 }

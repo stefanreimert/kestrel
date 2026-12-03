@@ -55,7 +55,7 @@ public final class PullRequestMonitor {
     /// Commits, pushes and opens the PR, then remembers it on the worktree and starts following it.
     public func create(
         _ draft: PullRequestDraft, for worktree: Worktree, cleanupAfterMerge: Bool, archiveAfterMerge: Bool,
-        progress: @escaping @Sendable (PullRequestStep, StepState) -> Void
+        progress: @escaping @Sendable (PullRequestStep, PullRequestStepState) -> Void
     ) async throws -> PullRequestInfo {
         let info = try await service.create(draft, in: worktree.url, branch: worktree.branch, progress: progress)
         guard let id = worktree.id, var record = try database.worktree(id: id) else { return info }

@@ -63,14 +63,14 @@ struct FakeGh {
 /// Collects progress callbacks from any thread.
 final class StepLog: @unchecked Sendable {
     private let lock = NSLock()
-    private var entries: [(PullRequestStep, StepState)] = []
+    private var entries: [(PullRequestStep, PullRequestStepState)] = []
 
-    func record(_ step: PullRequestStep, _ state: StepState) {
+    func record(_ step: PullRequestStep, _ state: PullRequestStepState) {
         lock.withLock { entries.append((step, state)) }
     }
 
-    var all: [(PullRequestStep, StepState)] { lock.withLock { entries } }
-    var final: [PullRequestStep: StepState] {
+    var all: [(PullRequestStep, PullRequestStepState)] { lock.withLock { entries } }
+    var final: [PullRequestStep: PullRequestStepState] {
         Dictionary(all.filter { $0.1 != .running }, uniquingKeysWith: { _, last in last })
     }
 }

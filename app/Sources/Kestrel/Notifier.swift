@@ -124,6 +124,30 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         center.add(UNNotificationRequest(identifier: "update", content: content, trigger: nil))
     }
 
+    /// The CI of a pull request turned red.
+    func post(checksFailed checks: [CheckRun], worktree: Worktree) {
+        guard let center, let model, model.settings.notificationsEnabled, let id = worktree.id else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "CI rood · \(worktree.branch)"
+        let failed = checks.filter { $0.bucket == .fail || $0.bucket == .cancel }.map(\.name)
+        content.body = (worktree.prNumber.map { "#\($0): " } ?? "") + (failed.isEmpty ? "Een controle is mislukt." : failed.joined(separator: ", ") + " mislukt.")
+        content.sound = .default
+        content.categoryIdentifier = Category.plain
+        if let session = model.sessions?.sessions(worktreeId: id).last?.id { content.userInfo = ["sessionId": session] }
+        center.add(UNNotificationRequest(identifier: "ci-\(id)", content: content, trigger: nil))
+    }
+
+    /// A pull request was merged, with what was cleaned up.
+    func post(merged info: PullRequestInfo, worktree: Worktree, note: String?, sessionId: Int64?) {
+        guard let center, model?.settings.notificationsEnabled == true else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Pull request #\(info.number) gemerged"
+        content.body = [worktree.branch, note].compactMap { $0 }.joined(separator: " · ")
+        content.categoryIdentifier = Category.plain
+        if let sessionId { content.userInfo = ["sessionId": sessionId] }
+        center.add(UNNotificationRequest(identifier: "merged-\(info.number)-\(worktree.id ?? 0)", content: content, trigger: nil))
+    }
+
     /// The number of waiting requests on the Dock icon.
     func updateBadge() {
         let count = model?.sessions?.openRequests.count ?? 0

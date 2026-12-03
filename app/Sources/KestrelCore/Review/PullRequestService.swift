@@ -37,7 +37,7 @@ public enum PullRequestStep: Int, CaseIterable, Sendable, Comparable {
     public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
 }
 
-public enum StepState: Equatable, Sendable {
+public enum PullRequestStepState: Equatable, Sendable {
     case running
     case done(String)
     case skipped(String)
@@ -166,7 +166,7 @@ public struct PullRequestService: Sendable {
     /// nothing to do is skipped; a failing step stops the rest and throws.
     public func create(
         _ draft: PullRequestDraft, in worktree: URL, branch: String,
-        progress: @escaping @Sendable (PullRequestStep, StepState) -> Void
+        progress: @escaping @Sendable (PullRequestStep, PullRequestStepState) -> Void
     ) async throws -> PullRequestInfo {
         // 1. Commit
         progress(.commit, .running)
@@ -214,7 +214,7 @@ public struct PullRequestService: Sendable {
         return PullRequestInfo(number: number, url: url, state: .open, isDraft: draft.isDraft, title: draft.title)
     }
 
-    private func step(_ step: PullRequestStep, _ progress: @Sendable (PullRequestStep, StepState) -> Void, _ body: () async throws -> Void) async throws {
+    private func step(_ step: PullRequestStep, _ progress: @Sendable (PullRequestStep, PullRequestStepState) -> Void, _ body: () async throws -> Void) async throws {
         do {
             try await body()
         } catch {
