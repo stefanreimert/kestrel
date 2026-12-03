@@ -97,6 +97,8 @@ public final class SessionManager {
     public var problem: String?
     /// Called for notifications: waiting requests, review, errors and the subscription limit.
     @ObservationIgnored public var onAttention: (@MainActor (Attention) -> Void)?
+    /// Callers of `ask` waiting for the end of a turn, by session.
+    @ObservationIgnored private var turnWaiters: [Int64: [UUID: CheckedContinuation<String?, Never>]] = [:]
 
     @ObservationIgnored public let database: AppDatabase
     @ObservationIgnored let git: GitService
@@ -256,6 +258,32 @@ public final class SessionManager {
             }
         }
         pump()
+    }
+
+    /// Sends `text` and waits for the answer of that turn (its `result` text), e.g. for the commit and PR proposal.
+    /// Nil when a turn is already running, the session is archived, the turn fails or it takes longer than `timeout`.
+    public func ask(_ text: String, sessionId id: Int64, timeout: Duration = .seconds(300)) async -> String? {
+        guard let session = session(id), session.status != .done, runtimes[id]?.turnActive != true,
+              runtimes[id]?.outbox.isEmpty ?? true else { return nil }
+        let key = UUID()
+        return await withCheckedContinuation { continuation in
+            turnWaiters[id, default: [:]][key] = continuation
+            send(text, to: id)
+            Task { [weak self] in
+                try? await Task.sleep(for: timeout)
+                self?.resumeWaiter(id, key: key, with: nil)
+            }
+        }
+    }
+
+    private func resumeWaiter(_ id: Int64, key: UUID, with text: String?) {
+        guard let continuation = turnWaiters[id]?.removeValue(forKey: key) else { return }
+        continuation.resume(returning: text)
+    }
+
+    private func resumeWaiters(_ id: Int64, with text: String?) {
+        guard let waiters = turnWaiters.removeValue(forKey: id) else { return }
+        for continuation in waiters.values { continuation.resume(returning: text) }
     }
 
     /// Ends the current turn; the process stays, so you can type on (⌘.).
@@ -704,6 +732,7 @@ public final class SessionManager {
 
     private func turnEnded(_ info: ResultInfo, runtime: SessionRuntime) {
         let id = runtime.sessionId
+        resumeWaiters(id, with: info.isError ? nil : info.resultText)
         // Requests end with their turn (the CLI cancels them first); the status goes back to Bezig here.
         expirePending(runtime)
         runtime.turnActive = false
@@ -807,6 +836,7 @@ public final class SessionManager {
 
     private func exited(_ code: Int32, runtime: SessionRuntime) {
         let id = runtime.sessionId
+        resumeWaiters(id, with: nil)
         let wasTurnActive = runtime.turnActive
         let reason = runtime.stopReason
         let leftover = runtime.outbox
