@@ -4,6 +4,16 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.5.1] - Conflictoverzicht zonder nummers
+
+- De nummerafspraak en de genummerde lijsten zijn weg. De afspraak ging standaard mee met elke sessie in elke
+  repo, terwijl hij maar één probleem in één repo oploste. Afspraken voor sessies zet je in de `CLAUDE.md` van de
+  repo; Kestrel voegt zelf niets meer toe aan de systeemprompt.
+- Sessies die al liepen, houden de afspraak in hun systeemprompt tot hun gesprek gecompacteerd wordt; nieuwe
+  sessies starten zonder.
+- Het conflictoverzicht toont geen dubbele nummers meer, en de badge in de sidebar telt alleen worktrees met een conflict.
+  Wat je in `v0.5.0` instelde, blijft ongebruikt in de database staan, zodat terugzetten naar `v0.5.0` werkt.
+
 ## [0.5.0] - Conflictoverzicht: overzicht en bijwerken
 
 - *Conflictoverzicht* per repo (in de sidebar onder de repo): welke worktrees dezelfde bestanden wijzigen, welke met
