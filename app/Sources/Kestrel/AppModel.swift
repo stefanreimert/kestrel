@@ -50,8 +50,14 @@ final class AppModel {
     private(set) var repoService: RepoService?
     private(set) var worktreeService: WorktreeService?
     private(set) var sessions: SessionManager?
+    /// Follows open pull requests: CI and merge (nil without gh).
+    private(set) var pullRequests: PullRequestMonitor?
+    @ObservationIgnored private var reviewStores: [Int64: ReviewStore] = [:]
+    @ObservationIgnored private var watchers: [Int64: [DirectoryWatcher]] = [:]
+    @ObservationIgnored private var changeTasks: [Int64: Task<Void, Never>] = [:]
     let claude = ClaudeSetup()
     let notifier = Notifier()
+    let terminals = TerminalStore()
     /// Updates of Kestrel itself (Instellingen › Updates).
     let updates: UpdateManager
     /// Opens the Settings window; set by the main window (SwiftUI's `openSettings`).
@@ -62,7 +68,8 @@ final class AppModel {
 
     init(paths: AppPaths = .standard) {
         git = ToolLocator.standard.locate("git").map { GitService(git: $0) }
-        gh = ToolLocator.standard.locate("gh").map { GhService(gh: $0) }
+        // KESTREL_GH: another gh, for trying pull requests without GitHub (a fake that answers from files).
+        gh = ToolLocator.standard.locate("gh", override: ProcessInfo.processInfo.environment["KESTREL_GH"]).map { GhService(gh: $0) }
         var opened: AppDatabase?
         do {
             let database = try AppDatabase.open(paths: paths)
@@ -75,6 +82,9 @@ final class AppModel {
                 try worktreeService.recoverInterruptedSetups()
                 self.worktreeService = worktreeService
                 sessions = SessionManager(database: database, git: git)
+                if let gh {
+                    pullRequests = PullRequestMonitor(database: database, service: PullRequestService(git: git, gh: gh))
+                }
             } else {
                 startupError = "Git is niet gevonden. Installeer de Command Line Tools met `xcode-select --install`."
             }
@@ -91,6 +101,9 @@ final class AppModel {
         notifier.start()
         sessions?.onAttention = { [weak self] attention in self?.notifier.post(attention) }
         sessions?.restore()
+        pullRequests?.onMerged = { [weak self] worktree, info in await self?.afterMerge(worktree, info) }
+        pullRequests?.onChecksFailed = { [weak self] worktree, checks in self?.notifier.post(checksFailed: checks, worktree: worktree) }
+        pullRequests?.start()
         updates.activeAgents = { [weak self] in self?.sessions?.activeCount ?? 0 }
         updates.quit = { NSApp.terminate(nil) }
         updates.onNewUpdate = { [weak self] update in self?.notifier.post(update: update) }
@@ -169,6 +182,7 @@ final class AppModel {
         if case .worktree(let id) = selection, worktree(id: id) == nil { selection = nil }
         if case .session(let id) = selection, session(id: id) == nil { selection = nil }
         if case .repo(let id) = selection, repo(id: id) == nil { selection = nil }
+        updateWatchers()
         Task { await refreshStatus() }
     }
 
@@ -179,6 +193,77 @@ final class AppModel {
             guard let id = repo.id else { continue }
             if let fresh = try? await worktreeService.rows(for: repo) { rows[id] = fresh }
         }
+    }
+
+    // MARK: Live updates
+
+    /// One watcher per worktree that still exists: its files, and its git folder for commits and checkouts.
+    private func updateWatchers() {
+        let live = worktrees.values.flatMap { $0 }.filter {
+            $0.status != .removed && FileManager.default.fileExists(atPath: $0.path)
+        }
+        let liveIds = Set(live.compactMap(\.id))
+        for id in watchers.keys where !liveIds.contains(id) {
+            watchers[id]?.forEach { $0.stop() }
+            watchers[id] = nil
+        }
+        for worktree in live {
+            guard let id = worktree.id, watchers[id] == nil else { continue }
+            let changed: @Sendable ([String]) -> Void = { [weak self] _ in
+                Task { @MainActor in self?.worktreeChanged(id) }
+            }
+            watchers[id] = [DirectoryWatcher(paths: [worktree.path], ignoring: ["node_modules", ".build", "DerivedData", ".git"], handler: changed)]
+            Task {
+                // The index changes when git only looks (git status refreshes it): HEAD and its log say more.
+                guard let gitDir = try? await git?.gitDirectory(worktree.url), watchers[id] != nil else { return }
+                watchers[id]?.append(DirectoryWatcher(paths: [gitDir.path], latency: 1, ignoring: ["index", "index.lock", "objects"], handler: changed))
+            }
+        }
+    }
+
+    /// Something changed in a worktree: status, diff and review state again, at most about once a second.
+    func worktreeChanged(_ id: Int64) {
+        guard changeTasks[id] == nil else { return }
+        changeTasks[id] = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard let self else { return }
+            defer { self.changeTasks[id] = nil }
+            if let worktree = self.worktree(id: id), let repo = self.repo(id: worktree.repoId), let repoId = repo.id,
+               let fresh = try? await self.worktreeService?.rows(for: repo) {
+                self.rows[repoId] = fresh
+            }
+            await self.reviewStores[id]?.refresh()
+            for session in self.openSessions(worktreeId: id) {
+                if let sid = session.id { await self.sessions?.refreshReview(sid) }
+            }
+        }
+    }
+
+    // MARK: Review and pull requests
+
+    /// The review of a worktree, made the first time it is needed.
+    func reviewStore(for worktreeId: Int64) -> ReviewStore? {
+        if let store = reviewStores[worktreeId] { return store }
+        guard let database, let git else { return nil }
+        let store = ReviewStore(worktreeId: worktreeId, database: database, service: ReviewService(git: git))
+        reviewStores[worktreeId] = store
+        return store
+    }
+
+    /// After GitHub merged the PR: archive and clean up as the worktree asks, then tell the user.
+    private func afterMerge(_ worktree: Worktree, _ info: PullRequestInfo) async -> String? {
+        guard let database, let sessions, let worktreeService, let git, let id = worktree.id else { return nil }
+        let latest = sessions.sessions(worktreeId: id).last?.id
+        let note = await MergeCleanup(database: database, sessions: sessions, worktrees: worktreeService, git: git)
+            .run(worktree, mergedHead: info.headRefOid)
+        if (try? database.worktree(id: id))?.status == .removed {
+            terminals.closeAll(worktreeId: id)
+            reviewStores[id] = nil
+            if selection == .worktree(id) { selection = .repo(worktree.repoId) }
+        }
+        reload()
+        notifier.post(merged: info, worktree: worktree, note: note, sessionId: latest)
+        return note
     }
 
     // MARK: Repos
@@ -259,6 +344,8 @@ final class AppModel {
         defer { busyWorktrees.remove(id) }
         do {
             let result = try await worktreeService.remove(worktree, repo: repo)
+            terminals.closeAll(worktreeId: id)
+            reviewStores[id] = nil
             if selection == .worktree(id) { selection = .repo(worktree.repoId) }
             reload()
             show(result.branchDeleted
@@ -267,6 +354,16 @@ final class AppModel {
         } catch {
             errorMessage = error.localizedDescription
             await refreshStatus()
+        }
+    }
+
+    /// The chosen editor from the settings, else the app macOS opens the file with.
+    func openInEditor(_ url: URL) {
+        if let editor = settings.defaultEditor?.trimmingCharacters(in: .whitespaces), !editor.isEmpty {
+            let app = URL(fileURLWithPath: PathFormatting.expand(editor))
+            NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+        } else {
+            NSWorkspace.shared.open(url)
         }
     }
 
@@ -331,6 +428,8 @@ final class AppModel {
 
     /// Stops every session process before the app quits; busy turns continue at the next launch.
     func shutdown() async {
+        pullRequests?.stop()
+        terminals.closeEverything()
         await sessions?.shutdown()
         keepAwake.set(false, reason: "")
     }

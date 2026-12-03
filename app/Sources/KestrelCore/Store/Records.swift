@@ -52,6 +52,8 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
     /// Fingerprint of what the repo brings along at the moment it was trusted.
     public var trustFingerprint: String?
     public var createdAt: Date
+    /// Command for the dev server tab in the terminal, e.g. `npm run dev`; gets `PORT`. Empty: no such tab.
+    public var devCommand: String = ""
 
     public static let databaseTableName = "repo"
 
@@ -113,6 +115,11 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
     public var setupExitCode: Int?
     public var setupLog: String
     public var setupDuration: Double?
+    public var prUrl: String?
+    /// After the PR is merged: remove the worktree and its local branch (only when nothing is uncommitted).
+    public var cleanupAfterMerge: Bool = true
+    /// After the PR is merged: archive its sessions.
+    public var archiveAfterMerge: Bool = true
 
     public static let databaseTableName = "worktree"
 

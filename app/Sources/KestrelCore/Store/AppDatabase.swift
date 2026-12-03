@@ -178,6 +178,34 @@ public final class AppDatabase: Sendable {
                 t.column("answer", .text)
             }
         }
+        // Only additive migrations (new tables, columns with a default): *Vorige versie terugzetten* keeps the data.
+        migrator.registerMigration("v4") { db in
+            try db.alter(table: "worktree") { t in
+                t.add(column: "prUrl", .text)
+                t.add(column: "cleanupAfterMerge", .boolean).notNull().defaults(to: true)
+                t.add(column: "archiveAfterMerge", .boolean).notNull().defaults(to: true)
+            }
+            try db.alter(table: "repo") { t in
+                t.add(column: "devCommand", .text).notNull().defaults(to: "")
+            }
+            try db.create(table: "reviewComment") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("worktree", onDelete: .cascade).notNull()
+                t.column("path", .text).notNull()
+                t.column("line", .integer).notNull()
+                t.column("side", .text).notNull()
+                t.column("lineText", .text).notNull()
+                t.column("text", .text).notNull()
+                t.column("createdAt", .datetime).notNull()
+                t.column("sentAt", .datetime)
+            }
+            try db.create(table: "reviewedFile") { t in
+                t.belongsTo("worktree", onDelete: .cascade).notNull()
+                t.column("path", .text).notNull()
+                t.column("fingerprint", .text).notNull()
+                t.primaryKey(["worktreeId", "path"])
+            }
+        }
         return migrator
     }
 }

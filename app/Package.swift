@@ -10,6 +10,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.0"),
+        .package(url: "https://github.com/migueldeicaza/SwiftTerm.git", from: "1.21.0"),
     ],
     targets: [
         .target(
@@ -18,7 +19,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "Kestrel",
-            dependencies: ["KestrelCore"]
+            dependencies: ["KestrelCore", .product(name: "SwiftTerm", package: "SwiftTerm")]
         ),
         .testTarget(
             name: "KestrelCoreTests",

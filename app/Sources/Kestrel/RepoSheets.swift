@@ -122,6 +122,12 @@ struct RepoSettingsSheet: View {
                        caption: "Draait in elke nieuwe worktree, met $PORT, $WORKTREE en $REPO_ROOT.") {
                 ScriptEditor(text: $repo.setupScript).frame(height: 110)
             }
+            FieldLabel(title: "Dev-server-commando",
+                       caption: "Start in een terminaltab van de worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT") {
+                TextField("npm run dev", text: $repo.devCommand)
+                    .font(.system(.body, design: .monospaced))
+                    .textFieldStyle(.roundedBorder)
+            }
             HStack(alignment: .top, spacing: 16) {
                 FieldLabel(title: "Poortbereik dev-server") {
                     PortRangeFields(start: $repo.portRangeStart, end: $repo.portRangeEnd)
@@ -154,6 +160,7 @@ struct RepoSettingsSheet: View {
         repo.name = repo.name.trimmingCharacters(in: .whitespacesAndNewlines)
         repo.worktreeRoot = repo.worktreeRoot.trimmingCharacters(in: .whitespacesAndNewlines)
         repo.defaultBranch = repo.defaultBranch.trimmingCharacters(in: .whitespacesAndNewlines)
+        repo.devCommand = repo.devCommand.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !repo.name.isEmpty, !repo.worktreeRoot.isEmpty, !repo.defaultBranch.isEmpty else {
             error = "Naam, map en standaardbranch mogen niet leeg zijn."
             return

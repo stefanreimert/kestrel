@@ -244,6 +244,15 @@ struct SidebarView: View {
         }
     }
 
+    @ViewBuilder private func ciIcon(_ summary: ChecksSummary?) -> some View {
+        switch summary {
+        case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).help("CI geslaagd")
+        case .failed: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red).help("CI rood")
+        case .pending: Image(systemName: "clock").foregroundStyle(.orange).help("CI bezig")
+        case .some(.none), nil: Image(systemName: "arrow.triangle.pull").foregroundStyle(.secondary)
+        }
+    }
+
     private func worktreeRow(_ worktree: Worktree) -> some View {
         let running = model.runningSetups.contains(worktree.id ?? -1)
         let hasSessions = !model.openSessions(worktreeId: worktree.id ?? -1).isEmpty
@@ -255,6 +264,13 @@ struct SidebarView: View {
                     Text("Setup loopt")
                 } else if worktree.setupState == .failed {
                     Text("Setup mislukt").foregroundStyle(.red)
+                } else if worktree.status == .prOpen, let number = worktree.prNumber {
+                    let summary = model.pullRequests?.statuses[worktree.id ?? -1]?.summary
+                    ciIcon(summary)
+                    Text("PR #\(number)")
+                } else if worktree.status == .merged {
+                    Image(systemName: "arrow.triangle.merge").foregroundStyle(.purple)
+                    Text("Gemerged")
                 } else if !hasSessions {
                     Text("Nog geen sessie")
                 }

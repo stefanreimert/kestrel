@@ -4,6 +4,29 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.4.0] - Review en pull requests
+
+- Tabblad *Diff* bij een sessie: alle wijzigingen van de worktree tegen de base branch (ook wat Claude al
+  committe en nieuwe bestanden), per bestand met +/−. Vink bestanden af als *Bekeken*; verandert een bestand
+  daarna, dan vervalt het vinkje. *Witruimte negeren* verbergt wijzigingen in alleen spaties.
+- Opmerkingen per regel (plusje of dubbelklik): bewerken, verwijderen en apart of allemaal tegelijk naar Claude
+  sturen in dezelfde sessie. Rechts de laatste samenvatting van Claude en de controles die Claude draaide
+  (tests, builds, linters), met de volledige uitvoer en *Opnieuw draaien*.
+- *Commit & PR maken*: Claude stelt commit-bericht, titel en beschrijving voor; kies de base branch, reviewers,
+  labels en concept. Daarna commit → push → `gh pr create` met voortgang per stap.
+- De inspector en de sidebar tonen de PR en de CI-status (elke minuut bijgewerkt). Wordt de CI rood, dan krijg
+  je een melding en stuur je de fout met één klik naar Claude.
+- Na de merge archiveert Kestrel de sessies en ruimt het de worktree en lokale branch op (beide in te
+  stellen per PR). Met niet-gecommitte wijzigingen blijft de worktree staan. Een sessie waarvan de worktree is
+  opgeruimd blijft leesbaar, maar kan niet meer verder.
+- Tabblad *Terminal*: terminals in de worktree met `PORT`, `WORKTREE` en `REPO_ROOT`, een dev-server-tab
+  (commando per repo in de repo-instellingen) met herstarten en stoppen, de commando's van Claude met hun
+  uitvoer, *Laatste 50 regels naar Claude sturen* en *Open in Terminal.app*.
+- In een smal venster klappen de zijpanelen van *Diff* en *Terminal* in; de knop met het paneel-icoon haalt ze
+  terug.
+- Status, diff en review-status werken live bij als er iets in de worktree verandert (FSEvents).
+- Opgelost: *Repo koppelen* liep vast als je de map veranderde nadat er al een repo was gevonden.
+
 ## [0.3.1] - Updates vanuit de app
 
 - Instellingen › Updates: geïnstalleerde versie en bronmap, kanaal *Releases* (tags) of *Nieuwste* (`main`),

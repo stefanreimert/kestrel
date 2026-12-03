@@ -7,13 +7,27 @@ public struct ToolCall: Sendable, Equatable {
     public var input: JSONValue
     public var result: String?
     public var isError: Bool
+    /// When the call and its result came in; only for live events, not for a conversation read from a transcript.
+    public var startedAt: Date?
+    public var finishedAt: Date?
 
-    public init(id: String, name: String, input: JSONValue, result: String? = nil, isError: Bool = false) {
+    public init(
+        id: String, name: String, input: JSONValue, result: String? = nil, isError: Bool = false, startedAt: Date? = nil,
+        finishedAt: Date? = nil
+    ) {
         self.id = id
         self.name = name
         self.input = input
         self.result = result
         self.isError = isError
+        self.startedAt = startedAt
+        self.finishedAt = finishedAt
+    }
+
+    /// How long the call took, when both moments are known.
+    public var duration: TimeInterval? {
+        guard let startedAt, let finishedAt else { return nil }
+        return finishedAt.timeIntervalSince(startedAt)
     }
 
     public var isFinished: Bool { result != nil }
@@ -95,17 +109,17 @@ public struct Conversation: Sendable, Equatable {
     }
 
     /// Applies one live event.
-    public mutating func apply(_ event: StreamEvent) {
+    public mutating func apply(_ event: StreamEvent, at now: Date = Date()) {
         switch event {
         case .assistant(let blocks, _, let parent, let model):
             guard parent == nil, model != "<synthetic>" else { return }
-            for block in blocks { addAssistant(block) }
+            for block in blocks { addAssistant(block, at: now) }
         case .user(let blocks, let isReplay, let parent):
             guard parent == nil, !isReplay else { return }
             for block in blocks {
                 switch block {
                 case .toolResult(let id, let content, let isError):
-                    attachResult(id, content, isError)
+                    attachResult(id, content, isError, at: now)
                 case .text(let text) where text.hasPrefix(Self.interruptMarker):
                     addInterrupted()
                 default:
@@ -154,7 +168,7 @@ public struct Conversation: Sendable, Equatable {
 
     // MARK: Building
 
-    private mutating func addAssistant(_ block: ContentBlock) {
+    private mutating func addAssistant(_ block: ContentBlock, at now: Date? = nil) {
         switch block {
         case .text(let text):
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
@@ -172,16 +186,17 @@ public struct Conversation: Sendable, Equatable {
                 return
             }
             toolIndex[id] = items.count
-            append(.tool(ToolCall(id: id, name: name, input: input)))
+            append(.tool(ToolCall(id: id, name: name, input: input, startedAt: now)))
         default:
             break
         }
     }
 
-    private mutating func attachResult(_ id: String, _ content: String, _ isError: Bool) {
+    private mutating func attachResult(_ id: String, _ content: String, _ isError: Bool, at now: Date? = nil) {
         guard let index = toolIndex[id], case .tool(var call) = items[index].kind else { return }
         call.result = content
         call.isError = isError
+        call.finishedAt = now
         items[index].kind = .tool(call)
     }
 

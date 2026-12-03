@@ -71,4 +71,6 @@ KESTREL_INSTALL_DIR=/tmp/x scripts/install.sh --no-open   # installatiescript pr
   `docs/logo/kestrel-icon.svg`. Draai het na een wijziging aan het logo en commit beide.
 - `KESTREL_SUPPORT_DIR` laat de app een andere datamap gebruiken dan
   `~/Library/Application Support/Kestrel`.
+- `KESTREL_GH` laat de app een andere `gh` gebruiken, bijv. een nep-`gh` die uit bestanden antwoordt, om
+  commit, PR, CI en opruimen na merge te proberen zonder GitHub (`open --env KESTREL_GH=… <app>`).
 - Release (`scripts/release.sh`) komt in fase 5; tot dan: mergen en taggen met de hand.

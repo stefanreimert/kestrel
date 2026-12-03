@@ -160,24 +160,35 @@ struct LinkRepoSheet: View {
 
     // MARK: Options
 
+    /// A field of the draft. Not `Binding($draft)`: that one force-unwraps, and a text field still reads it in the
+    /// update in which a new folder makes the draft nil, which crashed the app.
+    private func field<Value>(_ keyPath: WritableKeyPath<Repo, Value>, _ fallback: Value) -> Binding<Value> {
+        Binding(get: { draft?[keyPath: keyPath] ?? fallback }, set: { draft?[keyPath: keyPath] = $0 })
+    }
+
     @ViewBuilder private var repoOptions: some View {
-        if let binding = Binding($draft) {
+        if draft != nil {
             VStack(alignment: .leading, spacing: 14) {
                 FieldLabel(title: "Map voor worktrees") {
-                    TextField("~/.worktrees/naam", text: binding.worktreeRoot)
+                    TextField("~/.worktrees/naam", text: field(\.worktreeRoot, ""))
                         .textFieldStyle(.roundedBorder)
                 }
                 FieldLabel(title: "Setup-script per nieuwe worktree",
                            caption: "Draait automatisch in elke nieuwe worktree, voordat de sessie start. Je krijgt $PORT, $WORKTREE en $REPO_ROOT mee.") {
-                    ScriptEditor(text: binding.setupScript)
+                    ScriptEditor(text: field(\.setupScript, ""))
                         .frame(height: 90)
+                }
+                FieldLabel(title: "Dev-server-commando", caption: "Voor de terminal van een worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT") {
+                    TextField("npm run dev", text: field(\.devCommand, ""))
+                        .font(.system(.body, design: .monospaced))
+                        .textFieldStyle(.roundedBorder)
                 }
                 HStack(alignment: .top, spacing: 16) {
                     FieldLabel(title: "Poortbereik dev-server") {
-                        PortRangeFields(start: binding.portRangeStart, end: binding.portRangeEnd)
+                        PortRangeFields(start: field(\.portRangeStart, 3000), end: field(\.portRangeEnd, 3010))
                     }
                     FieldLabel(title: "Standaardmodel") {
-                        Picker("", selection: binding.defaultModel) {
+                        Picker("", selection: field(\.defaultModel, .opus)) {
                             ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
                         }
                         .labelsHidden()
