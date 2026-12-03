@@ -206,6 +206,14 @@ public struct GitService: Sendable {
         try await run(["branch", "-d", name], in: repo).succeeded
     }
 
+    /// Deletes a branch that git does not see as merged (after a squash merge on GitHub), but only when its tip is
+    /// exactly `commit`, the head of the merged pull request: nothing that was not merged gets lost.
+    public func deleteBranch(_ name: String, ifAt commit: String, in repo: URL) async throws -> Bool {
+        let tip = try await run(["rev-parse", "--verify", "--quiet", "refs/heads/\(name)^{commit}"], in: repo)
+        guard tip.succeeded, tip.stdout.trimmingCharacters(in: .whitespacesAndNewlines) == commit else { return false }
+        return try await run(["branch", "-D", name], in: repo).succeeded
+    }
+
     // MARK: Status
 
     /// Status of the checkout at `path`, with ahead/behind against `compareRef` when it exists.

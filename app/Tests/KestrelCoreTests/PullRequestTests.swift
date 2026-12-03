@@ -304,7 +304,8 @@ final class StepLog: @unchecked Sendable {
         var failed: [[CheckRun]] = []
         var merged: [Worktree] = []
         s.monitor.onChecksFailed = { _, checks in failed.append(checks) }
-        s.monitor.onMerged = { worktree in
+        s.monitor.onMerged = { worktree, info in
+            #expect(info.state == .merged)
             merged.append(worktree)
             return "Opgeruimd"
         }
@@ -414,6 +415,84 @@ final class StepLog: @unchecked Sendable {
         try await h.wait("first turn") { h.manager.runtime(id)?.turnActive == false && h.status(id) != .running }
         let answer = await h.manager.ask("Voorstel?", sessionId: id, timeout: .seconds(20))
         #expect(answer == nil)
+        await h.manager.shutdown()
+    }
+}
+
+@MainActor @Suite struct MergeCleanupTests {
+    let basic = Fixtures.cli("basic-two-turns.jsonl")
+
+    private func cleanup(_ h: SessionHarness) -> MergeCleanup {
+        MergeCleanup(
+            database: h.database, sessions: h.manager, worktrees: WorktreeService(database: h.database, git: TestTools.gitService),
+            git: TestTools.gitService)
+    }
+
+    private func branchExists(_ name: String, _ h: SessionHarness) async throws -> Bool {
+        let repo = try #require(try h.database.repo(id: h.worktrees[0].repoId))
+        return try await TestTools.gitService.branchExists(name, in: repo.url)
+    }
+
+    @Test func archivesSessionsAndRemovesACleanWorktree() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        try await h.wait("idle") { h.status(id) == .idle && h.manager.runtime(id)?.hasProcess == true }
+
+        let note = await cleanup(h).run(h.worktrees[0], mergedHead: nil)
+        #expect(note == "Sessie gearchiveerd. Worktree en branch feat-0 opgeruimd.")
+        #expect(h.status(id) == .done)
+        #expect(h.manager.runtime(id)?.hasProcess != true)
+        #expect(!FileManager.default.fileExists(atPath: h.worktrees[0].path))
+        #expect(try await !branchExists("feat-0", h))
+        #expect(try h.database.worktree(id: h.worktreeId)?.status == .removed)
+        await h.manager.shutdown()
+    }
+
+    @Test func neverRemovesUncommittedWork() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        try await h.wait("idle") { h.status(id) == .idle }
+        try "werk\n".write(to: h.worktrees[0].url.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
+        var worktree = h.worktrees[0]
+        worktree.archiveAfterMerge = false
+
+        let note = await cleanup(h).run(worktree, mergedHead: nil)
+        #expect(note == "Worktree niet opgeruimd: er is 1 niet-gecommitte wijziging. Kestrel gooit geen werk weg.")
+        #expect(FileManager.default.fileExists(atPath: worktree.url.appendingPathComponent("notes.txt").path))
+        #expect(h.status(id) != .done, "the session stays, so the work can be finished")
+        #expect(try await branchExists("feat-0", h))
+
+        worktree.archiveAfterMerge = true
+        let second = await cleanup(h).run(worktree, mergedHead: nil)
+        #expect(second?.hasPrefix("Sessie gearchiveerd. Worktree niet opgeruimd") == true)
+        #expect(h.status(id) == .done)
+        #expect(FileManager.default.fileExists(atPath: worktree.path))
+        await h.manager.shutdown()
+    }
+
+    @Test func squashMergedBranchGoesOnlyAtTheMergedCommit() async throws {
+        let h = try await SessionHarness(fixture: basic, worktreeCount: 2)
+        for worktree in h.worktrees {
+            try "x\n".write(to: worktree.url.appendingPathComponent("x.txt"), atomically: true, encoding: .utf8)
+            try await TestTools.git(["add", "-A"], in: worktree.url)
+            try await TestTools.git(["-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "x"], in: worktree.url)
+        }
+        let tip0 = try await TestTools.git(["rev-parse", "HEAD"], in: h.worktrees[0].url).trimmingCharacters(in: .whitespacesAndNewlines)
+
+        let note = await cleanup(h).run(h.worktrees[0], mergedHead: tip0)
+        #expect(note == "Worktree en branch feat-0 opgeruimd.")
+        #expect(try await !branchExists("feat-0", h))
+
+        // GitHub merged an older commit: the newer local work stays on the branch.
+        let other = await cleanup(h).run(h.worktrees[1], mergedHead: "0000000000000000000000000000000000000000")
+        #expect(other == "Worktree opgeruimd; branch feat-1 bewaard, want git ziet hem niet als gemerged.")
+        #expect(try await branchExists("feat-1", h))
+
+        // Nothing asked: nothing done.
+        var nothing = h.worktrees[1]
+        nothing.cleanupAfterMerge = false
+        nothing.archiveAfterMerge = false
+        #expect(await cleanup(h).run(nothing, mergedHead: nil) == nil)
         await h.manager.shutdown()
     }
 }

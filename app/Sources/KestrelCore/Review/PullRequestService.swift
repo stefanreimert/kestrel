@@ -56,14 +56,20 @@ public struct PullRequestInfo: Equatable, Sendable, Decodable {
     public var isDraft: Bool?
     public var mergedAt: Date?
     public var title: String?
+    /// The last commit of the PR's branch, as GitHub has it.
+    public var headRefOid: String?
 
-    public init(number: Int, url: String, state: State, isDraft: Bool? = nil, mergedAt: Date? = nil, title: String? = nil) {
+    public init(
+        number: Int, url: String, state: State, isDraft: Bool? = nil, mergedAt: Date? = nil, title: String? = nil,
+        headRefOid: String? = nil
+    ) {
         self.number = number
         self.url = url
         self.state = state
         self.isDraft = isDraft
         self.mergedAt = mergedAt
         self.title = title
+        self.headRefOid = headRefOid
     }
 }
 
@@ -219,7 +225,7 @@ public struct PullRequestService: Sendable {
     }
 
     public func view(_ number: Int, in worktree: URL) async throws -> PullRequestInfo {
-        let result = try await gh.run(["pr", "view", String(number), "--json", "number,url,state,isDraft,mergedAt,title"], in: worktree, timeout: .seconds(60))
+        let result = try await gh.run(["pr", "view", String(number), "--json", "number,url,state,isDraft,mergedAt,title,headRefOid"], in: worktree, timeout: .seconds(60))
         guard result.succeeded else { throw GhError(message: Self.firstLine(result.stderr) ?? "gh pr view is mislukt.") }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601

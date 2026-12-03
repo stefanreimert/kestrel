@@ -21,7 +21,7 @@ public final class PullRequestMonitor {
     public private(set) var mergeNotes: [Int64: String] = [:]
 
     /// A PR was merged: archive sessions and clean up as the worktree asks. Returns a note for the user.
-    @ObservationIgnored public var onMerged: (@MainActor (Worktree) async -> String?)?
+    @ObservationIgnored public var onMerged: (@MainActor (Worktree, PullRequestInfo) async -> String?)?
     /// The checks of a PR turned red.
     @ObservationIgnored public var onChecksFailed: (@MainActor (Worktree, [CheckRun]) -> Void)?
     @ObservationIgnored public var interval: Duration = .seconds(60)
@@ -114,7 +114,7 @@ public final class PullRequestMonitor {
             record.status = .merged
             record.prUrl = info.url
             try database.update(record)
-            if let note = await onMerged?(record) { mergeNotes[id] = note }
+            if let note = await onMerged?(record, info) { mergeNotes[id] = note }
         case .closed where record.status == .prOpen:
             // Closed without merging: the worktree is just active again; the PR number stays for reference.
             record.status = .active
