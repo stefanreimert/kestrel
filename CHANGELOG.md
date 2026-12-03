@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.5.0] - Conflictoverzicht: overzicht en bijwerken
+
 - *Conflictoverzicht* per repo (in de sidebar onder de repo): welke worktrees dezelfde bestanden wijzigen, welke met
   main of met elkaar zouden botsen (met de bestanden), hoe ver elke worktree achterloopt, de mergevolgorde van
   open PR's en dubbele nummers. Alles via git, zonder tokens; niet-gecommit werk telt mee en geen worktree
