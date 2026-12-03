@@ -63,7 +63,10 @@ KESTREL_INSTALL_DIR=/tmp/x scripts/install.sh --no-open   # installatiescript pr
 ```
 
 - `scripts/bundle.sh <debug|release> <map>` maakt `Kestrel.app` (Info.plist uit `VERSION`, ad-hoc
-  gesigneerd); `dev.sh` en `install.sh` gebruiken het.
+  gesigneerd); `dev.sh`, `install.sh` en de updater in de app gebruiken het. `KESTREL_SOURCE` (bronmap voor
+  updates) en `KESTREL_BUNDLE_ID` (bijv. een eigen id voor een proefinstallatie) sturen het.
+- Updates proberen zonder je eigen app: installeer uit een kloon met tags in een tijdelijke map, met
+  `KESTREL_INSTALL_DIR`, `KESTREL_BUNDLE_ID` en open met `open --env KESTREL_SUPPORT_DIR=…`.
 - `scripts/make-icon.sh` maakt `app/Resources/AppIcon.icns` (en een PNG van 1024 px) uit
   `docs/logo/kestrel-icon.svg`. Draai het na een wijziging aan het logo en commit beide.
 - `KESTREL_SUPPORT_DIR` laat de app een andere datamap gebruiken dan

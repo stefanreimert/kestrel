@@ -4,6 +4,20 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.3.1] - Updates vanuit de app
+
+- Instellingen › Updates: geïnstalleerde versie en bronmap, kanaal *Releases* (tags) of *Nieuwste* (`main`),
+  controleren bij opstarten en daarna elke 6 uur (`git fetch --tags` in de bron) of met *Nu controleren*.
+- Is er een nieuwere versie, dan zie je de wijzigingen uit `CHANGELOG.md`, krijg je één melding en staat er een
+  regel onder de sidebar.
+- *Bouwen en bijwerken* bouwt de nieuwe versie naast de huidige, in een eigen kloon van de bron; je checkout en
+  branches blijven onaangeroerd. Mislukt het bouwen, dan verandert er niets en zie je het bouwlog.
+- Wisselen zodra alle agents klaar zijn, of meteen: sessies stoppen netjes en gaan na de herstart verder. Vóór
+  het wisselen maakt Kestrel een back-up van de database.
+- De vorige versie blijft bewaard (de laatste drie); *Terugzetten…* zet hem terug en laat je data staan.
+- `scripts/bundle.sh` legt de bronmap vast in de app (`KestrelSource`); `KESTREL_SOURCE` en
+  `KESTREL_BUNDLE_ID` sturen dat.
+
 ## [0.3.0] - Approvals en meldingen
 
 - Goedkeuren in de app: vraagt Claude toestemming, dan staat er een kaart onder het gesprek met het commando of
