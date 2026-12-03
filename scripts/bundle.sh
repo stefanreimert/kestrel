@@ -3,7 +3,12 @@
 #
 #   scripts/bundle.sh <debug|release> <output-dir>
 #
-# Prints the path of the finished Kestrel.app on the last line. Used by install.sh and dev.sh.
+# Prints the path of the finished Kestrel.app on the last line. Used by install.sh, dev.sh and by the app
+# itself when it builds an update.
+#
+#   KESTREL_SOURCE     the checkout the app updates from (default: this checkout); in Info.plist
+#   KESTREL_BUNDLE_ID  bundle identifier (default: local.kestrel.Kestrel); an update keeps the
+#                         identifier of the app it replaces
 set -euo pipefail
 
 CONFIG="${1:?gebruik: bundle.sh <debug|release> <output-dir>}"
@@ -13,7 +18,9 @@ PACKAGE="$ROOT/app"
 VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
 BUILD_NUMBER="$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 1)"
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
-BUNDLE_ID="local.kestrel.Kestrel"
+BUNDLE_ID="${KESTREL_BUNDLE_ID:-local.kestrel.Kestrel}"
+SOURCE="${KESTREL_SOURCE:-$ROOT}"
+SOURCE_XML="$(printf '%s' "$SOURCE" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
 
 echo "→ Bouwen ($CONFIG, versie $VERSION)…" >&2
 swift build -c "$CONFIG" --package-path "$PACKAGE" --product Kestrel >&2
@@ -46,6 +53,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD_NUMBER</string>
   <key>KestrelCommit</key><string>$COMMIT</string>
+  <key>KestrelSource</key><string>$SOURCE_XML</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>

@@ -2,17 +2,31 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// Instellingen: Algemeen (theme, sessions, worktrees) and Claude Code.
+/// The tabs of Instellingen; the selected one is remembered (and set when a notification opens Updates).
+enum SettingsTab: String {
+    case general, claude, updates
+
+    static let storageKey = "settingsTab"
+}
+
+/// Instellingen: Algemeen (theme, sessions, worktrees), Claude Code and Updates.
 struct SettingsView: View {
+    @AppStorage(SettingsTab.storageKey) private var tab = SettingsTab.general.rawValue
+
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             GeneralSettings()
                 .tabItem { Label("Algemeen", systemImage: "gearshape") }
+                .tag(SettingsTab.general.rawValue)
             ScrollView {
                 ClaudeSetupView(showsIntro: false).padding(20)
             }
             .frame(width: 620, height: 440)
             .tabItem { Label("Claude Code", systemImage: "terminal") }
+            .tag(SettingsTab.claude.rawValue)
+            UpdatesSettings()
+                .tabItem { Label("Updates", systemImage: "arrow.down.circle") }
+                .tag(SettingsTab.updates.rawValue)
         }
     }
 }

@@ -110,6 +110,20 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
     }
 
+    /// A newer Kestrel: once per version, not again after a restart.
+    func post(update: AvailableUpdate) {
+        guard let center, model?.settings.notificationsEnabled == true else { return }
+        let key = "notifiedUpdateCommit"
+        guard UserDefaults.standard.string(forKey: key) != update.commit else { return }
+        UserDefaults.standard.set(update.commit, forKey: key)
+        let content = UNMutableNotificationContent()
+        content.title = "Kestrel \(update.version) is beschikbaar"
+        content.body = update.changes.first?.items.first ?? update.label
+        content.categoryIdentifier = Category.plain
+        content.userInfo = ["kind": "update"]
+        center.add(UNNotificationRequest(identifier: "update", content: content, trigger: nil))
+    }
+
     /// The number of waiting requests on the Dock icon.
     func updateBadge() {
         let count = model?.sessions?.openRequests.count ?? 0
@@ -132,7 +146,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         let action = response.actionIdentifier
         let sessionId = (info["sessionId"] as? NSNumber)?.int64Value
         let requestId = (info["requestId"] as? NSNumber)?.int64Value
-        await MainActor.run { self.handle(action: action, sessionId: sessionId, requestId: requestId) }
+        let kind = info["kind"] as? String
+        await MainActor.run { self.handle(action: action, kind: kind, sessionId: sessionId, requestId: requestId) }
     }
 
     nonisolated func userNotificationCenter(
@@ -143,8 +158,12 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         return quiet ? [.list] : [.banner, .list, .sound]
     }
 
-    private func handle(action: String, sessionId: Int64?, requestId: Int64?) {
+    private func handle(action: String, kind: String?, sessionId: Int64?, requestId: Int64?) {
         guard let model else { return }
+        if kind == "update" {
+            if action != UNNotificationDismissActionIdentifier { model.showUpdates() }
+            return
+        }
         switch action {
         case Action.allow:
             // Check again: only safe requests get this button, but the request may have changed since.

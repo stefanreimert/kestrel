@@ -120,6 +120,55 @@ public struct GitService: Sendable {
         try await checked(["fetch", "--prune", "--quiet", remote], in: repo, timeout: .seconds(180))
     }
 
+    /// Fetches branches and all tags. No `--prune`: with `--tags` that would also delete local tags.
+    public func fetchTags(_ repo: URL, remote: String = "origin") async throws {
+        try await checked(["fetch", "--tags", "--quiet", remote], in: repo, timeout: .seconds(180))
+    }
+
+    // MARK: Refs and history
+
+    /// Tag names matching a glob such as `v*`.
+    public func tags(matching pattern: String, in repo: URL) async throws -> [String] {
+        try await checked(["tag", "--list", pattern], in: repo)
+            .split(whereSeparator: \.isNewline).map(String.init)
+    }
+
+    /// The full commit hash `ref` points at, or nil when it does not exist.
+    public func commit(_ ref: String, in repo: URL) async throws -> String? {
+        let result = try await run(["rev-parse", "--verify", "--quiet", ref + "^{commit}"], in: repo)
+        guard result.succeeded else { return nil }
+        let hash = result.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+        return hash.isEmpty ? nil : hash
+    }
+
+    /// The contents of `path` at `ref`, or nil when the file is not there.
+    public func show(_ path: String, at ref: String, in repo: URL) async throws -> String? {
+        let result = try await run(["show", "\(ref):\(path)"], in: repo)
+        return result.succeeded ? result.stdout : nil
+    }
+
+    /// Whether `ancestor` is reachable from `descendant` (a commit counts as its own ancestor).
+    public func isAncestor(_ ancestor: String, of descendant: String, in repo: URL) async throws -> Bool {
+        try await run(["merge-base", "--is-ancestor", ancestor, descendant], in: repo).succeeded
+    }
+
+    /// The number of commits in `to` that are not in `from`.
+    public func commitCount(from: String, to: String, in repo: URL) async throws -> Int? {
+        let result = try await run(["rev-list", "--count", "\(from)..\(to)"], in: repo)
+        guard result.succeeded else { return nil }
+        return Int(result.stdout.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// Adds a worktree with a detached HEAD at `ref`, for building a version without touching any branch.
+    public func addDetachedWorktree(repo: URL, path: URL, ref: String) async throws {
+        try await checked(["worktree", "add", "--detach", "--quiet", path.path, ref], in: repo)
+    }
+
+    /// Removes a worktree Kestrel made for itself (such as an update build), changes and all.
+    public func forceRemoveWorktree(repo: URL, path: URL) async throws {
+        try await checked(["worktree", "remove", "--force", path.path], in: repo)
+    }
+
     // MARK: Worktrees
 
     public func addWorktree(repo: URL, path: URL, newBranch: String, startPoint: String) async throws {

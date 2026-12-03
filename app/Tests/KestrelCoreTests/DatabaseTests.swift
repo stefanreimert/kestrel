@@ -23,6 +23,39 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: paths.backupDirectory.path))
     }
 
+    /// *Vorige versie terugzetten* keeps the data: an older app must open a database that a newer version
+    /// already migrated further (extra tables, columns with defaults).
+    @Test func anOlderVersionOpensANewerDatabase() throws {
+        let dir = try TempDir()
+        let paths = AppPaths(supportDirectory: dir.url)
+        let newer = try AppDatabase.open(paths: paths)
+        try newer.writer.write { db in
+            try db.execute(sql: "INSERT INTO grdb_migrations (identifier) VALUES ('v99-from-the-future')")
+            try db.execute(sql: "CREATE TABLE future (id INTEGER PRIMARY KEY)")
+            try db.execute(sql: "ALTER TABLE settings ADD COLUMN futureFlag INTEGER NOT NULL DEFAULT 0")
+        }
+        var settings = try newer.settings()
+        settings.maxParallel = 5
+        try newer.save(settings)
+
+        let older = try AppDatabase.open(paths: paths)
+        #expect(older.backupFile == nil)
+        #expect(try older.settings().maxParallel == 5)
+        settings.maxParallel = 4
+        try older.save(settings)
+        #expect(try older.settings().maxParallel == 4)
+    }
+
+    @Test func backupBeforeASwap() throws {
+        let dir = try TempDir()
+        let paths = AppPaths(supportDirectory: dir.url)
+        let db = try AppDatabase.open(paths: paths)
+        let file = try db.backup(to: paths.backupDirectory, label: "voor-0.4.0")
+        #expect(file.lastPathComponent.hasSuffix("-voor-0.4.0.sqlite"))
+        let copy = try DatabaseQueue(path: file.path)
+        #expect(try copy.read { try Int.fetchOne($0, sql: "SELECT maxParallel FROM settings") } == 3)
+    }
+
     @Test func pendingMigrationOnExistingFileMakesBackupFirst() throws {
         let dir = try TempDir()
         let paths = AppPaths(supportDirectory: dir.url)
