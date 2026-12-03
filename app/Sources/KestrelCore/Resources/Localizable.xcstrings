@@ -465,22 +465,6 @@
         }
       }
     },
-    "Afspraak over nummers in deze repo (van Kestrel):" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Numbering agreement for this repo (from Kestrel):"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afspraak over nummers in deze repo (van Kestrel):"
-          }
-        }
-      }
-    },
     "Alleen instructies" : {
       "localizations" : {
         "en" : {
@@ -1445,22 +1429,6 @@
         }
       }
     },
-    "Het patroon is geen geldige reguliere expressie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The pattern is not a valid regular expression."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het patroon is geen geldige reguliere expressie."
-          }
-        }
-      }
-    },
     "Het setup-script kon niet starten: %@" : {
       "localizations" : {
         "en" : {
@@ -1633,22 +1601,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niets te committen"
-          }
-        }
-      }
-    },
-    "Nieuwe bugs worden een GitHub-issue (`gh issue create`). Geef nieuwe punten in plannen geen nummer; dat gebeurt op main na de merge." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New bugs become a GitHub issue (`gh issue create`). Do not number new items in plans; that happens on main after the merge."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nieuwe bugs worden een GitHub-issue (`gh issue create`). Geef nieuwe punten in plannen geen nummer; dat gebeurt op main na de merge."
           }
         }
       }

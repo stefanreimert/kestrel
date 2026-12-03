@@ -199,22 +199,6 @@
         }
       }
     },
-    "%@ staat ook in %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ is also in %2$@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ staat ook in %2$@"
-          }
-        }
-      }
-    },
     "%@ tokens" : {
       "localizations" : {
         "en" : {
@@ -300,22 +284,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@: nieuw conflict"
-          }
-        }
-      }
-    },
-    "%@: “%@” en %@: “%@”" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: “%2$@” and %3$@: “%4$@”"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: “%2$@” en %3$@: “%4$@”"
           }
         }
       }
@@ -479,22 +447,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld commits op %2$@"
-          }
-        }
-      }
-    },
-    "%lld dubbele nummers" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld duplicate numbers"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld dubbele nummers"
           }
         }
       }
@@ -819,22 +771,6 @@
         }
       }
     },
-    "+ Lijst" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+ List"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+ Lijst"
-          }
-        }
-      }
-    },
     "+ Worktree" : {
       "localizations" : {
         "en" : {
@@ -924,22 +860,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 bestand, botst niet"
-          }
-        }
-      }
-    },
-    "1 dubbel nummer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 duplicate number"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 dubbel nummer"
           }
         }
       }
@@ -3430,22 +3350,6 @@
         }
       }
     },
-    "Dubbele nummers" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duplicate Numbers"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dubbele nummers"
-          }
-        }
-      }
-    },
     "Edits automatisch" : {
       "localizations" : {
         "en" : {
@@ -3586,38 +3490,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eigen antwoord"
-          }
-        }
-      }
-    },
-    "Elke sessie van deze repo krijgt dit mee. Een wijziging geldt voor nieuwe sessies." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every session in this repo gets this. A change applies to new sessions."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elke sessie van deze repo krijgt dit mee. Een wijziging geldt voor nieuwe sessies."
-          }
-        }
-      }
-    },
-    "Elke sessie van deze repo krijgt dit mee. Een wijziging geldt voor nieuwe sessies. Leeg: geen afspraak." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every session in this repo gets this. A change applies to new sessions. Empty: no agreement."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elke sessie van deze repo krijgt dit mee. Een wijziging geldt voor nieuwe sessies. Leeg: geen afspraak."
           }
         }
       }
@@ -3862,22 +3734,6 @@
         }
       }
     },
-    "Geef elke genummerde lijst een naam, een pad en een patroon." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Give every numbered list a name, a path and a pattern."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geef elke genummerde lijst een naam, een pad en een patroon."
-          }
-        }
-      }
-    },
     "Geen" : {
       "localizations" : {
         "en" : {
@@ -3890,22 +3746,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen"
-          }
-        }
-      }
-    },
-    "Geen afspraak." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No agreement."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen afspraak."
           }
         }
       }
@@ -4050,22 +3890,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gemerged"
-          }
-        }
-      }
-    },
-    "Genummerde lijsten" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Numbered lists"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Genummerde lijsten"
           }
         }
       }
@@ -4422,22 +4246,6 @@
         }
       }
     },
-    "Het conflictoverzicht meldt een nummer dat twee branches, of een branch en main, voor iets anders gebruiken. Pad: een bestand (docs/BUGS.md) of een map met één bestand per punt (docs/bugs/). Patroon: een reguliere expressie; de eerste groep is het nummer, bijvoorbeeld B-(\\d+) of ^(\\d+)-." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The conflict overview reports a number that two branches, or a branch and main, use for different things. Path: a file (docs/BUGS.md) or a folder with one file per item (docs/bugs/). Pattern: a regular expression; the first group is the number, for example B-(\\d+) or ^(\\d+)-."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het conflictoverzicht meldt een nummer dat twee branches, of een branch en main, voor iets anders gebruiken. Pad: een bestand (docs/BUGS.md) of een map met één bestand per punt (docs/bugs/). Patroon: een reguliere expressie; de eerste groep is het nummer, bijvoorbeeld B-(\\d+) of ^(\\d+)-."
-          }
-        }
-      }
-    },
     "Het bericht gaat naar de sessie zodra deze beurt klaar is" : {
       "localizations" : {
         "en" : {
@@ -4450,22 +4258,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het bericht gaat naar de sessie zodra deze beurt klaar is"
-          }
-        }
-      }
-    },
-    "Het patroon van %@ is geen geldige reguliere expressie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The pattern of %@ is not a valid regular expression."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het patroon van %@ is geen geldige reguliere expressie."
           }
         }
       }
@@ -4562,22 +4354,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het setup-script van deze worktree loopt nog."
-          }
-        }
-      }
-    },
-    "Hetzelfde nummer voor iets anders. Geef er één een nieuw nummer, of laat het nummeren aan main over (de nummerafspraak)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The same number for different things. Give one of them a new number, or leave numbering to main (the numbering agreement)."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hetzelfde nummer voor iets anders. Geef er één een nieuw nummer, of laat het nummeren aan main over (de nummerafspraak)."
           }
         }
       }
@@ -5346,22 +5122,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lees de diff opnieuw"
-          }
-        }
-      }
-    },
-    "Lijst verwijderen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove list"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lijst verwijderen"
           }
         }
       }
@@ -6166,22 +5926,6 @@
         }
       }
     },
-    "Nog geen lijsten. Voeg er een toe om dubbele nummers te zien, bijvoorbeeld docs/BUGS.md met B-(\\d+)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No lists yet. Add one to see duplicate numbers, for example docs/BUGS.md with B-(\\d+)."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nog geen lijsten. Voeg er een toe om dubbele nummers te zien, bijvoorbeeld docs/BUGS.md met B-(\\d+)."
-          }
-        }
-      }
-    },
     "Nog geen repo's" : {
       "localizations" : {
         "en" : {
@@ -6370,22 +6114,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nu wisselen"
-          }
-        }
-      }
-    },
-    "Nummerafspraak" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Numbering agreement"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nummerafspraak"
           }
         }
       }
@@ -6998,22 +6726,6 @@
         }
       }
     },
-    "Pad" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Path"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pad"
-          }
-        }
-      }
-    },
     "Paneel" : {
       "localizations" : {
         "en" : {
@@ -7058,22 +6770,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas het plan aan: %@"
-          }
-        }
-      }
-    },
-    "Patroon" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pattern"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Patroon"
           }
         }
       }
@@ -8050,22 +7746,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Standaardmodel"
-          }
-        }
-      }
-    },
-    "Standaardtekst terugzetten" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore Default Text"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standaardtekst terugzetten"
           }
         }
       }
@@ -9426,22 +9106,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Werkt elke worktree bij die achterloopt en dat zonder conflict, zonder lopende beurt en zonder niet-gecommitte wijzigingen kan"
-          }
-        }
-      }
-    },
-    "Wijzig in repo-instellingen…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change in Repo Settings…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wijzig in repo-instellingen…"
           }
         }
       }

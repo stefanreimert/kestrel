@@ -526,16 +526,11 @@ final class AppModel {
         (try? database?.seinhuisSettings(repoId: repoId)) ?? ConflictOverviewSettings(repoId: repoId)
     }
 
-    func numberSeries(repoId: Int64) -> [NumberSeries] {
-        (try? database?.numberSeries(repoId: repoId)) ?? []
-    }
-
-    /// Saves the conflict overview options (and the series when given) and looks again.
-    func save(_ settings: ConflictOverviewSettings, series: [NumberSeries]? = nil) {
+    /// Saves the conflict overview options and looks again.
+    func save(_ settings: ConflictOverviewSettings) {
         guard let database else { return }
         do {
             try database.save(settings)
-            if let series { try database.replaceNumberSeries(series, repoId: settings.repoId) }
             conflictOverviewRevision += 1
             conflictOverview?.scheduleScan(repoId: settings.repoId)
         } catch {

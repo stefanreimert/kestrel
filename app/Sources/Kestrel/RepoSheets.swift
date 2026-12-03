@@ -109,8 +109,6 @@ struct RepoSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var error: String?
     @State private var conflictOverview: ConflictOverviewSettings?
-    @State private var numberingRule = ""
-    @State private var series: [NumberSeries] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -181,51 +179,11 @@ struct RepoSettingsSheet: View {
             Text("Als het zonder conflict kan, er geen beurt loopt en alles gecommit is. Staat standaard uit.")
                 .font(.caption).foregroundStyle(.secondary)
         }
-        FieldLabel(title: "Nummerafspraak",
-                   caption: "Elke sessie van deze repo krijgt dit mee. Een wijziging geldt voor nieuwe sessies. Leeg: geen afspraak.") {
-            PromptEditor(text: $numberingRule).frame(height: 70)
-            if numberingRule != ConflictOverviewSettings.standardNumberingRule {
-                Button("Standaardtekst terugzetten") { numberingRule = ConflictOverviewSettings.standardNumberingRule }
-                    .buttonStyle(.link)
-            }
-        }
-        FieldLabel(title: "Genummerde lijsten",
-                   caption: "Het conflictoverzicht meldt een nummer dat twee branches, of een branch en main, voor iets anders gebruiken. Pad: een bestand (docs/BUGS.md) of een map met één bestand per punt (docs/bugs/). Patroon: een reguliere expressie; de eerste groep is het nummer, bijvoorbeeld B-(\\d+) of ^(\\d+)-.") {
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach($series) { $item in
-                    HStack(spacing: 6) {
-                        TextField("Naam", text: $item.name).frame(width: 110)
-                        TextField(text: $item.path, prompt: Text(verbatim: "docs/BUGS.md")) { Text("Pad") }
-                            .font(.system(.body, design: .monospaced))
-                        TextField(text: $item.pattern, prompt: Text(verbatim: "B-(\\d+)")) { Text("Patroon") }
-                            .font(.system(.body, design: .monospaced))
-                            .frame(width: 130)
-                            .foregroundStyle(item.pattern.isEmpty || item.isValidPattern ? Color.primary : Color.red)
-                        Button {
-                            series.removeAll { $0.id == item.id }
-                        } label: {
-                            Image(systemName: "minus.circle")
-                        }
-                        .buttonStyle(.borderless)
-                        .help("Lijst verwijderen")
-                    }
-                    .textFieldStyle(.roundedBorder)
-                }
-                Button("+ Lijst") {
-                    // Temporary negative ids keep rows apart until they are saved.
-                    let next = (series.compactMap(\.id).min() ?? 0) - 1
-                    series.append(NumberSeries(id: min(next, -1), repoId: repo.id ?? -1, name: "", path: "", pattern: ""))
-                }
-            }
-        }
     }
 
     private func load() {
         guard let id = repo.id else { return }
-        let settings = model.seinhuisSettings(repoId: id)
-        conflictOverview = settings
-        numberingRule = settings.numberingRule ?? ConflictOverviewSettings.standardNumberingRule
-        series = model.numberSeries(repoId: id)
+        conflictOverview = model.seinhuisSettings(repoId: id)
     }
 
     private func save() {
@@ -241,27 +199,8 @@ struct RepoSettingsSheet: View {
             error = String(localized: "Het poortbereik klopt niet.")
             return
         }
-        let lists = series.map { item -> NumberSeries in
-            var copy = item
-            copy.name = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            copy.path = item.path.trimmingCharacters(in: .whitespacesAndNewlines)
-            copy.pattern = item.pattern.trimmingCharacters(in: .whitespacesAndNewlines)
-            return copy
-        }.filter { !($0.name.isEmpty && $0.path.isEmpty && $0.pattern.isEmpty) }
-        guard lists.allSatisfy({ !$0.name.isEmpty && !$0.path.isEmpty && !$0.pattern.isEmpty }) else {
-            error = String(localized: "Geef elke genummerde lijst een naam, een pad en een patroon.")
-            return
-        }
-        if let bad = lists.first(where: { !$0.isValidPattern }) {
-            error = String(localized: "Het patroon van \(bad.name) is geen geldige reguliere expressie.")
-            return
-        }
         model.save(repo)
-        if var settings = conflictOverview {
-            // The standard text stays "standard", so it follows the app's language.
-            settings.numberingRule = numberingRule == ConflictOverviewSettings.standardNumberingRule ? nil : numberingRule
-            model.save(settings, series: lists)
-        }
+        if let conflictOverview { model.save(conflictOverview) }
         dismiss()
     }
 }

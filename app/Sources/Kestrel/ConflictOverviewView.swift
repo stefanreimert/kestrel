@@ -2,7 +2,7 @@ import SwiftUI
 import KestrelCore
 
 /// Werkruimte · Conflictoverzicht (Conflictoverzicht.html): per repo which worktrees touch the same files, which conflict with the base
-/// branch or each other, how far behind they are, the merge order, numbers that clash, and updating.
+/// branch or each other, how far behind they are, the merge order, and updating.
 struct ConflictOverviewView: View {
     var repo: Repo
 
@@ -93,11 +93,8 @@ struct ConflictOverviewView: View {
             if base > 0 { SignalChip(text: Text("\(base) botst met main"), tint: .red) }
             if pairs > 0 { SignalChip(text: Text(pairs == 1 ? "1 paar botst" : "\(pairs) paren botsen"), tint: .orange) }
             if touching > 0 { SignalChip(text: Text(touching == 1 ? "1 paar raakt elkaar" : "\(touching) paren raken elkaar"), tint: .blue) }
-            if !signals.numbers.isEmpty {
-                SignalChip(text: Text(signals.numbers.count == 1 ? "1 dubbel nummer" : "\(signals.numbers.count) dubbele nummers"), tint: .orange)
-            }
             if behind > 0 { SignalChip(text: Text(behind == 1 ? "1 loopt achter" : "\(behind) lopen achter"), tint: .gray) }
-            if base + pairs + touching + behind + signals.numbers.count == 0, !signals.worktrees.isEmpty {
+            if base + pairs + touching + behind == 0, !signals.worktrees.isEmpty {
                 SignalChip(text: Text("Alles bij en niets botst"), tint: .green)
             }
         }
@@ -112,9 +109,6 @@ struct ConflictOverviewView: View {
                 if !signals.overlaps.isEmpty { sharedFiles(signals).frame(maxWidth: .infinity) }
                 if !signals.mergeOrder.isEmpty { mergeOrder(signals).frame(maxWidth: .infinity) }
             }
-        }
-        if !signals.numbers.isEmpty || !signals.seriesProblems.isEmpty {
-            numbers(signals)
         }
     }
 
@@ -279,49 +273,14 @@ struct ConflictOverviewView: View {
         return String(localized: "botst met \(others.map { branch($0, signals) }.joined(separator: ", "))")
     }
 
-    private func numbers(_ signals: RepoSignals) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Dubbele nummers").font(.title3.weight(.semibold))
-            if !signals.numbers.isEmpty {
-                Card {
-                    ForEach(Array(signals.numbers.enumerated()), id: \.offset) { index, clash in
-                        if index > 0 { Divider() }
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            SignalChip(text: Text(verbatim: clash.label), tint: .orange)
-                            Text("\(branch(clash.worktreeId, signals)): “\(clash.title)” en \(otherName(clash.other, signals)): “\(clash.otherTitle)”")
-                                .truncationMode(.middle)
-                            Spacer(minLength: 8)
-                            Text(verbatim: clash.series).font(.caption).foregroundStyle(.secondary)
-                        }
-                        .font(.callout)
-                        .lineLimit(1)
-                        .padding(.horizontal, 14).padding(.vertical, 10)
-                    }
-                }
-                Text("Hetzelfde nummer voor iets anders. Geef er één een nieuw nummer, of laat het nummeren aan main over (de nummerafspraak).")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            ForEach(signals.seriesProblems.sorted(by: { $0.key < $1.key }), id: \.key) { name, problem in
-                Banner(style: .warning, text: "\(name): \(problem)" as String)
-            }
-        }
-    }
-
     private func branch(_ id: Int64, _ signals: RepoSignals) -> String {
         signals.worktree(id)?.branch ?? model.worktree(id: id)?.branch ?? "?"
-    }
-
-    private func otherName(_ other: NumberClash.Other, _ signals: RepoSignals) -> String {
-        switch other {
-        case .base: signals.baseName
-        case .worktree(let id): branch(id, signals)
-        }
     }
 }
 
 // MARK: - Pieces
 
-/// A small coloured label: "Botst met main", "raakt", "B-14".
+/// A small coloured label: "Botst met main", "raakt".
 struct SignalChip: View {
     var text: Text
     var tint: Color
@@ -377,7 +336,7 @@ private struct WorktreeSubline: View {
     }
 }
 
-/// What the conflict overview says about one worktree: conflicts, overlap and numbers, each with the files.
+/// What the conflict overview says about one worktree: conflicts and overlap, each with the files.
 struct SignalList: View {
     var worktreeId: Int64
     var signals: RepoSignals
@@ -385,7 +344,6 @@ struct SignalList: View {
     var body: some View {
         let item = signals.worktree(worktreeId)
         let overlaps = signals.overlaps(of: worktreeId)
-        let numbers = signals.numbers(of: worktreeId)
         VStack(alignment: .leading, spacing: 5) {
             if let item, !item.baseConflicts.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
@@ -406,10 +364,7 @@ struct SignalList: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
-            ForEach(Array(numbers.enumerated()), id: \.offset) { _, clash in
-                SignalChip(text: Text("\(clash.label) staat ook in \(otherName(clash))"), tint: .orange)
-            }
-            if (item?.baseConflicts.isEmpty ?? true) && overlaps.isEmpty && numbers.isEmpty {
+            if (item?.baseConflicts.isEmpty ?? true) && overlaps.isEmpty {
                 Text(verbatim: "—").foregroundStyle(.secondary)
             }
         }
@@ -425,12 +380,6 @@ struct SignalList: View {
 
     private func name(_ id: Int64?) -> String {
         id.flatMap { signals.worktree($0)?.branch } ?? "?"
-    }
-
-    private func otherName(_ clash: NumberClash) -> String {
-        let other: Int64? = if case .worktree(let id) = clash.other { id } else { nil }
-        if clash.worktreeId != worktreeId { return name(clash.worktreeId) }
-        return other.map { name($0) } ?? signals.baseName
     }
 }
 
@@ -520,7 +469,7 @@ struct ConflictOverviewSection: View {
     }
 }
 
-/// The right-hand panel of the conflict overview: automatic updating, the numbering agreement and the numbered lists.
+/// The right-hand panel of the conflict overview: automatic updating and how it works.
 private struct ConflictOverviewSidePanel: View {
     var repo: Repo
 
@@ -530,7 +479,6 @@ private struct ConflictOverviewSidePanel: View {
         let repoId = repo.id ?? -1
         let _ = model.conflictOverviewRevision
         let settings = model.seinhuisSettings(repoId: repoId)
-        let series = model.numberSeries(repoId: repoId)
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 8) {
                 PanelHeading(title: "Bijwerken")
@@ -544,39 +492,6 @@ private struct ConflictOverviewSidePanel: View {
                 Text("Als het zonder conflict kan, er geen beurt loopt en alles gecommit is. Staat standaard uit.")
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                PanelHeading(title: "Nummerafspraak")
-                Text(verbatim: settings.effectiveNumberingRule ?? String(localized: "Geen afspraak."))
-                    .font(.callout)
-                    .foregroundStyle(settings.effectiveNumberingRule == nil ? .secondary : .primary)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(8)
-                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-                Text("Elke sessie van deze repo krijgt dit mee. Een wijziging geldt voor nieuwe sessies.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                PanelHeading(title: "Genummerde lijsten")
-                if series.isEmpty {
-                    Text("Nog geen lijsten. Voeg er een toe om dubbele nummers te zien, bijvoorbeeld docs/BUGS.md met B-(\\d+).")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                ForEach(series) { item in
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(verbatim: item.name)
-                        Spacer()
-                        Text(verbatim: "\(item.path) · \(item.pattern)")
-                            .font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
-                            .lineLimit(1).truncationMode(.middle)
-                    }
-                    .font(.callout)
-                }
-                Button("Wijzig in repo-instellingen…") { model.repoSettings = repo }
-                    .buttonStyle(.link)
             }
             VStack(alignment: .leading, spacing: 6) {
                 PanelHeading(title: "Hoe het werkt")
