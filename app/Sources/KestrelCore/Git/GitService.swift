@@ -214,6 +214,13 @@ public struct GitService: Sendable {
         return try await run(["branch", "-D", name], in: repo).succeeded
     }
 
+    /// The git folder of a checkout; for a worktree the folder under the repo's `.git/worktrees/` with its HEAD
+    /// and index.
+    public func gitDirectory(_ path: URL) async throws -> URL {
+        let out = try await checked(["rev-parse", "--absolute-git-dir"], in: path)
+        return URL(fileURLWithPath: out.trimmingCharacters(in: .whitespacesAndNewlines), isDirectory: true)
+    }
+
     // MARK: Status
 
     /// Status of the checkout at `path`, with ahead/behind against `compareRef` when it exists.
