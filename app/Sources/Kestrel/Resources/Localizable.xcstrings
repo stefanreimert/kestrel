@@ -10310,6 +10310,22 @@
         }
       }
     },
+    "poort %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "port %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "poort %@"
+          }
+        }
+      }
+    },
     "projectinstructies" : {
       "localizations" : {
         "en" : {
