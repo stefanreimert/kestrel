@@ -9,15 +9,15 @@ public enum WorktreeError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .invalidBranchName(let name):
-            name.isEmpty ? "Geef een branchnaam op." : "‘\(name)’ is geen geldige branchnaam."
+            name.isEmpty ? localized("Geef een branchnaam op.") : localized("‘\(name)’ is geen geldige branchnaam.")
         case .branchCheckedOut(let name, let path):
-            "\(name) is al uitgecheckt in \(PathFormatting.abbreviate(path))."
+            localized("\(name) is al uitgecheckt in \(PathFormatting.abbreviate(path)).")
         case .folderExists(let path):
-            "\(PathFormatting.abbreviate(path)) bestaat al."
+            localized("\(PathFormatting.abbreviate(path)) bestaat al.")
         case .uncommittedChanges(let count):
             count == 1
-                ? "Er is 1 niet-gecommitte wijziging. Commit of verwijder die eerst; Kestrel gooit geen werk weg."
-                : "Er zijn \(count) niet-gecommitte wijzigingen. Commit of verwijder die eerst; Kestrel gooit geen werk weg."
+                ? localized("Er is 1 niet-gecommitte wijziging. Commit of verwijder die eerst; Kestrel gooit geen werk weg.")
+                : localized("Er zijn \(count) niet-gecommitte wijzigingen. Commit of verwijder die eerst; Kestrel gooit geen werk weg.")
         }
     }
 }
@@ -40,11 +40,11 @@ public struct WorktreePlan: Sendable, Equatable {
     public var compareRef: String
     public var port: Int?
 
-    /// Dutch description of the start point, e.g. "origin/main".
+    /// Description of the start point, e.g. "origin/main".
     public var startDescription: String {
         switch source {
         case .newBranch(let startPoint): startPoint
-        case .existingBranch: "bestaande branch \(branch)"
+        case .existingBranch: localized("bestaande branch \(branch)")
         case .remoteBranch(let ref): ref
         }
     }
@@ -150,7 +150,7 @@ public struct WorktreeService: Sendable {
             do {
                 try await git.fetch(repo.url)
             } catch {
-                warning = "Ophalen van origin is mislukt; de worktree start vanaf de laatst opgehaalde stand. (\(error))"
+                warning = localized("Ophalen van origin is mislukt; de worktree start vanaf de laatst opgehaalde stand. (\(String(describing: error)))")
             }
         }
         let plan = try await plan(repo: repo, branch: branch)
@@ -194,7 +194,7 @@ public struct WorktreeService: Sendable {
             record.setupDuration = result.duration
         } catch {
             record.setupState = .failed
-            record.setupLog = "Het setup-script kon niet starten: \(error)"
+            record.setupLog = localized("Het setup-script kon niet starten: \(String(describing: error))")
         }
         try database.update(record)
         return record
@@ -204,7 +204,7 @@ public struct WorktreeService: Sendable {
     public func recoverInterruptedSetups() throws {
         for var worktree in try database.worktrees(setupState: .running) {
             worktree.setupState = .failed
-            worktree.setupLog += (worktree.setupLog.isEmpty ? "" : "\n") + "Onderbroken: Kestrel werd afgesloten terwijl het setup-script liep."
+            worktree.setupLog += (worktree.setupLog.isEmpty ? "" : "\n") + localized("Onderbroken: Kestrel werd afgesloten terwijl het setup-script liep.")
             try database.update(worktree)
         }
     }

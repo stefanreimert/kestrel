@@ -90,7 +90,7 @@ public struct AvailableUpdate: Equatable, Sendable {
     /// "tag v0.4.0 · 6 commits" or "main 1a2b3c4 · 2 commits".
     public var label: String {
         var text = channel == .releases ? "tag \(ref)" : "\(ref) \(shortCommit)"
-        if let commitCount { text += " · \(commitCount) \(commitCount == 1 ? "commit" : "commits")" }
+        if let commitCount { text += " · " + (commitCount == 1 ? localized("1 commit") : localized("\(commitCount) commits")) }
         return text
     }
 }
@@ -227,12 +227,12 @@ public struct UpdateService: Sendable {
             onLine?(line)
         }
 
-        record("→ Bron \(source.path), versie \(update.version) (\(update.shortCommit))")
+        record("→ " + localized("Bron \(source.path), versie \(update.version.description) (\(update.shortCommit))"))
         try await prepareClone(source: source, at: buildDirectory, commit: update.commit, record: record)
 
         let script = buildDirectory.appendingPathComponent("scripts/bundle.sh")
         guard fm.fileExists(atPath: script.path) else {
-            throw UpdateError("Deze versie heeft geen scripts/bundle.sh.", logTail: writer.tail)
+            throw UpdateError(localized("Deze versie heeft geen scripts/bundle.sh."), logTail: writer.tail)
         }
         try? fm.removeItem(at: output)
         try fm.createDirectory(at: output, withIntermediateDirectories: true)
@@ -245,15 +245,15 @@ public struct UpdateService: Sendable {
             cwd: buildDirectory, environment: environment, timeout: buildTimeout,
             onLine: { _, line in record(line) })
         guard result.succeeded else {
-            let reason = result.timedOut ? "Het bouwen duurde te lang en is gestopt." : "Het bouwen is mislukt."
+            let reason = result.timedOut ? localized("Het bouwen duurde te lang en is gestopt.") : localized("Het bouwen is mislukt.")
             record("✗ \(reason)")
             throw UpdateError(reason, logTail: writer.tail)
         }
         let app = output.appendingPathComponent("Kestrel.app")
         guard let built = InstalledApp(appURL: app) else {
-            throw UpdateError("Het bouwen gaf geen bruikbare Kestrel.app.", logTail: writer.tail)
+            throw UpdateError(localized("Het bouwen gaf geen bruikbare Kestrel.app."), logTail: writer.tail)
         }
-        record("✓ Kestrel \(built.version) gebouwd: \(app.path)")
+        record("✓ " + localized("Kestrel \(built.version.description) gebouwd: \(app.path)"))
         return built
     }
 
@@ -264,7 +264,7 @@ public struct UpdateService: Sendable {
         if !isClone {
             try? fm.removeItem(at: dir)
             try fm.createDirectory(at: dir.deletingLastPathComponent(), withIntermediateDirectories: true)
-            record("→ Kloon maken in \(dir.path)")
+            record("→ " + localized("Kloon maken in \(dir.path)"))
             try await git.checked(["clone", "--quiet", "--no-checkout", source.path, dir.path], in: dir.deletingLastPathComponent(), timeout: .seconds(300))
         } else {
             try await git.checked(["remote", "set-url", "origin", source.path], in: dir)

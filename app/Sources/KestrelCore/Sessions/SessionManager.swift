@@ -292,9 +292,9 @@ public final class SessionManager {
         let line = StdinMessage.interrupt("interrupt-\(UUID().uuidString.prefix(8))")
         do {
             try process.write(line)
-            runtime.log.add(.control, "onderbreken", json: JSONValue.parse(line))
+            runtime.log.add(.control, localized("onderbreken"), json: JSONValue.parse(line))
         } catch {
-            runtime.log.add(.error, "onderbreken mislukt: \(error.localizedDescription)", isError: true)
+            runtime.log.add(.error, localized("onderbreken mislukt: \(error.localizedDescription)"), isError: true)
         }
     }
 
@@ -370,7 +370,7 @@ public final class SessionManager {
         guard let runtime = runtimes[id], let process = runtime.process, let updated = self.session(id) else { return true }
         let line = StdinMessage.setPermissionMode("mode-\(UUID().uuidString.prefix(8))", updated.effectiveMode)
         if (try? process.write(line)) != nil {
-            runtime.log.add(.control, "modus → \(updated.effectiveMode.rawValue)", json: JSONValue.parse(line))
+            runtime.log.add(.control, localized("modus → \(updated.effectiveMode.rawValue)"), json: JSONValue.parse(line))
         }
         return true
     }
@@ -410,15 +410,15 @@ public final class SessionManager {
         guard let runtime = runtimes.values.first(where: { $0.pending.contains { $0.id == requestId } }),
               let record = runtime.pending.first(where: { $0.id == requestId }) else { return false }
         guard let process = runtime.process else {
-            close(record, runtime: runtime, state: .expired, answer: "Vervallen")
+            close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
             return false
         }
         let line = StdinMessage.permission(record.requestId, decision)
         do {
             try process.write(line)
         } catch {
-            runtime.log.add(.error, "antwoord versturen mislukt: \(error.localizedDescription)", isError: true)
-            close(record, runtime: runtime, state: .expired, answer: "Vervallen")
+            runtime.log.add(.error, localized("antwoord versturen mislukt: \(error.localizedDescription)"), isError: true)
+            close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
             return false
         }
         let state: PendingRequest.State = record.kind == .tool ? (decision.isAllow ? .allowed : .denied) : .answered
@@ -451,9 +451,9 @@ public final class SessionManager {
             report(error)
             return false
         }
-        guard answer(requestId, .allow(updates: [.addRules(rules)]), summary: "Altijd toegestaan in deze repo") else { return false }
+        guard answer(requestId, .allow(updates: [.addRules(rules)]), summary: localized("Altijd toegestaan in deze repo")) else { return false }
         for other in openRequests where covered(other.request, by: repo) && repoId(of: other.sessionId) == repo.id {
-            answer(other.id!, .allow(), summary: "Altijd toegestaan in deze repo")
+            answer(other.id!, .allow(), summary: localized("Altijd toegestaan in deze repo"))
         }
         return true
     }
@@ -464,7 +464,7 @@ public final class SessionManager {
             // The CLI still asks for some commands it was given with --allowedTools, e.g. with `>` (NOTES).
             let line = StdinMessage.permission(permission.requestId, .allow())
             try? process.write(line)
-            runtime.log.add(.permission, "\(permission.toolName) · automatisch toegestaan (altijd toestaan in deze repo)",
+            runtime.log.add(.permission, "\(permission.toolName) · " + localized("automatisch toegestaan (altijd toestaan in deze repo)"),
                             json: JSONValue.parse(line))
             return
         }
@@ -478,7 +478,7 @@ public final class SessionManager {
             onAttention?(.request(sessionId: id, requestId: record.id!))
         } catch {
             report(error)
-            try? process.write(StdinMessage.permission(permission.requestId, .deny(message: "Kestrel kon de vraag niet bewaren.")))
+            try? process.write(StdinMessage.permission(permission.requestId, .deny(message: localized("Kestrel kon de vraag niet bewaren."))))
         }
     }
 
@@ -506,7 +506,7 @@ public final class SessionManager {
         closed.answeredAt = Date()
         closed.answer = answer
         do { try database.update(closed) } catch { report(error) }
-        if state == .expired { runtime.log.add(.permission, "\(record.tool) · vervallen") }
+        if state == .expired { runtime.log.add(.permission, "\(record.tool) · " + localized("vervallen")) }
         if runtime.pending.isEmpty, session(runtime.sessionId)?.status == .waiting {
             update(runtime.sessionId) { $0.status = runtime.turnActive ? .running : .idle }
         }
@@ -516,14 +516,14 @@ public final class SessionManager {
     /// Requests of a process that is gone, or of a turn that ended, can no longer be answered.
     private func expirePending(_ runtime: SessionRuntime) {
         for record in runtime.pending {
-            close(record, runtime: runtime, state: .expired, answer: "Vervallen")
+            close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
         }
     }
 
     static func describe(_ decision: Decision) -> String {
         switch decision {
-        case .allow: "Toegestaan"
-        case .deny(let message): "Geweigerd: \(message)"
+        case .allow: localized("Toegestaan")
+        case .deny(let message): localized("Geweigerd: \(message)")
         }
     }
 
@@ -571,16 +571,16 @@ public final class SessionManager {
         guard let session = session(id) else { return }
         guard let worktree = try? database.worktree(id: session.worktreeId), worktree.status != .removed,
               let repo = try? database.repo(id: worktree.repoId) else {
-            fail(id, "De worktree van deze sessie bestaat niet meer.")
+            fail(id, localized("De worktree van deze sessie bestaat niet meer."))
             return
         }
         guard FileManager.default.fileExists(atPath: worktree.path) else {
-            fail(id, "De map van de worktree ontbreekt: \(worktree.path)")
+            fail(id, localized("De map van de worktree ontbreekt: \(worktree.path)"))
             return
         }
         let settings = (try? database.settings()) ?? AppSettings()
         guard let claude = ClaudeCLI.locate(override: settings.claudePath) else {
-            fail(id, "Claude Code is niet gevonden. Installeer het met Homebrew of stel het pad in bij Instellingen.")
+            fail(id, localized("Claude Code is niet gevonden. Installeer het met Homebrew of stel het pad in bij Instellingen."))
             return
         }
         let trusted = scanner.trustState(of: repo, at: worktree.url) == .trusted
@@ -596,7 +596,7 @@ public final class SessionManager {
         do {
             try process.start()
         } catch {
-            fail(id, "Claude Code kon niet starten: \(error.localizedDescription)")
+            fail(id, localized("Claude Code kon niet starten: \(error.localizedDescription)"))
             return
         }
         runtime.process = process
@@ -604,8 +604,8 @@ public final class SessionManager {
         runtime.lastCost = 0
         runtime.stderrTail = []
         runtime.log.add(.system, [
-            "proces gestart", session.cliStarted ? "hervat" : "nieuw", session.model.rawValue,
-            session.effectiveMode.rawValue, trusted ? "vertrouwd" : "beperkt (repo niet vertrouwd)",
+            localized("proces gestart"), session.cliStarted ? localized("hervat") : localized("nieuw"), session.model.rawValue,
+            session.effectiveMode.rawValue, trusted ? localized("vertrouwd") : localized("beperkt (repo niet vertrouwd)"),
         ].joined(separator: " · "), json: .object(["arguments": .array(config.arguments.map { .string($0) })]))
         consume(process, id)
 
@@ -648,7 +648,7 @@ public final class SessionManager {
             try process.write(line)
         } catch {
             runtime.outbox.insert(text, at: 0)
-            runtime.log.add(.error, "bericht versturen mislukt: \(error.localizedDescription)", isError: true)
+            runtime.log.add(.error, localized("bericht versturen mislukt: \(error.localizedDescription)"), isError: true)
             return false
         }
         runtime.idleTask?.cancel()
@@ -719,11 +719,11 @@ public final class SessionManager {
                 receive(permission, runtime: runtime, process: process)
             } else {
                 // Refuse what Kestrel does not handle, so the CLI does not wait for ever.
-                try? process.write(StdinMessage.controlError(requestId, "Kestrel ondersteunt '\(subtype)' niet."))
+                try? process.write(StdinMessage.controlError(requestId, localized("Kestrel ondersteunt '\(subtype)' niet.")))
             }
         case .controlCancel(let requestId):
             if let record = runtime.pending.first(where: { $0.requestId == requestId }) {
-                close(record, runtime: runtime, state: .expired, answer: "Vervallen")
+                close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
             }
         default:
             break
@@ -777,7 +777,7 @@ public final class SessionManager {
                 s.resumeTurn = true
                 if !leftover.isEmpty { s.pendingMessage = Self.join(s.pendingMessage, leftover) }
             }
-            runtime.conversation.appendNotice(.info("Abonnementslimiet bereikt; de sessie gaat verder zodra de limiet vrij is."))
+            runtime.conversation.appendNotice(.info(localized("Abonnementslimiet bereikt; de sessie gaat verder zodra de limiet vrij is.")))
             runtime.process?.stop(grace: configuration.stopGrace)
             return
         }
@@ -786,9 +786,9 @@ public final class SessionManager {
             runtime.outbox = []
             update(id) { s in
                 s.status = .failed
-                s.lastError = info.resultText ?? "Inloggen bij Claude is mislukt."
+                s.lastError = info.resultText ?? localized("Inloggen bij Claude is mislukt.")
             }
-            onAttention?(.failed(sessionId: id, message: info.resultText ?? "Inloggen bij Claude is mislukt."))
+            onAttention?(.failed(sessionId: id, message: info.resultText ?? localized("Inloggen bij Claude is mislukt.")))
             runtime.process?.stop(grace: configuration.stopGrace)
             pump()
             return
@@ -829,7 +829,7 @@ public final class SessionManager {
             guard !Task.isCancelled, let runtime, !runtime.turnActive, runtime.stopReason == nil,
                   let process = runtime.process else { return }
             runtime.stopReason = .idle
-            runtime.log.add(.system, "geen activiteit: proces gestopt; het volgende bericht hervat de sessie")
+            runtime.log.add(.system, localized("geen activiteit: proces gestopt; het volgende bericht hervat de sessie"))
             process.stop(grace: grace)
         }
     }
@@ -848,7 +848,7 @@ public final class SessionManager {
         runtime.outbox = []
         runtime.idleTask?.cancel()
         runtime.idleTask = nil
-        runtime.log.add(.system, "proces gestopt · exitcode \(code)", isError: reason == nil && code != 0)
+        runtime.log.add(.system, localized("proces gestopt · exitcode \(code)"), isError: reason == nil && code != 0)
 
         switch reason {
         case .shutdown, .rateLimit, .failed:
@@ -858,7 +858,7 @@ public final class SessionManager {
         case nil:
             if wasTurnActive || code != 0 {
                 let message = runtime.stderrTail.last { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-                    ?? "Het claude-proces stopte onverwacht (exitcode \(code))."
+                    ?? localized("Het claude-proces stopte onverwacht (exitcode \(code)).")
                 runtime.conversation.appendNotice(.error(message))
                 update(id) { s in
                     s.status = .failed

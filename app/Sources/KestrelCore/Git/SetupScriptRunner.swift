@@ -48,7 +48,7 @@ public struct SetupScriptRunner: Sendable {
             onLine?(line)
         }
         var text = log.text
-        if result.timedOut { text += (text.isEmpty ? "" : "\n") + "Gestopt na de time-out." }
+        if result.timedOut { text += (text.isEmpty ? "" : "\n") + localized("Gestopt na de time-out.") }
         return SetupResult(exitCode: result.exitCode, log: text, duration: Date().timeIntervalSince(start))
     }
 }

@@ -50,7 +50,7 @@ public enum TerminalShare {
         guard lines.contains(where: { !$0.isEmpty }) else { return nil }
         let fence = lines.contains { $0.hasPrefix("```") } ? "````" : "```"
         return """
-        Output van de terminal ‘\(title)’ in deze worktree (laatste \(lines.count) regels):
+        \(localized("Output van de terminal ‘\(title)’ in deze worktree (laatste \(lines.count) regels):"))
 
         \(fence)
         \(lines.joined(separator: "\n"))
