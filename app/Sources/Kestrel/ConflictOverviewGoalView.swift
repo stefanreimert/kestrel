@@ -331,6 +331,7 @@ struct ConflictOverviewGoalSection: View {
                             logLine(entry)
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 2)
                 } label: {
                     if let last = task.log.last, !openLogs.contains(task.id ?? -1) {
