@@ -4,11 +4,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
-## [0.6.0] - Conflictoverzicht: orchestrator
+## [0.6.0] - Orchestrator
 
-- Het conflictoverzicht kan een doel krijgen. Een Claude-sessie, de orchestrator, leest de repo en legt een plan met
-  deeltaken voor als plankaart: *Akkoord*, *Aanpassen…* (met wat er anders moet) of *Afwijzen*. Model standaard
-  Sonnet, in te stellen per repo in het conflictoverzicht. Per repo één doel tegelijk.
+- Het conflictoverzicht heet nu *Orchestrator*, ook in het Engels. Wat het liet zien (overlap, conflicten, achterstand,
+  *Alles bijwerken*) staat er nog, en de instellingen van de repo houden hun waarden.
+- De orchestrator kan een doel krijgen. Een Claude-sessie leest de repo en legt een plan met deeltaken voor als
+  plankaart: *Akkoord*, *Aanpassen…* (met wat er anders moet) of *Afwijzen*. Model standaard Sonnet, in te
+  stellen per repo bij de orchestrator. Per repo één doel tegelijk.
 - Na je akkoord start hij per deeltaak een worktree (met het setup-script) en een sessie, binnen het maximum aantal
   sessies tegelijk. Hij volgt ze: als een beurt klaar is, een sessie op *Fout* staat, er een nieuw conflict is, de
   CI rood wordt of een PR gemerged is, krijgt hij één gebundeld bericht. Dan kiest hij een vervolgopdracht,
@@ -18,14 +20,14 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - Hij schrijft zelf geen code, merget niet, keurt geen approvals goed en ruimt niets op. Vragen en approvals van de
   sessies komen bij jou, zoals altijd. Wil hij een sessie die jij startte iets sturen, dan wordt dat een kaart:
   *Doorsturen* of *Niet sturen*.
-- In het conflictoverzicht zie je het doel, de deeltaken met status, worktree en logboek (wat hij deed en waarom), en
+- Bij de orchestrator zie je het doel, de deeltaken met status, worktree en logboek (wat hij deed en waarom), en
   hoeveel tokens en context hij gebruikt. *Gesprek openen* toont zijn gesprek; daar kun je hem ook zelf iets
   vragen. *Doel stoppen…* stopt hem; de sessies van zijn deeltaken blijven als gewone sessies.
 - Meldingen als het plan op je akkoord wacht, als een kaart op je wacht en als het doel klaar is.
-- De orchestrator werkt in een eigen map `_conflictOverview` in de worktreemap van de repo: de base branch zonder eigen
+- De orchestrator werkt in een eigen map `_orchestrator` in de worktreemap van de repo: de base branch zonder eigen
   branch, bijgewerkt na elke fetch. Je ziet die map niet tussen de worktrees.
 - De database krijgt een migratie die alleen toevoegt. Zet je *Vorige versie terug* naar `v0.5.3`, dan blijft alles
-  werken; daar staat `_conflictOverview` dan wel als gewone worktree in de lijst.
+  werken; daar staat `_orchestrator` dan wel als gewone worktree in de lijst, en heet het scherm weer Conflictoverzicht.
 
 ## [0.5.3] - Repo-overzicht in een smal venster
 
