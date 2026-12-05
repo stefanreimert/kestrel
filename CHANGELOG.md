@@ -4,6 +4,31 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.6.1] - Afbeeldingen in een opdracht
+
+- Je kunt een afbeelding in een opdracht zetten, zoals in de terminal van Claude Code: plak een screenshot met ⌘V
+  of sleep een afbeelding in het veld. Hij staat er als miniatuur met een ✕ om hem weg te halen, en Claude krijgt
+  hem mee met je tekst. Dat kan bij een nieuwe sessie, de opdracht in een worktree, een vervolgopdracht, en het doel
+  en de planfeedback van de orchestrator.
+- PNG, JPEG, GIF en WebP gaan zoals ze zijn tot 2000 pixels en 5 MB. Andere formaten (zoals TIFF van het klembord
+  of HEIC van een iPhone) en grotere afbeeldingen maakt Kestrel eerst kleiner. Hooguit 10 afbeeldingen per
+  bericht en 30 MB per bestand; wat niet kan, meldt het veld.
+- Sleep je een ander bestand in het veld, zoals een video of een PDF, dan komt het pad tussen aanhalingstekens in
+  de tekst en leest Claude het bestand zelf. Een video kan Claude niet bekijken. Links typ of plak je gewoon als
+  tekst.
+- Het gesprek toont je afbeeldingen bij je bericht, ook na een herstart. Klik op een miniatuur voor de grote
+  versie.
+- Een bericht met afbeeldingen in de wachtrij houdt ze, ook als de sessie eerst moet hervatten of de app opnieuw
+  start.
+- Feedback op een plan in een sessie gaat zonder afbeeldingen; stuur ze daarna als vervolgbericht. Bij een doel van
+  de orchestrator ziet alleen de orchestrator de afbeeldingen; wat een deeltaak ervan moet weten, zet hij in de
+  opdracht.
+- Het veld voor een vervolgopdracht is een nieuw tekstveld: ↩ verstuurt nog steeds, ⌥↩ of ⇧↩ geeft een nieuwe
+  regel.
+- De database krijgt een migratie die alleen toevoegt (een tabel voor afbeeldingen in de wachtrij). Zet je *Vorige
+  versie terug* naar `v0.6.0`, dan blijft alles werken; afbeeldingen die dan nog in de wachtrij staan, gaan niet
+  mee.
+
 ## [0.6.0] - Orchestrator
 
 - Het conflictoverzicht heet nu *Orchestrator*, ook in het Engels. Wat het liet zien (overlap, conflicten, achterstand,
