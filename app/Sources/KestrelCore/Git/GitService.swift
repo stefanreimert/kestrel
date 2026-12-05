@@ -185,6 +185,16 @@ public struct GitService: Sendable {
         try await checked(["worktree", "add", path.path, existingBranch], in: repo)
     }
 
+    /// Adds a worktree without a branch of its own, at `ref` (the orchestrator's read-only checkout).
+    public func addDetachedWorktree(repo: URL, path: URL, at ref: String) async throws {
+        try await checked(["worktree", "add", "--detach", path.path, ref], in: repo)
+    }
+
+    /// Moves a detached worktree to `ref`; git refuses when local changes would be lost.
+    public func checkoutDetached(_ ref: String, in path: URL) async throws {
+        try await checked(["checkout", "--quiet", "--detach", ref], in: path)
+    }
+
     /// Forgets worktrees whose folder no longer exists.
     public func pruneWorktrees(_ repo: URL) async throws {
         try await checked(["worktree", "prune"], in: repo)

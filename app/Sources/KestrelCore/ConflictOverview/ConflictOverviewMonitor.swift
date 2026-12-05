@@ -73,6 +73,8 @@ public final class ConflictOverviewMonitor {
     @ObservationIgnored public var onNewConflict: (@MainActor (Repo, ConflictKey, RepoSignals) -> Void)?
     /// Kestrel merged the base branch into a worktree by itself (automatic updating).
     @ObservationIgnored public var onAutoUpdated: (@MainActor (Worktree, UpdateResult) -> Void)?
+    /// The base branch of a repo was fetched (the orchestrator moves its checkout along).
+    @ObservationIgnored public var onFetched: (@MainActor (_ repoId: Int64) -> Void)?
 
     @ObservationIgnored public let configuration: Configuration
     private let database: AppDatabase
@@ -130,6 +132,7 @@ public final class ConflictOverviewMonitor {
                 try await git.fetch(repo.url, branch: repo.defaultBranch)
                 fetchErrors[repoId] = nil
                 fetchedAt[repoId] = Date()
+                onFetched?(repoId)
             } catch {
                 fetchErrors[repoId] = SignalScanner.message(error)
             }

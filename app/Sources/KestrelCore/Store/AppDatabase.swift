@@ -220,6 +220,40 @@ public final class AppDatabase: Sendable {
                 t.column("pattern", .text).notNull()
             }
         }
+        // The conflict overview orchestrator (PLAN, fase 6): goals, their subtasks and the orchestrator's own worktree.
+        migrator.registerMigration("v6") { db in
+            try db.alter(table: "worktree") { t in
+                t.add(column: "isOrchestrator", .boolean).notNull().defaults(to: false)
+            }
+            try db.alter(table: "seinhuisSettings") { t in
+                t.add(column: "orchestratorModel", .text).notNull().defaults(to: ModelChoice.sonnet.rawValue)
+            }
+            try db.create(table: "conflictOverviewGoal") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("repo", onDelete: .cascade).notNull()
+                t.column("text", .text).notNull()
+                // No foreign key: the goal and its log stay when a session goes.
+                t.column("sessionId", .integer)
+                t.column("status", .text).notNull().indexed()
+                t.column("planSummary", .text)
+                t.column("summary", .text)
+                t.column("createdAt", .datetime).notNull()
+                t.column("endedAt", .datetime)
+            }
+            try db.create(table: "conflictOverviewTask") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("goal", inTable: "conflictOverviewGoal", onDelete: .cascade).notNull()
+                t.column("number", .integer).notNull()
+                t.column("title", .text).notNull()
+                t.column("prompt", .text).notNull()
+                t.column("step", .integer).notNull().defaults(to: 1)
+                t.column("worktreeId", .integer)
+                t.column("sessionId", .integer)
+                t.column("status", .text).notNull()
+                t.column("log", .text).notNull().defaults(to: "[]")
+                t.column("createdAt", .datetime).notNull()
+            }
+        }
         return migrator
     }
 }
@@ -260,13 +294,24 @@ extension AppDatabase {
         _ = try writer.write { db in try Repo.deleteOne(db, key: id) }
     }
 
-    /// Worktrees of a repo that have not been removed, oldest first.
+    /// Worktrees of a repo that have not been removed, oldest first. The orchestrator's checkout is not one of them.
     public func worktrees(repoId: Int64) throws -> [Worktree] {
         try writer.read { db in
             try Worktree
                 .filter(Column("repoId") == repoId && Column("status") != WorktreeState.removed.rawValue)
+                .filter(Column("isOrchestrator") == false)
                 .order(Column("createdAt"))
                 .fetchAll(db)
+        }
+    }
+
+    /// The conflict overview orchestrator's checkout of the repo, if it was made and not removed.
+    public func orchestratorWorktree(repoId: Int64) throws -> Worktree? {
+        try writer.read { db in
+            try Worktree
+                .filter(Column("repoId") == repoId && Column("status") != WorktreeState.removed.rawValue)
+                .filter(Column("isOrchestrator") == true)
+                .fetchOne(db)
         }
     }
 
@@ -383,4 +428,59 @@ extension AppDatabase {
         try writer.write { db in try settings.save(db) }
     }
 
+    // MARK: Conflictoverzicht orchestrator
+
+    @discardableResult
+    public func insert(_ goal: ConflictOverviewGoal) throws -> ConflictOverviewGoal {
+        var copy = goal
+        try writer.write { db in try copy.insert(db) }
+        return copy
+    }
+
+    public func update(_ goal: ConflictOverviewGoal) throws {
+        try writer.write { db in try goal.update(db) }
+    }
+
+    public func goal(id: Int64) throws -> ConflictOverviewGoal? {
+        try writer.read { db in try ConflictOverviewGoal.fetchOne(db, key: id) }
+    }
+
+    /// Goals of a repo, newest first.
+    public func goals(repoId: Int64) throws -> [ConflictOverviewGoal] {
+        try writer.read { db in
+            try ConflictOverviewGoal.filter(Column("repoId") == repoId).order(Column("createdAt").desc, Column("id").desc).fetchAll(db)
+        }
+    }
+
+    /// Goals that are not done or stopped, across repos.
+    public func activeGoals() throws -> [ConflictOverviewGoal] {
+        try writer.read { db in
+            try ConflictOverviewGoal
+                .filter([GoalStatus.done.rawValue, GoalStatus.stopped.rawValue].contains(Column("status")) == false)
+                .order(Column("createdAt"))
+                .fetchAll(db)
+        }
+    }
+
+    @discardableResult
+    public func insert(_ task: ConflictOverviewTask) throws -> ConflictOverviewTask {
+        var copy = task
+        try writer.write { db in try copy.insert(db) }
+        return copy
+    }
+
+    public func update(_ task: ConflictOverviewTask) throws {
+        try writer.write { db in try task.update(db) }
+    }
+
+    public func delete(_ task: ConflictOverviewTask) throws {
+        _ = try writer.write { db in try task.delete(db) }
+    }
+
+    /// Subtasks of a goal by number.
+    public func tasks(goalId: Int64) throws -> [ConflictOverviewTask] {
+        try writer.read { db in
+            try ConflictOverviewTask.filter(Column("goalId") == goalId).order(Column("number"), Column("id")).fetchAll(db)
+        }
+    }
 }

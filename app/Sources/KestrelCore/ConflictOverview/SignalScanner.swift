@@ -14,10 +14,11 @@ public struct SignalScanner: Sendable {
         self.git = git
     }
 
-    /// The worktrees the conflict overview looks at: not merged or removed, and still on disk.
+    /// The worktrees the conflict overview looks at: not merged or removed, still on disk, and not the orchestrator's own.
     public static func watched(_ worktrees: [Worktree]) -> [Worktree] {
         worktrees.filter {
-            ($0.status == .active || $0.status == .prOpen) && $0.id != nil && FileManager.default.fileExists(atPath: $0.path)
+            ($0.status == .active || $0.status == .prOpen) && $0.id != nil && !$0.isOrchestrator
+                && FileManager.default.fileExists(atPath: $0.path)
         }
     }
 

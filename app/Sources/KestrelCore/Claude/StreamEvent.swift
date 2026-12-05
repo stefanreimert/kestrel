@@ -297,6 +297,18 @@ public enum StdinMessage {
         control(requestId, ["subtype": "set_model", "model": .string(model.rawValue)])
     }
 
+    /// Announces Kestrel's own MCP servers before the first message; the CLI then reaches them with
+    /// `mcp_message` requests (NOTES, "Tools van Kestrel in een sessie").
+    public static func initialize(_ requestId: String, sdkMcpServers: [String]) -> String {
+        control(requestId, ["subtype": "initialize", "sdkMcpServers": .array(sdkMcpServers.map { .string($0) })])
+    }
+
+    /// Answers an `mcp_message` request with the server's JSON-RPC reply.
+    public static func mcpResponse(_ requestId: String, _ reply: JSONValue) -> String {
+        line(["type": "control_response",
+              "response": ["subtype": "success", "request_id": .string(requestId), "response": ["mcp_response": reply]]])
+    }
+
     /// Refuses a request from the CLI that Kestrel does not handle (yet).
     public static func controlError(_ requestId: String, _ message: String) -> String {
         line(["type": "control_response",

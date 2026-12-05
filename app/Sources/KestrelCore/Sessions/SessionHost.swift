@@ -1,0 +1,127 @@
+import Foundation
+
+/// How a session that Kestrel drives with its own tools starts (the conflict overview orchestrator, PLAN fase 6).
+public struct HostedLaunch: Sendable, Equatable {
+    /// The role, with `--append-system-prompt`; the same text at every start (NOTES, "Systeemprompt aanvullen").
+    public var systemPrompt: String
+    /// The built-in tools (`--tools`).
+    public var tools: [String]
+    /// Rules that need no permission request (`--allowedTools`), e.g. `mcp__kestrel`.
+    public var allowedTools: [String]
+    /// Folders the session may read besides its worktree (`--add-dir`).
+    public var additionalDirectories: [URL]
+    /// Kestrel's MCP servers, announced with `initialize` (NOTES, "Tools van Kestrel in een sessie").
+    public var mcpServers: [String]
+
+    public init(systemPrompt: String, tools: [String], allowedTools: [String], additionalDirectories: [URL],
+                mcpServers: [String]) {
+        self.systemPrompt = systemPrompt
+        self.tools = tools
+        self.allowedTools = allowedTools
+        self.additionalDirectories = additionalDirectories
+        self.mcpServers = mcpServers
+    }
+}
+
+/// What the host does with a permission request of its session.
+public enum HostDecision: Sendable, Equatable {
+    /// Show it to the user like any other request (a question, for instance).
+    case ask
+    /// Answer it right away; `summary` goes into the log.
+    case answer(Decision, summary: String)
+}
+
+/// Drives sessions in worktrees that belong to it (`Worktree.isOrchestrator`): their launch, their tools and their
+/// permission requests. Everything else about the session (queue, statuses, resuming) is as for any session.
+@MainActor
+public protocol SessionHost: AnyObject {
+    /// Launch options for a session in one of the host's worktrees; nil when it cannot start now.
+    func launch(for session: Session, worktree: Worktree, repo: Repo) -> HostedLaunch?
+    /// One MCP JSON-RPC message for one of the host's servers. Returns the reply; nil for a notification.
+    func handleMCP(server: String, message: JSONValue, sessionId: Int64) async -> JSONValue?
+    /// A permission request of a hosted session.
+    func decide(_ request: PermissionRequest, sessionId: Int64) -> HostDecision
+}
+
+/// A minimal MCP server over `mcp_message` requests: the handshake and `tools/list`, with `tools/call` left to a
+/// closure. Unknown methods get "method not found" (JSON-RPC -32601).
+public struct MCPToolServer: Sendable {
+    public struct Tool: Sendable {
+        public var name: String
+        public var description: String
+        public var inputSchema: JSONValue
+
+        public init(name: String, description: String, inputSchema: JSONValue) {
+            self.name = name
+            self.description = description
+            self.inputSchema = inputSchema
+        }
+    }
+
+    /// What a tool call gives back: text for Claude, and whether it is an error.
+    public struct ToolResult: Sendable, Equatable {
+        public var text: String
+        public var isError: Bool
+
+        public init(_ text: String, isError: Bool = false) {
+            self.text = text
+            self.isError = isError
+        }
+
+        public static func error(_ text: String) -> ToolResult { ToolResult(text, isError: true) }
+    }
+
+    public var name: String
+    public var version: String
+    public var tools: [Tool]
+
+    public init(name: String, version: String, tools: [Tool]) {
+        self.name = name
+        self.version = version
+        self.tools = tools
+    }
+
+    /// The reply to `message`, calling `call` for `tools/call`.
+    @MainActor
+    public func reply(to message: JSONValue,
+                      call: @MainActor (_ name: String, _ arguments: JSONValue) async -> ToolResult) async -> JSONValue? {
+        let method = message["method"]?.string ?? ""
+        guard let id = message["id"], id != .null else { return nil }
+        switch method {
+        case "initialize":
+            let version = message["params"]?["protocolVersion"]?.string ?? "2025-11-25"
+            return Self.result(id, [
+                "protocolVersion": .string(version),
+                "capabilities": ["tools": [:]],
+                "serverInfo": ["name": .string(name), "version": .string(self.version)],
+            ])
+        case "tools/list":
+            return Self.result(id, ["tools": .array(tools.map { tool in
+                [
+                    "name": .string(tool.name), "description": .string(tool.description), "inputSchema": tool.inputSchema,
+                    // Always in the prompt, not behind tool search (NOTES).
+                    "_meta": ["anthropic/alwaysLoad": true],
+                ]
+            })])
+        case "tools/call":
+            let name = message["params"]?["name"]?.string ?? ""
+            let arguments = message["params"]?["arguments"] ?? [:]
+            guard tools.contains(where: { $0.name == name }) else {
+                return Self.result(id, Self.content(.error(localized("Onbekende tool: \(name)"))))
+            }
+            return Self.result(id, Self.content(await call(name, arguments)))
+        case "ping":
+            return Self.result(id, [:])
+        default:
+            return ["jsonrpc": "2.0", "id": id, "error": ["code": -32601, "message": .string("Method not found: \(method)")]]
+        }
+    }
+
+    static func result(_ id: JSONValue, _ result: JSONValue) -> JSONValue {
+        ["jsonrpc": "2.0", "id": id, "result": result]
+    }
+
+    static func content(_ result: ToolResult) -> JSONValue {
+        ["content": [["type": "text", "text": .string(result.text)]], "isError": .bool(result.isError)]
+    }
+}

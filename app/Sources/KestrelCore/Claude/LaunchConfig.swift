@@ -56,11 +56,17 @@ public struct LaunchConfig: Sendable, Equatable {
         /// Main checkout of the repo, as `REPO_ROOT`.
         public var repoRoot: URL?
         /// Extra system prompt (`--append-system-prompt`). Ordinary sessions get none; the conflict overview orchestrator
-        /// will get its role this way (PLAN, fase 6).
+        /// gets its role this way (PLAN, fase 6).
         public var appendSystemPrompt: String?
+        /// The built-in tools the session has (`--tools`); nil = the CLI's default set. The orchestrator only reads
+        /// (NOTES, "Orchestrator: alleen lezen").
+        public var tools: [String]?
+        /// More folders the session may read and edit in (`--add-dir`).
+        public var additionalDirectories: [URL]
 
         public init(sessionId: String, resume: Bool, model: ModelChoice, mode: PermissionMode, trusted: Bool,
-                    allowRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil, appendSystemPrompt: String? = nil) {
+                    allowRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil, appendSystemPrompt: String? = nil,
+                    tools: [String]? = nil, additionalDirectories: [URL] = []) {
             self.sessionId = sessionId
             self.resume = resume
             self.model = model
@@ -70,6 +76,8 @@ public struct LaunchConfig: Sendable, Equatable {
             self.port = port
             self.repoRoot = repoRoot
             self.appendSystemPrompt = appendSystemPrompt
+            self.tools = tools
+            self.additionalDirectories = additionalDirectories
         }
     }
 
@@ -94,6 +102,12 @@ public struct LaunchConfig: Sendable, Equatable {
         // and after that this one applies (NOTES, "Systeemprompt aanvullen").
         if let extra = options.appendSystemPrompt?.trimmingCharacters(in: .whitespacesAndNewlines), !extra.isEmpty {
             args += ["--append-system-prompt", extra]
+        }
+        if let tools = options.tools {
+            args += ["--tools", tools.joined(separator: ",")]
+        }
+        for directory in options.additionalDirectories where directory.standardizedFileURL != worktree.standardizedFileURL {
+            args += ["--add-dir", directory.path]
         }
 
         var env = baseEnvironment

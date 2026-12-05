@@ -1,0 +1,86 @@
+import Foundation
+
+/// The compact overview the orchestrator reads instead of the whole repo (SPEC, "Conflictoverzicht"): the goal, the subtasks,
+/// and per worktree the branch, its task, changed files with +/−, how far behind, conflicts and the pull request.
+/// No full diffs; those it reads itself when it needs them.
+extension Orchestrator {
+    public func digest(repoId: Int64) -> String {
+        let signals = conflictOverview.signals[repoId]
+        var lines: [String] = []
+        if let goal = goals[repoId], let goalId = goal.id {
+            lines.append(localized("Doel: \(goal.title) · \(goal.status.displayName)"))
+            let list = tasks(goalId: goalId)
+            if !list.isEmpty {
+                lines.append("")
+                lines.append(localized("Deeltaken:"))
+                for task in list {
+                    let session = task.sessionId.flatMap { sessions.session($0) }
+                    var line = "\(task.number). \(task.title) · \(task.displayStatus(session: session))"
+                    line += " · " + localized("stap \(task.step)")
+                    if let id = task.worktreeId { line += " · " + branch(worktreeId: id) }
+                    lines.append(line)
+                }
+            }
+            lines.append("")
+        }
+        if let signals {
+            lines.append(localized("Base: \(signals.base), bekeken om \(signals.scannedAt.formatted(date: .omitted, time: .shortened))"))
+        }
+        let worktrees = SignalScanner.watched((try? database.worktrees(repoId: repoId)) ?? [])
+        guard !worktrees.isEmpty else {
+            lines.append(localized("Er zijn geen andere worktrees."))
+            return lines.joined(separator: "\n")
+        }
+        lines.append(localized("Worktrees:"))
+        for worktree in worktrees {
+            guard let id = worktree.id else { continue }
+            let owner = task(worktreeId: id).map { localized("deeltaak \($0.number)") } ?? localized("van de gebruiker")
+            let session = sessions.sessions(worktreeId: id).last { $0.status != .done }
+            var head = "- \(worktree.branch) (\(owner))"
+            if let session { head += ": " + localized("sessie \(session.status.displayName)") + " · \(session.title)" }
+            lines.append(head)
+            lines += worktreeLines(worktree, signals: signals).map { "  " + $0 }
+        }
+        if let overlaps = signals?.overlaps, !overlaps.isEmpty {
+            lines.append(localized("Overlap:"))
+            for pair in overlaps {
+                let names = "\(branch(worktreeId: pair.first)) + \(branch(worktreeId: pair.second))"
+                let conflict = pair.conflicts.isEmpty ? "" : " · " + localized("botst in \(pair.conflicts.joined(separator: ", "))")
+                lines.append("- \(names): \(pair.files.joined(separator: ", "))\(conflict)")
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// Files, behind, conflicts and pull request of one worktree.
+    func worktreeLines(_ worktree: Worktree, signals: RepoSignals?) -> [String] {
+        guard let id = worktree.id else { return [] }
+        var lines: [String] = []
+        if let state = signals?.worktree(id) {
+            if let error = state.error {
+                lines.append(localized("Niet te lezen: \(error)"))
+            } else if state.files.isEmpty {
+                lines.append(localized("Geen wijzigingen."))
+            } else {
+                let files = state.files.prefix(30).map { "\($0.path) (+\($0.additions) −\($0.deletions))" }.joined(separator: ", ")
+                let more = state.files.count > 30 ? " " + localized("en \(state.files.count - 30) meer") : ""
+                lines.append(localized("Bestanden: \(files)\(more)"))
+                if state.hasUncommittedChanges { lines.append(localized("Er is niet-gecommit werk.")) }
+            }
+            var position: [String] = []
+            if state.behind > 0 { position.append(localized("\(state.behind) achter op \(signals?.baseName ?? "main")")) }
+            if !state.baseConflicts.isEmpty {
+                position.append(localized("botst met \(signals?.baseName ?? "main") in \(state.baseConflicts.joined(separator: ", "))"))
+            }
+            if !position.isEmpty { lines.append(position.joined(separator: "; ")) }
+        }
+        if let number = worktree.prNumber {
+            var text = localized("Pull request #\(number)")
+            if let status = pullRequests?.statuses[id] {
+                text += " · \(status.info.state.rawValue.lowercased()) · \(status.summary.text)"
+            }
+            lines.append(text)
+        }
+        return lines
+    }
+}

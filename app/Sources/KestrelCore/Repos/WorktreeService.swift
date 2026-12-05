@@ -136,6 +136,21 @@ public struct WorktreeService: Sendable {
         return WorktreePlan(branch: branch, path: path, source: source, compareRef: compareRef, port: port)
     }
 
+    /// A new branch for `title`: the suggestion from it, with -2, -3, … when that one is taken.
+    public func freeBranch(for title: String, in repo: Repo, prefix: String = "feat/") async throws -> String {
+        let suggested = BranchName.suggest(from: title, prefix: prefix)
+        let base = suggested.isEmpty ? prefix + "plan" : suggested
+        for attempt in 1...20 {
+            let branch = attempt == 1 ? base : "\(base)-\(attempt)"
+            do {
+                if case .newBranch = try await plan(repo: repo, branch: branch).source { return branch }
+            } catch WorktreeError.folderExists, WorktreeError.branchCheckedOut {
+                continue
+            }
+        }
+        throw WorktreeError.folderExists(repo.worktreeRootURL.appendingPathComponent(base).path)
+    }
+
     public struct Created: Sendable {
         public var worktree: Worktree
         /// Set when `git fetch` failed and the worktree started from the last fetched state.

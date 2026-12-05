@@ -42,6 +42,8 @@ public final class SessionRuntime {
     @ObservationIgnored var stderrTail: [String] = []
     @ObservationIgnored var turnNumber = 0
     @ObservationIgnored var loaded = false
+    /// The process runs for a `SessionHost` (the conflict overview orchestrator).
+    @ObservationIgnored var hosted = false
 
     init(sessionId: Int64) {
         self.sessionId = sessionId
@@ -108,6 +110,10 @@ public final class SessionManager {
     @ObservationIgnored public var onAttention: (@MainActor (Attention) -> Void)?
     /// A turn ended, with the worktree it ran in (the conflict overview looks again).
     @ObservationIgnored public var onTurnEnded: (@MainActor (_ worktreeId: Int64) -> Void)?
+    /// A session's status changed: the session as it is now, and the status before.
+    @ObservationIgnored public var onStatusChanged: (@MainActor (Session, _ previous: SessionStatus) -> Void)?
+    /// Drives sessions in orchestrator worktrees: their launch, tools and permission requests.
+    @ObservationIgnored public weak var host: (any SessionHost)?
     /// Callers of `ask` waiting for the end of a turn, by session.
     @ObservationIgnored private var turnWaiters: [Int64: [UUID: CheckedContinuation<String?, Never>]] = [:]
 
@@ -489,7 +495,13 @@ public final class SessionManager {
 
     private func receive(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
         let id = runtime.sessionId
-        if let repo = repo(of: id), covered(permission, by: repo) {
+        if runtime.hosted, let host, case .answer(let decision, let summary) = host.decide(permission, sessionId: id) {
+            let line = StdinMessage.permission(permission.requestId, decision)
+            try? process.write(line)
+            runtime.log.add(.permission, "\(permission.toolName) · \(summary)", json: JSONValue.parse(line))
+            return
+        }
+        if !runtime.hosted, let repo = repo(of: id), covered(permission, by: repo) {
             // The CLI still asks for some commands it was given with --allowedTools, e.g. with `>` (NOTES).
             let line = StdinMessage.permission(permission.requestId, .allow())
             try? process.write(line)
@@ -613,10 +625,25 @@ public final class SessionManager {
             return
         }
         let trusted = scanner.trustState(of: repo, at: worktree.url) == .trusted
-        var config = LaunchConfig.make(claude: claude, worktree: worktree.url, options: .init(
+        var hosted: HostedLaunch?
+        if worktree.isOrchestrator {
+            hosted = host?.launch(for: session, worktree: worktree, repo: repo)
+            guard hosted != nil else {
+                fail(id, localized("Het conflictoverzicht kan deze sessie nu niet starten."))
+                return
+            }
+        }
+        var options = LaunchConfig.Options(
             sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model,
             mode: session.effectiveMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
-            repoRoot: repo.url))
+            repoRoot: repo.url)
+        if let hosted {
+            options.allowRules = hosted.allowedTools
+            options.appendSystemPrompt = hosted.systemPrompt
+            options.tools = hosted.tools
+            options.additionalDirectories = hosted.additionalDirectories
+        }
+        var config = LaunchConfig.make(claude: claude, worktree: worktree.url, options: options)
         config.environment.merge(configuration.extraEnvironment) { _, new in new }
 
         prepare(id)
@@ -632,11 +659,22 @@ public final class SessionManager {
         runtime.stopReason = nil
         runtime.lastCost = 0
         runtime.stderrTail = []
+        runtime.hosted = hosted != nil
         runtime.log.add(.system, [
             localized("proces gestart"), session.cliStarted ? localized("hervat") : localized("nieuw"), session.model.rawValue,
             session.effectiveMode.rawValue, trusted ? localized("vertrouwd") : localized("beperkt (repo niet vertrouwd)"),
         ].joined(separator: " · "), json: .object(["arguments": .array(config.arguments.map { .string($0) })]))
         consume(process, id)
+        // Kestrel's own tools: announced before the first message, at every start and resume (NOTES).
+        if let servers = hosted?.mcpServers, !servers.isEmpty {
+            let line = StdinMessage.initialize(Self.initializePrefix + UUID().uuidString.prefix(8), sdkMcpServers: servers)
+            do {
+                try process.write(line)
+                runtime.log.add(.control, "initialize · " + servers.joined(separator: ", "), json: JSONValue.parse(line))
+            } catch {
+                runtime.log.add(.error, localized("initialize versturen mislukt: \(error.localizedDescription)"), isError: true)
+            }
+        }
 
         var first: [String] = []
         if session.resumeTurn { first.append(Conversation.continuationMessage) }
@@ -703,6 +741,11 @@ public final class SessionManager {
         switch output {
         case .stdout(let line):
             let (event, json) = StreamEvent.decode(line)
+            // The answer to `initialize` names the account (e-mail, organisation): keep it out of the logs (NOTES).
+            if case .controlResponse(let requestId?, let success, let error) = event, requestId.hasPrefix(Self.initializePrefix) {
+                runtime.log.add(.control, success ? "initialize · ok" : "initialize · \(error ?? "error")", isError: !success)
+                return
+            }
             runtime.log.add(event, json: json)
             handle(event, runtime: runtime, process: process)
         case .stderr(let line):
@@ -762,6 +805,8 @@ public final class SessionManager {
                session.permissionMode != mode {
                 update(id) { $0.permissionMode = mode }
             }
+        case .controlRequest(let requestId, "mcp_message", let request) where runtime.hosted && host != nil:
+            answerMCP(requestId, request, runtime: runtime, process: process)
         case .controlRequest(let requestId, let subtype, let request):
             if let permission = PermissionRequest(requestId: requestId, request: request) {
                 receive(permission, runtime: runtime, process: process)
@@ -775,6 +820,29 @@ public final class SessionManager {
             }
         default:
             break
+        }
+    }
+
+    /// One message for the host's MCP server; the reply goes back on stdin when the host has it.
+    private func answerMCP(_ requestId: String, _ request: JSONValue, runtime: SessionRuntime, process: ClaudeProcess) {
+        guard let host else { return }
+        let id = runtime.sessionId
+        let server = request["server_name"]?.string ?? ""
+        let message = request["message"] ?? .null
+        let method = message["method"]?.string ?? "?"
+        Task { [weak self] in
+            let reply = await host.handleMCP(server: server, message: message, sessionId: id)
+                ?? ["jsonrpc": "2.0", "result": [:]]
+            guard let self, let runtime = self.runtimes[id], runtime.process === process else { return }
+            let line = StdinMessage.mcpResponse(requestId, reply)
+            do {
+                try process.write(line)
+                var summary = "\(server) · \(method)"
+                if method == "tools/call", let name = message["params"]?["name"]?.string { summary += " · \(name)" }
+                runtime.log.add(.control, summary, json: JSONValue.parse(line))
+            } catch {
+                runtime.log.add(.error, localized("antwoord versturen mislukt: \(error.localizedDescription)"), isError: true)
+            }
         }
     }
 
@@ -956,18 +1024,24 @@ public final class SessionManager {
         var session = sessions[index]
         change(&session)
         guard session != sessions[index] else { return }
+        let previous = sessions[index].status
         do {
             try database.update(session)
             sessions[index] = session
         } catch {
             report(error)
+            return
         }
+        if previous != session.status { onStatusChanged?(session, previous) }
     }
 
     private func report(_ error: any Error) {
         logger.error("session store: \(error.localizedDescription, privacy: .public)")
         problem = error.localizedDescription
     }
+
+    /// Request ids of `initialize` start with this, so its answer can be kept out of the logs.
+    static let initializePrefix = "kestrel-init-"
 
     static func join(_ existing: String?, _ more: [String]) -> String {
         ([existing].compactMap { $0 } + more).filter { !$0.isEmpty }.joined(separator: "\n\n")

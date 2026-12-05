@@ -9,11 +9,14 @@ public struct ConflictOverviewSettings: Codable, Hashable, Sendable, FetchableRe
     public var repoId: Int64
     /// Merge the base branch into worktrees by itself when that goes without a conflict. Off by default.
     public var autoUpdate: Bool = false
+    /// The model of the orchestrator (PLAN, besluit N).
+    public var orchestratorModel: ModelChoice = .sonnet
 
     public static let databaseTableName = "seinhuisSettings"
 
-    public init(repoId: Int64, autoUpdate: Bool = false) {
+    public init(repoId: Int64, autoUpdate: Bool = false, orchestratorModel: ModelChoice = .sonnet) {
         self.repoId = repoId
         self.autoUpdate = autoUpdate
+        self.orchestratorModel = orchestratorModel
     }
 }
