@@ -174,6 +174,39 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
     }
 
+    /// The conflict overview orchestrator waits for you (a plan, a message card) or finished its goal (PLAN, fase 6 task 7).
+    func post(orchestrator attention: OrchestratorAttention) {
+        guard let center, let model, model.settings.notificationsEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.sound = .default
+        content.categoryIdentifier = Category.plain
+        let identifier: String
+        let repoId: Int64
+        switch attention {
+        case .planReady(let goalId, let id):
+            repoId = id
+            identifier = "goal-plan-\(goalId)"
+            let count = model.orchestrator?.tasks(goalId: goalId).filter { $0.status == .planned }.count ?? 0
+            content.title = String(localized: "\(model.repo(id: id)?.name ?? ""): het plan wacht op je akkoord")
+            content.body = model.orchestrator?.goal(repoId: id).map {
+                String(localized: "\($0.title) · \(count) deeltaken")
+            } ?? ""
+        case .messageCard(let cardId, let id):
+            repoId = id
+            identifier = "goal-card-\(cardId.uuidString)"
+            let card = model.orchestrator?.cards.first { $0.id == cardId }
+            content.title = String(localized: "Het conflictoverzicht wil \(card?.branch ?? "?") een bericht sturen")
+            content.body = card.map { Self.firstLine(of: $0.text) } ?? ""
+        case .goalDone(let goalId, let id, let summary):
+            repoId = id
+            identifier = "goal-done-\(goalId)"
+            content.title = String(localized: "\(model.repo(id: id)?.name ?? ""): het doel is klaar")
+            content.body = summary.isEmpty ? String(localized: "De orchestrator heeft het doel afgerond.") : Self.firstLine(of: summary)
+        }
+        content.userInfo = ["kind": "conflictOverview", "repoId": repoId]
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+    }
+
     /// "a.swift, b.swift en 3 meer".
     static func fileList(_ paths: [String]) -> String {
         let names = paths.map { ($0 as NSString).lastPathComponent }

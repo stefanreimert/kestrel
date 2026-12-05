@@ -51,6 +51,7 @@ struct ConflictOverviewView: View {
     private var overview: some View {
         VStack(alignment: .leading, spacing: 22) {
             header
+            ConflictOverviewGoalSection(repo: repo)
             if let signals {
                 content(signals)
             } else {
@@ -635,11 +636,13 @@ private struct ConflictOverviewSidePanel: View {
     var body: some View {
         if isBeside {
             VStack(alignment: .leading, spacing: 24) {
+                OrchestratorPanel(repo: repo)
                 updating
                 howItWorks
             }
         } else {
             HStack(alignment: .top, spacing: 24) {
+                OrchestratorPanel(repo: repo).frame(maxWidth: .infinity, alignment: .leading)
                 updating.frame(maxWidth: .infinity, alignment: .leading)
                 howItWorks.frame(maxWidth: .infinity, alignment: .leading)
             }

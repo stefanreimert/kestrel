@@ -60,6 +60,10 @@ final class AppModel {
     private(set) var pullRequests: PullRequestMonitor?
     /// Overlap, conflicts and numbers per repo, and updating worktrees with the base branch.
     private(set) var conflictOverview: ConflictOverviewMonitor?
+    /// The conflict overview orchestrator: a goal per repo, spread over subtasks (PLAN, fase 6).
+    private(set) var orchestrator: Orchestrator?
+    /// The orchestrator's own worktree per repo id; not in `worktrees`, but its session needs it.
+    private(set) var orchestratorWorktrees: [Int64: Worktree] = [:]
     @ObservationIgnored private var reviewStores: [Int64: ReviewStore] = [:]
     @ObservationIgnored private var watchers: [Int64: [DirectoryWatcher]] = [:]
     @ObservationIgnored private var changeTasks: [Int64: Task<Void, Never>] = [:]
@@ -94,10 +98,15 @@ final class AppModel {
                 self.worktreeService = worktreeService
                 let sessions = SessionManager(database: database, git: git)
                 self.sessions = sessions
-                conflictOverview = ConflictOverviewMonitor(database: database, git: git, sessions: sessions)
-                if let gh {
-                    pullRequests = PullRequestMonitor(database: database, service: PullRequestService(git: git, gh: gh))
-                }
+                let conflictOverview = ConflictOverviewMonitor(database: database, git: git, sessions: sessions)
+                self.conflictOverview = conflictOverview
+                let pullRequests = gh.map { PullRequestMonitor(database: database, service: PullRequestService(git: git, gh: $0)) }
+                self.pullRequests = pullRequests
+                // Before `restore`: a resumed orchestrator needs its host for its launch and tools.
+                let orchestrator = Orchestrator(database: database, git: git, sessions: sessions, conflictOverview: conflictOverview,
+                                                pullRequests: pullRequests)
+                orchestrator.load()
+                self.orchestrator = orchestrator
             } else {
                 startupError = String(localized: "Git is niet gevonden. Installeer de Command Line Tools met `xcode-select --install`.")
             }
@@ -113,12 +122,31 @@ final class AppModel {
         notifier.model = self
         notifier.start()
         sessions?.onAttention = { [weak self] attention in self?.notifier.post(attention) }
+        sessions?.onStatusChanged = { [weak self] session, previous in
+            self?.orchestrator?.sessionChanged(session, previous: previous)
+        }
+        orchestrator?.onAttention = { [weak self] attention in self?.notifier.post(orchestrator: attention) }
+        orchestrator?.onChange = { [weak self] in self?.reload() }
+        orchestrator?.prepareWorktree = { [weak self] repo, branch in
+            guard let self else { throw CancellationError() }
+            return try await self.prepareSubtaskWorktree(repo: repo, branch: branch)
+        }
         sessions?.restore()
-        pullRequests?.onMerged = { [weak self] worktree, info in await self?.afterMerge(worktree, info) }
-        pullRequests?.onChecksFailed = { [weak self] worktree, checks in self?.notifier.post(checksFailed: checks, worktree: worktree) }
+        pullRequests?.onMerged = { [weak self] worktree, info in
+            self?.orchestrator?.merged(worktree, info: info)
+            return await self?.afterMerge(worktree, info)
+        }
+        pullRequests?.onChecksFailed = { [weak self] worktree, checks in
+            self?.notifier.post(checksFailed: checks, worktree: worktree)
+            self?.orchestrator?.checksFailed(worktree, checks: checks)
+        }
         pullRequests?.start()
         sessions?.onTurnEnded = { [weak self] worktreeId in self?.conflictOverview?.scheduleScan(worktreeId: worktreeId) }
-        conflictOverview?.onNewConflict = { [weak self] repo, key, signals in self?.notifier.post(conflict: key, repo: repo, signals: signals) }
+        conflictOverview?.onNewConflict = { [weak self] repo, key, signals in
+            self?.notifier.post(conflict: key, repo: repo, signals: signals)
+            self?.orchestrator?.conflict(key, signals: signals)
+        }
+        conflictOverview?.onFetched = { [weak self] repoId in self?.orchestrator?.fetched(repoId: repoId) }
         conflictOverview?.onAutoUpdated = { [weak self] worktree, result in
             self?.show(String(localized: "\(worktree.branch) is bijgewerkt met \(result.base)."))
         }
@@ -146,7 +174,7 @@ final class AppModel {
         for list in worktrees.values {
             if let match = list.first(where: { $0.id == id }) { return match }
         }
-        return nil
+        return orchestratorWorktrees.values.first { $0.id == id }
     }
 
     func row(for worktree: Worktree) -> WorktreeRow? {
@@ -183,12 +211,15 @@ final class AppModel {
             settings = try database.settings()
             repos = try database.repos()
             var map: [Int64: [Worktree]] = [:]
+            var own: [Int64: Worktree] = [:]
             for repo in repos {
                 guard let id = repo.id else { continue }
                 map[id] = try database.worktrees(repoId: id)
+                own[id] = try database.orchestratorWorktree(repoId: id)
                 trustReports[id] = TrustScanner().scan(repo.url)
             }
             worktrees = map
+            orchestratorWorktrees = own
             for list in map.values {
                 for worktree in list {
                     guard let wid = worktree.id, let repo = repo(id: worktree.repoId) else { continue }
@@ -452,6 +483,20 @@ final class AppModel {
         }
     }
 
+    /// A worktree for a subtask of the orchestrator, with its setup script shown live like any other.
+    private func prepareSubtaskWorktree(repo: Repo, branch: String) async throws -> Worktree {
+        guard let worktreeService, let database else { throw CancellationError() }
+        let created = try await worktreeService.create(repo: repo, branch: branch)
+        reload()
+        conflictOverview?.scheduleScan(repoId: created.worktree.repoId)
+        var worktree = created.worktree
+        if worktree.setupState == .pending, let id = worktree.id {
+            await runSetup(worktree)
+            if let fresh = try? database.worktree(id: id) { worktree = fresh }
+        }
+        return worktree
+    }
+
     /// Keeps the Mac awake while an agent is at work (Instellingen).
     func updateKeepAwake() {
         keepAwake.set(settings.keepAwake && (sessions?.isBusy ?? false), reason: String(localized: "Kestrel: Claude-sessies zijn bezig"))
@@ -535,6 +580,20 @@ final class AppModel {
             conflictOverview?.scheduleScan(repoId: settings.repoId)
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Gives the conflict overview of a repo a goal: the orchestrator starts in its own worktree (PLAN, fase 6).
+    func giveGoal(repoId: Int64, text: String) async -> Bool {
+        guard let orchestrator else { return false }
+        do {
+            try await orchestrator.startGoal(repoId: repoId, text: text)
+            reload()
+            updateKeepAwake()
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
         }
     }
 
