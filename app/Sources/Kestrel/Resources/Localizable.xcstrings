@@ -234,6 +234,22 @@
     "%@ · %@" : {
       "shouldTranslate" : false
     },
+    "%@ · %lld deeltaken" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld deeltaken"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld subtasks"
+          }
+        }
+      }
+    },
     "%@ › %@ › %@" : {
       "shouldTranslate" : false
     },
@@ -268,6 +284,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@: goedkeuren kan alleen in de app."
+          }
+        }
+      }
+    },
+    "%@: het doel is klaar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: the goal is done"
+          }
+        }
+      }
+    },
+    "%@: het plan wacht op je akkoord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: the plan is waiting for your approval"
           }
         }
       }
@@ -719,6 +755,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld · map %@/"
+          }
+        }
+      }
+    },
+    "%lld. %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld. %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld. %2$@"
           }
         }
       }
@@ -1698,6 +1750,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bekijk…"
+          }
+        }
+      }
+    },
+    "Bericht aan %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message to %@"
           }
         }
       }
@@ -2998,6 +3060,66 @@
         }
       }
     },
+    "De orchestrator heeft het doel afgerond." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator finished the goal."
+          }
+        }
+      }
+    },
+    "De orchestrator leest de repo en maakt een plan…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator is reading the repo and making a plan…"
+          }
+        }
+      }
+    },
+    "De orchestrator leest en beslist; de sessies schrijven de code. Vragen en approvals van de sessies komen bij jou, zoals altijd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator reads and decides; the sessions write the code. Questions and approvals from the sessions come to you, as always."
+          }
+        }
+      }
+    },
+    "De orchestrator past het plan aan…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator is revising the plan…"
+          }
+        }
+      }
+    },
+    "De orchestrator stopt. De sessies van de deeltaken blijven als gewone sessies; worktrees en branches blijven bestaan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator stops. The subtasks' sessions stay as ordinary sessions; worktrees and branches remain."
+          }
+        }
+      }
+    },
+    "De orchestrator van het conflictoverzicht. Hij leest alleen en werkt met de tools van Kestrel; zijn plan en deeltaken staan in het conflictoverzicht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The conflict overview orchestrator. It only reads and works with Kestrel's tools; its plan and subtasks are in the conflict overview."
+          }
+        }
+      }
+    },
     "De sessie is gearchiveerd" : {
       "localizations" : {
         "en" : {
@@ -3106,6 +3228,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De worktree is opgeruimd; deze sessie kan niet verder."
+          }
+        }
+      }
+    },
+    "De worktree van de orchestrator wordt klaargezet…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing the orchestrator's worktree…"
+          }
+        }
+      }
+    },
+    "Deeltaken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtasks"
+          }
+        }
+      }
+    },
+    "Deeltaken met dezelfde stap lopen tegelijk. Klik op een deeltaak voor de volledige opdracht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtasks with the same step run at the same time. Click a subtask for its full prompt."
           }
         }
       }
@@ -3302,6 +3454,66 @@
         }
       }
     },
+    "Doel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal"
+          }
+        }
+      }
+    },
+    "Doel geven" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give Goal"
+          }
+        }
+      }
+    },
+    "Doel stoppen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Goal"
+          }
+        }
+      }
+    },
+    "Doel stoppen?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop the goal?"
+          }
+        }
+      }
+    },
+    "Doel stoppen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Goal…"
+          }
+        }
+      }
+    },
+    "Doorsturen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        }
+      }
+    },
     "Draait automatisch in elke nieuwe worktree, voordat de sessie start. Je krijgt $PORT, $WORKTREE en $REPO_ROOT mee." : {
       "localizations" : {
         "en" : {
@@ -3366,6 +3578,16 @@
         }
       }
     },
+    "Een Claude-sessie leest de repo en maakt een plan met deeltaken. Na jouw akkoord start hij per deeltaak een worktree en een sessie, en volgt ze. Hij schrijft zelf geen code, merget niet en ruimt niets op. Eén doel per repo tegelijk." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Claude session reads the repo and makes a plan with subtasks. After your approval it starts a worktree and a session per subtask and follows them. It writes no code itself, does not merge and cleans nothing up. One goal per repo at a time."
+          }
+        }
+      }
+    },
     "Een andere sessie schrijft al in deze worktree. Na akkoord maakt Kestrel een eigen worktree waarin een nieuwe sessie het plan bouwt; deze sessie wordt dan gearchiveerd." : {
       "localizations" : {
         "en" : {
@@ -3426,6 +3648,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eenmalig toestaan"
+          }
+        }
+      }
+    },
+    "Eerdere doelen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier Goals"
           }
         }
       }
@@ -3942,6 +4174,16 @@
         }
       }
     },
+    "Gesprek openen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Conversation"
+          }
+        }
+      }
+    },
     "Gestuurd naar %@." : {
       "localizations" : {
         "en" : {
@@ -4246,6 +4488,16 @@
         }
       }
     },
+    "Het conflictoverzicht wil %@ een bericht sturen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The conflict overview wants to send %@ a message"
+          }
+        }
+      }
+    },
     "Het bericht gaat naar de sessie zodra deze beurt klaar is" : {
       "localizations" : {
         "en" : {
@@ -4258,6 +4510,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het bericht gaat naar de sessie zodra deze beurt klaar is"
+          }
+        }
+      }
+    },
+    "Het doel stopt; er is nog niets gestart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The goal stops; nothing has started yet"
+          }
+        }
+      }
+    },
+    "Het gesprek van de orchestrator; je kunt hem daar ook zelf een bericht sturen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator's conversation; you can also message it there yourself"
           }
         }
       }
@@ -5142,6 +5414,16 @@
         }
       }
     },
+    "Logboek" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log"
+          }
+        }
+      }
+    },
     "Logs" : {
       "localizations" : {
         "en" : {
@@ -5478,6 +5760,16 @@
         }
       }
     },
+    "Naar de schrijvende sessie van de worktree, of een nieuwe sessie als die er niet is" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To the worktree's writing session, or a new session if there is none"
+          }
+        }
+      }
+    },
     "Niet aangevinkt? Dan starten sessies zonder hooks en MCP-servers. Je kunt dit later per repo aanpassen." : {
       "localizations" : {
         "en" : {
@@ -5554,6 +5846,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niet meer nodig?"
+          }
+        }
+      }
+    },
+    "Niet sturen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't Send"
           }
         }
       }
@@ -6662,6 +6964,26 @@
         }
       }
     },
+    "Orchestrator" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orchestrator"
+          }
+        }
+      }
+    },
+    "Orchestrator op %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orchestrator on %@"
+          }
+        }
+      }
+    },
     "Ouder dan de laagste geteste versie (%@). Werk bij met `brew upgrade --cask claude-code`." : {
       "localizations" : {
         "en" : {
@@ -6786,6 +7108,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pauzeer"
+          }
+        }
+      }
+    },
+    "Plan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan"
           }
         }
       }
@@ -7362,6 +7694,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sessie archiveren na merge"
+          }
+        }
+      }
+    },
+    "Sessie openen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Session"
           }
         }
       }
@@ -8054,6 +8396,16 @@
         }
       }
     },
+    "Telt mee in het maximum aantal sessies tegelijk, net als de sessies die hij start. Tussen gebeurtenissen staat hij stil. Een ander model geldt vanaf het volgende doel." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counts toward the maximum number of sessions at once, like the sessions it starts. Between events it sits idle. A different model applies from the next goal."
+          }
+        }
+      }
+    },
     "Terminal" : {
       "localizations" : {
         "en" : {
@@ -8098,6 +8450,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terug naar diff"
+          }
+        }
+      }
+    },
+    "Terugsturen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Back"
           }
         }
       }
@@ -8870,6 +9232,16 @@
         }
       }
     },
+    "Waarom: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why: %@"
+          }
+        }
+      }
+    },
     "Waarom? Claude leest dit (optioneel)" : {
       "localizations" : {
         "en" : {
@@ -8882,6 +9254,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waarom? Claude leest dit (optioneel)"
+          }
+        }
+      }
+    },
+    "Wacht op je akkoord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for your approval"
           }
         }
       }
@@ -8998,6 +9380,16 @@
         }
       }
     },
+    "Wat moet anders? Bijvoorbeeld: sla de documentatie over." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What should change? For example: skip the documentation."
+          }
+        }
+      }
+    },
     "Wat moet er anders?" : {
       "localizations" : {
         "en" : {
@@ -9010,6 +9402,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wat moet er anders?"
+          }
+        }
+      }
+    },
+    "Wat wil je bereiken in deze repo? Bijvoorbeeld: voeg een CSV-export toe aan de orderpagina, met tests." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do you want to achieve in this repo? For example: add a CSV export to the orders page, with tests."
           }
         }
       }
@@ -9702,6 +10104,42 @@
         }
       }
     },
+    "context %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "context %@"
+          }
+        }
+      }
+    },
+    "context %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "context %lld%%"
+          }
+        }
+      }
+    },
+    "context %lld%% van %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "context %1$lld%% van %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "context %1$lld%% of %2$@"
+          }
+        }
+      }
+    },
     "cwd: %@" : {
       "localizations" : {
         "en" : {
@@ -9778,6 +10216,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "eigenaar/naam"
+          }
+        }
+      }
+    },
+    "elke deeltaak een eigen worktree en sessie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "each subtask its own worktree and session"
           }
         }
       }
@@ -9926,6 +10374,16 @@
         }
       }
     },
+    "gestart %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "started %@"
+          }
+        }
+      }
+    },
     "gh ingelogd als %@" : {
       "localizations" : {
         "en" : {
@@ -10050,6 +10508,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "je hebt de nieuwste versie"
+          }
+        }
+      }
+    },
+    "jouw sessie, gaat pas na akkoord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your session, sent only after approval"
           }
         }
       }
@@ -10246,6 +10714,16 @@
         }
       }
     },
+    "nog geen worktree" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no worktree yet"
+          }
+        }
+      }
+    },
     "npm run dev" : {
       "localizations" : {
         "en" : {
@@ -10422,6 +10900,16 @@
         }
       }
     },
+    "stap %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "step %lld"
+          }
+        }
+      }
+    },
     "vandaag" : {
       "localizations" : {
         "en" : {
@@ -10450,6 +10938,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "versie %@"
+          }
+        }
+      }
+    },
+    "worktree opgeruimd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktree cleaned up"
           }
         }
       }
