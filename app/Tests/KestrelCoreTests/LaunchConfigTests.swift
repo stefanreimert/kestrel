@@ -72,4 +72,21 @@ import Testing
         #expect(PermissionMode(cli: "bypassPermissions") == nil)
         #expect(PermissionMode(cli: nil) == nil)
     }
+
+    @Test func orchestratorGetsItsToolsAndExtraFolders() {
+        let checkout = URL(fileURLWithPath: "/Users/user/code/demo", isDirectory: true)
+        let root = URL(fileURLWithPath: "/Users/user/.worktrees/demo", isDirectory: true)
+        let config = make(.init(sessionId: "abc", resume: false, model: .sonnet, mode: .default, trusted: true,
+                                allowRules: ["mcp__kestrel"], appendSystemPrompt: "Rol",
+                                tools: ["Read", "Grep", "Bash"], additionalDirectories: [root, checkout, worktree]))
+        let args = config.arguments
+        #expect(args.firstIndex(of: "--tools").map { args[$0 + 1] } == "Read,Grep,Bash")
+        #expect(args.firstIndex(of: "--allowedTools").map { args[$0 + 1] } == "mcp__kestrel")
+        // The worktree itself is the working directory, not an extra folder.
+        let extra = args.indices.filter { args[$0] == "--add-dir" }.map { args[$0 + 1] }
+        #expect(extra == [root.path, checkout.path])
+        let none = make(.init(sessionId: "abc", resume: false, model: .sonnet, mode: .default, trusted: true)).arguments
+        #expect(!none.contains("--tools"))
+        #expect(!none.contains("--add-dir"))
+    }
 }
