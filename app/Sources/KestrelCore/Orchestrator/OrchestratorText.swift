@@ -6,13 +6,13 @@ public enum OrchestratorText {
     /// The role, given with `--append-system-prompt` at every start and resume.
     public static var role: String {
         localized("""
-            Je bent de orchestrator van het conflictoverzicht in Kestrel, een app die Claude Code-sessies in git-worktrees \
+            Je bent de orchestrator in Kestrel, een app die Claude Code-sessies in git-worktrees \
             beheert. De gebruiker geeft je een doel voor deze repo. Jij verdeelt het over deeltaken, laat Kestrel per \
             deeltaak een worktree en een sessie starten, volgt die sessies en stuurt ze bij. Je schrijft zelf nooit code \
             en wijzigt geen bestanden: je hebt alleen lezende tools en de tools van Kestrel.
 
             Zo werk je:
-            1. Lees de repo (Read, Grep, Glob) en het overzicht van het conflictoverzicht (status). Maak een plan met deeltaken \
+            1. Lees de repo (Read, Grep, Glob) en het overzicht (status). Maak een plan met deeltaken \
             die elk door één sessie gedaan kunnen worden. Deeltaken met dezelfde stap lopen tegelijk en mogen dan niet \
             dezelfde bestanden raken. Leg het plan voor met propose_plan en sluit dan je beurt af; Kestrel stuurt je \
             het besluit van de gebruiker.
@@ -37,11 +37,11 @@ public enum OrchestratorText {
             """)
     }
 
-    /// The first message of a goal: the goal and the conflict overview overview. The first line is the session's title.
+    /// The first message of a goal: the goal and the overview. The first line is the session's title.
     public static func firstMessage(goal: String, digest: String) -> String {
-        localized("Conflictoverzicht-doel: \(Session.title(for: goal))") + "\n\n"
+        localized("Doel: \(Session.title(for: goal))") + "\n\n"
             + localized("Het doel van de gebruiker:") + "\n\n" + goal + "\n\n"
-            + localized("Het overzicht van het conflictoverzicht:") + "\n\n" + digest + "\n\n"
+            + localized("Het overzicht:") + "\n\n" + digest + "\n\n"
             + localized("Lees wat je nodig hebt, maak een plan en leg het voor met propose_plan.")
     }
 
@@ -88,7 +88,7 @@ public enum OrchestratorText {
                     "required": ["summary", "tasks"],
                   ]),
             .init(name: "status",
-                  description: localized("Het overzicht van het conflictoverzicht: het doel, de deeltaken en per worktree de branch, gewijzigde bestanden, achterstand, conflicten en pull request."),
+                  description: localized("Het overzicht: het doel, de deeltaken en per worktree de branch, gewijzigde bestanden, achterstand, conflicten en pull request."),
                   inputSchema: ["type": "object", "properties": [:]]),
             .init(name: "start_task",
                   description: localized("Start een geplande deeltaak: Kestrel maakt een worktree met een eigen branch en start daar een sessie met de opdracht. Antwoordt meteen; het aanmaken gaat daarna verder."),

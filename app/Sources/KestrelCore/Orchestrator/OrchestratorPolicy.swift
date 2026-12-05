@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the orchestrator may run without asking: it only reads (SPEC, "Conflictoverzicht": grenzen; NOTES, "Orchestrator:
+/// What the orchestrator may run without asking: it only reads (SPEC, "Orchestrator": grenzen; NOTES, "Orchestrator:
 /// alleen lezen").
 ///
 /// The CLI already lets read-only commands through by itself, but asks for `git -C <other folder> diff`. Kestrel

@@ -101,14 +101,14 @@ struct NewWorktreeSheet: View {
     }
 }
 
-/// Edits a linked repo's options, with its conflict overview options.
+/// Edits a linked repo's options, with its orchestrator options.
 struct RepoSettingsSheet: View {
     @State var repo: Repo
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var error: String?
-    @State private var conflictOverview: ConflictOverviewSettings?
+    @State private var settings: OrchestratorSettings?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -117,7 +117,7 @@ struct RepoSettingsSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     repoFields
                     Divider()
-                    conflictOverviewFields
+                    orchestratorFields
                 }
                 .padding(.trailing, 12)
             }
@@ -170,9 +170,9 @@ struct RepoSettingsSheet: View {
             }
     }
 
-    @ViewBuilder private var conflictOverviewFields: some View {
-        Text("Conflictoverzicht").font(.headline)
-        if let binding = Binding($conflictOverview) {
+    @ViewBuilder private var orchestratorFields: some View {
+        Text("Orchestrator").font(.headline)
+        if let binding = Binding($settings) {
             Toggle(isOn: binding.autoUpdate) {
                 Text("Worktrees automatisch bijwerken met \(repo.defaultBranch)")
             }
@@ -183,7 +183,7 @@ struct RepoSettingsSheet: View {
 
     private func load() {
         guard let id = repo.id else { return }
-        conflictOverview = model.seinhuisSettings(repoId: id)
+        settings = model.orchestratorSettings(repoId: id)
     }
 
     private func save() {
@@ -200,7 +200,7 @@ struct RepoSettingsSheet: View {
             return
         }
         model.save(repo)
-        if let conflictOverview { model.save(conflictOverview) }
+        if let settings { model.save(settings) }
         dismiss()
     }
 }

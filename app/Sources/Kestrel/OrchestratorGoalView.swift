@@ -1,9 +1,9 @@
 import SwiftUI
 import KestrelCore
 
-/// The orchestrator in the conflict overview (Conflictoverzicht.html, fase 6): give a goal, approve the plan, follow the subtasks with
+/// The goal part of the Orchestrator screen (Orchestrator.html, fase 6): give a goal, approve the plan, follow the subtasks with
 /// their log, and decide on the messages it wants to send to sessions you started.
-struct ConflictOverviewGoalSection: View {
+struct OrchestratorGoalSection: View {
     var repo: Repo
 
     @Environment(AppModel.self) private var model
@@ -37,8 +37,8 @@ struct ConflictOverviewGoalSection: View {
     // MARK: No goal
 
     private var newGoal: some View {
-        let _ = model.conflictOverviewRevision
-        let settings = model.seinhuisSettings(repoId: repoId)
+        let _ = model.orchestratorSettingsRevision
+        let settings = model.orchestratorSettings(repoId: repoId)
         let empty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return VStack(alignment: .leading, spacing: 10) {
             heading
@@ -78,7 +78,7 @@ struct ConflictOverviewGoalSection: View {
 
     // MARK: Active goal
 
-    private func active(_ goal: ConflictOverviewGoal, goalId: Int64, orchestrator: Orchestrator) -> some View {
+    private func active(_ goal: OrchestratorGoal, goalId: Int64, orchestrator: Orchestrator) -> some View {
         let tasks = orchestrator.tasks(goalId: goalId)
         let planned = tasks.filter { $0.status == .planned }
         let starting = orchestrator.startingGoals.contains(goalId)
@@ -135,7 +135,7 @@ struct ConflictOverviewGoalSection: View {
         }
     }
 
-    private func goalButtons(_ goal: ConflictOverviewGoal) -> some View {
+    private func goalButtons(_ goal: OrchestratorGoal) -> some View {
         HStack(spacing: 8) {
             if let sessionId = goal.sessionId {
                 Button("Gesprek openen") { model.selection = .session(sessionId) }
@@ -147,7 +147,7 @@ struct ConflictOverviewGoalSection: View {
     }
 
     /// "Orchestrator op Sonnet 5.5 · 48k tokens · context 21%".
-    private func metaLine(_ goal: ConflictOverviewGoal, goalId: Int64, orchestrator: Orchestrator) -> String {
+    private func metaLine(_ goal: OrchestratorGoal, goalId: Int64, orchestrator: Orchestrator) -> String {
         var parts: [String] = []
         let session = goal.sessionId.flatMap { model.session(id: $0) }
         if let session { parts.append(String(localized: "Orchestrator op \(session.model.displayName)")) }
@@ -169,7 +169,7 @@ struct ConflictOverviewGoalSection: View {
 
     // MARK: Plan card
 
-    private func planCard(_ goal: ConflictOverviewGoal, goalId: Int64, planned: [ConflictOverviewTask], orchestrator: Orchestrator) -> some View {
+    private func planCard(_ goal: OrchestratorGoal, goalId: Int64, planned: [OrchestratorTask], orchestrator: Orchestrator) -> some View {
         let empty = feedback.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return Card {
             VStack(alignment: .leading, spacing: 10) {
@@ -270,7 +270,7 @@ struct ConflictOverviewGoalSection: View {
 
     // MARK: Subtasks
 
-    private func taskList(_ tasks: [ConflictOverviewTask], orchestrator: Orchestrator) -> some View {
+    private func taskList(_ tasks: [OrchestratorTask], orchestrator: Orchestrator) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("Deeltaken").font(.title3.weight(.semibold))
@@ -288,7 +288,7 @@ struct ConflictOverviewGoalSection: View {
         }
     }
 
-    private func taskRow(_ task: ConflictOverviewTask, orchestrator: Orchestrator) -> some View {
+    private func taskRow(_ task: OrchestratorTask, orchestrator: Orchestrator) -> some View {
         let session = task.sessionId.flatMap { model.session(id: $0) }
         let worktree = task.worktreeId.flatMap { model.worktree(id: $0) }
         let busy = task.id.map { orchestrator.busyTasks.contains($0) } ?? false
@@ -361,7 +361,7 @@ struct ConflictOverviewGoalSection: View {
         .textSelection(.enabled)
     }
 
-    private func tint(_ task: ConflictOverviewTask, session: Session?) -> Color {
+    private func tint(_ task: OrchestratorTask, session: Session?) -> Color {
         switch task.status {
         case .planned, .stopped: .gray
         case .done: .green
@@ -377,7 +377,7 @@ struct ConflictOverviewGoalSection: View {
     }
 }
 
-/// The orchestrator's part of the conflict overview side panel: its model and earlier goals.
+/// The orchestrator's part of the side panel: its model and earlier goals.
 struct OrchestratorPanel: View {
     var repo: Repo
 
@@ -385,8 +385,8 @@ struct OrchestratorPanel: View {
 
     var body: some View {
         let repoId = repo.id ?? -1
-        let _ = model.conflictOverviewRevision
-        let settings = model.seinhuisSettings(repoId: repoId)
+        let _ = model.orchestratorSettingsRevision
+        let settings = model.orchestratorSettings(repoId: repoId)
         // Read the goals so the history redraws when one ends.
         let _ = model.orchestrator?.goals[repoId]
         let history = Array(model.orchestrator?.history(repoId: repoId).prefix(3) ?? [])

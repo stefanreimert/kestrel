@@ -44,7 +44,7 @@ public final class SessionRuntime {
     @ObservationIgnored var stderrTail: [String] = []
     @ObservationIgnored var turnNumber = 0
     @ObservationIgnored var loaded = false
-    /// The process runs for a `SessionHost` (the conflict overview orchestrator).
+    /// The process runs for a `SessionHost` (the orchestrator).
     @ObservationIgnored var hosted = false
 
     init(sessionId: Int64) {
@@ -110,7 +110,7 @@ public final class SessionManager {
     public var problem: String?
     /// Called for notifications: waiting requests, review, errors and the subscription limit.
     @ObservationIgnored public var onAttention: (@MainActor (Attention) -> Void)?
-    /// A turn ended, with the worktree it ran in (the conflict overview looks again).
+    /// A turn ended, with the worktree it ran in (the orchestrator looks again).
     @ObservationIgnored public var onTurnEnded: (@MainActor (_ worktreeId: Int64) -> Void)?
     /// A session's status changed: the session as it is now, and the status before.
     @ObservationIgnored public var onStatusChanged: (@MainActor (Session, _ previous: SessionStatus) -> Void)?
@@ -631,7 +631,7 @@ public final class SessionManager {
         if worktree.isOrchestrator {
             hosted = host?.launch(for: session, worktree: worktree, repo: repo)
             guard hosted != nil else {
-                fail(id, localized("Het conflictoverzicht kan deze sessie nu niet starten."))
+                fail(id, localized("De orchestrator kan deze sessie nu niet starten."))
                 return
             }
         }

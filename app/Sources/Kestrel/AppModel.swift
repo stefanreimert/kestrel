@@ -7,8 +7,8 @@ import KestrelCore
 final class AppModel {
     enum Selection: Hashable {
         case repo(Int64)
-        /// The conflict overview of a repo.
-        case conflictOverview(Int64)
+        /// The orchestrator of a repo.
+        case orchestrator(Int64)
         case worktree(Int64)
         case session(Int64)
     }
@@ -59,8 +59,8 @@ final class AppModel {
     /// Follows open pull requests: CI and merge (nil without gh).
     private(set) var pullRequests: PullRequestMonitor?
     /// Overlap, conflicts and numbers per repo, and updating worktrees with the base branch.
-    private(set) var conflictOverview: ConflictOverviewMonitor?
-    /// The conflict overview orchestrator: a goal per repo, spread over subtasks (PLAN, fase 6).
+    private(set) var signalMonitor: SignalMonitor?
+    /// The orchestrator: a goal per repo, spread over subtasks (PLAN, fase 6).
     private(set) var orchestrator: Orchestrator?
     /// The orchestrator's own worktree per repo id; not in `worktrees`, but its session needs it.
     private(set) var orchestratorWorktrees: [Int64: Worktree] = [:]
@@ -98,12 +98,12 @@ final class AppModel {
                 self.worktreeService = worktreeService
                 let sessions = SessionManager(database: database, git: git)
                 self.sessions = sessions
-                let conflictOverview = ConflictOverviewMonitor(database: database, git: git, sessions: sessions)
-                self.conflictOverview = conflictOverview
+                let signalMonitor = SignalMonitor(database: database, git: git, sessions: sessions)
+                self.signalMonitor = signalMonitor
                 let pullRequests = gh.map { PullRequestMonitor(database: database, service: PullRequestService(git: git, gh: $0)) }
                 self.pullRequests = pullRequests
                 // Before `restore`: a resumed orchestrator needs its host for its launch and tools.
-                let orchestrator = Orchestrator(database: database, git: git, sessions: sessions, conflictOverview: conflictOverview,
+                let orchestrator = Orchestrator(database: database, git: git, sessions: sessions, signalMonitor: signalMonitor,
                                                 pullRequests: pullRequests)
                 orchestrator.load()
                 self.orchestrator = orchestrator
@@ -141,16 +141,16 @@ final class AppModel {
             self?.orchestrator?.checksFailed(worktree, checks: checks)
         }
         pullRequests?.start()
-        sessions?.onTurnEnded = { [weak self] worktreeId in self?.conflictOverview?.scheduleScan(worktreeId: worktreeId) }
-        conflictOverview?.onNewConflict = { [weak self] repo, key, signals in
+        sessions?.onTurnEnded = { [weak self] worktreeId in self?.signalMonitor?.scheduleScan(worktreeId: worktreeId) }
+        signalMonitor?.onNewConflict = { [weak self] repo, key, signals in
             self?.notifier.post(conflict: key, repo: repo, signals: signals)
             self?.orchestrator?.conflict(key, signals: signals)
         }
-        conflictOverview?.onFetched = { [weak self] repoId in self?.orchestrator?.fetched(repoId: repoId) }
-        conflictOverview?.onAutoUpdated = { [weak self] worktree, result in
+        signalMonitor?.onFetched = { [weak self] repoId in self?.orchestrator?.fetched(repoId: repoId) }
+        signalMonitor?.onAutoUpdated = { [weak self] worktree, result in
             self?.show(String(localized: "\(worktree.branch) is bijgewerkt met \(result.base)."))
         }
-        conflictOverview?.start()
+        signalMonitor?.start()
         updates.activeAgents = { [weak self] in self?.sessions?.activeCount ?? 0 }
         updates.quit = { NSApp.terminate(nil) }
         updates.onNewUpdate = { [weak self] update in self?.notifier.post(update: update) }
@@ -183,7 +183,7 @@ final class AppModel {
 
     var selectedRepoId: Int64? {
         switch selection {
-        case .repo(let id), .conflictOverview(let id): id
+        case .repo(let id), .orchestrator(let id): id
         case .worktree(let id): worktree(id: id)?.repoId
         case .session(let id): session(id: id).flatMap { worktree(id: $0.worktreeId) }?.repoId
         case nil: nil
@@ -232,7 +232,7 @@ final class AppModel {
         if case .worktree(let id) = selection, worktree(id: id) == nil { selection = nil }
         if case .session(let id) = selection, session(id: id) == nil { selection = nil }
         if case .repo(let id) = selection, repo(id: id) == nil { selection = nil }
-        if case .conflictOverview(let id) = selection, repo(id: id) == nil { selection = nil }
+        if case .orchestrator(let id) = selection, repo(id: id) == nil { selection = nil }
         updateWatchers()
         Task { await refreshStatus() }
     }
@@ -263,11 +263,11 @@ final class AppModel {
             let changed: @Sendable ([String]) -> Void = { [weak self] _ in
                 Task { @MainActor in self?.worktreeChanged(id) }
             }
-            // A commit, merge or checkout: the conflict overview looks again (SPEC, "Conflictoverzicht": "Wanneer").
+            // A commit, merge or checkout: the orchestrator looks again (SPEC, "Orchestrator": "Wanneer").
             let committed: @Sendable ([String]) -> Void = { [weak self] _ in
                 Task { @MainActor in
                     self?.worktreeChanged(id)
-                    self?.conflictOverview?.scheduleScan(worktreeId: id)
+                    self?.signalMonitor?.scheduleScan(worktreeId: id)
                 }
             }
             watchers[id] = [DirectoryWatcher(paths: [worktree.path], ignoring: ["node_modules", ".build", "DerivedData", ".git"], handler: changed)]
@@ -321,7 +321,7 @@ final class AppModel {
         }
         reload()
         notifier.post(merged: info, worktree: worktree, note: note, sessionId: latest)
-        Task { await conflictOverview?.afterMerge(repoId: worktree.repoId) }
+        Task { await signalMonitor?.afterMerge(repoId: worktree.repoId) }
         return note
     }
 
@@ -331,7 +331,7 @@ final class AppModel {
         guard let repoService else { return }
         let repo = try repoService.link(draft, trusted: trusted)
         reload()
-        if let id = repo.id { Task { await conflictOverview?.refresh(repoId: id) } }
+        if let id = repo.id { Task { await signalMonitor?.refresh(repoId: id) } }
         if let id = repo.id { selection = .repo(id) }
         show(String(localized: "\(repo.name) is gekoppeld."))
     }
@@ -365,7 +365,7 @@ final class AppModel {
         guard let worktreeService else { return }
         let created = try await worktreeService.create(repo: repo, branch: branch)
         reload()
-        conflictOverview?.scheduleScan(repoId: created.worktree.repoId)
+        signalMonitor?.scheduleScan(repoId: created.worktree.repoId)
         if let id = created.worktree.id { selection = .worktree(id) }
         if let warning = created.fetchWarning { show(warning) }
         if created.worktree.setupState == .pending {
@@ -405,7 +405,7 @@ final class AppModel {
         defer { busyWorktrees.remove(id) }
         do {
             let result = try await worktreeService.remove(worktree, repo: repo)
-            conflictOverview?.scheduleScan(repoId: worktree.repoId)
+            signalMonitor?.scheduleScan(repoId: worktree.repoId)
             terminals.closeAll(worktreeId: id)
             reviewStores[id] = nil
             if selection == .worktree(id) { selection = .repo(worktree.repoId) }
@@ -488,7 +488,7 @@ final class AppModel {
         guard let worktreeService, let database else { throw CancellationError() }
         let created = try await worktreeService.create(repo: repo, branch: branch)
         reload()
-        conflictOverview?.scheduleScan(repoId: created.worktree.repoId)
+        signalMonitor?.scheduleScan(repoId: created.worktree.repoId)
         var worktree = created.worktree
         if worktree.setupState == .pending, let id = worktree.id {
             await runSetup(worktree)
@@ -505,7 +505,7 @@ final class AppModel {
     /// Stops every session process before the app quits; busy turns continue at the next launch.
     func shutdown() async {
         pullRequests?.stop()
-        conflictOverview?.stop()
+        signalMonitor?.stop()
         terminals.closeEverything()
         await sessions?.shutdown()
         keepAwake.set(false, reason: "")
@@ -515,14 +515,14 @@ final class AppModel {
         sessions?.runtimes.values.contains { $0.hasProcess } ?? false
     }
 
-    // MARK: Conflictoverzicht
+    // MARK: Updating with main
 
     /// *Bijwerken met main*: Kestrel merges the base branch in itself; a line goes into the conversation.
     func updateWithBase(_ worktree: Worktree) {
-        guard let conflictOverview, let id = worktree.id else { return }
+        guard let signalMonitor, let id = worktree.id else { return }
         Task {
             do {
-                let result = try await conflictOverview.update(worktreeId: id)
+                let result = try await signalMonitor.update(worktreeId: id)
                 if case .conflicted = result.outcome {
                     errorMessage = result.notice
                 } else {
@@ -537,9 +537,9 @@ final class AppModel {
 
     /// *Alles bijwerken*: every worktree of the repo that Kestrel can update itself.
     func updateAll(repoId: Int64) {
-        guard let conflictOverview else { return }
+        guard let signalMonitor else { return }
         Task {
-            let results = await conflictOverview.updateAll(repoId: repoId)
+            let results = await signalMonitor.updateAll(repoId: repoId)
             let merged = results.values.filter { if case .success(let r) = $0, r.outcome == .merged { true } else { false } }.count
             let failed = results.filter { if case .success(let r) = $1, case .conflicted = r.outcome { true } else if case .failure = $1 { true } else { false } }
             for id in results.keys { worktreeChanged(id) }
@@ -547,17 +547,17 @@ final class AppModel {
                 show(merged == 1 ? String(localized: "1 worktree bijgewerkt.") : String(localized: "\(merged) worktrees bijgewerkt."))
             } else {
                 let branches = failed.keys.compactMap { worktree(id: $0)?.branch }.sorted().joined(separator: ", ")
-                errorMessage = String(localized: "\(merged) bijgewerkt; niet gelukt: \(branches). Bekijk ze in het conflictoverzicht.")
+                errorMessage = String(localized: "\(merged) bijgewerkt; niet gelukt: \(branches). Bekijk ze in de orchestrator.")
             }
         }
     }
 
     /// *Laat Claude oplossen* or *Laat Claude bijwerken*: a message to the worktree's session, or a new session.
     func askClaudeToUpdate(_ worktree: Worktree) {
-        guard let conflictOverview, let id = worktree.id else { return }
+        guard let signalMonitor, let id = worktree.id else { return }
         do {
             let hadWriter = sessions?.writer(worktreeId: id) != nil
-            guard let session = try conflictOverview.askClaudeToUpdate(worktreeId: id) else { return }
+            guard let session = try signalMonitor.askClaudeToUpdate(worktreeId: id) else { return }
             updateKeepAwake()
             show(hadWriter
                 ? String(localized: "Gestuurd naar \(session.title).")
@@ -567,23 +567,23 @@ final class AppModel {
         }
     }
 
-    func seinhuisSettings(repoId: Int64) -> ConflictOverviewSettings {
-        (try? database?.seinhuisSettings(repoId: repoId)) ?? ConflictOverviewSettings(repoId: repoId)
+    func orchestratorSettings(repoId: Int64) -> OrchestratorSettings {
+        (try? database?.orchestratorSettings(repoId: repoId)) ?? OrchestratorSettings(repoId: repoId)
     }
 
-    /// Saves the conflict overview options and looks again.
-    func save(_ settings: ConflictOverviewSettings) {
+    /// Saves the orchestrator options and looks again.
+    func save(_ settings: OrchestratorSettings) {
         guard let database else { return }
         do {
             try database.save(settings)
-            conflictOverviewRevision += 1
-            conflictOverview?.scheduleScan(repoId: settings.repoId)
+            orchestratorSettingsRevision += 1
+            signalMonitor?.scheduleScan(repoId: settings.repoId)
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    /// Gives the conflict overview of a repo a goal: the orchestrator starts in its own worktree (PLAN, fase 6).
+    /// Gives the orchestrator of a repo a goal: the orchestrator starts in its own worktree (PLAN, fase 6).
     func giveGoal(repoId: Int64, text: String) async -> Bool {
         guard let orchestrator else { return false }
         do {
@@ -597,8 +597,8 @@ final class AppModel {
         }
     }
 
-    /// Changes when Conflictoverzicht options are saved, so views that read them from the database redraw.
-    private(set) var conflictOverviewRevision = 0
+    /// Changes when orchestrator options are saved, so views that read them from the database redraw.
+    private(set) var orchestratorSettingsRevision = 0
 
     // MARK: Requests (approvals, questions, plans)
 

@@ -17,7 +17,7 @@ struct SessionView: View {
     private var worktree: Worktree? { model.worktree(id: session.worktreeId) }
     private var repo: Repo? { model.repo(id: worktree?.repoId) }
     private var review: ReviewStore? { model.reviewStore(for: session.worktreeId) }
-    /// The conflict overview orchestrator of a goal (PLAN, fase 6).
+    /// The orchestrator of a goal (PLAN, fase 6).
     private var isOrchestrator: Bool { worktree?.isOrchestrator == true }
     /// Diff and terminal need the worktree folder.
     private var liveWorktree: Worktree? {
@@ -187,8 +187,8 @@ struct SessionView: View {
                 EmptyView()
             }
             if isOrchestrator, let repoId = worktree?.repoId {
-                Banner(style: .info, text: "De orchestrator van het conflictoverzicht. Hij leest alleen en werkt met de tools van Kestrel; zijn plan en deeltaken staan in het conflictoverzicht.") {
-                    Button("Open het conflictoverzicht") { model.selection = .conflictOverview(repoId) }
+                Banner(style: .info, text: "Het gesprek van de orchestrator. Hij leest alleen en werkt met de tools van Kestrel; zijn doel, plan en deeltaken staan op het scherm Orchestrator van de repo.") {
+                    Button("Open de orchestrator") { model.selection = .orchestrator(repoId) }
                 }
             } else if session.status != .done, let note = modeNote {
                 Banner(style: .info, text: note)
@@ -335,9 +335,9 @@ private struct SessionInspector: View {
             VStack(alignment: .leading, spacing: 22) {
                 if let worktree {
                     worktreeSection(worktree)
-                    // The orchestrator's worktree has no branch of its own: no conflict overview signals, no pull request.
+                    // The orchestrator's worktree has no branch of its own: no signals, no pull request.
                     if !worktree.isOrchestrator {
-                        ConflictOverviewSection(worktree: worktree)
+                        SignalSection(worktree: worktree)
                         PullRequestSection(session: session, worktree: worktree)
                     }
                 }

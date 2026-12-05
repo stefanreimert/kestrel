@@ -220,7 +220,7 @@ public final class AppDatabase: Sendable {
                 t.column("pattern", .text).notNull()
             }
         }
-        // The conflict overview orchestrator (PLAN, fase 6): goals, their subtasks and the orchestrator's own worktree.
+        // The orchestrator (PLAN, fase 6): goals, their subtasks and the orchestrator's own worktree.
         migrator.registerMigration("v6") { db in
             try db.alter(table: "worktree") { t in
                 t.add(column: "isOrchestrator", .boolean).notNull().defaults(to: false)
@@ -228,7 +228,7 @@ public final class AppDatabase: Sendable {
             try db.alter(table: "seinhuisSettings") { t in
                 t.add(column: "orchestratorModel", .text).notNull().defaults(to: ModelChoice.sonnet.rawValue)
             }
-            try db.create(table: "conflictOverviewGoal") { t in
+            try db.create(table: "orchestratorGoal") { t in
                 t.autoIncrementedPrimaryKey("id")
                 t.belongsTo("repo", onDelete: .cascade).notNull()
                 t.column("text", .text).notNull()
@@ -240,9 +240,9 @@ public final class AppDatabase: Sendable {
                 t.column("createdAt", .datetime).notNull()
                 t.column("endedAt", .datetime)
             }
-            try db.create(table: "conflictOverviewTask") { t in
+            try db.create(table: "orchestratorTask") { t in
                 t.autoIncrementedPrimaryKey("id")
-                t.belongsTo("goal", inTable: "conflictOverviewGoal", onDelete: .cascade).notNull()
+                t.belongsTo("goal", inTable: "orchestratorGoal", onDelete: .cascade).notNull()
                 t.column("number", .integer).notNull()
                 t.column("title", .text).notNull()
                 t.column("prompt", .text).notNull()
@@ -305,7 +305,7 @@ extension AppDatabase {
         }
     }
 
-    /// The conflict overview orchestrator's checkout of the repo, if it was made and not removed.
+    /// The orchestrator's checkout of the repo, if it was made and not removed.
     public func orchestratorWorktree(repoId: Int64) throws -> Worktree? {
         try writer.read { db in
             try Worktree
@@ -417,45 +417,45 @@ extension AppDatabase {
         }
     }
 
-    // MARK: Conflictoverzicht
+    // MARK: Orchestrator settings
 
-    /// The conflict overview options of a repo; the defaults when none were saved.
-    public func seinhuisSettings(repoId: Int64) throws -> ConflictOverviewSettings {
-        try writer.read { db in try ConflictOverviewSettings.fetchOne(db, key: repoId) } ?? ConflictOverviewSettings(repoId: repoId)
+    /// The orchestrator options of a repo; the defaults when none were saved.
+    public func orchestratorSettings(repoId: Int64) throws -> OrchestratorSettings {
+        try writer.read { db in try OrchestratorSettings.fetchOne(db, key: repoId) } ?? OrchestratorSettings(repoId: repoId)
     }
 
-    public func save(_ settings: ConflictOverviewSettings) throws {
+    public func save(_ settings: OrchestratorSettings) throws {
         try writer.write { db in try settings.save(db) }
     }
 
-    // MARK: Conflictoverzicht orchestrator
+    // MARK: Orchestrator goals
 
     @discardableResult
-    public func insert(_ goal: ConflictOverviewGoal) throws -> ConflictOverviewGoal {
+    public func insert(_ goal: OrchestratorGoal) throws -> OrchestratorGoal {
         var copy = goal
         try writer.write { db in try copy.insert(db) }
         return copy
     }
 
-    public func update(_ goal: ConflictOverviewGoal) throws {
+    public func update(_ goal: OrchestratorGoal) throws {
         try writer.write { db in try goal.update(db) }
     }
 
-    public func goal(id: Int64) throws -> ConflictOverviewGoal? {
-        try writer.read { db in try ConflictOverviewGoal.fetchOne(db, key: id) }
+    public func goal(id: Int64) throws -> OrchestratorGoal? {
+        try writer.read { db in try OrchestratorGoal.fetchOne(db, key: id) }
     }
 
     /// Goals of a repo, newest first.
-    public func goals(repoId: Int64) throws -> [ConflictOverviewGoal] {
+    public func goals(repoId: Int64) throws -> [OrchestratorGoal] {
         try writer.read { db in
-            try ConflictOverviewGoal.filter(Column("repoId") == repoId).order(Column("createdAt").desc, Column("id").desc).fetchAll(db)
+            try OrchestratorGoal.filter(Column("repoId") == repoId).order(Column("createdAt").desc, Column("id").desc).fetchAll(db)
         }
     }
 
     /// Goals that are not done or stopped, across repos.
-    public func activeGoals() throws -> [ConflictOverviewGoal] {
+    public func activeGoals() throws -> [OrchestratorGoal] {
         try writer.read { db in
-            try ConflictOverviewGoal
+            try OrchestratorGoal
                 .filter([GoalStatus.done.rawValue, GoalStatus.stopped.rawValue].contains(Column("status")) == false)
                 .order(Column("createdAt"))
                 .fetchAll(db)
@@ -463,24 +463,24 @@ extension AppDatabase {
     }
 
     @discardableResult
-    public func insert(_ task: ConflictOverviewTask) throws -> ConflictOverviewTask {
+    public func insert(_ task: OrchestratorTask) throws -> OrchestratorTask {
         var copy = task
         try writer.write { db in try copy.insert(db) }
         return copy
     }
 
-    public func update(_ task: ConflictOverviewTask) throws {
+    public func update(_ task: OrchestratorTask) throws {
         try writer.write { db in try task.update(db) }
     }
 
-    public func delete(_ task: ConflictOverviewTask) throws {
+    public func delete(_ task: OrchestratorTask) throws {
         _ = try writer.write { db in try task.delete(db) }
     }
 
     /// Subtasks of a goal by number.
-    public func tasks(goalId: Int64) throws -> [ConflictOverviewTask] {
+    public func tasks(goalId: Int64) throws -> [OrchestratorTask] {
         try writer.read { db in
-            try ConflictOverviewTask.filter(Column("goalId") == goalId).order(Column("number"), Column("id")).fetchAll(db)
+            try OrchestratorTask.filter(Column("goalId") == goalId).order(Column("number"), Column("id")).fetchAll(db)
         }
     }
 }

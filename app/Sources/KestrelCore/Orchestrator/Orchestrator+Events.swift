@@ -29,7 +29,7 @@ extension Orchestrator {
         }
     }
 
-    /// A new conflict the conflict overview found (`ConflictOverviewMonitor.onNewConflict`).
+    /// A new conflict the orchestrator found (`SignalMonitor.onNewConflict`).
     public func conflict(_ key: ConflictKey, signals: RepoSignals) {
         switch key {
         case .base(let worktreeId):
@@ -105,14 +105,14 @@ extension Orchestrator {
 
     // MARK: Lookups
 
-    func task(sessionId: Int64) -> ConflictOverviewTask? {
+    func task(sessionId: Int64) -> OrchestratorTask? {
         for (goalId, list) in tasks where activeGoal(goalId) != nil {
             if let task = list.first(where: { $0.sessionId == sessionId }) { return task }
         }
         return nil
     }
 
-    func branch(of task: ConflictOverviewTask) -> String {
+    func branch(of task: OrchestratorTask) -> String {
         task.worktreeId.map { branch(worktreeId: $0) } ?? localized("nog geen worktree")
     }
 

@@ -70,8 +70,8 @@ struct ContentView: View {
         switch model.selection {
         case .repo(let id):
             if let repo = model.repo(id: id) { RepoOverviewView(repo: repo).id(id) } else { placeholder }
-        case .conflictOverview(let id):
-            if let repo = model.repo(id: id) { ConflictOverviewView(repo: repo).id(id) } else { placeholder }
+        case .orchestrator(let id):
+            if let repo = model.repo(id: id) { OrchestratorView(repo: repo).id(id) } else { placeholder }
         case .worktree(let id):
             if let worktree = model.worktree(id: id) { WorktreeDetailView(worktree: worktree).id(id) } else { placeholder }
         case .session(let id):
@@ -126,10 +126,10 @@ struct SidebarView: View {
                     case .repo(let repo):
                         repoRow(repo, expanded: !collapsed.contains(repo.id ?? -1))
                             .tag(AppModel.Selection.repo(repo.id ?? -1))
-                    case .conflictOverview(let repo):
-                        conflictOverviewRow(repo)
+                    case .orchestrator(let repo):
+                        orchestratorRow(repo)
                             .padding(.leading, 22)
-                            .tag(AppModel.Selection.conflictOverview(repo.id ?? -1))
+                            .tag(AppModel.Selection.orchestrator(repo.id ?? -1))
                     case .worktree(let worktree):
                         worktreeRow(worktree)
                             .padding(.leading, 22)
@@ -181,14 +181,14 @@ struct SidebarView: View {
 
     private enum Item: Identifiable {
         case repo(Repo)
-        case conflictOverview(Repo)
+        case orchestrator(Repo)
         case worktree(Worktree)
         case session(Session)
 
         var id: String {
             switch self {
             case .repo(let repo): "repo-\(repo.id ?? -1)"
-            case .conflictOverview(let repo): "conflictOverview-\(repo.id ?? -1)"
+            case .orchestrator(let repo): "orchestrator-\(repo.id ?? -1)"
             case .worktree(let worktree): "worktree-\(worktree.id ?? -1)"
             case .session(let session): "session-\(session.id ?? -1)"
             }
@@ -200,7 +200,7 @@ struct SidebarView: View {
         for repo in model.repos {
             result.append(.repo(repo))
             guard let id = repo.id, !collapsed.contains(id) else { continue }
-            result.append(.conflictOverview(repo))
+            result.append(.orchestrator(repo))
             for worktree in model.worktrees[id] ?? [] {
                 result.append(.worktree(worktree))
                 result += model.openSessions(worktreeId: worktree.id ?? -1).map(Item.session)
@@ -253,14 +253,14 @@ struct SidebarView: View {
         }
     }
 
-    /// The conflict overview of a repo, with how many things need a look.
-    private func conflictOverviewRow(_ repo: Repo) -> some View {
+    /// The orchestrator of a repo, with how many things need a look.
+    private func orchestratorRow(_ repo: Repo) -> some View {
         let id = repo.id ?? -1
-        let count = model.conflictOverview?.signals[id]?.attentionCount ?? 0
+        let count = model.signalMonitor?.signals[id]?.attentionCount ?? 0
         return HStack(spacing: 4) {
-            Label("Conflictoverzicht", systemImage: "light.beacon.max")
+            Label("Orchestrator", systemImage: "light.beacon.max")
             Spacer()
-            if model.conflictOverview?.scanning.contains(id) == true, model.conflictOverview?.signals[id] == nil {
+            if model.signalMonitor?.scanning.contains(id) == true, model.signalMonitor?.signals[id] == nil {
                 ProgressView().controlSize(.mini)
             } else if count > 0 {
                 Text(verbatim: "\(count)")
@@ -272,19 +272,19 @@ struct SidebarView: View {
             }
         }
         .contextMenu {
-            Button("Nu ophalen en controleren") { Task { await model.conflictOverview?.refresh(repoId: id) } }
+            Button("Nu ophalen en controleren") { Task { await model.signalMonitor?.refresh(repoId: id) } }
         }
     }
 
-    /// "botst" or "5 achter" next to a worktree, from the conflict overview.
+    /// "botst" or "5 achter" next to a worktree, from the orchestrator.
     @ViewBuilder private func signalMarker(_ worktree: Worktree) -> some View {
         let id = worktree.id ?? -1
-        if let signals = model.conflictOverview?.signals[worktree.repoId] {
+        if let signals = model.signalMonitor?.signals[worktree.repoId] {
             if signals.hasConflict(id) {
                 Label("botst", systemImage: "exclamationmark.triangle.fill")
                     .labelStyle(.titleAndIcon)
                     .font(.caption2).foregroundStyle(.orange)
-                    .help("Botst met main of een andere worktree; zie het conflictoverzicht")
+                    .help("Botst met main of een andere worktree; zie de orchestrator")
             } else if let behind = signals.worktree(id)?.behind, behind > 0 {
                 Text("\(behind) achter")
                     .font(.caption2).foregroundStyle(.secondary).monospacedDigit()

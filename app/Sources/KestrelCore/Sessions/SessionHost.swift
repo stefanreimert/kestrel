@@ -1,6 +1,6 @@
 import Foundation
 
-/// How a session that Kestrel drives with its own tools starts (the conflict overview orchestrator, PLAN fase 6).
+/// How a session that Kestrel drives with its own tools starts (the orchestrator, PLAN fase 6).
 public struct HostedLaunch: Sendable, Equatable {
     /// The role, with `--append-system-prompt`; the same text at every start (NOTES, "Systeemprompt aanvullen").
     public var systemPrompt: String

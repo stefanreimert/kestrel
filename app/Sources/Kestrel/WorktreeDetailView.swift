@@ -198,7 +198,7 @@ struct WorktreeDetailView: View {
                 KeyValueRow(label: "Poort", value: worktree.port.map(String.init) ?? "—")
                 KeyValueRow(label: "Aangemaakt", value: worktree.createdAt.formatted(date: .abbreviated, time: .shortened))
             }
-            ConflictOverviewSection(worktree: worktree)
+            SignalSection(worktree: worktree)
             VStack(alignment: .leading, spacing: 8) {
                 PanelHeading(title: "Setup-log")
                 LogView(text: logText, placeholder: worktree.setupState == .skipped ? "Deze repo heeft geen setup-script." : "Nog geen uitvoer.")

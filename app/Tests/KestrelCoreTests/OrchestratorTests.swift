@@ -14,7 +14,7 @@ final class OrchestratorHarness {
     let userWorktree: Worktree
     let log: URL
     let manager: SessionManager
-    let conflictOverview: ConflictOverviewMonitor
+    let signalMonitor: SignalMonitor
     let orchestrator: Orchestrator
     var attention: [OrchestratorAttention] = []
 
@@ -44,11 +44,11 @@ final class OrchestratorHarness {
         configuration.extraEnvironment = ["FAKE_CLAUDE_FIXTURE": (fixture ?? turns).path, "FAKE_CLAUDE_LOG": log.path]
         manager = SessionManager(database: database, git: TestTools.gitService, configuration: configuration)
         manager.reload()
-        conflictOverview = ConflictOverviewMonitor(database: database, git: TestTools.gitService, sessions: manager)
+        signalMonitor = SignalMonitor(database: database, git: TestTools.gitService, sessions: manager)
         var orchestratorConfiguration = Orchestrator.Configuration()
         // Long enough that only `flushEvents` delivers in a test.
         orchestratorConfiguration.eventDelay = .seconds(60)
-        orchestrator = Orchestrator(database: database, git: TestTools.gitService, sessions: manager, conflictOverview: conflictOverview,
+        orchestrator = Orchestrator(database: database, git: TestTools.gitService, sessions: manager, signalMonitor: signalMonitor,
                                     configuration: orchestratorConfiguration)
         manager.onStatusChanged = { [weak orchestrator] session, previous in
             orchestrator?.sessionChanged(session, previous: previous)
@@ -99,7 +99,7 @@ final class OrchestratorHarness {
     }
 
     /// Starts a goal and waits for the orchestrator's first turn.
-    func startGoal(_ text: String = "Voeg een export toe") async throws -> (goal: ConflictOverviewGoal, sessionId: Int64) {
+    func startGoal(_ text: String = "Voeg een export toe") async throws -> (goal: OrchestratorGoal, sessionId: Int64) {
         let goal = try await orchestrator.startGoal(repoId: repoId, text: text)
         let sessionId = try #require(goal.sessionId)
         try await wait("first turn of the orchestrator") { idle(sessionId) }
@@ -107,7 +107,7 @@ final class OrchestratorHarness {
     }
 
     /// A goal with an approved plan of these subtasks, the orchestrator idle again.
-    func planned(_ titles: [String]) async throws -> (goal: ConflictOverviewGoal, sessionId: Int64) {
+    func planned(_ titles: [String]) async throws -> (goal: OrchestratorGoal, sessionId: Int64) {
         let (goal, sessionId) = try await startGoal()
         let tasks = JSONValue.array(titles.map { ["title": .string($0), "prompt": .string("Doe: \($0)")] })
         let proposed = await call("propose_plan", ["tasks": tasks], sessionId: sessionId)
@@ -198,7 +198,7 @@ final class OrchestratorHarness {
         let names = tools.compactMap { $0["name"]?.string }
         #expect(names == ["propose_plan", "status", "start_task", "send_to_session", "update_with_main", "read_session",
                           "finish_task", "finish_goal"])
-        // Merging and approving stay with the user (SPEC, "Conflictoverzicht": grenzen).
+        // Merging and approving stay with the user (SPEC, "Orchestrator": grenzen).
         #expect(!names.contains { $0.contains("merge") || $0.contains("approve") || $0.contains("remove") })
         for tool in tools {
             #expect(tool["_meta"]?["anthropic/alwaysLoad"]?.bool == true)
@@ -250,9 +250,9 @@ final class OrchestratorHarness {
 
     @Test func goalsAndTasksRoundTrip() throws {
         let (database, repo) = try database()
-        let old = try database.insert(ConflictOverviewGoal(repoId: repo.id!, text: "Oud doel", status: .done,
+        let old = try database.insert(OrchestratorGoal(repoId: repo.id!, text: "Oud doel", status: .done,
                                                    createdAt: Date(timeIntervalSinceNow: -3600)))
-        var goal = try database.insert(ConflictOverviewGoal(repoId: repo.id!, text: "Export\nmet csv"))
+        var goal = try database.insert(OrchestratorGoal(repoId: repo.id!, text: "Export\nmet csv"))
         #expect(goal.title == "Export")
         #expect(try database.goals(repoId: repo.id!).map(\.id) == [goal.id, old.id])
         #expect(try database.activeGoals().map(\.id) == [goal.id])
@@ -263,8 +263,8 @@ final class OrchestratorHarness {
         #expect(reread.status == .awaitingApproval)
         #expect(reread.planSummary == "Eerst de API.")
 
-        var second = try database.insert(ConflictOverviewTask(goalId: goal.id!, number: 2, title: "Scherm", prompt: "b", step: 2))
-        var first = try database.insert(ConflictOverviewTask(goalId: goal.id!, number: 1, title: "API", prompt: "a"))
+        var second = try database.insert(OrchestratorTask(goalId: goal.id!, number: 2, title: "Scherm", prompt: "b", step: 2))
+        var first = try database.insert(OrchestratorTask(goalId: goal.id!, number: 1, title: "API", prompt: "a"))
         first.record("Starten", reason: "  Eerst de basis. ")
         first.record("Sessie gestart", reason: "  ")
         first.status = .started
@@ -284,7 +284,7 @@ final class OrchestratorHarness {
         let (database, repo) = try database()
         _ = try database.insert(Worktree(repoId: repo.id!, path: "/tmp/wt/a", branch: "a", baseBranch: "origin/main",
                                          port: nil, setupState: .skipped))
-        var own = Worktree(repoId: repo.id!, path: "/tmp/wt/_conflictOverview", branch: "_conflictOverview", baseBranch: "origin/main",
+        var own = Worktree(repoId: repo.id!, path: "/tmp/wt/_orchestrator", branch: "_orchestrator", baseBranch: "origin/main",
                            port: nil, setupState: .skipped)
         own.isOrchestrator = true
         own = try database.insert(own)
@@ -295,9 +295,9 @@ final class OrchestratorHarness {
 
     @Test func orchestratorModelIsStored() throws {
         let (database, repo) = try database()
-        #expect(try database.seinhuisSettings(repoId: repo.id!).orchestratorModel == .sonnet)
-        try database.save(ConflictOverviewSettings(repoId: repo.id!, autoUpdate: false, orchestratorModel: .opus))
-        #expect(try database.seinhuisSettings(repoId: repo.id!).orchestratorModel == .opus)
+        #expect(try database.orchestratorSettings(repoId: repo.id!).orchestratorModel == .sonnet)
+        try database.save(OrchestratorSettings(repoId: repo.id!, autoUpdate: false, orchestratorModel: .opus))
+        #expect(try database.orchestratorSettings(repoId: repo.id!).orchestratorModel == .opus)
     }
 
     @Test func upgradingFromV5KeepsWorktreesAndSettings() throws {
@@ -321,7 +321,7 @@ final class OrchestratorHarness {
         let database = try AppDatabase.open(paths: paths)
         #expect(database.backupFile?.lastPathComponent.hasSuffix("-v5.sqlite") == true)
         #expect(try database.worktrees(repoId: 1).map(\.isOrchestrator) == [false])
-        let settings = try database.seinhuisSettings(repoId: 1)
+        let settings = try database.orchestratorSettings(repoId: 1)
         #expect(settings.autoUpdate)
         #expect(settings.orchestratorModel == .sonnet)
         #expect(try database.goals(repoId: 1).isEmpty)
@@ -336,14 +336,14 @@ final class OrchestratorHarness {
         let (goal, sessionId) = try await h.startGoal("Voeg een export toe\nmet csv")
         #expect(goal.status == .planning)
         let session = try #require(h.manager.session(sessionId))
-        #expect(session.title == "Conflictoverzicht-doel: Voeg een export toe")
+        #expect(session.title == "Doel: Voeg een export toe")
         #expect(session.model == .sonnet)
         #expect(session.permissionMode == .default)
 
         let worktree = try #require(try h.database.orchestratorWorktree(repoId: h.repoId))
         #expect(worktree.isOrchestrator)
         #expect(worktree.id == session.worktreeId)
-        #expect(worktree.url.lastPathComponent == "_conflictOverview")
+        #expect(worktree.url.lastPathComponent == "_orchestrator")
         #expect(worktree.baseBranch == "origin/main")
         #expect(try h.database.worktrees(repoId: h.repoId).map(\.branch) == ["feat-user"])
         let head = try await TestTools.git(["rev-parse", "--abbrev-ref", "HEAD"], in: worktree.url)
@@ -352,7 +352,7 @@ final class OrchestratorHarness {
         let log = h.logText()
         #expect(log.contains("--model sonnet --permission-mode default"))
         #expect(log.contains("--allowedTools mcp__kestrel"))
-        #expect(log.contains("--append-system-prompt Je bent de orchestrator van het conflictoverzicht"))
+        #expect(log.contains("--append-system-prompt Je bent de orchestrator in Kestrel"))
         #expect(log.contains("--tools Read,Grep,Glob,Bash,AskUserQuestion"))
         #expect(log.contains("--add-dir \(h.repo.worktreeRootURL.path)"))
         #expect(log.contains("--add-dir \(h.checkout.path)"))
@@ -665,13 +665,13 @@ final class OrchestratorHarness {
         let database = try AppDatabase.inMemory()
         let repo = try database.insert(Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main",
                                             worktreeRoot: "/tmp/wt", portRangeStart: 1, portRangeEnd: 2))
-        let goal = try database.insert(ConflictOverviewGoal(repoId: repo.id!, text: "Doel", status: .running))
-        _ = try database.insert(ConflictOverviewTask(goalId: goal.id!, number: 1, title: "A", prompt: "a", status: .started))
-        _ = try database.insert(ConflictOverviewTask(goalId: goal.id!, number: 2, title: "B", prompt: "b", worktreeId: 5, status: .started))
-        _ = try database.insert(ConflictOverviewGoal(repoId: repo.id!, text: "Oud", status: .done))
+        let goal = try database.insert(OrchestratorGoal(repoId: repo.id!, text: "Doel", status: .running))
+        _ = try database.insert(OrchestratorTask(goalId: goal.id!, number: 1, title: "A", prompt: "a", status: .started))
+        _ = try database.insert(OrchestratorTask(goalId: goal.id!, number: 2, title: "B", prompt: "b", worktreeId: 5, status: .started))
+        _ = try database.insert(OrchestratorGoal(repoId: repo.id!, text: "Oud", status: .done))
         let manager = SessionManager(database: database, git: TestTools.gitService, configuration: .init())
-        let conflictOverview = ConflictOverviewMonitor(database: database, git: TestTools.gitService, sessions: manager)
-        let orchestrator = Orchestrator(database: database, git: TestTools.gitService, sessions: manager, conflictOverview: conflictOverview)
+        let signalMonitor = SignalMonitor(database: database, git: TestTools.gitService, sessions: manager)
+        let orchestrator = Orchestrator(database: database, git: TestTools.gitService, sessions: manager, signalMonitor: signalMonitor)
         orchestrator.load()
         #expect(orchestrator.goal(repoId: repo.id!)?.text == "Doel")
         let tasks = orchestrator.tasks(goalId: goal.id!)

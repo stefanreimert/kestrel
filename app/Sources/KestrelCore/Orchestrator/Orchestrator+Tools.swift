@@ -8,7 +8,7 @@ extension Orchestrator {
 
     func call(_ tool: String, _ arguments: JSONValue, sessionId: Int64) async -> ToolResult {
         guard let goal = goal(sessionId: sessionId), let goalId = goal.id else {
-            return .error(localized("Dit gesprek hoort niet meer bij een lopend doel van het conflictoverzicht."))
+            return .error(localized("Dit gesprek hoort niet meer bij een lopend doel."))
         }
         let reason = arguments["reason"]?.string
         switch tool {
@@ -28,7 +28,7 @@ extension Orchestrator {
 
     // MARK: propose_plan
 
-    func proposePlan(_ goal: ConflictOverviewGoal, _ arguments: JSONValue) -> ToolResult {
+    func proposePlan(_ goal: OrchestratorGoal, _ arguments: JSONValue) -> ToolResult {
         guard let goalId = goal.id else { return .error(localized("Dit doel bestaat niet meer.")) }
         let proposed = (arguments["tasks"]?.array ?? []).compactMap { item -> (String, String, Int)? in
             guard let title = item["title"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
@@ -48,7 +48,7 @@ extension Orchestrator {
         do {
             for (title, prompt, step) in proposed {
                 number += 1
-                var task = ConflictOverviewTask(goalId: goalId, number: number, title: title, prompt: prompt, step: step)
+                var task = OrchestratorTask(goalId: goalId, number: number, title: title, prompt: prompt, step: step)
                 task.record(localized("In het plan"))
                 list.append(try database.insert(task))
                 added.append(number)
@@ -68,7 +68,7 @@ extension Orchestrator {
 
     // MARK: start_task
 
-    func startTask(_ goal: ConflictOverviewGoal, number: Int?, reason: String?) -> ToolResult {
+    func startTask(_ goal: OrchestratorGoal, number: Int?, reason: String?) -> ToolResult {
         guard goal.status == .running else {
             return .error(localized("Het plan is nog niet goedgekeurd. Wacht op het besluit van de gebruiker."))
         }
@@ -85,7 +85,7 @@ extension Orchestrator {
     }
 
     /// Worktree, setup script and session for a subtask.
-    private func launchTask(_ task: ConflictOverviewTask, repo: Repo) async {
+    private func launchTask(_ task: OrchestratorTask, repo: Repo) async {
         guard let taskId = task.id else { return }
         busyTasks.insert(taskId)
         defer { busyTasks.remove(taskId) }
@@ -130,7 +130,7 @@ extension Orchestrator {
 
     // MARK: send_to_session
 
-    func sendToSession(_ goal: ConflictOverviewGoal, _ arguments: JSONValue, reason: String?) -> ToolResult {
+    func sendToSession(_ goal: OrchestratorGoal, _ arguments: JSONValue, reason: String?) -> ToolResult {
         guard let goalId = goal.id else { return .error(localized("Dit doel bestaat niet meer.")) }
         let message = arguments["message"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !message.isEmpty else { return .error(localized("Het bericht is leeg.")) }
@@ -172,7 +172,7 @@ extension Orchestrator {
             return .error(localized("Deeltaak \(task.number) heeft (nog) geen worktree."))
         }
         do {
-            let result = try await conflictOverview.update(worktreeId: worktreeId)
+            let result = try await signalMonitor.update(worktreeId: worktreeId)
             task.record(result.notice, reason: reason)
             saveTask(task)
             if case .conflicted = result.outcome { return .error(result.notice) }
@@ -182,7 +182,7 @@ extension Orchestrator {
         } catch let refusal as UpdateRefusal where refusal != .worktreeMissing {
             // A predicted conflict or uncommitted work: the session does it (*Laat Claude bijwerken*).
             do {
-                try conflictOverview.askClaudeToUpdate(worktreeId: worktreeId)
+                try signalMonitor.askClaudeToUpdate(worktreeId: worktreeId)
                 task.record(localized("Sessie gevraagd bij te werken met main"), reason: reason)
                 saveTask(task)
                 return ToolResult(localized("Kestrel kon niet zelf bijwerken (\(refusal.localizedDescription)) en heeft de sessie van deeltaak \(task.number) gevraagd het te doen."))
@@ -196,7 +196,7 @@ extension Orchestrator {
 
     // MARK: read_session
 
-    func readSession(_ goal: ConflictOverviewGoal, _ arguments: JSONValue) -> ToolResult {
+    func readSession(_ goal: OrchestratorGoal, _ arguments: JSONValue) -> ToolResult {
         guard let goalId = goal.id else { return .error(localized("Dit doel bestaat niet meer.")) }
         var worktreeId: Int64?
         var header: String
@@ -218,7 +218,7 @@ extension Orchestrator {
             return .error(localized("Deze worktree bestaat niet meer."))
         }
         var lines = [header, localized("Worktree: \(worktree.branch) (\(worktree.path))")]
-        lines += worktreeLines(worktree, signals: conflictOverview.signals[goal.repoId])
+        lines += worktreeLines(worktree, signals: signalMonitor.signals[goal.repoId])
         let session = sessions.sessions(worktreeId: worktreeId).last { $0.status != .done } ?? sessions.sessions(worktreeId: worktreeId).last
         guard let session, let sessionId = session.id else {
             lines.append(localized("Geen sessie."))
@@ -275,7 +275,7 @@ extension Orchestrator {
 
     /// The steps of fase 4 for a subtask (PLAN, besluit P): Claude proposes the texts in the session itself, then
     /// commit, push and `gh pr create`. Cleaning up after the merge as for any pull request.
-    private func createPullRequest(_ task: ConflictOverviewTask, worktree: Worktree, sessionId: Int64) async {
+    private func createPullRequest(_ task: OrchestratorTask, worktree: Worktree, sessionId: Int64) async {
         guard let taskId = task.id, let pullRequests else { return }
         busyTasks.insert(taskId)
         defer { busyTasks.remove(taskId) }
@@ -310,7 +310,7 @@ extension Orchestrator {
 
     // MARK: finish_goal
 
-    func finishGoal(_ goal: ConflictOverviewGoal, summary: String) -> ToolResult {
+    func finishGoal(_ goal: OrchestratorGoal, summary: String) -> ToolResult {
         guard let goalId = goal.id else { return .error(localized("Dit doel bestaat niet meer.")) }
         let open = tasks(goalId: goalId).filter { $0.status == .started }
         guard open.isEmpty else {
@@ -328,7 +328,7 @@ extension Orchestrator {
 
     // MARK: Helpers
 
-    func findTask(_ goalId: Int64, _ number: Int?) -> ConflictOverviewTask? {
+    func findTask(_ goalId: Int64, _ number: Int?) -> OrchestratorTask? {
         guard let number else { return nil }
         return tasks(goalId: goalId).first { $0.number == number }
     }
@@ -338,7 +338,7 @@ extension Orchestrator {
     }
 
     /// The latest copy of a task, after other changes while a slow step ran.
-    func current(_ task: ConflictOverviewTask) -> ConflictOverviewTask {
+    func current(_ task: OrchestratorTask) -> OrchestratorTask {
         tasks[task.goalId]?.first { $0.id == task.id } ?? task
     }
 }

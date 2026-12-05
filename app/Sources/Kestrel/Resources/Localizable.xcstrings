@@ -423,18 +423,18 @@
         }
       }
     },
-    "%lld bijgewerkt; niet gelukt: %@. Bekijk ze in het conflictoverzicht." : {
+    "%lld bijgewerkt; niet gelukt: %@. Bekijk ze in de orchestrator." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld updated; failed: %2$@. See them in the conflict overview."
+            "value" : "%1$lld updated; failed: %2$@. See them in the orchestrator."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld bijgewerkt; niet gelukt: %2$@. Bekijk ze in het conflictoverzicht."
+            "value" : "%1$lld bijgewerkt; niet gelukt: %2$@. Bekijk ze in de orchestrator."
           }
         }
       }
@@ -2068,18 +2068,18 @@
         }
       }
     },
-    "Botst met main of een andere worktree; zie het conflictoverzicht" : {
+    "Botst met main of een andere worktree; zie de orchestrator" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conflicts with main or another worktree; see the conflict overview"
+            "value" : "Conflicts with main or another worktree; see the orchestrator"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Botst met main of een andere worktree; zie het conflictoverzicht"
+            "value" : "Botst met main of een andere worktree; zie de orchestrator"
           }
         }
       }
@@ -3070,6 +3070,38 @@
         }
       }
     },
+    "De orchestrator kijkt na elke beurt en commit, na een merge, en elke 5 minuten na git fetch, zonder tokens. Hij voorspelt merges met git merge-tree; geen worktree verandert. Eén melding per nieuw conflict." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator checks after every turn and commit, after a merge, and every 5 minutes after git fetch, without tokens. It predicts merges with git merge-tree; no worktree changes. One notification per new conflict."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De orchestrator kijkt na elke beurt en commit, na een merge, en elke 5 minuten na git fetch, zonder tokens. Hij voorspelt merges met git merge-tree; geen worktree verandert. Eén melding per nieuw conflict."
+          }
+        }
+      }
+    },
+    "De orchestrator kijkt naar de worktrees…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator is looking at the worktrees…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De orchestrator kijkt naar de worktrees…"
+          }
+        }
+      }
+    },
     "De orchestrator leest de repo en maakt een plan…" : {
       "localizations" : {
         "en" : {
@@ -3110,12 +3142,12 @@
         }
       }
     },
-    "De orchestrator van het conflictoverzicht. Hij leest alleen en werkt met de tools van Kestrel; zijn plan en deeltaken staan in het conflictoverzicht." : {
+    "De orchestrator wil %@ een bericht sturen" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The conflict overview orchestrator. It only reads and works with Kestrel's tools; its plan and subtasks are in the conflict overview."
+            "value" : "The orchestrator wants to send %@ a message"
           }
         }
       }
@@ -4456,48 +4488,6 @@
         }
       }
     },
-    "Het conflictoverzicht kijkt na elke beurt en commit, na een merge, en elke 5 minuten na git fetch. Het voorspelt merges met git merge-tree; geen worktree verandert. Eén melding per nieuw conflict." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The conflict overview checks after every turn and commit, after a merge, and every 5 minutes after git fetch. It predicts merges with git merge-tree; no worktree changes. One notification per new conflict."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het conflictoverzicht kijkt na elke beurt en commit, na een merge, en elke 5 minuten na git fetch. Het voorspelt merges met git merge-tree; geen worktree verandert. Eén melding per nieuw conflict."
-          }
-        }
-      }
-    },
-    "Het conflictoverzicht kijkt naar de worktrees…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The conflict overview is looking at the worktrees…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het conflictoverzicht kijkt naar de worktrees…"
-          }
-        }
-      }
-    },
-    "Het conflictoverzicht wil %@ een bericht sturen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The conflict overview wants to send %@ a message"
-          }
-        }
-      }
-    },
     "Het bericht gaat naar de sessie zodra deze beurt klaar is" : {
       "localizations" : {
         "en" : {
@@ -4520,6 +4510,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The goal stops; nothing has started yet"
+          }
+        }
+      }
+    },
+    "Het gesprek van de orchestrator. Hij leest alleen en werkt met de tools van Kestrel; zijn doel, plan en deeltaken staan op het scherm Orchestrator van de repo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator's conversation. It only reads and works with Kestrel's tools; its goal, plan and subtasks are on the repo's Orchestrator screen."
           }
         }
       }
@@ -6164,18 +6164,18 @@
         }
       }
     },
-    "Nog geen actieve worktrees. Het conflictoverzicht kijkt naar de worktrees die Kestrel maakte en die nog niet gemerged zijn." : {
+    "Nog geen actieve worktrees. De orchestrator kijkt naar de worktrees die Kestrel maakte en die nog niet gemerged zijn." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No active worktrees yet. The conflict overview looks at the worktrees Kestrel made that are not merged yet."
+            "value" : "No active worktrees yet. The orchestrator looks at the worktrees Kestrel made that are not merged yet."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nog geen actieve worktrees. Het conflictoverzicht kijkt naar de worktrees die Kestrel maakte en die nog niet gemerged zijn."
+            "value" : "Nog geen actieve worktrees. De orchestrator kijkt naar de worktrees die Kestrel maakte en die nog niet gemerged zijn."
           }
         }
       }
@@ -6612,6 +6612,22 @@
         }
       }
     },
+    "Open de orchestrator" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Orchestrator"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open de orchestrator"
+          }
+        }
+      }
+    },
     "Open de worktree" : {
       "localizations" : {
         "en" : {
@@ -6624,22 +6640,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open de worktree"
-          }
-        }
-      }
-    },
-    "Open het conflictoverzicht" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the conflict overview"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open het conflictoverzicht"
           }
         }
       }
@@ -6788,18 +6788,18 @@
         }
       }
     },
-    "Ophalen mislukte: %@ Het conflictoverzicht gebruikt wat eerder is opgehaald." : {
+    "Ophalen mislukte: %@ De orchestrator gebruikt wat eerder is opgehaald." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fetching failed: %@ The conflict overview uses what was fetched before."
+            "value" : "Fetching failed: %@ The orchestrator uses what was fetched before."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ophalen mislukte: %@ Het conflictoverzicht gebruikt wat eerder is opgehaald."
+            "value" : "Ophalen mislukte: %@ De orchestrator gebruikt wat eerder is opgehaald."
           }
         }
       }
@@ -7646,22 +7646,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schoon, geen open wijzigingen"
-          }
-        }
-      }
-    },
-    "Conflictoverzicht" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict overview"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflictoverzicht"
           }
         }
       }

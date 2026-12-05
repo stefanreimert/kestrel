@@ -25,8 +25,8 @@ public enum GoalStatus: String, Codable, CaseIterable, Sendable {
     public var isActive: Bool { self != .done && self != .stopped }
 }
 
-/// A goal you gave the conflict overview of a repo: one orchestrator session plans it and spreads it over sessions.
-public struct ConflictOverviewGoal: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
+/// A goal you gave the orchestrator of a repo: one orchestrator session plans it and spreads it over sessions.
+public struct OrchestratorGoal: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public var id: Int64?
     public var repoId: Int64
     public var text: String
@@ -40,7 +40,7 @@ public struct ConflictOverviewGoal: Codable, Hashable, Sendable, Identifiable, F
     public var createdAt: Date
     public var endedAt: Date?
 
-    public static let databaseTableName = "conflictOverviewGoal"
+    public static let databaseTableName = "orchestratorGoal"
 
     public init(id: Int64? = nil, repoId: Int64, text: String, sessionId: Int64? = nil, status: GoalStatus = .planning,
                 planSummary: String? = nil, summary: String? = nil, createdAt: Date = Date(), endedAt: Date? = nil) {
@@ -63,7 +63,7 @@ public struct ConflictOverviewGoal: Codable, Hashable, Sendable, Identifiable, F
     public var title: String { Session.title(for: text) }
 }
 
-/// Where a subtask stands. *In wachtrij* and *Bezig* come from its session (`ConflictOverviewTask.displayStatus`).
+/// Where a subtask stands. *In wachtrij* and *Bezig* come from its session (`OrchestratorTask.displayStatus`).
 public enum TaskStatus: String, Codable, CaseIterable, Sendable {
     /// In the plan, not started.
     case planned
@@ -92,7 +92,7 @@ public struct TaskLogEntry: Codable, Hashable, Sendable {
 }
 
 /// A subtask of a goal: a worktree and a session with one prompt.
-public struct ConflictOverviewTask: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
+public struct OrchestratorTask: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public var id: Int64?
     public var goalId: Int64
     /// Number in the plan, from 1; the orchestrator's tools use it.
@@ -107,7 +107,7 @@ public struct ConflictOverviewTask: Codable, Hashable, Sendable, Identifiable, F
     public var log: [TaskLogEntry]
     public var createdAt: Date
 
-    public static let databaseTableName = "conflictOverviewTask"
+    public static let databaseTableName = "orchestratorTask"
 
     public init(id: Int64? = nil, goalId: Int64, number: Int, title: String, prompt: String, step: Int = 1,
                 worktreeId: Int64? = nil, sessionId: Int64? = nil, status: TaskStatus = .planned,

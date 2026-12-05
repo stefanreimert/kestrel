@@ -1,11 +1,11 @@
 import Foundation
 
-/// The compact overview the orchestrator reads instead of the whole repo (SPEC, "Conflictoverzicht"): the goal, the subtasks,
+/// The compact overview the orchestrator reads instead of the whole repo (SPEC, "Orchestrator"): the goal, the subtasks,
 /// and per worktree the branch, its task, changed files with +/−, how far behind, conflicts and the pull request.
 /// No full diffs; those it reads itself when it needs them.
 extension Orchestrator {
     public func digest(repoId: Int64) -> String {
-        let signals = conflictOverview.signals[repoId]
+        let signals = signalMonitor.signals[repoId]
         var lines: [String] = []
         if let goal = goals[repoId], let goalId = goal.id {
             lines.append(localized("Doel: \(goal.title) · \(goal.status.displayName)"))

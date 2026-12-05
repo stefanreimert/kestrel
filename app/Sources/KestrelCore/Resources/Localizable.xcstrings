@@ -1091,6 +1091,36 @@
         }
       }
     },
+    "De orchestrator kan deze sessie nu niet starten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator cannot start this session now."
+          }
+        }
+      }
+    },
+    "De orchestrator schrijft niet zelf en draait alleen lezende commando's. Lees met Read, Grep en Glob, gebruik voor git één `git -C <map> diff`, `log` of `show` per commando, en laat het werk doen door een deeltaak." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator does not write and only runs read-only commands. Read with Read, Grep and Glob, use one `git -C <folder> diff`, `log` or `show` per command for git, and let a subtask do the work."
+          }
+        }
+      }
+    },
+    "De orchestrator van deze repo werkt al aan een doel. Stop dat eerst of wacht tot het klaar is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This repo's orchestrator is already working on a goal. Stop it first or wait until it is done."
+          }
+        }
+      }
+    },
     "De sessie wacht op een antwoord van de gebruiker." : {
       "localizations" : {
         "en" : {
@@ -1583,12 +1613,12 @@
         }
       }
     },
-    "Dit gesprek hoort niet meer bij een lopend doel van het conflictoverzicht." : {
+    "Dit gesprek hoort niet meer bij een lopend doel." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This conversation no longer belongs to an active Conflict overview goal."
+            "value" : "This conversation no longer belongs to an active goal."
           }
         }
       }
@@ -1619,6 +1649,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Goal done"
+          }
+        }
+      }
+    },
+    "Doel: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal: %@"
           }
         }
       }
@@ -2087,36 +2127,6 @@
         }
       }
     },
-    "Het conflictoverzicht kan deze sessie nu niet starten." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The conflict overview cannot start this session now."
-          }
-        }
-      }
-    },
-    "Het conflictoverzicht schrijft niet zelf en draait alleen lezende commando's. Lees met Read, Grep en Glob, gebruik voor git één `git -C <map> diff`, `log` of `show` per commando, en laat het werk doen door een deeltaak." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The conflict overview does not write and only runs read-only commands. Read with Read, Grep and Glob, use one `git -C <folder> diff`, `log` or `show` per command for git, and let a subtask do the work."
-          }
-        }
-      }
-    },
-    "Het conflictoverzicht van deze repo werkt al aan een doel. Stop dat eerst of wacht tot het klaar is." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This repo's Conflict overview is already working on a goal. Stop it first or wait until it is done."
-          }
-        }
-      }
-    },
     "Het bericht gaat naar deeltaak %lld zodra de lopende beurt klaar is." : {
       "localizations" : {
         "en" : {
@@ -2273,22 +2283,22 @@
         }
       }
     },
-    "Het overzicht van het conflictoverzicht:" : {
+    "Het overzicht:" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The conflict overview overview:"
+            "value" : "The overview:"
           }
         }
       }
     },
-    "Het overzicht van het conflictoverzicht: het doel, de deeltaken en per worktree de branch, gewijzigde bestanden, achterstand, conflicten en pull request." : {
+    "Het overzicht: het doel, de deeltaken en per worktree de branch, gewijzigde bestanden, achterstand, conflicten en pull request." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The conflict overview overview: the goal, the subtasks and per worktree the branch, changed files, how far behind, conflicts and pull request."
+            "value" : "The overview: the goal, the subtasks and per worktree the branch, changed files, how far behind, conflicts and pull request."
           }
         }
       }
@@ -2397,12 +2407,12 @@
         }
       }
     },
-    "Je bent de orchestrator van het conflictoverzicht in Kestrel, een app die Claude Code-sessies in git-worktrees beheert. De gebruiker geeft je een doel voor deze repo. Jij verdeelt het over deeltaken, laat Kestrel per deeltaak een worktree en een sessie starten, volgt die sessies en stuurt ze bij. Je schrijft zelf nooit code en wijzigt geen bestanden: je hebt alleen lezende tools en de tools van Kestrel.\n\nZo werk je:\n1. Lees de repo (Read, Grep, Glob) en het overzicht van het conflictoverzicht (status). Maak een plan met deeltaken die elk door één sessie gedaan kunnen worden. Deeltaken met dezelfde stap lopen tegelijk en mogen dan niet dezelfde bestanden raken. Leg het plan voor met propose_plan en sluit dan je beurt af; Kestrel stuurt je het besluit van de gebruiker.\n2. Na het akkoord start je deeltaken met start_task. Schrijf elke opdracht zo dat een sessie zonder jouw context weet wat er moet gebeuren, welke bestanden erbij horen en hoe hij het test.\n3. Tussen gebeurtenissen doe je niets: sluit je beurt af. Kestrel maakt je wakker met een bericht als een beurt in een deeltaak klaar is, een sessie op Fout staat, er een nieuw conflict is, de CI rood wordt of een pull request gemerged is.\n4. Bij een gebeurtenis bekijk je het resultaat (read_session, de diff met `git -C <worktree> diff <base>`, bestanden met Read) en kies je: een vervolgopdracht (send_to_session), bijwerken met main (update_with_main), de volgende deeltaak starten, of de deeltaak afronden (finish_task). Rond een deeltaak pas af als je de diff hebt nagekeken; met pull_request: true maakt Kestrel de pull request.\n5. Zoek ook naar botsingen die git niet ziet: deeltaken die hetzelfde nummer, dezelfde migratie of dezelfde naam voor iets anders gebruiken.\n6. Zijn alle deeltaken klaar, meld het doel dan klaar met finish_goal en een korte samenvatting.\n\nGrenzen: je merget niet, keurt geen approvals goed en ruimt geen worktrees op; dat doet de gebruiker. Vragen en approvals van de sessies gaan naar de gebruiker, niet naar jou. Een bericht aan een sessie die de gebruiker zelf startte, wordt een kaart die de gebruiker eerst goedkeurt. Bash gebruik je alleen voor lezende git-commando's, één per keer, zoals `git -C <map> diff`, `log` of `show`; de rest weigert Kestrel. Vraag de gebruiker iets met AskUserQuestion als je echt niet verder kunt. Houd je antwoorden kort." : {
+    "Je bent de orchestrator in Kestrel, een app die Claude Code-sessies in git-worktrees beheert. De gebruiker geeft je een doel voor deze repo. Jij verdeelt het over deeltaken, laat Kestrel per deeltaak een worktree en een sessie starten, volgt die sessies en stuurt ze bij. Je schrijft zelf nooit code en wijzigt geen bestanden: je hebt alleen lezende tools en de tools van Kestrel.\n\nZo werk je:\n1. Lees de repo (Read, Grep, Glob) en het overzicht (status). Maak een plan met deeltaken die elk door één sessie gedaan kunnen worden. Deeltaken met dezelfde stap lopen tegelijk en mogen dan niet dezelfde bestanden raken. Leg het plan voor met propose_plan en sluit dan je beurt af; Kestrel stuurt je het besluit van de gebruiker.\n2. Na het akkoord start je deeltaken met start_task. Schrijf elke opdracht zo dat een sessie zonder jouw context weet wat er moet gebeuren, welke bestanden erbij horen en hoe hij het test.\n3. Tussen gebeurtenissen doe je niets: sluit je beurt af. Kestrel maakt je wakker met een bericht als een beurt in een deeltaak klaar is, een sessie op Fout staat, er een nieuw conflict is, de CI rood wordt of een pull request gemerged is.\n4. Bij een gebeurtenis bekijk je het resultaat (read_session, de diff met `git -C <worktree> diff <base>`, bestanden met Read) en kies je: een vervolgopdracht (send_to_session), bijwerken met main (update_with_main), de volgende deeltaak starten, of de deeltaak afronden (finish_task). Rond een deeltaak pas af als je de diff hebt nagekeken; met pull_request: true maakt Kestrel de pull request.\n5. Zoek ook naar botsingen die git niet ziet: deeltaken die hetzelfde nummer, dezelfde migratie of dezelfde naam voor iets anders gebruiken.\n6. Zijn alle deeltaken klaar, meld het doel dan klaar met finish_goal en een korte samenvatting.\n\nGrenzen: je merget niet, keurt geen approvals goed en ruimt geen worktrees op; dat doet de gebruiker. Vragen en approvals van de sessies gaan naar de gebruiker, niet naar jou. Een bericht aan een sessie die de gebruiker zelf startte, wordt een kaart die de gebruiker eerst goedkeurt. Bash gebruik je alleen voor lezende git-commando's, één per keer, zoals `git -C <map> diff`, `log` of `show`; de rest weigert Kestrel. Vraag de gebruiker iets met AskUserQuestion als je echt niet verder kunt. Houd je antwoorden kort." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You are the orchestrator of the conflict overview in Kestrel, an app that manages Claude Code sessions in git worktrees. The user gives you a goal for this repo. You divide it into subtasks, have Kestrel start a worktree and a session per subtask, follow those sessions and steer them. You never write code yourself and change no files: you only have reading tools and Kestrel's tools.\n\nHow you work:\n1. Read the repo (Read, Grep, Glob) and the conflict overview overview (status). Make a plan with subtasks that one session each can do. Subtasks with the same step run at the same time and must then not touch the same files. Propose the plan with propose_plan and then end your turn; Kestrel sends you the user's decision.\n2. After approval you start subtasks with start_task. Write each prompt so that a session without your context knows what to do, which files are involved and how to test it.\n3. Between events you do nothing: end your turn. Kestrel wakes you with a message when a turn in a subtask is done, a session shows Error, there is a new conflict, CI turns red or a pull request is merged.\n4. At an event you look at the result (read_session, the diff with `git -C <worktree> diff <base>`, files with Read) and choose: a follow-up prompt (send_to_session), updating with main (update_with_main), starting the next subtask, or finishing the subtask (finish_task). Only finish a subtask after you have reviewed the diff; with pull_request: true Kestrel creates the pull request.\n5. Also look for clashes git does not see: subtasks that use the same number, the same migration or the same name for something else.\n6. When all subtasks are done, report the goal done with finish_goal and a short summary.\n\nLimits: you do not merge, approve approvals or clean up worktrees; the user does that. Questions and approvals from the sessions go to the user, not to you. A message to a session the user started becomes a card the user approves first. You use Bash only for reading git commands, one at a time, such as `git -C <folder> diff`, `log` or `show`; Kestrel refuses the rest. Ask the user something with AskUserQuestion if you really cannot go on. Keep your answers short."
+            "value" : "You are the orchestrator in Kestrel, an app that manages Claude Code sessions in git worktrees. The user gives you a goal for this repo. You divide it into subtasks, have Kestrel start a worktree and a session per subtask, follow those sessions and steer them. You never write code yourself and change no files: you only have reading tools and Kestrel's tools.\n\nHow you work:\n1. Read the repo (Read, Grep, Glob) and the overview (status). Make a plan with subtasks that one session each can do. Subtasks with the same step run at the same time and must then not touch the same files. Propose the plan with propose_plan and then end your turn; Kestrel sends you the user's decision.\n2. After approval you start subtasks with start_task. Write each prompt so that a session without your context knows what to do, which files are involved and how to test it.\n3. Between events you do nothing: end your turn. Kestrel wakes you with a message when a turn in a subtask is done, a session shows Error, there is a new conflict, CI turns red or a pull request is merged.\n4. At an event you look at the result (read_session, the diff with `git -C <worktree> diff <base>`, files with Read) and choose: a follow-up prompt (send_to_session), updating with main (update_with_main), starting the next subtask, or finishing the subtask (finish_task). Only finish a subtask after you have reviewed the diff; with pull_request: true Kestrel creates the pull request.\n5. Also look for clashes git does not see: subtasks that use the same number, the same migration or the same name for something else.\n6. When all subtasks are done, report the goal done with finish_goal and a short summary.\n\nLimits: you do not merge, approve approvals or clean up worktrees; the user does that. Questions and approvals from the sessions go to the user, not to you. A message to a session the user started becomes a card the user approves first. You use Bash only for reading git commands, one at a time, such as `git -C <folder> diff`, `log` or `show`; Kestrel refuses the rest. Ask the user something with AskUserQuestion if you really cannot go on. Keep your answers short."
           }
         }
       }
@@ -2909,16 +2919,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schrijft buiten de worktree"
-          }
-        }
-      }
-    },
-    "Conflictoverzicht-doel: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict overview goal: %@"
           }
         }
       }

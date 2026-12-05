@@ -55,7 +55,7 @@ public struct LaunchConfig: Sendable, Equatable {
         public var port: Int?
         /// Main checkout of the repo, as `REPO_ROOT`.
         public var repoRoot: URL?
-        /// Extra system prompt (`--append-system-prompt`). Ordinary sessions get none; the conflict overview orchestrator
+        /// Extra system prompt (`--append-system-prompt`). Ordinary sessions get none; the orchestrator
         /// gets its role this way (PLAN, fase 6).
         public var appendSystemPrompt: String?
         /// The built-in tools the session has (`--tools`); nil = the CLI's default set. The orchestrator only reads

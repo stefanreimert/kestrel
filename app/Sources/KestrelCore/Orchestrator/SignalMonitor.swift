@@ -47,10 +47,10 @@ public struct UpdateResult: Sendable, Equatable {
     }
 }
 
-/// The conflict overview of every repo (SPEC, "Conflictoverzicht"; PLAN, fase 5): scans with `SignalScanner`, fetches the base branch
+/// The signals of every repo (SPEC, "Orchestrator"; PLAN, fase 5): scans with `SignalScanner`, fetches the base branch
 /// every 5 minutes and after a merge, notifies once per new conflict, and merges the base branch into worktrees.
 @MainActor @Observable
-public final class ConflictOverviewMonitor {
+public final class SignalMonitor {
     public struct Configuration: Sendable {
         /// How often the base branch is fetched (PLAN, besluit J).
         public var fetchInterval: Duration = .seconds(5 * 60)
@@ -177,7 +177,7 @@ public final class ConflictOverviewMonitor {
         signals[repoId] = result
         scanning.remove(repoId)
         report(result, repo: repo)
-        if (try? database.seinhuisSettings(repoId: repoId))?.autoUpdate == true {
+        if (try? database.orchestratorSettings(repoId: repoId))?.autoUpdate == true {
             await autoUpdate(result)
         }
         if rescan.remove(repoId) != nil {

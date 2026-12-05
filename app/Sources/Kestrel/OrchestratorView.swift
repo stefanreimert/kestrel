@@ -1,16 +1,16 @@
 import SwiftUI
 import KestrelCore
 
-/// Werkruimte · Conflictoverzicht (Conflictoverzicht.html): per repo which worktrees touch the same files, which conflict with the base
+/// Werkruimte · Orchestrator (Orchestrator.html): per repo which worktrees touch the same files, which conflict with the base
 /// branch or each other, how far behind they are, the merge order, and updating.
-struct ConflictOverviewView: View {
+struct OrchestratorView: View {
     var repo: Repo
 
     @Environment(AppModel.self) private var model
 
     private var repoId: Int64 { repo.id ?? -1 }
-    private var signals: RepoSignals? { model.conflictOverview?.signals[repoId] }
-    private var isScanning: Bool { model.conflictOverview?.scanning.contains(repoId) == true }
+    private var signals: RepoSignals? { model.signalMonitor?.signals[repoId] }
+    private var isScanning: Bool { model.signalMonitor?.scanning.contains(repoId) == true }
 
     /// Below this width the side panel moves under the overview, so the worktree table keeps its room
     /// (at the window's minimum width the panel would leave it barely 400 points).
@@ -27,7 +27,7 @@ struct ConflictOverviewView: View {
                     }
                     Divider()
                     ScrollView {
-                        ConflictOverviewSidePanel(repo: repo, isBeside: true).padding(20)
+                        OrchestratorSidePanel(repo: repo, isBeside: true).padding(20)
                     }
                     .frame(width: 300)
                 }
@@ -36,7 +36,7 @@ struct ConflictOverviewView: View {
                     VStack(alignment: .leading, spacing: 22) {
                         overview
                         Divider()
-                        ConflictOverviewSidePanel(repo: repo, isBeside: false)
+                        OrchestratorSidePanel(repo: repo, isBeside: false)
                     }
                     .padding(24)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -44,20 +44,20 @@ struct ConflictOverviewView: View {
             }
         }
         .task {
-            if signals == nil { await model.conflictOverview?.scan(repoId: repoId) }
+            if signals == nil { await model.signalMonitor?.scan(repoId: repoId) }
         }
     }
 
     private var overview: some View {
         VStack(alignment: .leading, spacing: 22) {
             header
-            ConflictOverviewGoalSection(repo: repo)
+            OrchestratorGoalSection(repo: repo)
             if let signals {
                 content(signals)
             } else {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("Het conflictoverzicht kijkt naar de worktrees…").foregroundStyle(.secondary)
+                    Text("De orchestrator kijkt naar de worktrees…").foregroundStyle(.secondary)
                 }
             }
         }
@@ -83,8 +83,8 @@ struct ConflictOverviewView: View {
                 Text(metaLine(now: context.date))
                     .font(.callout).foregroundStyle(.secondary)
             }
-            if let error = model.conflictOverview?.fetchErrors[repoId] {
-                Banner(style: .warning, text: String(localized: "Ophalen mislukte: \(error) Het conflictoverzicht gebruikt wat eerder is opgehaald."))
+            if let error = model.signalMonitor?.fetchErrors[repoId] {
+                Banner(style: .warning, text: String(localized: "Ophalen mislukte: \(error) De orchestrator gebruikt wat eerder is opgehaald."))
             }
             if let signals { summaryChips(signals) }
         }
@@ -92,17 +92,17 @@ struct ConflictOverviewView: View {
 
     private var title: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text("Conflictoverzicht").font(.largeTitle.weight(.semibold))
+            Text("Orchestrator").font(.largeTitle.weight(.semibold))
             Text(repo.name).font(.title3).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
         }
     }
 
     private var headerButtons: some View {
-        let updatable = model.conflictOverview?.updatable(repoId: repoId).count ?? 0
+        let updatable = model.signalMonitor?.updatable(repoId: repoId).count ?? 0
         return HStack(spacing: 10) {
             if isScanning { ProgressView().controlSize(.small) }
-            Button("Nu ophalen") { Task { await model.conflictOverview?.refresh(repoId: repoId) } }
+            Button("Nu ophalen") { Task { await model.signalMonitor?.refresh(repoId: repoId) } }
                 .disabled(isScanning)
                 .help("git fetch origin \(repo.defaultBranch), daarna alles opnieuw controleren")
             Button("Alles bijwerken (\(updatable))") { model.updateAll(repoId: repoId) }
@@ -116,7 +116,7 @@ struct ConflictOverviewView: View {
     private func metaLine(now: Date) -> String {
         var parts: [String] = []
         if let signals { parts.append(String(localized: "Vergeleken met \(signals.base)")) }
-        if let fetched = model.conflictOverview?.fetchedAt[repoId] {
+        if let fetched = model.signalMonitor?.fetchedAt[repoId] {
             parts.append(String(localized: "opgehaald \(fetched.formatted(.relative(presentation: .named, unitsStyle: .abbreviated))) · elke 5 minuten"))
         } else if repo.remote == nil {
             parts.append(String(localized: "geen remote; vergelijkt met de lokale branch"))
@@ -171,7 +171,7 @@ struct ConflictOverviewView: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
             if signals.worktrees.isEmpty {
-                Text("Nog geen actieve worktrees. Het conflictoverzicht kijkt naar de worktrees die Kestrel maakte en die nog niet gemerged zijn.")
+                Text("Nog geen actieve worktrees. De orchestrator kijkt naar de worktrees die Kestrel maakte en die nog niet gemerged zijn.")
                     .font(.callout).foregroundStyle(.secondary)
             } else {
                 Card {
@@ -218,7 +218,7 @@ struct ConflictOverviewView: View {
                     if !actionsBelow {
                         HStack {
                             Spacer(minLength: 0)
-                            if let worktree { ConflictOverviewActions(worktree: worktree, base: repo.defaultBranch) }
+                            if let worktree { SignalActions(worktree: worktree, base: repo.defaultBranch) }
                         }
                         .gridColumnAlignment(.trailing)
                     }
@@ -229,7 +229,7 @@ struct ConflictOverviewView: View {
                     GridRow {
                         HStack {
                             Spacer(minLength: 0)
-                            ConflictOverviewActions(worktree: worktree, base: repo.defaultBranch)
+                            SignalActions(worktree: worktree, base: repo.defaultBranch)
                         }
                         .gridCellColumns(4)
                     }
@@ -267,7 +267,7 @@ struct ConflictOverviewView: View {
                         SignalList(worktreeId: item.worktreeId, signals: signals)
                     }
                     if let worktree, hasActions(item) {
-                        ConflictOverviewActions(worktree: worktree, base: repo.defaultBranch, alignment: .leading)
+                        SignalActions(worktree: worktree, base: repo.defaultBranch, alignment: .leading)
                     }
                 }
                 .font(.callout)
@@ -312,9 +312,9 @@ struct ConflictOverviewView: View {
         }
     }
 
-    /// Whether `ConflictOverviewActions` shows more than *Niets te doen*; without that the narrow layouts leave the buttons out.
+    /// Whether `SignalActions` shows more than *Niets te doen*; without that the narrow layouts leave the buttons out.
     private func hasActions(_ item: WorktreeSignals) -> Bool {
-        model.conflictOverview?.updating.contains(item.worktreeId) == true
+        model.signalMonitor?.updating.contains(item.worktreeId) == true
             || (item.error == nil && (item.behind > 0 || !item.baseConflicts.isEmpty))
     }
 
@@ -489,7 +489,7 @@ private struct WorktreeSubline: View {
     }
 }
 
-/// What the conflict overview says about one worktree: conflicts and overlap, each with the files.
+/// What the orchestrator says about one worktree: conflicts and overlap, each with the files.
 struct SignalList: View {
     var worktreeId: Int64
     var signals: RepoSignals
@@ -537,7 +537,7 @@ struct SignalList: View {
 }
 
 /// The buttons to bring a worktree up to date: Kestrel itself, or Claude when it needs help.
-struct ConflictOverviewActions: View {
+struct SignalActions: View {
     var worktree: Worktree
     /// The default branch, for the button text.
     var base: String
@@ -548,8 +548,8 @@ struct ConflictOverviewActions: View {
 
     var body: some View {
         let id = worktree.id ?? -1
-        let item = model.conflictOverview?.signals[worktree.repoId]?.worktree(id)
-        if model.conflictOverview?.updating.contains(id) == true {
+        let item = model.signalMonitor?.signals[worktree.repoId]?.worktree(id)
+        if model.signalMonitor?.updating.contains(id) == true {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
                 Text("Bijwerken…").foregroundStyle(.secondary)
@@ -564,7 +564,7 @@ struct ConflictOverviewActions: View {
     }
 
     @ViewBuilder private func buttons(_ item: WorktreeSignals) -> some View {
-        switch model.conflictOverview?.blocker(worktreeId: item.worktreeId) {
+        switch model.signalMonitor?.blocker(worktreeId: item.worktreeId) {
         case nil:
             Button("Bijwerken met \(base)") { model.updateWithBase(worktree) }
                 .buttonStyle(.borderedProminent)
@@ -598,35 +598,35 @@ struct ConflictOverviewActions: View {
     }
 }
 
-/// The conflict overview in the inspector of a session or worktree: how far behind, what conflicts, and the buttons.
-struct ConflictOverviewSection: View {
+/// The orchestrator in the inspector of a session or worktree: how far behind, what conflicts, and the buttons.
+struct SignalSection: View {
     var worktree: Worktree
 
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let id = worktree.id ?? -1
-        if let signals = model.conflictOverview?.signals[worktree.repoId], let item = signals.worktree(id) {
+        if let signals = model.signalMonitor?.signals[worktree.repoId], let item = signals.worktree(id) {
             VStack(alignment: .leading, spacing: 8) {
-                PanelHeading(title: "Conflictoverzicht")
+                PanelHeading(title: "Orchestrator")
                 if let error = item.error {
                     Text(error).font(.caption).foregroundStyle(.red)
                 } else {
                     KeyValueRow(label: "Achterstand",
                                 value: item.behind > 0 ? String(localized: "\(item.behind) commits op \(signals.base)") : String(localized: "geen"))
                     SignalList(worktreeId: id, signals: signals)
-                    ConflictOverviewActions(worktree: worktree, base: model.repo(id: worktree.repoId)?.defaultBranch ?? "main")
+                    SignalActions(worktree: worktree, base: model.repo(id: worktree.repoId)?.defaultBranch ?? "main")
                 }
-                Button("Open het conflictoverzicht") { model.selection = .conflictOverview(worktree.repoId) }
+                Button("Open de orchestrator") { model.selection = .orchestrator(worktree.repoId) }
                     .buttonStyle(.link)
             }
         }
     }
 }
 
-/// The right-hand panel of the conflict overview: automatic updating and how it works. In a narrow window it sits under the
+/// The right-hand panel of the orchestrator: automatic updating and how it works. In a narrow window it sits under the
 /// overview instead, with its two parts side by side.
-private struct ConflictOverviewSidePanel: View {
+private struct OrchestratorSidePanel: View {
     var repo: Repo
     /// Beside the overview (the parts one under the other) or under it (side by side).
     var isBeside: Bool
@@ -651,8 +651,8 @@ private struct ConflictOverviewSidePanel: View {
 
     private var updating: some View {
         let repoId = repo.id ?? -1
-        let _ = model.conflictOverviewRevision
-        let settings = model.seinhuisSettings(repoId: repoId)
+        let _ = model.orchestratorSettingsRevision
+        let settings = model.orchestratorSettings(repoId: repoId)
         return VStack(alignment: .leading, spacing: 8) {
             PanelHeading(title: "Bijwerken")
             Toggle(isOn: Binding(get: { settings.autoUpdate }, set: { value in
@@ -671,7 +671,7 @@ private struct ConflictOverviewSidePanel: View {
     private var howItWorks: some View {
         VStack(alignment: .leading, spacing: 6) {
             PanelHeading(title: "Hoe het werkt")
-            Text("Het conflictoverzicht kijkt na elke beurt en commit, na een merge, en elke 5 minuten na git fetch. Het voorspelt merges met git merge-tree; geen worktree verandert. Eén melding per nieuw conflict.")
+            Text("De orchestrator kijkt na elke beurt en commit, na een merge, en elke 5 minuten na git fetch, zonder tokens. Hij voorspelt merges met git merge-tree; geen worktree verandert. Eén melding per nieuw conflict.")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

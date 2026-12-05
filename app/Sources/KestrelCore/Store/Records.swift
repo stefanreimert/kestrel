@@ -120,7 +120,7 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
     public var cleanupAfterMerge: Bool = true
     /// After the PR is merged: archive its sessions.
     public var archiveAfterMerge: Bool = true
-    /// The conflict overview orchestrator's own checkout of the base branch (`_conflictOverview`, no branch of its own). Not listed
+    /// The orchestrator's own checkout of the base branch (`_orchestrator`, no branch of its own). Not listed
     /// with the other worktrees.
     public var isOrchestrator: Bool = false
 

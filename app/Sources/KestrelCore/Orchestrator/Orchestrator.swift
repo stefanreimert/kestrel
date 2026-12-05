@@ -10,7 +10,7 @@ public enum OrchestratorError: Error, LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .goalActive: localized("Het conflictoverzicht van deze repo werkt al aan een doel. Stop dat eerst of wacht tot het klaar is.")
+        case .goalActive: localized("De orchestrator van deze repo werkt al aan een doel. Stop dat eerst of wacht tot het klaar is.")
         case .goalMissing: localized("Dit doel bestaat niet meer.")
         case .emptyGoal: localized("Beschrijf eerst het doel.")
         case .folderExists(let path): localized("\(PathFormatting.abbreviate(path)) bestaat al en is geen worktree van deze repo.")
@@ -40,7 +40,7 @@ public struct MessageCard: Sendable, Equatable, Identifiable {
     public var createdAt = Date()
 }
 
-/// The conflict overview orchestrator (SPEC, "Conflictoverzicht"; PLAN, fase 6): one session per goal that plans subtasks, starts
+/// The orchestrator (SPEC, "Orchestrator"; PLAN, fase 6): one session per goal that plans subtasks, starts
 /// worktrees and sessions for them after the user's approval, and follows them. It reads and decides; the sessions
 /// write the code. Its tools reach Kestrel over its own `claude` process (`SessionHost`).
 @MainActor @Observable
@@ -55,12 +55,12 @@ public final class Orchestrator: SessionHost {
     public static let serverName = "kestrel"
     /// Only reading tools; writing is for the sessions (NOTES, "Orchestrator: alleen lezen").
     public static let builtInTools = ["Read", "Grep", "Glob", "Bash", "AskUserQuestion"]
-    static let worktreeFolder = "_conflictOverview"
+    static let worktreeFolder = "_orchestrator"
 
     /// The goal each repo works on now, by repo id.
-    public internal(set) var goals: [Int64: ConflictOverviewGoal] = [:]
+    public internal(set) var goals: [Int64: OrchestratorGoal] = [:]
     /// Subtasks by goal id, by number.
-    public internal(set) var tasks: [Int64: [ConflictOverviewTask]] = [:]
+    public internal(set) var tasks: [Int64: [OrchestratorTask]] = [:]
     public internal(set) var cards: [MessageCard] = []
     /// Goals whose worktree or session is being made.
     public internal(set) var startingGoals: Set<Int64> = []
@@ -80,18 +80,18 @@ public final class Orchestrator: SessionHost {
     @ObservationIgnored let database: AppDatabase
     @ObservationIgnored let git: GitService
     @ObservationIgnored let sessions: SessionManager
-    @ObservationIgnored let conflictOverview: ConflictOverviewMonitor
+    @ObservationIgnored let signalMonitor: SignalMonitor
     @ObservationIgnored let worktrees: WorktreeService
     @ObservationIgnored var pendingEvents: [Int64: [String]] = [:]
     @ObservationIgnored var deliveries: [Int64: Task<Void, Never>] = [:]
     @ObservationIgnored let server = MCPToolServer(name: Orchestrator.serverName, version: "1", tools: OrchestratorText.tools)
 
-    public init(database: AppDatabase, git: GitService, sessions: SessionManager, conflictOverview: ConflictOverviewMonitor,
+    public init(database: AppDatabase, git: GitService, sessions: SessionManager, signalMonitor: SignalMonitor,
                 pullRequests: PullRequestMonitor? = nil, configuration: Configuration = Configuration()) {
         self.database = database
         self.git = git
         self.sessions = sessions
-        self.conflictOverview = conflictOverview
+        self.signalMonitor = signalMonitor
         self.worktrees = WorktreeService(database: database, git: git)
         self.pullRequests = pullRequests
         self.configuration = configuration
@@ -100,24 +100,24 @@ public final class Orchestrator: SessionHost {
 
     // MARK: Reading
 
-    public func goal(repoId: Int64) -> ConflictOverviewGoal? { goals[repoId] }
+    public func goal(repoId: Int64) -> OrchestratorGoal? { goals[repoId] }
 
-    public func tasks(goalId: Int64) -> [ConflictOverviewTask] { tasks[goalId] ?? [] }
+    public func tasks(goalId: Int64) -> [OrchestratorTask] { tasks[goalId] ?? [] }
 
     public func cards(repoId: Int64) -> [MessageCard] { cards.filter { $0.repoId == repoId } }
 
     /// Earlier goals of a repo that are done or stopped, newest first.
-    public func history(repoId: Int64) -> [ConflictOverviewGoal] {
+    public func history(repoId: Int64) -> [OrchestratorGoal] {
         ((try? database.goals(repoId: repoId)) ?? []).filter { !$0.status.isActive }
     }
 
     /// The active goal whose orchestrator session this is.
-    public func goal(sessionId: Int64) -> ConflictOverviewGoal? {
+    public func goal(sessionId: Int64) -> OrchestratorGoal? {
         goals.values.first { $0.sessionId == sessionId }
     }
 
     /// The subtask of an active goal that runs in this worktree.
-    public func task(worktreeId: Int64) -> ConflictOverviewTask? {
+    public func task(worktreeId: Int64) -> OrchestratorTask? {
         for (goalId, list) in tasks where goals.values.contains(where: { $0.id == goalId }) {
             if let task = list.first(where: { $0.worktreeId == worktreeId }) { return task }
         }
@@ -160,15 +160,15 @@ public final class Orchestrator: SessionHost {
 
     // MARK: Goals
 
-    /// Gives the conflict overview of a repo a goal: makes (or refreshes) its worktree and starts the orchestrator session
+    /// Gives the orchestrator of a repo a goal: makes (or refreshes) its worktree and starts the orchestrator session
     /// with the goal and the overview. Per repo one goal at a time.
     @discardableResult
-    public func startGoal(repoId: Int64, text: String) async throws -> ConflictOverviewGoal {
+    public func startGoal(repoId: Int64, text: String) async throws -> OrchestratorGoal {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw OrchestratorError.emptyGoal }
         guard goals[repoId] == nil else { throw OrchestratorError.goalActive }
         guard let repo = try database.repo(id: repoId) else { throw OrchestratorError.goalMissing }
-        var goal = try database.insert(ConflictOverviewGoal(repoId: repoId, text: text))
+        var goal = try database.insert(OrchestratorGoal(repoId: repoId, text: text))
         guard let goalId = goal.id else { throw OrchestratorError.goalMissing }
         goals[repoId] = goal
         tasks[goalId] = []
@@ -176,7 +176,7 @@ public final class Orchestrator: SessionHost {
         defer { startingGoals.remove(goalId) }
         do {
             let worktree = try await ensureWorktree(repo)
-            let settings = try database.seinhuisSettings(repoId: repoId)
+            let settings = try database.orchestratorSettings(repoId: repoId)
             let message = OrchestratorText.firstMessage(goal: text, digest: digest(repoId: repoId))
             let session = try sessions.startSession(worktreeId: worktree.id ?? -1, prompt: message,
                                                     model: settings.orchestratorModel, mode: .default)
@@ -227,7 +227,7 @@ public final class Orchestrator: SessionHost {
     }
 
     /// Ends a goal: open subtasks stop, cards and queued events go.
-    func end(_ goal: ConflictOverviewGoal, note: String) {
+    func end(_ goal: OrchestratorGoal, note: String) {
         guard let goalId = goal.id else { return }
         for var task in tasks(goalId: goalId) where task.status.isOpen {
             task.status = .stopped
@@ -271,7 +271,7 @@ public final class Orchestrator: SessionHost {
 
     // MARK: The orchestrator's worktree
 
-    /// `_conflictOverview` in the repo's worktree folder: a checkout of the base branch without a branch of its own. Made
+    /// `_orchestrator` in the repo's worktree folder: a checkout of the base branch without a branch of its own. Made
     /// when missing, moved to the newest base when it exists.
     func ensureWorktree(_ repo: Repo) async throws -> Worktree {
         guard let repoId = repo.id else { throw OrchestratorError.goalMissing }
@@ -358,7 +358,7 @@ public final class Orchestrator: SessionHost {
             }
             fallthrough
         default:
-            return .answer(.deny(message: localized("Het conflictoverzicht schrijft niet zelf en draait alleen lezende commando's. Lees met Read, Grep en Glob, gebruik voor git één `git -C <map> diff`, `log` of `show` per commando, en laat het werk doen door een deeltaak.")),
+            return .answer(.deny(message: localized("De orchestrator schrijft niet zelf en draait alleen lezende commando's. Lees met Read, Grep en Glob, gebruik voor git één `git -C <map> diff`, `log` of `show` per commando, en laat het werk doen door een deeltaak.")),
                            summary: localized("geweigerd (de orchestrator leest alleen)"))
         }
     }
@@ -370,11 +370,11 @@ public final class Orchestrator: SessionHost {
 
     // MARK: Helpers
 
-    func activeGoal(_ goalId: Int64) -> ConflictOverviewGoal? {
+    func activeGoal(_ goalId: Int64) -> OrchestratorGoal? {
         goals.values.first { $0.id == goalId }
     }
 
-    func save(_ goal: ConflictOverviewGoal) {
+    func save(_ goal: OrchestratorGoal) {
         do {
             try database.update(goal)
             if goal.status.isActive { goals[goal.repoId] = goal }
@@ -383,7 +383,7 @@ public final class Orchestrator: SessionHost {
         }
     }
 
-    func saveTask(_ task: ConflictOverviewTask) {
+    func saveTask(_ task: OrchestratorTask) {
         do {
             try database.update(task)
             if var list = tasks[task.goalId], let index = list.firstIndex(where: { $0.id == task.id }) {
@@ -396,7 +396,7 @@ public final class Orchestrator: SessionHost {
     }
 
     /// A message to the orchestrator session; it waits for the end of a running turn, or resumes the session.
-    func send(_ text: String, to goal: ConflictOverviewGoal) {
+    func send(_ text: String, to goal: OrchestratorGoal) {
         guard let sessionId = goal.sessionId else { return }
         sessions.send(text, to: sessionId)
     }
