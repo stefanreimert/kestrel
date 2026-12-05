@@ -107,6 +107,14 @@ public struct Conversation: Sendable, Equatable {
 
     public var isEmpty: Bool { items.isEmpty }
 
+    /// The last text Claude wrote, e.g. for the orchestrator's `read_session`.
+    public var lastAssistantText: String? {
+        for item in items.reversed() {
+            if case .assistant(let text) = item.kind, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return text }
+        }
+        return nil
+    }
+
     public mutating func appendUser(_ text: String) {
         if Self.isContinuationMessage(text) {
             append(.notice(.resumed))

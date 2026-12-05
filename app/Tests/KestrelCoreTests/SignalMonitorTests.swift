@@ -2,9 +2,9 @@ import Foundation
 import Testing
 @testable import KestrelCore
 
-/// A repo with an origin, a database and worktrees in a temp folder, for the conflict overview.
+/// A repo with an origin, a database and worktrees in a temp folder, for the signal monitor.
 @MainActor
-final class ConflictOverviewRepo {
+final class SignalRepo {
     let dir: TempDir
     let database: AppDatabase
     let checkout: URL
@@ -89,7 +89,7 @@ final class ConflictOverviewRepo {
     let git = TestTools.gitService
 
     @Test @MainActor func mergeTreeIsCleanOrListsTheConflicts() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         try await r.add("feat-b")
         try r.edit("feat-a", "a.txt", line: 2, to: "A")
@@ -107,7 +107,7 @@ final class ConflictOverviewRepo {
     }
 
     @Test @MainActor func snapshotHoldsUncommittedWorkWithoutTouchingTheWorktree() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         let head = try await git.headCommit(r.url("feat-a"))
         #expect(try await git.snapshot(r.url("feat-a")) == head)
@@ -129,7 +129,7 @@ final class ConflictOverviewRepo {
     }
 
     @Test @MainActor func behindAndFetchOfOneBranch() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         #expect(try await git.behind(branch: "feat-a", base: "origin/main", in: r.checkout) == 0)
         // Another clone pushes to main; a fetch of main alone brings it in.
@@ -145,7 +145,7 @@ final class ConflictOverviewRepo {
     }
 
     @Test @MainActor func mergeIsCleanUpToDateOrAborted() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         try await r.add("feat-b")
         #expect(try await git.merge("origin/main", in: r.url("feat-a")) == .upToDate)
@@ -180,7 +180,7 @@ final class ConflictOverviewRepo {
     /// Three worktrees: feat-a and feat-b change the same line of a.txt (feat-b only uncommitted), feat-c changes
     /// c.txt; main changes a.txt elsewhere in a way that conflicts with feat-a.
     @Test @MainActor func overlapConflictsAndBehind() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         try await r.add("feat-b")
         try await r.add("feat-c")
@@ -220,7 +220,7 @@ final class ConflictOverviewRepo {
     }
 
     @Test @MainActor func overlapWithoutConflict() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         try await r.add("feat-b")
         try r.edit("feat-a", "a.txt", line: 1, to: "A")
@@ -231,7 +231,7 @@ final class ConflictOverviewRepo {
     }
 
     @Test @MainActor func skipsMergedAndMissingWorktrees() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         try await r.add("feat-b", status: .merged)
         let gone = try await r.add("feat-c")
@@ -241,7 +241,7 @@ final class ConflictOverviewRepo {
     }
 
     @Test @MainActor func mergeOrderPutsTheLeastConflictingPullRequestFirst() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a", status: .prOpen, pr: 11)
         try await r.add("feat-b", status: .prOpen, pr: 12)
         try await r.add("feat-c", status: .prOpen, pr: 13)
@@ -258,142 +258,142 @@ final class ConflictOverviewRepo {
     }
 }
 
-@Suite @MainActor struct ConflictOverviewMonitorTests {
-    func monitor(_ r: ConflictOverviewRepo, sessions: SessionManager? = nil) -> ConflictOverviewMonitor {
-        var configuration = ConflictOverviewMonitor.Configuration()
+@Suite @MainActor struct SignalMonitorTests {
+    func monitor(_ r: SignalRepo, sessions: SessionManager? = nil) -> SignalMonitor {
+        var configuration = SignalMonitor.Configuration()
         configuration.scanDelay = .milliseconds(10)
-        return ConflictOverviewMonitor(database: r.database, git: TestTools.gitService, sessions: sessions, configuration: configuration)
+        return SignalMonitor(database: r.database, git: TestTools.gitService, sessions: sessions, configuration: configuration)
     }
 
     @Test func updatesAWorktreeWithOneCall() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         try r.edit("feat-a", "b.txt", line: 2, to: "A")
         try await r.commit("feat-a")
         try await r.advanceMain { try r.edit(nil, "a.txt", line: 2, to: "main") }
-        let conflictOverview = monitor(r)
-        await conflictOverview.scan(repoId: r.repoId)
-        #expect(conflictOverview.signals[r.repoId]?.worktree(r.id("feat-a"))?.behind == 1)
-        #expect(conflictOverview.blocker(worktreeId: r.id("feat-a")) == nil)
-        #expect(conflictOverview.updatable(repoId: r.repoId) == [r.id("feat-a")])
+        let signalMonitor = monitor(r)
+        await signalMonitor.scan(repoId: r.repoId)
+        #expect(signalMonitor.signals[r.repoId]?.worktree(r.id("feat-a"))?.behind == 1)
+        #expect(signalMonitor.blocker(worktreeId: r.id("feat-a")) == nil)
+        #expect(signalMonitor.updatable(repoId: r.repoId) == [r.id("feat-a")])
 
-        let result = try await conflictOverview.update(worktreeId: r.id("feat-a"))
+        let result = try await signalMonitor.update(worktreeId: r.id("feat-a"))
         #expect(result == UpdateResult(outcome: .merged, base: "origin/main", commits: 1))
-        await conflictOverview.scan(repoId: r.repoId)
-        #expect(conflictOverview.signals[r.repoId]?.worktree(r.id("feat-a"))?.behind == 0)
+        await signalMonitor.scan(repoId: r.repoId)
+        #expect(signalMonitor.signals[r.repoId]?.worktree(r.id("feat-a"))?.behind == 0)
         #expect(try String(contentsOf: r.url("feat-a").appendingPathComponent("a.txt"), encoding: .utf8).contains("main"))
     }
 
     @Test func refusesWithUncommittedChanges() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         try await r.advanceMain { try r.edit(nil, "a.txt", line: 2, to: "main") }
         try r.edit("feat-a", "b.txt", line: 2, to: "nog niet gecommit")
-        let conflictOverview = monitor(r)
-        await conflictOverview.scan(repoId: r.repoId)
-        #expect(conflictOverview.blocker(worktreeId: r.id("feat-a")) == .uncommittedChanges)
-        #expect(conflictOverview.updatable(repoId: r.repoId).isEmpty)
-        await #expect(throws: UpdateRefusal.uncommittedChanges) { try await conflictOverview.update(worktreeId: r.id("feat-a")) }
+        let signalMonitor = monitor(r)
+        await signalMonitor.scan(repoId: r.repoId)
+        #expect(signalMonitor.blocker(worktreeId: r.id("feat-a")) == .uncommittedChanges)
+        #expect(signalMonitor.updatable(repoId: r.repoId).isEmpty)
+        await #expect(throws: UpdateRefusal.uncommittedChanges) { try await signalMonitor.update(worktreeId: r.id("feat-a")) }
         #expect(try await r.status("feat-a") == " M b.txt\n")
     }
 
     @Test func refusesWhenAConflictIsPredicted() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         try r.edit("feat-a", "a.txt", line: 2, to: "A")
         try await r.commit("feat-a")
         try await r.advanceMain { try r.edit(nil, "a.txt", line: 2, to: "main") }
-        let conflictOverview = monitor(r)
-        await conflictOverview.scan(repoId: r.repoId)
-        #expect(conflictOverview.blocker(worktreeId: r.id("feat-a")) == .conflictPredicted(["a.txt"]))
-        await #expect(throws: UpdateRefusal.conflictPredicted(["a.txt"])) { try await conflictOverview.update(worktreeId: r.id("feat-a")) }
-        let results = await conflictOverview.updateAll(repoId: r.repoId)
+        let signalMonitor = monitor(r)
+        await signalMonitor.scan(repoId: r.repoId)
+        #expect(signalMonitor.blocker(worktreeId: r.id("feat-a")) == .conflictPredicted(["a.txt"]))
+        await #expect(throws: UpdateRefusal.conflictPredicted(["a.txt"])) { try await signalMonitor.update(worktreeId: r.id("feat-a")) }
+        let results = await signalMonitor.updateAll(repoId: r.repoId)
         #expect(results.isEmpty)
     }
 
     @Test func refusesDuringATurn() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         try await r.advanceMain { try r.edit(nil, "a.txt", line: 2, to: "main") }
         try r.database.insert(Session(worktreeId: r.id("feat-a"), title: "Bezig", model: .haiku, permissionMode: .acceptEdits,
                                       status: .running, startedAt: Date()))
         let sessions = SessionManager(database: r.database, git: TestTools.gitService)
         sessions.reload()
-        let conflictOverview = monitor(r, sessions: sessions)
-        await conflictOverview.scan(repoId: r.repoId)
-        #expect(conflictOverview.blocker(worktreeId: r.id("feat-a")) == .busy)
-        await #expect(throws: UpdateRefusal.busy) { try await conflictOverview.update(worktreeId: r.id("feat-a")) }
+        let signalMonitor = monitor(r, sessions: sessions)
+        await signalMonitor.scan(repoId: r.repoId)
+        #expect(signalMonitor.blocker(worktreeId: r.id("feat-a")) == .busy)
+        await #expect(throws: UpdateRefusal.busy) { try await signalMonitor.update(worktreeId: r.id("feat-a")) }
     }
 
     @Test func notifiesOncePerNewConflict() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         try await r.add("feat-b")
         try r.edit("feat-a", "a.txt", line: 2, to: "A")
-        let conflictOverview = monitor(r)
+        let signalMonitor = monitor(r)
         var seen: [ConflictKey] = []
-        conflictOverview.onNewConflict = { _, key, _ in seen.append(key) }
-        await conflictOverview.scan(repoId: r.repoId)
+        signalMonitor.onNewConflict = { _, key, _ in seen.append(key) }
+        await signalMonitor.scan(repoId: r.repoId)
         #expect(seen.isEmpty)
 
         try r.edit("feat-b", "a.txt", line: 2, to: "B")
-        await conflictOverview.scan(repoId: r.repoId)
+        await signalMonitor.scan(repoId: r.repoId)
         #expect(seen == [.pair(r.id("feat-a"), r.id("feat-b"))])
-        await conflictOverview.scan(repoId: r.repoId)
+        await signalMonitor.scan(repoId: r.repoId)
         #expect(seen.count == 1)
     }
 
     @Test func scansAgainAfterAMergeOnMain() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
-        let conflictOverview = monitor(r)
-        await conflictOverview.scan(repoId: r.repoId)
-        #expect(conflictOverview.signals[r.repoId]?.worktree(r.id("feat-a"))?.behind == 0)
+        let signalMonitor = monitor(r)
+        await signalMonitor.scan(repoId: r.repoId)
+        #expect(signalMonitor.signals[r.repoId]?.worktree(r.id("feat-a"))?.behind == 0)
         // Main moves on GitHub (here: pushed from the checkout without fetching).
         try r.edit(nil, "c.txt", line: 1, to: "main")
         try await r.commit(nil)
         try await TestTools.git(["push", "-q", "origin", "main"], in: r.checkout)
         try await TestTools.git(["update-ref", "refs/remotes/origin/main", "HEAD~1"], in: r.checkout)
 
-        await conflictOverview.afterMerge(repoId: r.repoId)
-        #expect(conflictOverview.fetchErrors[r.repoId] == nil)
-        #expect(conflictOverview.signals[r.repoId]?.worktree(r.id("feat-a"))?.behind == 1)
+        await signalMonitor.afterMerge(repoId: r.repoId)
+        #expect(signalMonitor.fetchErrors[r.repoId] == nil)
+        #expect(signalMonitor.signals[r.repoId]?.worktree(r.id("feat-a"))?.behind == 1)
     }
 
     @Test func updatesByItselfWhenTheRepoAsks() async throws {
-        let r = try await ConflictOverviewRepo()
+        let r = try await SignalRepo()
         try await r.add("feat-a")
         try await r.add("feat-b")
         try r.edit("feat-b", "b.txt", line: 1, to: "nog niet gecommit")
         try await r.advanceMain { try r.edit(nil, "a.txt", line: 2, to: "main") }
-        try r.database.save(ConflictOverviewSettings(repoId: r.repoId, autoUpdate: true))
-        let conflictOverview = monitor(r)
+        try r.database.save(OrchestratorSettings(repoId: r.repoId, autoUpdate: true))
+        let signalMonitor = monitor(r)
         var updated: [Int64] = []
-        conflictOverview.onAutoUpdated = { worktree, _ in updated.append(worktree.id!) }
-        await conflictOverview.scan(repoId: r.repoId)
+        signalMonitor.onAutoUpdated = { worktree, _ in updated.append(worktree.id!) }
+        await signalMonitor.scan(repoId: r.repoId)
         #expect(updated == [r.id("feat-a")])
         #expect(try await TestTools.gitService.behind(branch: "HEAD", base: "origin/main", in: r.url("feat-a")) == 0)
         #expect(try await TestTools.gitService.behind(branch: "HEAD", base: "origin/main", in: r.url("feat-b")) == 1)
     }
 
     @Test func resolveMessageNamesTheFiles() {
-        let text = ConflictOverviewMonitor.resolveMessage(base: "origin/main", conflicts: ["a.swift", "b.swift"], uncommitted: true)
+        let text = SignalMonitor.resolveMessage(base: "origin/main", conflicts: ["a.swift", "b.swift"], uncommitted: true)
         #expect(text.contains("git merge origin/main"))
         #expect(text.contains("a.swift, b.swift"))
         #expect(text.contains("Commit eerst"))
     }
 }
 
-@Suite @MainActor struct ConflictOverviewSessionTests {
+@Suite @MainActor struct SignalMonitorSessionTests {
     @Test func askClaudeStartsASessionOrMessagesTheWriter() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
-        let conflictOverview = ConflictOverviewMonitor(database: h.database, git: TestTools.gitService, sessions: h.manager)
-        let started = try #require(try conflictOverview.askClaudeToUpdate(worktreeId: h.worktreeId))
+        let signalMonitor = SignalMonitor(database: h.database, git: TestTools.gitService, sessions: h.manager)
+        let started = try #require(try signalMonitor.askClaudeToUpdate(worktreeId: h.worktreeId))
         #expect(started.worktreeId == h.worktreeId)
         #expect(started.title.hasPrefix("Werk deze branch bij met origin/main"))
         try await h.wait("first turn") { h.status(started.id!) == .idle || h.status(started.id!) == .review }
 
-        try conflictOverview.askClaudeToUpdate(worktreeId: h.worktreeId)
+        try signalMonitor.askClaudeToUpdate(worktreeId: h.worktreeId)
         #expect(h.manager.sessions(worktreeId: h.worktreeId).count == 1)
         try await h.wait("second message") { h.sentLines.count == 2 }
         #expect(h.sentLines.last?.contains("git merge origin/main") == true)
@@ -401,7 +401,7 @@ final class ConflictOverviewRepo {
 
     @Test func sessionsGetNoSystemPromptFromKestrel() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
-        try h.database.save(ConflictOverviewSettings(repoId: h.worktrees[0].repoId, autoUpdate: true))
+        try h.database.save(OrchestratorSettings(repoId: h.worktrees[0].repoId, autoUpdate: true))
         let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits)
         try await h.wait("launch") { !h.launches.isEmpty }
         #expect(!h.launches[0].contains("--append-system-prompt"))
@@ -424,9 +424,9 @@ final class ConflictOverviewRepo {
         let database = try AppDatabase.inMemory()
         let repo = try database.insert(Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main",
                                             worktreeRoot: "/tmp/wt", portRangeStart: 1, portRangeEnd: 2))
-        #expect(try database.seinhuisSettings(repoId: repo.id!) == ConflictOverviewSettings(repoId: repo.id!))
-        try database.save(ConflictOverviewSettings(repoId: repo.id!, autoUpdate: true))
-        #expect(try database.seinhuisSettings(repoId: repo.id!).autoUpdate)
+        #expect(try database.orchestratorSettings(repoId: repo.id!) == OrchestratorSettings(repoId: repo.id!))
+        try database.save(OrchestratorSettings(repoId: repo.id!, autoUpdate: true))
+        #expect(try database.orchestratorSettings(repoId: repo.id!).autoUpdate)
     }
 
     @Test func settingsFromVersion050StillLoadAndSave() throws {
@@ -441,9 +441,9 @@ final class ConflictOverviewRepo {
             try db.execute(sql: "INSERT INTO numberSeries (repoId, name, path, pattern) VALUES (?, 'Bugs', 'BUGS.md', 'B-(\\d+)')",
                            arguments: [id])
         }
-        #expect(try database.seinhuisSettings(repoId: id).autoUpdate)
-        try database.save(ConflictOverviewSettings(repoId: id, autoUpdate: false))
-        #expect(try !database.seinhuisSettings(repoId: id).autoUpdate)
+        #expect(try database.orchestratorSettings(repoId: id).autoUpdate)
+        try database.save(OrchestratorSettings(repoId: id, autoUpdate: false))
+        #expect(try !database.orchestratorSettings(repoId: id).autoUpdate)
         let rule = try database.writer.read { db in
             try String.fetchOne(db, sql: "SELECT numberingRule FROM seinhuisSettings WHERE repoId = ?", arguments: [id])
         }

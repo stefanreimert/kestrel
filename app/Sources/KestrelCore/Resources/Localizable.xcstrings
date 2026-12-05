@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "nl",
   "strings" : {
+    "%@ bestaat al en is geen worktree van deze repo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ already exists and is not a worktree of this repo."
+          }
+        }
+      }
+    },
     "%@ bestaat al." : {
       "localizations" : {
         "en" : {
@@ -29,6 +39,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ is al uitgecheckt in %@."
+          }
+        }
+      }
+    },
+    "%@ is deeltaak %lld; gebruik task: %lld." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is deeltaak %2$lld; gebruik task: %3$lld."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is subtask %2$lld; use task: %3$lld."
+          }
+        }
+      }
+    },
+    "%@ is een sessie van de gebruiker: je bericht staat als kaart bij de gebruiker en gaat pas na akkoord. Je krijgt bericht over het besluit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is the user's session: your message waits as a card for the user and is sent only after approval. You will hear about the decision."
           }
         }
       }
@@ -93,6 +129,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld MCP-servers"
+          }
+        }
+      }
+    },
+    "%lld achter op %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld achter op %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld behind %2$@"
           }
         }
       }
@@ -465,6 +517,26 @@
         }
       }
     },
+    "Afgerond zonder pull request" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished without a pull request"
+          }
+        }
+      }
+    },
+    "Afgerond; pull request #%lld bestond al" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished; pull request #%lld already existed"
+          }
+        }
+      }
+    },
     "Alleen instructies" : {
       "localizations" : {
         "en" : {
@@ -593,6 +665,42 @@
         }
       }
     },
+    "Base: %@, bekeken om %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Base: %1$@, bekeken om %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Base: %1$@, checked at %2$@"
+          }
+        }
+      }
+    },
+    "Bekijk wat nodig is en kies je volgende stap. Is er niets te doen, sluit je beurt dan af." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look at what you need and choose your next step. If there is nothing to do, end your turn."
+          }
+        }
+      }
+    },
+    "Bericht gestuurd: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message sent: %@"
+          }
+        }
+      }
+    },
     "Berichten" : {
       "localizations" : {
         "en" : {
@@ -609,6 +717,16 @@
         }
       }
     },
+    "Beschrijf eerst het doel." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Describe the goal first."
+          }
+        }
+      }
+    },
     "Bestanden bewerken mag, commando's vragen" : {
       "localizations" : {
         "en" : {
@@ -621,6 +739,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bestanden bewerken mag, commando's vragen"
+          }
+        }
+      }
+    },
+    "Bestanden: %@%@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestanden: %1$@%2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files: %1$@%2$@"
           }
         }
       }
@@ -891,6 +1025,56 @@
         }
       }
     },
+    "De branch van een worktree die geen deeltaak is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch of a worktree that is not a subtask."
+          }
+        }
+      }
+    },
+    "De gebruiker heeft het plan goedgekeurd. Start de deeltaken die nu kunnen met start_task en sluit dan je beurt af." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user approved the plan. Start the subtasks that can run now with start_task, then end your turn."
+          }
+        }
+      }
+    },
+    "De gebruiker heeft je bericht aan %@ doorgestuurd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user sent your message to %@."
+          }
+        }
+      }
+    },
+    "De gebruiker heeft je bericht aan %@ niet doorgestuurd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user did not send your message to %@."
+          }
+        }
+      }
+    },
+    "De gebruiker wil het plan aangepast hebben:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user wants the plan changed:"
+          }
+        }
+      }
+    },
     "De map van de worktree ontbreekt: %@" : {
       "localizations" : {
         "en" : {
@@ -903,6 +1087,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De map van de worktree ontbreekt: %@"
+          }
+        }
+      }
+    },
+    "De orchestrator kan deze sessie nu niet starten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator cannot start this session now."
+          }
+        }
+      }
+    },
+    "De orchestrator schrijft niet zelf en draait alleen lezende commando's. Lees met Read, Grep en Glob, gebruik voor git één `git -C <map> diff`, `log` of `show` per commando, en laat het werk doen door een deeltaak." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator does not write and only runs read-only commands. Read with Read, Grep and Glob, use one `git -C <folder> diff`, `log` or `show` per command for git, and let a subtask do the work."
+          }
+        }
+      }
+    },
+    "De orchestrator van deze repo werkt al aan een doel. Stop dat eerst of wacht tot het klaar is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This repo's orchestrator is already working on a goal. Stop it first or wait until it is done."
+          }
+        }
+      }
+    },
+    "De sessie wacht op een antwoord van de gebruiker." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session is waiting for an answer from the user."
+          }
+        }
+      }
+    },
+    "De stand van een sessie: status, gewijzigde bestanden, achterstand, conflicten, pull request en het laatste antwoord." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where a session stands: status, changed files, how far behind, conflicts, pull request and its last answer."
+          }
+        }
+      }
+    },
+    "De volledige opdracht voor de sessie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The full prompt for the session."
           }
         }
       }
@@ -971,6 +1215,320 @@
         }
       }
     },
+    "Deeltaak %lld (%@): de CI van pull request #%lld is rood (%@)." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld (%2$@): de CI van pull request #%3$lld is rood (%4$@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld (%2$@): the CI of pull request #%3$lld is red (%4$@)."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld (%@): de beurt is klaar en de worktree heeft wijzigingen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld (%2$@): de beurt is klaar en de worktree heeft wijzigingen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld (%2$@): the turn is done and the worktree has changes."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld (%@): de beurt is klaar, zonder wijzigingen in de worktree." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld (%2$@): de beurt is klaar, zonder wijzigingen in de worktree."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld (%2$@): the turn is done, with no changes in the worktree."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld (%@): de pull request is mislukt: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld (%2$@): de pull request is mislukt: %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld (%2$@): the pull request failed: %3$@"
+          }
+        }
+      }
+    },
+    "Deeltaak %lld (%@): de sessie gaf geen bruikbare commit- en PR-tekst, dus er is geen pull request. Probeer finish_task later opnieuw." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld (%2$@): de sessie gaf geen bruikbare commit- en PR-tekst, dus er is geen pull request. Probeer finish_task later opnieuw."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld (%2$@): the session gave no usable commit and PR text, so there is no pull request. Try finish_task again later."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld (%@): de sessie staat op Fout: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld (%2$@): de sessie staat op Fout: %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld (%2$@): the session shows Error: %3$@"
+          }
+        }
+      }
+    },
+    "Deeltaak %lld (%@): het setup-script is mislukt, dus er is geen sessie gestart. Rond de deeltaak af of vraag de gebruiker om hulp." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld (%2$@): het setup-script is mislukt, dus er is geen sessie gestart. Rond de deeltaak af of vraag de gebruiker om hulp."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld (%2$@): the setup script failed, so no session was started. Finish the subtask or ask the user for help."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld (%@): nieuw conflict met %@ in %@." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld (%2$@): nieuw conflict met %3$@ in %4$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld (%2$@): new conflict with %3$@ in %4$@."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld (%@): pull request #%lld is gemaakt: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld (%2$@): pull request #%3$lld is gemaakt: %4$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld (%2$@): pull request #%3$lld was created: %4$@"
+          }
+        }
+      }
+    },
+    "Deeltaak %lld (%@): pull request #%lld is gemerged." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld (%2$@): pull request #%3$lld is gemerged."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld (%2$@): pull request #%3$lld was merged."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld heeft (nog) geen sessie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %lld has no session (yet)."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld heeft (nog) geen worktree." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %lld has no worktree (yet)."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld heeft al pull request #%lld; afgerond." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld heeft al pull request #%2$lld; afgerond."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld already has pull request #%2$lld; finished."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld heeft geen worktree met een sessie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %lld has no worktree with a session."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld is afgerond." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %lld is finished."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld is al afgerond." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %lld is already finished."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld is al gestart of afgerond." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %lld has already started or finished."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld wordt gestart: Kestrel maakt een worktree (met het setup-script) en start daar een sessie, of zet die in de wachtrij. Je krijgt bericht als de eerste beurt klaar is of als het misgaat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %lld is starting: Kestrel makes a worktree (with the setup script) and starts a session there, or queues it. You will hear when the first turn is done or if something goes wrong."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld: %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Deeltaak %lld: %@ · %@; nog geen worktree." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld: %2$@ · %3$@; nog geen worktree."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld: %2$@ · %3$@; no worktree yet."
+          }
+        }
+      }
+    },
+    "Deeltaak %lld: starten is mislukt: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld: starten is mislukt: %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld: starting failed: %2$@"
+          }
+        }
+      }
+    },
+    "Deeltaken %@ lopen nog. Rond ze eerst af met finish_task." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtasks %@ are still running. Finish them first with finish_task."
+          }
+        }
+      }
+    },
+    "Deeltaken:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtasks:"
+          }
+        }
+      }
+    },
     "Deze branch had %@ al." : {
       "localizations" : {
         "en" : {
@@ -983,6 +1541,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze branch had %@ al."
+          }
+        }
+      }
+    },
+    "Deze repo bestaat niet meer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This repo no longer exists."
           }
         }
       }
@@ -1031,6 +1599,82 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze worktree bestaat niet meer."
+          }
+        }
+      }
+    },
+    "Dit doel bestaat niet meer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This goal no longer exists."
+          }
+        }
+      }
+    },
+    "Dit gesprek hoort niet meer bij een lopend doel." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This conversation no longer belongs to an active goal."
+          }
+        }
+      }
+    },
+    "Doel beëindigd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal ended"
+          }
+        }
+      }
+    },
+    "Doel gestopt; de sessie blijft als gewone sessie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal stopped; the session stays as an ordinary session"
+          }
+        }
+      }
+    },
+    "Doel klaar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal done"
+          }
+        }
+      }
+    },
+    "Doel: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal: %@"
+          }
+        }
+      }
+    },
+    "Doel: %@ · %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doel: %1$@ · %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal: %1$@ · %2$@"
           }
         }
       }
@@ -1115,6 +1759,16 @@
         }
       }
     },
+    "Een plan heeft minstens één deeltaak met een titel en een opdracht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A plan needs at least one subtask with a title and a prompt."
+          }
+        }
+      }
+    },
     "Een taak op de achtergrond is klaar; Claude gaat verder." : {
       "localizations" : {
         "en" : {
@@ -1141,6 +1795,36 @@
         }
       }
     },
+    "Er is geen deeltaak %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no subtask %lld."
+          }
+        }
+      }
+    },
+    "Er is geen worktree met branch %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no worktree with branch %@."
+          }
+        }
+      }
+    },
+    "Er is niet-gecommit werk." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is uncommitted work."
+          }
+        }
+      }
+    },
     "Er loopt een beurt in deze worktree. Bijwerken kan als Claude klaar is." : {
       "localizations" : {
         "en" : {
@@ -1157,6 +1841,16 @@
         }
       }
     },
+    "Er loopt nog een beurt in deeltaak %lld. Rond hem af als die klaar is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A turn is still running in subtask %lld. Finish it when that is done."
+          }
+        }
+      }
+    },
     "Er zijn %lld niet-gecommitte wijzigingen. Commit of verwijder die eerst; Kestrel gooit geen werk weg." : {
       "localizations" : {
         "en" : {
@@ -1169,6 +1863,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Er zijn %lld niet-gecommitte wijzigingen. Commit of verwijder die eerst; Kestrel gooit geen werk weg."
+          }
+        }
+      }
+    },
+    "Er zijn geen andere worktrees." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no other worktrees."
           }
         }
       }
@@ -1205,6 +1909,16 @@
         }
       }
     },
+    "Gebeurtenissen in je deeltaken:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Events in your subtasks:"
+          }
+        }
+      }
+    },
     "Gebruikt het netwerk" : {
       "localizations" : {
         "en" : {
@@ -1237,6 +1951,26 @@
         }
       }
     },
+    "Geef het nummer van de deeltaak op (task)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give the number of the subtask (task)."
+          }
+        }
+      }
+    },
+    "Geef task of branch op." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give task or branch."
+          }
+        }
+      }
+    },
     "Geen antwoord (exit %d)." : {
       "localizations" : {
         "en" : {
@@ -1249,6 +1983,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen antwoord (exit %d)."
+          }
+        }
+      }
+    },
+    "Geen commit- en PR-tekst van de sessie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No commit and PR text from the session"
           }
         }
       }
@@ -1269,6 +2013,36 @@
         }
       }
     },
+    "Geen sessie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session."
+          }
+        }
+      }
+    },
+    "Geen wijzigingen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No changes."
+          }
+        }
+      }
+    },
+    "Gepland" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planned"
+          }
+        }
+      }
+    },
     "Gereed" : {
       "localizations" : {
         "en" : {
@@ -1281,6 +2055,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gereed"
+          }
+        }
+      }
+    },
+    "Gestopt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped"
           }
         }
       }
@@ -1317,6 +2101,16 @@
         }
       }
     },
+    "GitHub CLI (gh) ontbreekt, dus Kestrel kan geen pull request maken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub CLI (gh) is missing, so Kestrel cannot create a pull request."
+          }
+        }
+      }
+    },
     "Handmatig" : {
       "localizations" : {
         "en" : {
@@ -1329,6 +2123,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Handmatig"
+          }
+        }
+      }
+    },
+    "Het bericht gaat naar deeltaak %lld zodra de lopende beurt klaar is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message goes to subtask %lld as soon as the current turn is done."
+          }
+        }
+      }
+    },
+    "Het bericht is leeg." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message is empty."
+          }
+        }
+      }
+    },
+    "Het bericht is naar deeltaak %lld gestuurd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message was sent to subtask %lld."
           }
         }
       }
@@ -1429,6 +2253,86 @@
         }
       }
     },
+    "Het doel is klaar. De gebruiker krijgt je samenvatting. Sluit je beurt af." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The goal is done. The user gets your summary. End your turn."
+          }
+        }
+      }
+    },
+    "Het doel van de gebruiker:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user's goal:"
+          }
+        }
+      }
+    },
+    "Het nummer van de deeltaak in het plan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The number of the subtask in the plan."
+          }
+        }
+      }
+    },
+    "Het overzicht:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The overview:"
+          }
+        }
+      }
+    },
+    "Het overzicht: het doel, de deeltaken en per worktree de branch, gewijzigde bestanden, achterstand, conflicten en pull request." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The overview: the goal, the subtasks and per worktree the branch, changed files, how far behind, conflicts and pull request."
+          }
+        }
+      }
+    },
+    "Het plan in een paar zinnen: aanpak, volgorde en risico's." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The plan in a few sentences: approach, order and risks."
+          }
+        }
+      }
+    },
+    "Het plan is nog niet goedgekeurd. Wacht op het besluit van de gebruiker." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The plan has not been approved yet. Wait for the user's decision."
+          }
+        }
+      }
+    },
+    "Het plan staat als plankaart bij de gebruiker (deeltaken %@). Sluit je beurt nu af; Kestrel stuurt je het besluit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The plan is waiting as a plan card for the user (subtasks %@). End your turn now; Kestrel will send you the decision."
+          }
+        }
+      }
+    },
     "Het setup-script kon niet starten: %@" : {
       "localizations" : {
         "en" : {
@@ -1441,6 +2345,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het setup-script kon niet starten: %@"
+          }
+        }
+      }
+    },
+    "In het plan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the plan"
           }
         }
       }
@@ -1493,6 +2407,16 @@
         }
       }
     },
+    "Je bent de orchestrator in Kestrel, een app die Claude Code-sessies in git-worktrees beheert. De gebruiker geeft je een doel voor deze repo. Jij verdeelt het over deeltaken, laat Kestrel per deeltaak een worktree en een sessie starten, volgt die sessies en stuurt ze bij. Je schrijft zelf nooit code en wijzigt geen bestanden: je hebt alleen lezende tools en de tools van Kestrel.\n\nZo werk je:\n1. Lees de repo (Read, Grep, Glob) en het overzicht (status). Maak een plan met deeltaken die elk door één sessie gedaan kunnen worden. Deeltaken met dezelfde stap lopen tegelijk en mogen dan niet dezelfde bestanden raken. Leg het plan voor met propose_plan en sluit dan je beurt af; Kestrel stuurt je het besluit van de gebruiker.\n2. Na het akkoord start je deeltaken met start_task. Schrijf elke opdracht zo dat een sessie zonder jouw context weet wat er moet gebeuren, welke bestanden erbij horen en hoe hij het test.\n3. Tussen gebeurtenissen doe je niets: sluit je beurt af. Kestrel maakt je wakker met een bericht als een beurt in een deeltaak klaar is, een sessie op Fout staat, er een nieuw conflict is, de CI rood wordt of een pull request gemerged is.\n4. Bij een gebeurtenis bekijk je het resultaat (read_session, de diff met `git -C <worktree> diff <base>`, bestanden met Read) en kies je: een vervolgopdracht (send_to_session), bijwerken met main (update_with_main), de volgende deeltaak starten, of de deeltaak afronden (finish_task). Rond een deeltaak pas af als je de diff hebt nagekeken; met pull_request: true maakt Kestrel de pull request.\n5. Zoek ook naar botsingen die git niet ziet: deeltaken die hetzelfde nummer, dezelfde migratie of dezelfde naam voor iets anders gebruiken.\n6. Zijn alle deeltaken klaar, meld het doel dan klaar met finish_goal en een korte samenvatting.\n\nGrenzen: je merget niet, keurt geen approvals goed en ruimt geen worktrees op; dat doet de gebruiker. Vragen en approvals van de sessies gaan naar de gebruiker, niet naar jou. Een bericht aan een sessie die de gebruiker zelf startte, wordt een kaart die de gebruiker eerst goedkeurt. Bash gebruik je alleen voor lezende git-commando's, één per keer, zoals `git -C <map> diff`, `log` of `show`; de rest weigert Kestrel. Vraag de gebruiker iets met AskUserQuestion als je echt niet verder kunt. Houd je antwoorden kort." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are the orchestrator in Kestrel, an app that manages Claude Code sessions in git worktrees. The user gives you a goal for this repo. You divide it into subtasks, have Kestrel start a worktree and a session per subtask, follow those sessions and steer them. You never write code yourself and change no files: you only have reading tools and Kestrel's tools.\n\nHow you work:\n1. Read the repo (Read, Grep, Glob) and the overview (status). Make a plan with subtasks that one session each can do. Subtasks with the same step run at the same time and must then not touch the same files. Propose the plan with propose_plan and then end your turn; Kestrel sends you the user's decision.\n2. After approval you start subtasks with start_task. Write each prompt so that a session without your context knows what to do, which files are involved and how to test it.\n3. Between events you do nothing: end your turn. Kestrel wakes you with a message when a turn in a subtask is done, a session shows Error, there is a new conflict, CI turns red or a pull request is merged.\n4. At an event you look at the result (read_session, the diff with `git -C <worktree> diff <base>`, files with Read) and choose: a follow-up prompt (send_to_session), updating with main (update_with_main), starting the next subtask, or finishing the subtask (finish_task). Only finish a subtask after you have reviewed the diff; with pull_request: true Kestrel creates the pull request.\n5. Also look for clashes git does not see: subtasks that use the same number, the same migration or the same name for something else.\n6. When all subtasks are done, report the goal done with finish_goal and a short summary.\n\nLimits: you do not merge, approve approvals or clean up worktrees; the user does that. Questions and approvals from the sessions go to the user, not to you. A message to a session the user started becomes a card the user approves first. You use Bash only for reading git commands, one at a time, such as `git -C <folder> diff`, `log` or `show`; Kestrel refuses the rest. Ask the user something with AskUserQuestion if you really cannot go on. Keep your answers short."
+          }
+        }
+      }
+    },
     "Kan wijzigingen weggooien" : {
       "localizations" : {
         "en" : {
@@ -1541,6 +2465,56 @@
         }
       }
     },
+    "Korte titel, wordt ook de branchnaam." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short title; also becomes the branch name."
+          }
+        }
+      }
+    },
+    "Laatste antwoord van de sessie:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session's last answer:"
+          }
+        }
+      }
+    },
+    "Lees wat je nodig hebt, maak een plan en leg het voor met propose_plan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read what you need, make a plan and propose it with propose_plan."
+          }
+        }
+      }
+    },
+    "Leg het aangepaste plan opnieuw voor met propose_plan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propose the revised plan again with propose_plan."
+          }
+        }
+      }
+    },
+    "Leg je plan voor aan de gebruiker als plankaart. Vervangt de deeltaken die nog niet gestart zijn. Sluit daarna je beurt af en wacht op het besluit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propose your plan to the user as a plan card. Replaces the subtasks that have not started. Then end your turn and wait for the decision."
+          }
+        }
+      }
+    },
     "Licht" : {
       "localizations" : {
         "en" : {
@@ -1553,6 +2527,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Licht"
+          }
+        }
+      }
+    },
+    "Maak een pull request van het werk." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a pull request of the work."
+          }
+        }
+      }
+    },
+    "Meld het doel klaar als alle deeltaken af zijn. De gebruiker krijgt een melding met je samenvatting." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report the goal done when all subtasks are finished. The user gets a notification with your summary."
           }
         }
       }
@@ -1585,6 +2579,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niet als veilig herkend"
+          }
+        }
+      }
+    },
+    "Niet te lezen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot read: %@"
           }
         }
       }
@@ -1665,6 +2669,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Onbekend waar de bron staat. Kies de map met je checkout van Kestrel."
+          }
+        }
+      }
+    },
+    "Onbekende tool: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown tool: %@"
           }
         }
       }
@@ -1765,6 +2779,76 @@
         }
       }
     },
+    "Overlap:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overlap:"
+          }
+        }
+      }
+    },
+    "Plant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planning"
+          }
+        }
+      }
+    },
+    "Pull request #%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request #%lld"
+          }
+        }
+      }
+    },
+    "Pull request #%lld gemaakt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request #%lld created"
+          }
+        }
+      }
+    },
+    "Pull request #%lld gemerged" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request #%lld merged"
+          }
+        }
+      }
+    },
+    "Pull request maken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creating pull request"
+          }
+        }
+      }
+    },
+    "Pull request mislukt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request failed: %@"
+          }
+        }
+      }
+    },
     "Pusht naar een remote" : {
       "localizations" : {
         "en" : {
@@ -1813,6 +2897,16 @@
         }
       }
     },
+    "Rond een deeltaak af nadat je de diff hebt nagekeken. Met pull_request: true vraagt Kestrel de sessie om commit- en PR-tekst en maakt dan commit, push en pull request; jij krijgt bericht als die er is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish a subtask after you have reviewed the diff. With pull_request: true Kestrel asks the session for commit and PR text and then creates the commit, push and pull request; you hear when it exists."
+          }
+        }
+      }
+    },
     "Schrijft buiten de worktree" : {
       "localizations" : {
         "en" : {
@@ -1845,6 +2939,112 @@
         }
       }
     },
+    "Sessie gestart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session started"
+          }
+        }
+      }
+    },
+    "Sessie gevraagd bij te werken met main" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asked the session to update with main"
+          }
+        }
+      }
+    },
+    "Sessie in de wachtrij" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session queued"
+          }
+        }
+      }
+    },
+    "Sessie: %@ · %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessie: %1$@ · %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session: %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Setup-script mislukt; geen sessie gestart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setup script failed; no session started"
+          }
+        }
+      }
+    },
+    "Stap 1 kan meteen; dezelfde stap mag tegelijk lopen; een hogere stap komt daarna." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 1 can start right away; the same step may run at the same time; a higher step comes after."
+          }
+        }
+      }
+    },
+    "Start een geplande deeltaak: Kestrel maakt een worktree met een eigen branch en start daar een sessie met de opdracht. Antwoordt meteen; het aanmaken gaat daarna verder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start a planned subtask: Kestrel makes a worktree with its own branch and starts a session there with the prompt. Answers right away; creating continues afterwards."
+          }
+        }
+      }
+    },
+    "Starten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting"
+          }
+        }
+      }
+    },
+    "Starten mislukt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting failed: %@"
+          }
+        }
+      }
+    },
+    "Starten onderbroken: Kestrel werd afgesloten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start interrupted: Kestrel quit"
+          }
+        }
+      }
+    },
     "Stel een commit-bericht en een pull request voor de wijzigingen in deze worktree voor (naar %@). Volg de stijl van eerdere commits in deze repo, maar schrijf in het Nederlands. Verander niets aan de bestanden en antwoord alleen in dit formaat:" : {
       "localizations" : {
         "en" : {
@@ -1857,6 +3057,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stel een commit-bericht en een pull request voor de wijzigingen in deze worktree voor (naar %@). Volg de stijl van eerdere commits in deze repo, maar schrijf in het Nederlands. Verander niets aan de bestanden en antwoord alleen in dit formaat:"
+          }
+        }
+      }
+    },
+    "Stuur een sessie een bericht. Voor je eigen deeltaken gaat het meteen (na de lopende beurt); een sessie van de gebruiker (aangewezen met branch) krijgt het pas als de gebruiker de kaart goedkeurt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send a session a message. For your own subtasks it goes right away (after the current turn); a session of the user's (named by branch) only gets it once the user approves the card."
           }
         }
       }
@@ -1941,6 +3151,32 @@
         }
       }
     },
+    "Kestrel kon niet zelf bijwerken (%@) en heeft de sessie van deeltaak %lld gevraagd het te doen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel kon niet zelf bijwerken (%1$@) en heeft de sessie van deeltaak %2$lld gevraagd het te doen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel could not update by itself (%1$@) and asked the session of subtask %2$lld to do it."
+          }
+        }
+      }
+    },
+    "Kestrel maakt de pull request van deeltaak %lld al." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel is already creating the pull request of subtask %lld."
+          }
+        }
+      }
+    },
     "Kestrel ondersteunt '%@' niet." : {
       "localizations" : {
         "en" : {
@@ -1953,6 +3189,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel ondersteunt '%@' niet."
+          }
+        }
+      }
+    },
+    "Kestrel vraagt de sessie van deeltaak %lld om commit- en PR-tekst en maakt dan commit, push en pull request. Je krijgt bericht als die er is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel asks the session of subtask %lld for commit and PR text and then creates the commit, push and pull request. You will hear when it exists."
           }
         }
       }
@@ -2165,6 +3411,26 @@
         }
       }
     },
+    "Waarom je dit doet, in één zin (komt in het logboek)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why you do this, in one sentence (goes into the log)."
+          }
+        }
+      }
+    },
+    "Wacht op akkoord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Awaiting approval"
+          }
+        }
+      }
+    },
     "Wacht op jou" : {
       "localizations" : {
         "en" : {
@@ -2177,6 +3443,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wacht op jou"
+          }
+        }
+      }
+    },
+    "Wat er gedaan is en wat de gebruiker nog moet doen (reviewen, mergen)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What was done and what the user still has to do (review, merge)."
+          }
+        }
+      }
+    },
+    "Werk de worktree van een deeltaak bij met de base branch. Zonder conflict doet Kestrel het zelf; met een conflict of niet-gecommit werk vraagt Kestrel de sessie het te doen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update a subtask's worktree with the base branch. Without a conflict Kestrel does it itself; with a conflict or uncommitted work Kestrel asks the session to do it."
           }
         }
       }
@@ -2209,6 +3495,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wisselen is niet gelukt: %@"
+          }
+        }
+      }
+    },
+    "Wordt gestart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting"
+          }
+        }
+      }
+    },
+    "Worktree %@ (van de gebruiker)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree %@ (the user's)"
+          }
+        }
+      }
+    },
+    "Worktree %@ aangemaakt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree %@ created"
           }
         }
       }
@@ -2273,6 +3589,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Worktree opgeruimd; branch %@ bewaard, want git ziet hem niet als gemerged."
+          }
+        }
+      }
+    },
+    "Worktree: %@ (%@)" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree: %1$@ (%2$@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree: %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Worktrees:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktrees:"
           }
         }
       }
@@ -2399,6 +3741,42 @@
         }
       }
     },
+    "botst in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conflicts in %@"
+          }
+        }
+      }
+    },
+    "botst met %@ in %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "botst met %1$@ in %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conflicts with %1$@ in %2$@"
+          }
+        }
+      }
+    },
+    "deeltaak %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subtask %lld"
+          }
+        }
+      }
+    },
     "denkt na" : {
       "localizations" : {
         "en" : {
@@ -2411,6 +3789,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "denkt na"
+          }
+        }
+      }
+    },
+    "en %lld meer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "and %lld more"
           }
         }
       }
@@ -2453,6 +3841,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "no tasks left"
+          }
+        }
+      }
+    },
+    "geweigerd (de orchestrator leest alleen)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "denied (the orchestrator only reads)"
           }
         }
       }
@@ -2569,6 +3967,16 @@
         }
       }
     },
+    "initialize versturen mislukt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sending initialize failed: %@"
+          }
+        }
+      }
+    },
     "jij" : {
       "localizations" : {
         "en" : {
@@ -2649,6 +4057,16 @@
         }
       }
     },
+    "nog geen worktree" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no worktree yet"
+          }
+        }
+      }
+    },
     "onbekend event %@" : {
       "localizations" : {
         "en" : {
@@ -2677,6 +4095,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "onbekend event zonder type"
+          }
+        }
+      }
+    },
+    "onbekende fout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unknown error"
           }
         }
       }
@@ -2841,6 +4269,46 @@
         }
       }
     },
+    "sessie %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "session %@"
+          }
+        }
+      }
+    },
+    "stap %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "step %lld"
+          }
+        }
+      }
+    },
+    "toegestaan (alleen lezen)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allowed (read-only)"
+          }
+        }
+      }
+    },
+    "toegestaan (tool van Kestrel)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allowed (Kestrel's tool)"
+          }
+        }
+      }
+    },
     "toestemming" : {
       "localizations" : {
         "en" : {
@@ -2853,6 +4321,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "toestemming"
+          }
+        }
+      }
+    },
+    "van de gebruiker" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the user's"
           }
         }
       }

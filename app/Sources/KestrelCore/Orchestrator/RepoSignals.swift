@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the conflict overview sees in one worktree (SPEC, "Conflictoverzicht": "Wat het ziet").
+/// What the orchestrator sees in one worktree (SPEC, "Orchestrator": "Wat hij ziet").
 public struct WorktreeSignals: Sendable, Equatable, Identifiable {
     public var worktreeId: Int64
     public var branch: String
@@ -51,13 +51,13 @@ public struct WorktreeOverlap: Sendable, Equatable {
     }
 }
 
-/// A conflict the conflict overview has seen, to notify once per new one (PLAN, besluit H).
+/// A conflict the orchestrator has seen, to notify once per new one (PLAN, besluit H).
 public enum ConflictKey: Sendable, Hashable {
     case base(worktreeId: Int64)
     case pair(Int64, Int64)
 }
 
-/// The conflict overview's view of a repo. Kept in memory, not in the database.
+/// The orchestrator's view of a repo. Kept in memory, not in the database.
 public struct RepoSignals: Sendable, Equatable {
     public var repoId: Int64
     /// The ref everything is compared with, such as `origin/main`.

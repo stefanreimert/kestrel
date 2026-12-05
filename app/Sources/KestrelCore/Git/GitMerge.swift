@@ -37,7 +37,7 @@ public struct ChangedFile: Sendable, Hashable {
     }
 }
 
-/// Git commands for the conflict overview (SPEC, "Conflictoverzicht"): predicting conflicts, how far behind a branch is, and
+/// Git commands for the orchestrator (SPEC, "Orchestrator"): predicting conflicts, how far behind a branch is, and
 /// merging the base branch in.
 extension GitService {
     /// Predicts merging `branch` into `base` with `git merge-tree --write-tree` (git 2.38 or newer). Nothing in a

@@ -17,6 +17,8 @@ struct SessionView: View {
     private var worktree: Worktree? { model.worktree(id: session.worktreeId) }
     private var repo: Repo? { model.repo(id: worktree?.repoId) }
     private var review: ReviewStore? { model.reviewStore(for: session.worktreeId) }
+    /// The orchestrator of a goal (PLAN, fase 6).
+    private var isOrchestrator: Bool { worktree?.isOrchestrator == true }
     /// Diff and terminal need the worktree folder.
     private var liveWorktree: Worktree? {
         guard let worktree, worktree.status != .removed, FileManager.default.fileExists(atPath: worktree.path) else { return nil }
@@ -33,8 +35,11 @@ struct SessionView: View {
                 banners.padding(.horizontal, 24)
                 Picker("Weergave", selection: $tab) {
                     Text("Gesprek").tag(Tab.conversation)
-                    Text(diffLabel).tag(Tab.diff)
-                    Text("Terminal").tag(Tab.terminal)
+                    // The orchestrator's worktree is a checkout of main without a branch: nothing to review there.
+                    if !isOrchestrator {
+                        Text(diffLabel).tag(Tab.diff)
+                        Text("Terminal").tag(Tab.terminal)
+                    }
                     Text("Logs").tag(Tab.logs)
                 }
                 .pickerStyle(.segmented)
@@ -181,7 +186,11 @@ struct SessionView: View {
             default:
                 EmptyView()
             }
-            if session.status != .done, let note = modeNote {
+            if isOrchestrator, let repoId = worktree?.repoId {
+                Banner(style: .info, text: "Het gesprek van de orchestrator. Hij leest alleen en werkt met de tools van Kestrel; zijn doel, plan en deeltaken staan op het scherm Orchestrator van de repo.") {
+                    Button("Open de orchestrator") { model.selection = .orchestrator(repoId) }
+                }
+            } else if session.status != .done, let note = modeNote {
                 Banner(style: .info, text: note)
             }
         }
@@ -326,8 +335,11 @@ private struct SessionInspector: View {
             VStack(alignment: .leading, spacing: 22) {
                 if let worktree {
                     worktreeSection(worktree)
-                    ConflictOverviewSection(worktree: worktree)
-                    PullRequestSection(session: session, worktree: worktree)
+                    // The orchestrator's worktree has no branch of its own: no signals, no pull request.
+                    if !worktree.isOrchestrator {
+                        SignalSection(worktree: worktree)
+                        PullRequestSection(session: session, worktree: worktree)
+                    }
                 }
                 contextSection
                 tokensSection

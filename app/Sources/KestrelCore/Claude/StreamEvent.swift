@@ -289,12 +289,29 @@ public enum StdinMessage {
         control(requestId, ["subtype": "interrupt"])
     }
 
+    /// How full the context is (NOTES, "Context en compacteren"); costs no tokens.
+    public static func contextUsage(_ requestId: String) -> String {
+        control(requestId, ["subtype": "get_context_usage"])
+    }
+
     public static func setPermissionMode(_ requestId: String, _ mode: PermissionMode) -> String {
         control(requestId, ["subtype": "set_permission_mode", "mode": .string(mode.rawValue)])
     }
 
     public static func setModel(_ requestId: String, _ model: ModelChoice) -> String {
         control(requestId, ["subtype": "set_model", "model": .string(model.rawValue)])
+    }
+
+    /// Announces Kestrel's own MCP servers before the first message; the CLI then reaches them with
+    /// `mcp_message` requests (NOTES, "Tools van Kestrel in een sessie").
+    public static func initialize(_ requestId: String, sdkMcpServers: [String]) -> String {
+        control(requestId, ["subtype": "initialize", "sdkMcpServers": .array(sdkMcpServers.map { .string($0) })])
+    }
+
+    /// Answers an `mcp_message` request with the server's JSON-RPC reply.
+    public static func mcpResponse(_ requestId: String, _ reply: JSONValue) -> String {
+        line(["type": "control_response",
+              "response": ["subtype": "success", "request_id": .string(requestId), "response": ["mcp_response": reply]]])
     }
 
     /// Refuses a request from the CLI that Kestrel does not handle (yet).
@@ -306,4 +323,25 @@ public enum StdinMessage {
     static func line(_ value: JSONValue) -> String {
         value.compactText + "\n"
     }
+}
+
+/// The answer to `get_context_usage` (NOTES, "Context en compacteren"): the tokens in the context and the limit
+/// Claude Code compacts against (`maxTokens`; with `--autocompact` the configured value).
+public struct ContextUsage: Sendable, Equatable {
+    public var totalTokens: Int
+    public var maxTokens: Int
+
+    public init(totalTokens: Int, maxTokens: Int) {
+        self.totalTokens = totalTokens
+        self.maxTokens = maxTokens
+    }
+
+    /// From the `response` object of the `control_response`; nil without both numbers.
+    public init?(_ response: JSONValue?) {
+        guard let total = response?["totalTokens"]?.int, let max = response?["maxTokens"]?.int, max > 0 else { return nil }
+        self.init(totalTokens: total, maxTokens: max)
+    }
+
+    /// 0–100.
+    public var percentage: Int { Int((Double(totalTokens) / Double(maxTokens) * 100).rounded()) }
 }

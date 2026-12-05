@@ -149,7 +149,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         center.add(UNNotificationRequest(identifier: "merged-\(info.number)-\(worktree.id ?? 0)", content: content, trigger: nil))
     }
 
-    /// A new conflict in the conflict overview: once per conflict (PLAN, besluit H).
+    /// A new conflict the orchestrator screen shows: once per conflict (PLAN, besluit H).
     func post(conflict key: ConflictKey, repo: Repo, signals: RepoSignals) {
         guard let center, let model, model.settings.notificationsEnabled, let repoId = repo.id else { return }
         let content = UNMutableNotificationContent()
@@ -170,7 +170,40 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         }
         content.sound = .default
         content.categoryIdentifier = Category.plain
-        content.userInfo = ["kind": "conflictOverview", "repoId": repoId]
+        content.userInfo = ["kind": "orchestrator", "repoId": repoId]
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+    }
+
+    /// The orchestrator waits for you (a plan, a message card) or finished its goal (PLAN, fase 6 task 7).
+    func post(orchestrator attention: OrchestratorAttention) {
+        guard let center, let model, model.settings.notificationsEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.sound = .default
+        content.categoryIdentifier = Category.plain
+        let identifier: String
+        let repoId: Int64
+        switch attention {
+        case .planReady(let goalId, let id):
+            repoId = id
+            identifier = "goal-plan-\(goalId)"
+            let count = model.orchestrator?.tasks(goalId: goalId).filter { $0.status == .planned }.count ?? 0
+            content.title = String(localized: "\(model.repo(id: id)?.name ?? ""): het plan wacht op je akkoord")
+            content.body = model.orchestrator?.goal(repoId: id).map {
+                String(localized: "\($0.title) · \(count) deeltaken")
+            } ?? ""
+        case .messageCard(let cardId, let id):
+            repoId = id
+            identifier = "goal-card-\(cardId.uuidString)"
+            let card = model.orchestrator?.cards.first { $0.id == cardId }
+            content.title = String(localized: "De orchestrator wil \(card?.branch ?? "?") een bericht sturen")
+            content.body = card.map { Self.firstLine(of: $0.text) } ?? ""
+        case .goalDone(let goalId, let id, let summary):
+            repoId = id
+            identifier = "goal-done-\(goalId)"
+            content.title = String(localized: "\(model.repo(id: id)?.name ?? ""): het doel is klaar")
+            content.body = summary.isEmpty ? String(localized: "De orchestrator heeft het doel afgerond.") : Self.firstLine(of: summary)
+        }
+        content.userInfo = ["kind": "orchestrator", "repoId": repoId]
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
     }
 
@@ -222,9 +255,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             if action != UNNotificationDismissActionIdentifier { model.showUpdates() }
             return
         }
-        if kind == "conflictOverview" {
+        // "conflictOverview": a notification from before v0.6.0, when the screen had that name.
+        if kind == "orchestrator" || kind == "conflictOverview" {
             if action != UNNotificationDismissActionIdentifier, let repoId {
-                model.selection = .conflictOverview(repoId)
+                model.selection = .orchestrator(repoId)
                 open(nil)
             }
             return

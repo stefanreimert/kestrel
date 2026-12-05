@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reads what git can see about a repo's worktrees, without tokens (SPEC, "Conflictoverzicht"; PLAN, fase 5 task 2):
+/// Reads what git can see about a repo's worktrees, without tokens (SPEC, "Orchestrator"; PLAN, fase 5 task 2):
 /// changed files and overlap, conflicts with the base branch and between worktrees, how far behind each one is, and
 /// the merge order.
 ///
@@ -14,10 +14,11 @@ public struct SignalScanner: Sendable {
         self.git = git
     }
 
-    /// The worktrees the conflict overview looks at: not merged or removed, and still on disk.
+    /// The worktrees the orchestrator looks at: not merged or removed, still on disk, and not the orchestrator's own.
     public static func watched(_ worktrees: [Worktree]) -> [Worktree] {
         worktrees.filter {
-            ($0.status == .active || $0.status == .prOpen) && $0.id != nil && FileManager.default.fileExists(atPath: $0.path)
+            ($0.status == .active || $0.status == .prOpen) && $0.id != nil && !$0.isOrchestrator
+                && FileManager.default.fileExists(atPath: $0.path)
         }
     }
 

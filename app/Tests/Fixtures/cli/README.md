@@ -45,3 +45,14 @@ claude -p --input-format stream-json --output-format stream-json --verbose --mod
 | `transcript-interrupted-resumed.jsonl` | – | – | Ingekort transcript uit `~/.claude/projects/` (alleen `user`, `assistant`, `queue-operation`, `last-prompt`) van die sessie |
 | `background-agent.jsonl` | `--strict-mcp-config --agents '{"zoeker":{…,"model":"sonnet"}}' --allowedTools Agent Read Grep Glob` (3 december 2026) | 1 bericht | Subagent op Sonnet op de achtergrond: `background_tasks_changed`, `task_started` (`is_backgrounded`), `result` vóór de agent klaar is, daarna `task_notification` en een beurt die de CLI zelf begint |
 | `untrusted-locked.jsonl` | `--setting-sources user --strict-mcp-config --add-dir <repo>`, env `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` | 1 bericht | Geen hook, geen repo-MCP, wel `CLAUDE.md` |
+
+Fase 6 (4 december 2026), alle met `--permission-prompt-tool stdio --setting-sources user --strict-mcp-config` en
+een `initialize` met `sdkMcpServers: ["kestrel"]` als eerste regel op stdin. Het antwoord op dat `initialize` is
+ingekort (lege `commands`, `agents` en `models`, `account` opgeschoond).
+
+| Bestand | Extra flags | Stdin | Wat het laat zien |
+| --- | --- | --- | --- |
+| `sdk-mcp-basic.jsonl` (+ `.stdin.jsonl`) | – | `initialize`, 1 bericht, antwoorden op `mcp_message` | Handshake via `mcp_message` (`initialize`, `notifications/initialized`, `tools/list`), `ToolSearch`, `can_use_tool` voor `mcp__kestrel__status`, `tools/call` |
+| `sdk-mcp-resume.jsonl` (+ `.stdin.jsonl`) | `--resume <id uit sdk-mcp-basic> --allowedTools mcp__kestrel` | idem | Tools werken na hervatten; geen `can_use_tool` dankzij de regel |
+| `sdk-mcp-plan-mode.jsonl` (+ `.stdin.jsonl`) | `--permission-mode plan --tools Read,Grep,Glob,Bash,AskUserQuestion,ExitPlanMode --allowedTools mcp__kestrel`, tools met `alwaysLoad` | 2 berichten; elke `can_use_tool` behalve `ExitPlanMode` geweigerd | MCP-tool vraagt in plan-modus toch; `Write` bestaat niet; `ExitPlanMode` met lege input; geweigerde Bash |
+| `orchestrator-readonly.jsonl` (+ `.stdin.jsonl`) | `--permission-mode default --tools Read,Grep,Glob,Bash,AskUserQuestion --allowedTools mcp__kestrel --add-dir <andere kloon>`, tools met `alwaysLoad`, antwoord na 20 s | 1 bericht; elke `can_use_tool` geweigerd | `git -C <map> diff/log` vraagt toestemming, `Read` in de extra map niet; trage `tools/call` werkt |
