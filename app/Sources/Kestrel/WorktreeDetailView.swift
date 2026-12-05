@@ -8,6 +8,7 @@ struct WorktreeDetailView: View {
 
     @Environment(AppModel.self) private var model
     @State private var task = ""
+    @State private var taskImages: [PromptImage] = []
     @State private var confirmRemove = false
 
     private var id: Int64 { worktree.id ?? -1 }
@@ -108,8 +109,7 @@ struct WorktreeDetailView: View {
             Text("Wat moet Claude hier doen?").font(.title3.weight(.semibold))
             Text("De sessie start in deze worktree; je hoofd-checkout blijft onaangeroerd.")
                 .font(.callout).foregroundStyle(.secondary)
-            PromptEditor(text: $task, placeholder: "Beschrijf de opdracht…")
-                .frame(height: 110)
+            PromptEditor(text: $task, images: $taskImages, placeholder: "Beschrijf de opdracht…", height: 110...110)
             HStack(spacing: 10) {
                 if let writer = model.sessions?.writer(worktreeId: id) {
                     Label("‘\(writer.title)’ schrijft al hier: een nieuwe sessie mag alleen plannen.", systemImage: "exclamationmark.triangle.fill")
@@ -121,7 +121,7 @@ struct WorktreeDetailView: View {
                 }
                 Spacer()
                 Button("Meer opties…") {
-                    model.newSession = NewSessionRequest(worktreeId: worktree.id, prompt: task)
+                    model.newSession = NewSessionRequest(worktreeId: worktree.id, prompt: task, images: taskImages)
                 }
                 Button("Start sessie", action: start)
                     .buttonStyle(.borderedProminent)
@@ -138,16 +138,18 @@ struct WorktreeDetailView: View {
     }
 
     private var canStart: Bool {
-        !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isRunning && model.pendingStarts[id] == nil
+        (!task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !taskImages.isEmpty) && !isRunning
+            && model.pendingStarts[id] == nil
             && row?.isMissing != true
     }
 
     private func start() {
         guard canStart else { return }
         let text = task.trimmingCharacters(in: .whitespacesAndNewlines)
-        if model.startSession(worktree: worktree, prompt: text, model: repo?.defaultModel ?? .opus,
+        if model.startSession(worktree: worktree, prompt: text, images: taskImages, model: repo?.defaultModel ?? .opus,
                               mode: model.settings.defaultPermissionMode) != nil {
             task = ""
+            taskImages = []
         }
     }
 

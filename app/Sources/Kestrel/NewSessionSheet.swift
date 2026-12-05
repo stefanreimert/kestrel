@@ -9,6 +9,7 @@ struct NewSessionSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var prompt = ""
+    @State private var images: [PromptImage] = []
     @State private var repoId: Int64?
     @State private var newWorktree = true
     @State private var branch = ""
@@ -22,7 +23,6 @@ struct NewSessionSheet: View {
     @State private var waitForSlot = true
     @State private var starting = false
     @State private var startError: String?
-    @FocusState private var promptFocused: Bool
 
     private var repo: Repo? { model.repo(id: repoId) }
     private var worktrees: [Worktree] {
@@ -61,9 +61,9 @@ struct NewSessionSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Nieuwe sessie").font(.title2.weight(.semibold))
             FieldLabel(title: "Opdracht voor Claude") {
-                PromptEditor(text: $prompt, placeholder: "Bijvoorbeeld: voeg een knop toe om de lijst te exporteren als CSV, met tests.")
-                    .frame(height: 130)
-                    .focused($promptFocused)
+                PromptEditor(text: $prompt, images: $images,
+                             placeholder: "Bijvoorbeeld: voeg een knop toe om de lijst te exporteren als CSV, met tests.",
+                             height: 130...130, focusOnAppear: true)
             }
             FieldLabel(title: "Repo") {
                 Picker("Repo", selection: $repoId) {
@@ -203,7 +203,8 @@ struct NewSessionSheet: View {
     }
 
     private var canStart: Bool {
-        guard !starting, repo != nil, !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        guard !starting, repo != nil,
+              !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty else { return false }
         return newWorktree ? plan != nil : worktreeId != nil
     }
 
@@ -214,6 +215,7 @@ struct NewSessionSheet: View {
         mode = settings.defaultPermissionMode == .plan ? .acceptEdits : settings.defaultPermissionMode
         planFirst = settings.defaultPermissionMode == .plan
         prompt = request.prompt
+        images = request.images
         if let wid = request.worktreeId, let worktree = model.worktree(id: wid) {
             repoId = worktree.repoId
             worktreeId = wid
@@ -224,7 +226,6 @@ struct NewSessionSheet: View {
         }
         chosenModel = repo?.defaultModel ?? .opus
         branch = BranchName.suggest(from: prompt)
-        promptFocused = true
     }
 
     private func setupLine(_ repo: Repo, _ plan: WorktreePlan) -> String {
@@ -257,7 +258,7 @@ struct NewSessionSheet: View {
         let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let effective: PermissionMode = planFirst ? .plan : mode
         if !newWorktree, let worktreeId, let worktree = model.worktree(id: worktreeId) {
-            model.startSession(worktree: worktree, prompt: text, model: chosenModel, mode: effective, waitForSlot: waitForSlot)
+            model.startSession(worktree: worktree, prompt: text, images: images, model: chosenModel, mode: effective, waitForSlot: waitForSlot)
             dismiss()
             return
         }
@@ -266,7 +267,8 @@ struct NewSessionSheet: View {
         Task {
             do {
                 try await model.startSessionInNewWorktree(repo: repo, branch: branch.trimmingCharacters(in: .whitespacesAndNewlines),
-                                                          prompt: text, model: chosenModel, mode: effective, waitForSlot: waitForSlot)
+                                                          prompt: text, images: images, model: chosenModel, mode: effective,
+                                                          waitForSlot: waitForSlot)
                 dismiss()
             } catch {
                 startError = error.localizedDescription
