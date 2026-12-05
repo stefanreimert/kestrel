@@ -63,3 +63,4 @@ Patch `v0.6.1` (5 december 2026), met `--permission-mode default --permission-pr
 | Bestand | Extra flags | Stdin | Wat het laat zien |
 | --- | --- | --- | --- |
 | `image-prompt.jsonl` (+ `.stdin.jsonl`) | – | 2 berichten: een PNG met tekst, daarna een PNG zonder tekst | `image`-blokken naast tekst; Claude beschrijft beide afbeeldingen; het eigen bericht komt niet terug op stdout |
+| `transcript-image.jsonl` | – | – | Ingekort transcript van die sessie (alleen `user` en `assistant`): `image`-blokken met base64, `imagePasteIds`, en per afbeelding een `isMeta`-regel `[Image: source: …]` |

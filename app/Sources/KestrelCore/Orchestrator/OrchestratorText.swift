@@ -38,19 +38,27 @@ public enum OrchestratorText {
     }
 
     /// The first message of a goal: the goal and the overview. The first line is the session's title.
-    public static func firstMessage(goal: String, digest: String) -> String {
+    public static func firstMessage(goal: String, digest: String, images: Int = 0) -> String {
         localized("Doel: \(Session.title(for: goal))") + "\n\n"
             + localized("Het doel van de gebruiker:") + "\n\n" + goal + "\n\n"
+            + (images > 0 ? imagesNote + "\n\n" : "")
             + localized("Het overzicht:") + "\n\n" + digest + "\n\n"
             + localized("Lees wat je nodig hebt, maak een plan en leg het voor met propose_plan.")
+    }
+
+    /// With images in a message: only the orchestrator sees them, its subtasks get text (SPEC, Besluiten
+    /// "Afbeeldingen en bestanden in een opdracht").
+    static var imagesNote: String {
+        localized("De gebruiker stuurde afbeeldingen mee. Alleen jij ziet ze; de sessies van je deeltaken niet. Zet wat een deeltaak ervan moet weten in zijn opdracht.")
     }
 
     public static var planApproved: String {
         localized("De gebruiker heeft het plan goedgekeurd. Start de deeltaken die nu kunnen met start_task en sluit dan je beurt af.")
     }
 
-    public static func planRevision(_ feedback: String) -> String {
+    public static func planRevision(_ feedback: String, images: Int = 0) -> String {
         localized("De gebruiker wil het plan aangepast hebben:") + "\n\n" + feedback + "\n\n"
+            + (images > 0 ? imagesNote + "\n\n" : "")
             + localized("Leg het aangepaste plan opnieuw voor met propose_plan.")
     }
 

@@ -117,6 +117,7 @@ public struct SessionLog: Sendable, Equatable {
                 case .toolResult(_, let content, let isError):
                     (.tool, "→ " + (content.isEmpty ? localized("(leeg)") : Self.short(content)), isError)
                 case .text(let text): (.user, (isReplay ? "replay · " : "") + Self.short(text), false)
+                case .image: (.user, (isReplay ? "replay · " : "") + localized("afbeelding"), false)
                 default: nil
                 }
             }
@@ -147,6 +148,13 @@ public struct SessionLog: Sendable, Equatable {
         case .malformed:
             return [(.error, localized("regel zonder geldige JSON"), true)]
         }
+    }
+
+    /// A sent message in one line: its text and how many images it has.
+    static func short(_ message: UserMessage) -> String {
+        let count = message.images.count
+        let images = count == 0 ? nil : count == 1 ? localized("1 afbeelding") : localized("\(count) afbeeldingen")
+        return [message.text.isEmpty ? nil : short(message.text), images].compactMap { $0 }.joined(separator: " · ")
     }
 
     static func short(_ text: String, limit: Int = 160) -> String {

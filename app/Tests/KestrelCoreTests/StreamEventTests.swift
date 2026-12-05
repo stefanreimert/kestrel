@@ -155,8 +155,9 @@ import Testing
         #expect(!info.isError)
         #expect(info.contextWindow == nil)
         // Assistant content as a plain string and unknown block types.
-        let assistant = StreamEvent.decode(#"{"type":"assistant","message":{"content":[{"type":"image"},{"type":"text","text":"hi"}]}}"#).event
-        #expect(assistant == .assistant(blocks: [.other("image"), .text("hi")], usage: nil, parentToolUseId: nil, model: nil))
+        // An image block without data is still an image, without the image.
+        let assistant = StreamEvent.decode(#"{"type":"assistant","message":{"content":[{"type":"video"},{"type":"image"},{"type":"text","text":"hi"}]}}"#).event
+        #expect(assistant == .assistant(blocks: [.other("video"), .image(nil), .text("hi")], usage: nil, parentToolUseId: nil, model: nil))
     }
 
     @Test func toolResultContentAsBlocks() {

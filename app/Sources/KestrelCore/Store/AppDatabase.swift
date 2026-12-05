@@ -254,6 +254,17 @@ public final class AppDatabase: Sendable {
                 t.column("createdAt", .datetime).notNull()
             }
         }
+        // Images of a message in the queue (SPEC, Besluiten "Afbeeldingen en bestanden in een opdracht").
+        migrator.registerMigration("v7") { db in
+            try db.create(table: "pendingImage") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("session", onDelete: .cascade).notNull()
+                t.column("mediaType", .text).notNull()
+                t.column("data", .blob).notNull()
+                t.column("pixelWidth", .integer).notNull().defaults(to: 0)
+                t.column("pixelHeight", .integer).notNull().defaults(to: 0)
+            }
+        }
         return migrator
     }
 }
@@ -363,6 +374,27 @@ extension AppDatabase {
 
     public func update(_ session: Session) throws {
         try writer.write { db in try session.update(db) }
+    }
+
+    /// Images of the message that waits for the session's next process, in the order they were added.
+    public func pendingImages(sessionId: Int64) throws -> [PromptImage] {
+        try writer.read { db in
+            try PendingImageRecord.filter(Column("sessionId") == sessionId).order(Column("id")).fetchAll(db).map(\.image)
+        }
+    }
+
+    public func appendPendingImages(_ images: [PromptImage], sessionId: Int64) throws {
+        guard !images.isEmpty else { return }
+        try writer.write { db in
+            for image in images {
+                var record = PendingImageRecord(sessionId: sessionId, image: image)
+                try record.insert(db)
+            }
+        }
+    }
+
+    public func deletePendingImages(sessionId: Int64) throws {
+        _ = try writer.write { db in try PendingImageRecord.filter(Column("sessionId") == sessionId).deleteAll(db) }
     }
 
     @discardableResult
