@@ -364,8 +364,13 @@ final class OrchestratorHarness {
         #expect(message.contains("Voeg een export toe\nmet csv"))
         #expect(message.contains("- feat-user (van de gebruiker)"))
         // The answer to `initialize` (with the account) is summarised, not kept.
-        let entries = try #require(h.manager.runtime(sessionId)).log.entries
-        #expect(entries.contains { $0.summary == "initialize · ok" && $0.json == nil })
+        let runtime = try #require(h.manager.runtime(sessionId))
+        #expect(runtime.log.entries.contains { $0.summary == "initialize · ok" && $0.json == nil })
+        // After each turn Kestrel asks how full its context is.
+        try await h.wait("context usage") { runtime.contextUsage != nil }
+        #expect(runtime.contextUsage == ContextUsage(totalTokens: 42000, maxTokens: 200000))
+        #expect(runtime.contextUsage?.percentage == 21)
+        #expect(h.sentLines.contains { $0.contains("get_context_usage") })
 
         await #expect(throws: OrchestratorError.emptyGoal) { try await h.orchestrator.startGoal(repoId: h.repoId, text: "  ") }
         await #expect(throws: OrchestratorError.goalActive) { try await h.orchestrator.startGoal(repoId: h.repoId, text: "Nog een") }
@@ -634,6 +639,25 @@ final class OrchestratorHarness {
         let runtime = try #require(h.manager.runtime(sessionId))
         #expect(runtime.conversation.lastAssistantText == "Codeword: KIWI-42")
         #expect(runtime.log.entries.contains { $0.kind == .control && $0.summary == "kestrel · tools/call · status" })
+        await h.manager.shutdown()
+    }
+
+    @Test func contextUsageIsReadTolerantly() {
+        let response: JSONValue = ["totalTokens": 87000, "maxTokens": 120000, "rawMaxTokens": 120000,
+                                   "autocompactSource": "settings", "categories": [["id": "messages", "tokens": 1]]]
+        #expect(ContextUsage(response) == ContextUsage(totalTokens: 87000, maxTokens: 120000))
+        #expect(ContextUsage(response)?.percentage == 73)
+        #expect(ContextUsage(["totalTokens": 1]) == nil)
+        #expect(ContextUsage(["totalTokens": 1, "maxTokens": 0]) == nil)
+        #expect(ContextUsage(nil) == nil)
+    }
+
+    @Test func ordinarySessionsDoNotAskForContextUsage() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        try await h.wait("turn") { h.status(id) == .idle }
+        #expect(!h.sentLines.contains { $0.contains("get_context_usage") })
+        #expect(!h.sentLines.contains { $0.contains("initialize") })
         await h.manager.shutdown()
     }
 

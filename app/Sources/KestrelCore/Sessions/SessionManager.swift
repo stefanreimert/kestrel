@@ -17,6 +17,8 @@ public final class SessionRuntime {
     public internal(set) var reportedModel: String?
     /// Context of the latest assistant message.
     public internal(set) var contextTokens: Int?
+    /// What `get_context_usage` reported after the latest turn; only asked for hosted sessions (the orchestrator).
+    public internal(set) var contextUsage: ContextUsage?
     /// Tokens of all turns of the session together.
     public internal(set) var totalUsage = TokenUsage()
     /// Permission requests, questions and plans that wait for the user, oldest first.
@@ -746,6 +748,13 @@ public final class SessionManager {
                 runtime.log.add(.control, success ? "initialize · ok" : "initialize · \(error ?? "error")", isError: !success)
                 return
             }
+            if case .controlResponse(let requestId?, _, _) = event, requestId.hasPrefix(Self.contextPrefix) {
+                if let usage = ContextUsage(json?["response"]?["response"]) {
+                    runtime.contextUsage = usage
+                    runtime.log.add(.control, "get_context_usage · \(usage.totalTokens)/\(usage.maxTokens)")
+                }
+                return
+            }
             runtime.log.add(event, json: json)
             handle(event, runtime: runtime, process: process)
         case .stderr(let line):
@@ -911,6 +920,11 @@ public final class SessionManager {
             pump()
             return
         }
+        // The orchestrator keeps one conversation for a whole goal: watch how full it gets (PLAN, fase 6 task 8).
+        // Before the next message, so the answer never lands inside a turn.
+        if runtime.hosted, let process = runtime.process {
+            try? process.write(StdinMessage.contextUsage(Self.contextPrefix + UUID().uuidString.prefix(8)))
+        }
         if sendNext(runtime) { return }
         // Subagents still work: the session stays Bezig until the turn the CLI starts for their answers ends.
         guard runtime.backgroundAgents.isEmpty else { return }
@@ -1042,6 +1056,7 @@ public final class SessionManager {
 
     /// Request ids of `initialize` start with this, so its answer can be kept out of the logs.
     static let initializePrefix = "kestrel-init-"
+    static let contextPrefix = "kestrel-context-"
 
     static func join(_ existing: String?, _ more: [String]) -> String {
         ([existing].compactMap { $0 } + more).filter { !$0.isEmpty }.joined(separator: "\n\n")

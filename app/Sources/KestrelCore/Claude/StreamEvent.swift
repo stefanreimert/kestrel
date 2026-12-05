@@ -289,6 +289,11 @@ public enum StdinMessage {
         control(requestId, ["subtype": "interrupt"])
     }
 
+    /// How full the context is (NOTES, "Context en compacteren"); costs no tokens.
+    public static func contextUsage(_ requestId: String) -> String {
+        control(requestId, ["subtype": "get_context_usage"])
+    }
+
     public static func setPermissionMode(_ requestId: String, _ mode: PermissionMode) -> String {
         control(requestId, ["subtype": "set_permission_mode", "mode": .string(mode.rawValue)])
     }
@@ -318,4 +323,25 @@ public enum StdinMessage {
     static func line(_ value: JSONValue) -> String {
         value.compactText + "\n"
     }
+}
+
+/// The answer to `get_context_usage` (NOTES, "Context en compacteren"): the tokens in the context and the limit
+/// Claude Code compacts against (`maxTokens`; with `--autocompact` the configured value).
+public struct ContextUsage: Sendable, Equatable {
+    public var totalTokens: Int
+    public var maxTokens: Int
+
+    public init(totalTokens: Int, maxTokens: Int) {
+        self.totalTokens = totalTokens
+        self.maxTokens = maxTokens
+    }
+
+    /// From the `response` object of the `control_response`; nil without both numbers.
+    public init?(_ response: JSONValue?) {
+        guard let total = response?["totalTokens"]?.int, let max = response?["maxTokens"]?.int, max > 0 else { return nil }
+        self.init(totalTokens: total, maxTokens: max)
+    }
+
+    /// 0–100.
+    public var percentage: Int { Int((Double(totalTokens) / Double(maxTokens) * 100).rounded()) }
 }
