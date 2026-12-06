@@ -168,6 +168,11 @@ struct PromptTextView: NSViewRepresentable {
         let textView = PromptNSTextView(frame: .zero)
         textView.isRichText = false
         textView.importsGraphics = false
+        // A prompt holds code, paths and commands: no curly quotes, long dashes or corrected words, like the terminal.
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.isAutomaticTextReplacementEnabled = false
+        textView.isAutomaticSpellingCorrectionEnabled = false
         textView.allowsUndo = true
         textView.drawsBackground = false
         textView.font = Self.font

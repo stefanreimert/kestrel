@@ -24,7 +24,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   de orchestrator ziet alleen de orchestrator de afbeeldingen; wat een deeltaak ervan moet weten, zet hij in de
   opdracht.
 - Het veld voor een vervolgopdracht is een nieuw tekstveld: ↩ verstuurt nog steeds, ⌥↩ of ⇧↩ geeft een nieuwe
-  regel.
+  regel. De velden voor een opdracht maken van je aanhalingstekens en streepjes geen gekrulde of lange meer, en
+  verbeteren geen woorden: wat je typt, gaat zo naar Claude.
 - De database krijgt een migratie die alleen toevoegt (een tabel voor afbeeldingen in de wachtrij). Zet je *Vorige
   versie terug* naar `v0.6.0`, dan blijft alles werken; afbeeldingen die dan nog in de wachtrij staan, gaan niet
   mee.
