@@ -163,7 +163,7 @@ public final class Orchestrator: SessionHost {
     /// Gives the orchestrator of a repo a goal: makes (or refreshes) its worktree and starts the orchestrator session
     /// with the goal and the overview. Per repo one goal at a time.
     @discardableResult
-    public func startGoal(repoId: Int64, text: String) async throws -> OrchestratorGoal {
+    public func startGoal(repoId: Int64, text: String, images: [PromptImage] = []) async throws -> OrchestratorGoal {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw OrchestratorError.emptyGoal }
         guard goals[repoId] == nil else { throw OrchestratorError.goalActive }
@@ -177,8 +177,8 @@ public final class Orchestrator: SessionHost {
         do {
             let worktree = try await ensureWorktree(repo)
             let settings = try database.orchestratorSettings(repoId: repoId)
-            let message = OrchestratorText.firstMessage(goal: text, digest: digest(repoId: repoId))
-            let session = try sessions.startSession(worktreeId: worktree.id ?? -1, prompt: message,
+            let message = OrchestratorText.firstMessage(goal: text, digest: digest(repoId: repoId), images: images.count)
+            let session = try sessions.startSession(worktreeId: worktree.id ?? -1, prompt: message, images: images,
                                                     model: settings.orchestratorModel, mode: .default)
             goal.sessionId = session.id
             try database.update(goal)
@@ -204,12 +204,12 @@ public final class Orchestrator: SessionHost {
     }
 
     /// *Aanpassen…*: the orchestrator revises the plan with this feedback.
-    public func revisePlan(goalId: Int64, feedback: String) {
+    public func revisePlan(goalId: Int64, feedback: String, images: [PromptImage] = []) {
         let feedback = feedback.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !feedback.isEmpty, var goal = activeGoal(goalId), goal.status == .awaitingApproval else { return }
         goal.status = .planning
         save(goal)
-        send(OrchestratorText.planRevision(feedback), to: goal)
+        send(UserMessage(text: OrchestratorText.planRevision(feedback, images: images.count), images: images), to: goal)
     }
 
     /// *Afwijzen*: the plan is not wanted; the goal stops.
@@ -397,7 +397,11 @@ public final class Orchestrator: SessionHost {
 
     /// A message to the orchestrator session; it waits for the end of a running turn, or resumes the session.
     func send(_ text: String, to goal: OrchestratorGoal) {
+        send(UserMessage(text: text), to: goal)
+    }
+
+    func send(_ message: UserMessage, to goal: OrchestratorGoal) {
         guard let sessionId = goal.sessionId else { return }
-        sessions.send(text, to: sessionId)
+        sessions.send(message, to: sessionId)
     }
 }

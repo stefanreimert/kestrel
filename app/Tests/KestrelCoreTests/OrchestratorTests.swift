@@ -89,7 +89,7 @@ final class OrchestratorHarness {
     /// The messages a session got, in its conversation.
     func messages(_ sessionId: Int64) -> [String] {
         (manager.runtime(sessionId)?.conversation.items ?? []).compactMap { item -> String? in
-            guard case .user(let text) = item.kind else { return nil }
+            guard case .user(let text, _) = item.kind else { return nil }
             return text
         }
     }

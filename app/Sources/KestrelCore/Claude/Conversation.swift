@@ -67,7 +67,8 @@ public struct ConversationItem: Identifiable, Sendable, Equatable {
     }
 
     public enum Kind: Sendable, Equatable {
-        case user(String)
+        /// What the user sent: text and the images, which come first.
+        case user(String, images: [PromptImage])
         case assistant(String)
         case thinking(String)
         case tool(ToolCall)
@@ -116,10 +117,14 @@ public struct Conversation: Sendable, Equatable {
     }
 
     public mutating func appendUser(_ text: String) {
-        if Self.isContinuationMessage(text) {
+        appendUser(UserMessage(text: text))
+    }
+
+    public mutating func appendUser(_ message: UserMessage) {
+        if message.images.isEmpty, Self.isContinuationMessage(message.text) {
             append(.notice(.resumed))
         } else {
-            append(.user(text))
+            append(.user(message.text, images: message.images))
         }
     }
 
@@ -166,6 +171,8 @@ public struct Conversation: Sendable, Equatable {
                 guard !entry.isSynthetic else { continue }
                 for block in entry.blocks { conversation.addAssistant(block) }
             case .user:
+                // Images come before the text they belong to (NOTES, "Afbeeldingen en bestanden in een bericht").
+                var images: [PromptImage] = []
                 for block in entry.blocks {
                     switch block {
                     case .toolResult(let id, let content, let isError):
@@ -175,11 +182,16 @@ public struct Conversation: Sendable, Equatable {
                     case .text(let text):
                         // Command wrappers and reminders the CLI adds start with a tag.
                         guard !entry.isMeta, !text.hasPrefix("<") else { continue }
-                        conversation.appendUser(text)
+                        conversation.appendUser(UserMessage(text: text, images: images))
+                        images = []
+                    case .image(let image):
+                        guard !entry.isMeta, let image else { continue }
+                        images.append(image)
                     default:
                         break
                     }
                 }
+                if !images.isEmpty { conversation.appendUser(UserMessage(images: images)) }
             }
         }
         return conversation

@@ -37,8 +37,8 @@ struct ConversationView: View {
                     } else if !runtime.turnActive && !runtime.backgroundAgents.isEmpty {
                         BackgroundRow(agents: runtime.backgroundAgents)
                     }
-                    ForEach(Array(runtime.outbox.enumerated()), id: \.offset) { _, text in
-                        UserMessage(text: text, waiting: true)
+                    ForEach(Array(runtime.outbox.enumerated()), id: \.offset) { _, message in
+                        UserMessageRow(text: message.text, images: message.images, waiting: true)
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
@@ -74,8 +74,8 @@ struct ConversationView: View {
 
     @ViewBuilder private func row(_ item: ConversationItem, startsReply: Bool) -> some View {
         switch item.kind {
-        case .user(let text):
-            UserMessage(text: text)
+        case .user(let text, let images):
+            UserMessageRow(text: text, images: images)
         case .assistant(let text):
             ReplyRow(showsAvatar: startsReply) { MarkdownText(text: text) }
         case .thinking(let text):
@@ -92,15 +92,26 @@ struct ConversationView: View {
     }
 }
 
-private struct UserMessage: View {
+private struct UserMessageRow: View {
     var text: String
+    var images: [PromptImage] = []
     var waiting = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(text)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if !images.isEmpty {
+                FlowLayout(spacing: 6, lineSpacing: 6) {
+                    ForEach(images) { image in
+                        PromptImageThumbnail(image: image, size: 96)
+                    }
+                }
+                .padding(.bottom, text.isEmpty ? 0 : 4)
+            }
+            if !text.isEmpty {
+                Text(text)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if waiting {
                 Label("Wordt verstuurd zodra de beurt klaar is", systemImage: "clock")
                     .font(.caption).foregroundStyle(.secondary)

@@ -139,3 +139,31 @@ public struct UsageRecord: Codable, Hashable, Sendable, Identifiable, FetchableR
         TokenUsage(input: inputTokens, output: outputTokens, cacheRead: cacheReadTokens, cacheCreation: cacheCreationTokens)
     }
 }
+
+/// An image of the message that waits in `Session.pendingMessage` (table `pendingImage`).
+struct PendingImageRecord: Codable, FetchableRecord, MutablePersistableRecord {
+    var id: Int64?
+    var sessionId: Int64
+    var mediaType: String
+    var data: Data
+    var pixelWidth: Int
+    var pixelHeight: Int
+
+    static let databaseTableName = "pendingImage"
+
+    init(sessionId: Int64, image: PromptImage) {
+        self.sessionId = sessionId
+        mediaType = image.mediaType
+        data = image.data
+        pixelWidth = image.pixelWidth
+        pixelHeight = image.pixelHeight
+    }
+
+    var image: PromptImage {
+        PromptImage(mediaType: mediaType, data: data, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
+    }
+
+    mutating func didInsert(_ inserted: InsertionSuccess) {
+        id = inserted.rowID
+    }
+}

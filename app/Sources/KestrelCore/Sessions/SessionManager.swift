@@ -12,7 +12,7 @@ public final class SessionRuntime {
     public internal(set) var turnActive = false
     public internal(set) var turnStartedAt: Date?
     /// Messages typed during a turn; sent one by one after each `result`.
-    public internal(set) var outbox: [String] = []
+    public internal(set) var outbox: [UserMessage] = []
     /// Model the CLI reports (`system/init`), e.g. `claude-opus-5-5`.
     public internal(set) var reportedModel: String?
     /// Context of the latest assistant message.
@@ -224,7 +224,7 @@ public final class SessionManager {
             update(id) { s in
                 if busy { s.resumeTurn = true }
                 if !leftover.isEmpty {
-                    s.pendingMessage = Self.join(s.pendingMessage, leftover)
+                    requeue(leftover, into: &s)
                     if !busy {
                         s.status = .queued
                         s.queuedAt = Date()
@@ -246,7 +246,8 @@ public final class SessionManager {
     /// session, the new one may only plan.
     @discardableResult
     public func startSession(
-        worktreeId: Int64, prompt: String, model: ModelChoice, mode: PermissionMode, waitForSlot: Bool = true
+        worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode,
+        waitForSlot: Bool = true
     ) throws -> Session {
         let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let now = Date()
@@ -255,6 +256,8 @@ public final class SessionManager {
             status: .queued, planOnly: writer(worktreeId: worktreeId) != nil, startedAt: now,
             pendingMessage: text.isEmpty ? nil : text, queuedAt: now)
         session = try database.insert(session)
+        // The images wait with the first message until Claude Code has the session.
+        try database.appendPendingImages(images, sessionId: session.id!)
         sessions.append(session)
         let runtime = runtimeFor(session.id!)
         runtime.loaded = true
@@ -268,16 +271,21 @@ public final class SessionManager {
 
     /// Sends a follow-up. During a turn it waits for the `result`; without a process the session is resumed.
     public func send(_ text: String, to id: Int64) {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, let session = session(id), session.status != .done else { return }
+        send(UserMessage(text: text), to: id)
+    }
+
+    /// Sends a follow-up with images; they wait with the text in the queue, also across a restart of the app.
+    public func send(_ message: UserMessage, to id: Int64) {
+        let message = message.trimmed
+        guard !message.isEmpty, let session = session(id), session.status != .done else { return }
         let runtime = runtimeFor(id)
         if runtime.process != nil, runtime.stopReason == nil {
-            runtime.outbox.append(text)
+            runtime.outbox.append(message)
             if !runtime.turnActive { sendNext(runtime) }
             return
         }
         update(id) { s in
-            s.pendingMessage = Self.join(s.pendingMessage, [text])
+            requeue([message], into: &s)
             s.lastError = nil
             if s.status != .queued {
                 s.status = .queued
@@ -346,6 +354,7 @@ public final class SessionManager {
             return
         }
         guard session.status == .queued else { return }
+        discardPendingImages(id)
         update(id) { s in
             s.pendingMessage = nil
             s.resumeTurn = false
@@ -368,6 +377,7 @@ public final class SessionManager {
             runtime.idleTask?.cancel()
             process.stop(grace: configuration.stopGrace)
         }
+        discardPendingImages(id)
         update(id) { s in
             s.status = .done
             s.endedAt = Date()
@@ -678,10 +688,12 @@ public final class SessionManager {
             }
         }
 
-        var first: [String] = []
-        if session.resumeTurn { first.append(Conversation.continuationMessage) }
-        if let pending = session.pendingMessage, !pending.isEmpty { first.append(pending) }
+        var first: [UserMessage] = []
+        if session.resumeTurn { first.append(UserMessage(text: Conversation.continuationMessage)) }
+        let pending = UserMessage(text: session.pendingMessage ?? "", images: pendingImages(id))
+        if !pending.isEmpty { first.append(pending) }
         runtime.outbox = first + runtime.outbox
+        if session.cliStarted { discardPendingImages(id) }
         update(id) { s in
             s.status = .running
             s.resumeTurn = false
@@ -711,17 +723,18 @@ public final class SessionManager {
     @discardableResult
     private func sendNext(_ runtime: SessionRuntime) -> Bool {
         guard !runtime.outbox.isEmpty, let process = runtime.process else { return false }
-        let text = runtime.outbox.removeFirst()
-        let line = StdinMessage.user(text)
+        let message = runtime.outbox.removeFirst()
+        let line = StdinMessage.user(message)
         do {
             try process.write(line)
         } catch {
-            runtime.outbox.insert(text, at: 0)
+            runtime.outbox.insert(message, at: 0)
             runtime.log.add(.error, localized("bericht versturen mislukt: \(error.localizedDescription)"), isError: true)
             return false
         }
-        runtime.conversation.appendUser(text)
-        runtime.log.add(.user, SessionLog.short(text), json: JSONValue.parse(line))
+        runtime.conversation.appendUser(message)
+        // The log keeps the JSON without the image data.
+        runtime.log.add(.user, SessionLog.short(message), json: StdinMessage.userJSON(message, includeData: false))
         turnStarted(runtime)
         return true
     }
@@ -771,6 +784,7 @@ public final class SessionManager {
         case .systemInit(let info):
             runtime.reportedModel = info.model
             if session(id)?.cliStarted == false {
+                discardPendingImages(id)
                 update(id) { s in
                     s.cliStarted = true
                     s.pendingMessage = nil
@@ -902,7 +916,7 @@ public final class SessionManager {
                 s.status = .queued
                 s.queuedAt = Date()
                 s.resumeTurn = true
-                if !leftover.isEmpty { s.pendingMessage = Self.join(s.pendingMessage, leftover) }
+                if !leftover.isEmpty { requeue(leftover, into: &s) }
             }
             runtime.conversation.appendNotice(.info(localized("Abonnementslimiet bereikt; de sessie gaat verder zodra de limiet vrij is.")))
             runtime.process?.stop(grace: configuration.stopGrace)
@@ -1000,12 +1014,12 @@ public final class SessionManager {
                 update(id) { s in
                     s.status = .failed
                     s.lastError = message
-                    if !leftover.isEmpty { s.pendingMessage = Self.join(s.pendingMessage, leftover) }
+                    if !leftover.isEmpty { requeue(leftover, into: &s) }
                 }
                 onAttention?(.failed(sessionId: id, message: message))
             } else if !leftover.isEmpty {
                 update(id) { s in
-                    s.pendingMessage = Self.join(s.pendingMessage, leftover)
+                    requeue(leftover, into: &s)
                     s.status = .queued
                     s.queuedAt = Date()
                 }
@@ -1057,6 +1071,34 @@ public final class SessionManager {
     /// Request ids of `initialize` start with this, so its answer can be kept out of the logs.
     static let initializePrefix = "kestrel-init-"
     static let contextPrefix = "kestrel-context-"
+
+    /// Puts messages back in the queue: their text after the text that waits, their images in the database.
+    private func requeue(_ messages: [UserMessage], into session: inout Session) {
+        session.pendingMessage = Self.join(session.pendingMessage, messages.map(\.text))
+        guard let id = session.id else { return }
+        do {
+            try database.appendPendingImages(messages.flatMap(\.images), sessionId: id)
+        } catch {
+            report(error)
+        }
+    }
+
+    private func pendingImages(_ id: Int64) -> [PromptImage] {
+        do {
+            return try database.pendingImages(sessionId: id)
+        } catch {
+            report(error)
+            return []
+        }
+    }
+
+    private func discardPendingImages(_ id: Int64) {
+        do {
+            try database.deletePendingImages(sessionId: id)
+        } catch {
+            report(error)
+        }
+    }
 
     static func join(_ existing: String?, _ more: [String]) -> String {
         ([existing].compactMap { $0 } + more).filter { !$0.isEmpty }.joined(separator: "\n\n")

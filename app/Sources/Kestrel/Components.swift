@@ -243,30 +243,6 @@ struct StatusBadge: View {
     }
 }
 
-/// A multi-line field for a prompt to Claude.
-struct PromptEditor: View {
-    @Binding var text: String
-    var placeholder: LocalizedStringKey = ""
-
-    var body: some View {
-        TextEditor(text: $text)
-            .font(.body)
-            .scrollContentBackground(.hidden)
-            .padding(6)
-            .overlay(alignment: .topLeading) {
-                if text.isEmpty {
-                    Text(placeholder)
-                        .foregroundStyle(.tertiary)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 6)
-                        .allowsHitTesting(false)
-                }
-            }
-            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
-    }
-}
-
 /// A segmented control whose segments fit their labels (Logs.html). The native one makes every segment as
 /// wide as the widest, which is too wide for the log filters next to the side panel.
 struct CompactSegments<Value: Hashable>: View {

@@ -37,6 +37,8 @@ public enum ContentBlock: Sendable, Equatable {
     case thinking(String)
     case toolUse(id: String, name: String, input: JSONValue)
     case toolResult(toolUseId: String, content: String, isError: Bool)
+    /// An image the user sent; nil when its data is not base64 or broken.
+    case image(PromptImage?)
     case other(String)
 
     init(_ json: JSONValue) {
@@ -51,6 +53,8 @@ public enum ContentBlock: Sendable, Equatable {
             self = .toolResult(toolUseId: json["tool_use_id"]?.string ?? "",
                                content: Self.text(of: json["content"]),
                                isError: json["is_error"]?.bool ?? false)
+        case "image":
+            self = .image(PromptImage(block: json))
         case let other:
             self = .other(other)
         }
@@ -278,7 +282,22 @@ public enum StreamEvent: Sendable, Equatable {
 /// Messages Kestrel writes to the CLI's stdin, one JSON object per line.
 public enum StdinMessage {
     public static func user(_ text: String) -> String {
-        line(["type": "user", "message": ["role": "user", "content": [["type": "text", "text": .string(text)]]]])
+        user(UserMessage(text: text))
+    }
+
+    /// A user message: its images as `image` blocks first, then the text (NOTES, "Afbeeldingen en bestanden in een
+    /// bericht"). An image-only message has no text block.
+    public static func user(_ message: UserMessage) -> String {
+        line(userJSON(message, includeData: true))
+    }
+
+    /// The JSON of a user message; without the image data for the logs.
+    public static func userJSON(_ message: UserMessage, includeData: Bool) -> JSONValue {
+        var content: [JSONValue] = message.images.map { $0.block(includeData: includeData) }
+        if !message.text.isEmpty || content.isEmpty {
+            content.append(["type": "text", "text": .string(message.text)])
+        }
+        return ["type": "user", "message": ["role": "user", "content": .array(content)]]
     }
 
     public static func control(_ requestId: String, _ request: JSONValue) -> String {

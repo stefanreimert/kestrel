@@ -437,10 +437,13 @@ final class AppModel {
 
     /// Starts a session in an existing worktree and shows it.
     @discardableResult
-    func startSession(worktree: Worktree, prompt: String, model: ModelChoice, mode: PermissionMode, waitForSlot: Bool = true) -> Session? {
+    func startSession(
+        worktree: Worktree, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode, waitForSlot: Bool = true
+    ) -> Session? {
         guard let sessions, let id = worktree.id else { return nil }
         do {
-            let session = try sessions.startSession(worktreeId: id, prompt: prompt, model: model, mode: mode, waitForSlot: waitForSlot)
+            let session = try sessions.startSession(
+                worktreeId: id, prompt: prompt, images: images, model: model, mode: mode, waitForSlot: waitForSlot)
             if let sid = session.id { selection = .session(sid) }
             if session.planOnly {
                 show(String(localized: "Deze worktree heeft al een schrijvende sessie; deze sessie mag alleen plannen."))
@@ -456,7 +459,9 @@ final class AppModel {
     }
 
     /// Creates a worktree and shows it; once its setup script is done, the session starts there.
-    func startSessionInNewWorktree(repo: Repo, branch: String, prompt: String, model: ModelChoice, mode: PermissionMode, waitForSlot: Bool) async throws {
+    func startSessionInNewWorktree(
+        repo: Repo, branch: String, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode, waitForSlot: Bool
+    ) async throws {
         guard let worktreeService else { return }
         let created = try await worktreeService.create(repo: repo, branch: branch)
         reload()
@@ -478,7 +483,7 @@ final class AppModel {
             // Only jump to the session when the user is still looking at this worktree.
             let follow = selection == .worktree(id)
             let previous = selection
-            startSession(worktree: worktree, prompt: prompt, model: model, mode: mode, waitForSlot: waitForSlot)
+            startSession(worktree: worktree, prompt: prompt, images: images, model: model, mode: mode, waitForSlot: waitForSlot)
             if !follow { selection = previous }
         }
     }
@@ -584,10 +589,10 @@ final class AppModel {
     }
 
     /// Gives the orchestrator of a repo a goal: the orchestrator starts in its own worktree (PLAN, fase 6).
-    func giveGoal(repoId: Int64, text: String) async -> Bool {
+    func giveGoal(repoId: Int64, text: String, images: [PromptImage] = []) async -> Bool {
         guard let orchestrator else { return false }
         do {
-            try await orchestrator.startGoal(repoId: repoId, text: text)
+            try await orchestrator.startGoal(repoId: repoId, text: text, images: images)
             reload()
             updateKeepAwake()
             return true
@@ -773,6 +778,7 @@ struct NewSessionRequest: Identifiable {
     var repoId: Int64?
     var worktreeId: Int64?
     var prompt = ""
+    var images: [PromptImage] = []
     let id = UUID()
 }
 

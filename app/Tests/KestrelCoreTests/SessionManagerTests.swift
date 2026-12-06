@@ -96,7 +96,7 @@ final class SessionHarness {
         #expect(h.manager.session(id)?.pendingMessage == nil)
         #expect(runtime.hasProcess)
         #expect(runtime.reportedModel == "claude-haiku-5-5")
-        #expect(runtime.conversation.items.map(\.kind).prefix(2) == [.user("Zeg hallo\nmeer tekst"), .assistant("hallo")])
+        #expect(runtime.conversation.items.map(\.kind).prefix(2) == [.user("Zeg hallo\nmeer tekst", images: []), .assistant("hallo")])
 
         h.manager.send("En nu?", to: id)
         #expect(h.status(id) == .running)
@@ -384,7 +384,7 @@ final class SessionHarness {
             conversation.apply(StreamEvent.decode(line).event)
         }
         let kinds = conversation.items.map(\.kind)
-        #expect(kinds.first == .user("Voer het commando uit"))
+        #expect(kinds.first == .user("Voer het commando uit", images: []))
         let tools = kinds.compactMap { if case .tool(let call) = $0 { call } else { nil } }
         #expect(tools.first?.name == "Bash")
         #expect(tools.first?.isError == true)
@@ -398,7 +398,7 @@ final class SessionHarness {
         #expect(entries.count == 10)
         #expect(entries.filter(\.isSynthetic).count == 1)
         let kinds = Conversation.from(transcript: entries).items.map(\.kind)
-        guard case .user(let prompt)? = kinds.first else {
+        guard case .user(let prompt, _)? = kinds.first else {
             Issue.record("first item is not the prompt")
             return
         }

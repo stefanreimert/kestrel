@@ -8,9 +8,11 @@ struct OrchestratorGoalSection: View {
 
     @Environment(AppModel.self) private var model
     @State private var draft = ""
+    @State private var draftImages: [PromptImage] = []
     @State private var submitting = false
     @State private var revising = false
     @State private var feedback = ""
+    @State private var feedbackImages: [PromptImage] = []
     @State private var confirmStop = false
     @State private var openLogs: Set<Int64> = []
     @State private var openPrompts: Set<Int64> = []
@@ -44,8 +46,9 @@ struct OrchestratorGoalSection: View {
             heading
             Card {
                 VStack(alignment: .leading, spacing: 10) {
-                    PromptEditor(text: $draft, placeholder: "Wat wil je bereiken in deze repo? Bijvoorbeeld: voeg een CSV-export toe aan de orderpagina, met tests.")
-                        .frame(minHeight: 64, maxHeight: 140)
+                    PromptEditor(text: $draft, images: $draftImages,
+                                 placeholder: "Wat wil je bereiken in deze repo? Bijvoorbeeld: voeg een CSV-export toe aan de orderpagina, met tests.",
+                                 height: 64...140)
                     HStack(spacing: 10) {
                         Button("Doel geven") { give() }
                             .buttonStyle(.borderedProminent)
@@ -69,9 +72,13 @@ struct OrchestratorGoalSection: View {
 
     private func give() {
         let text = draft
+        let images = draftImages
         submitting = true
         Task {
-            if await model.giveGoal(repoId: repoId, text: text) { draft = "" }
+            if await model.giveGoal(repoId: repoId, text: text, images: images) {
+                draft = ""
+                draftImages = []
+            }
             submitting = false
         }
     }
@@ -213,11 +220,12 @@ struct OrchestratorGoalSection: View {
                 }
                 if revising {
                     Divider()
-                    PromptEditor(text: $feedback, placeholder: "Wat moet anders? Bijvoorbeeld: sla de documentatie over.")
-                        .frame(minHeight: 48, maxHeight: 110)
+                    PromptEditor(text: $feedback, images: $feedbackImages,
+                                 placeholder: "Wat moet anders? Bijvoorbeeld: sla de documentatie over.", height: 48...110)
                     Button("Terugsturen") {
-                        orchestrator.revisePlan(goalId: goalId, feedback: feedback)
+                        orchestrator.revisePlan(goalId: goalId, feedback: feedback, images: feedbackImages)
                         feedback = ""
+                        feedbackImages = []
                         revising = false
                     }
                     .disabled(empty)

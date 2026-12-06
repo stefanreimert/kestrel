@@ -228,23 +228,36 @@ private struct Composer: View {
 
     @Environment(AppModel.self) private var model
     @State private var draft = ""
-    @FocusState private var focused: Bool
+    @State private var images: [PromptImage] = []
+    @State private var problem: String?
 
     private var id: Int64 { session.id ?? -1 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .bottom, spacing: 8) {
-                TextField(placeholder, text: $draft, axis: .vertical)
-                    .textFieldStyle(.plain)
-                    .lineLimit(1...8)
-                    .focused($focused)
-                    .onSubmit(send)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
-                    .disabled(worktreeGone)
+                VStack(alignment: .leading, spacing: 6) {
+                    if !images.isEmpty {
+                        AttachmentStrip(images: $images)
+                    }
+                    PromptTextView(text: $draft, acceptsImages: true, submitsOnReturn: true, maxLines: 8,
+                                   focusOnAppear: true, onImages: attach, onSubmit: send)
+                        .padding(.horizontal, -5)
+                        .overlay(alignment: .topLeading) {
+                            if draft.isEmpty {
+                                Text(placeholder)
+                                    .foregroundStyle(.tertiary)
+                                    .lineLimit(1)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
+                .help(promptAttachmentHelp)
+                .disabled(worktreeGone)
                 Button(action: send) {
                     Image(systemName: "arrow.up.circle.fill").font(.title)
                 }
@@ -254,6 +267,9 @@ private struct Composer: View {
                 // While a card waits, ⌘↩ belongs to its main button.
                 .keyboardShortcut(runtime.pending.isEmpty ? .approve : nil)
                 .help("Versturen (↩ of ⌘↩; ⌥↩ voor een nieuwe regel)")
+            }
+            if let problem {
+                AttachmentProblem(text: problem)
             }
             HStack(spacing: 12) {
                 Picker("Model", selection: Binding(get: { session.model }, set: { model.sessions?.setModel($0, for: id) })) {
@@ -276,7 +292,8 @@ private struct Composer: View {
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
-        .onAppear { focused = true }
+        .onChange(of: draft) { problem = nil }
+        .onChange(of: images) { problem = nil }
     }
 
     private var placeholder: String {
@@ -292,7 +309,7 @@ private struct Composer: View {
     }
 
     private var canSend: Bool {
-        !worktreeGone && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !worktreeGone && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty)
     }
 
     private var contextText: String? {
@@ -305,13 +322,23 @@ private struct Composer: View {
     private func send() {
         guard canSend else { return }
         if let plan = waitingPlan {
+            // The answer to a plan is a permission answer: text only (SPEC, Besluiten).
+            guard images.isEmpty else {
+                problem = String(localized: "Feedback op een plan gaat zonder afbeeldingen. Haal ze weg, of stuur ze na het plan als vervolgbericht.")
+                return
+            }
             model.revisePlan(plan, feedback: draft)
             draft = ""
             return
         }
-        model.sessions?.send(draft, to: id)
+        model.sessions?.send(UserMessage(text: draft, images: images), to: id)
         draft = ""
+        images = []
         model.updateKeepAwake()
+    }
+
+    private func attach(_ inputs: [PromptImageInput]) {
+        Task { problem = await attachImages(inputs, to: $images) }
     }
 
     private func changeMode(_ mode: PermissionMode) {
