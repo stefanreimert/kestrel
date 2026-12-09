@@ -40,6 +40,8 @@ struct FocusView: View {
             if let worktree = model.worktree(id: id) { WorktreeDetailView(worktree: worktree).id(id) } else { gone }
         case .session(let id):
             if let session = model.session(id: id) { SessionView(session: session).id(id) } else { gone }
+        case .subagent(let sessionId, let taskId):
+            SubagentFocusView(sessionId: sessionId, taskId: taskId, workspace: workspace).id("\(sessionId)-\(taskId)")
         }
     }
 

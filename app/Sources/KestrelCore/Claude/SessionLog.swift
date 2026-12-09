@@ -21,7 +21,7 @@ public struct LogEntry: Identifiable, Sendable, Equatable {
     }
 
     public enum Filter: String, Sendable, CaseIterable, Identifiable {
-        case all, messages, tools, permissions, errors
+        case all, messages, tools, permissions, subagents, errors
 
         public var id: String { rawValue }
 
@@ -31,6 +31,7 @@ public struct LogEntry: Identifiable, Sendable, Equatable {
             case .messages: localized("Berichten")
             case .tools: localized("Tools")
             case .permissions: localized("Toestemmingen")
+            case .subagents: localized("Hulpagents")
             case .errors: localized("Fouten")
             }
         }
@@ -41,6 +42,7 @@ public struct LogEntry: Identifiable, Sendable, Equatable {
             case .messages: entry.kind == .user || entry.kind == .claude
             case .tools: entry.kind == .tool
             case .permissions: entry.kind == .permission
+            case .subagents: entry.isSubagent
             case .errors: entry.kind == .error || entry.isError
             }
         }
@@ -53,6 +55,8 @@ public struct LogEntry: Identifiable, Sendable, Equatable {
     /// The whole event (or what Kestrel wrote); nil for stderr.
     public var json: JSONValue?
     public var isError: Bool = false
+    /// From or about a subagent or background task (filter *Hulpagents*).
+    public var isSubagent: Bool = false
 }
 
 /// The log of one session for this run of the app, capped so a long session does not grow without end.
@@ -65,16 +69,23 @@ public struct SessionLog: Sendable, Equatable {
         self.limit = limit
     }
 
-    public mutating func add(_ kind: LogEntry.Kind, _ summary: String, json: JSONValue? = nil, isError: Bool = false, at time: Date = Date()) {
-        entries.append(LogEntry(id: nextId, time: time, kind: kind, summary: summary, json: json, isError: isError))
+    public mutating func add(_ kind: LogEntry.Kind, _ summary: String, json: JSONValue? = nil, isError: Bool = false,
+                             isSubagent: Bool = false, at time: Date = Date()) {
+        entries.append(LogEntry(id: nextId, time: time, kind: kind, summary: summary, json: json, isError: isError,
+                                isSubagent: isSubagent))
         nextId += 1
         if entries.count > limit { entries.removeFirst(entries.count - limit) }
     }
 
     /// Adds a line from stdout.
     public mutating func add(_ event: StreamEvent, json: JSONValue?, at time: Date = Date()) {
+        let subagent = switch event {
+        case .assistant(_, _, let parent, _, _), .user(_, _, let parent): parent != nil
+        case .task, .backgroundTasks: true
+        default: false
+        }
         for (kind, summary, isError) in Self.describe(event) {
-            add(kind, summary, json: json, isError: isError, at: time)
+            add(kind, summary, json: json, isError: isError, isSubagent: subagent, at: time)
         }
     }
 

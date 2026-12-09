@@ -118,6 +118,10 @@ struct AgentTreeView: View {
         case area(AreaBranch)
         case empty(id: String, text: String)
         case node(AgentNode, depth: Int)
+        /// A subagent or background command under the session of a node.
+        case subagent(SubagentNode, sessionId: Int64, depth: Int)
+        /// "en nog 3 eerdere hulpagents".
+        case more(id: String, text: String, depth: Int)
 
         var id: String {
             switch self {
@@ -125,6 +129,8 @@ struct AgentTreeView: View {
             case .area(let area): "area-\(area.id)"
             case .empty(let id, _): "empty-\(id)"
             case .node(let node, _): node.id
+            case .subagent(let node, let sessionId, _): "agent-\(sessionId)-\(node.id)"
+            case .more(let id, _, _): "more-\(id)"
             }
         }
     }
@@ -155,10 +161,28 @@ struct AgentTreeView: View {
         return nodes.flatMap { node -> [Row] in
             var rows = [Row.node(node, depth: 0)]
             if !model.collapsed.contains(node.id) {
-                rows += visible(node.children).map { Row.node($0, depth: 1) }
+                rows += subagentRows(node, depth: 1)
+                rows += visible(node.children).flatMap { [Row.node($0, depth: 1)] + subagentRows($0, depth: 2) }
             }
             return rows
         }
+    }
+
+    private func agentTree(_ node: AgentNode) -> AgentTree? {
+        guard let sessionId = node.sessionId, let tree = model.sessions?.agentTree(sessionId), !tree.isEmpty else { return nil }
+        return tree
+    }
+
+    /// The subagents and background commands of a node's session, under it (PLAN, fase 8).
+    private func subagentRows(_ node: AgentNode, depth: Int) -> [Row] {
+        guard let sessionId = node.sessionId, let tree = agentTree(node), !model.collapsed.contains(node.id) else { return [] }
+        let (rows, hidden) = tree.rows(onlyRunning: model.onlyRunning)
+        var result = rows.map { Row.subagent($0.node, sessionId: sessionId, depth: depth + $0.level) }
+        if hidden > 0 {
+            let text = hidden == 1 ? String(localized: "en nog 1 eerdere hulpagent") : String(localized: "en nog \(hidden) eerdere hulpagents")
+            result.insert(.more(id: "\(sessionId)", text: text, depth: depth), at: 0)
+        }
+        return result
     }
 
     /// With *Alleen wat loopt*: what runs or waits, and goals with a subtask that does.
@@ -193,8 +217,19 @@ struct AgentTreeView: View {
                 .foregroundStyle(.secondary)
                 .padding(.leading, 22)
                 .selectionDisabled()
+        case .subagent(let node, let sessionId, let depth):
+            SubagentRow(node: node, depth: depth,
+                        waiting: model.sessions?.openRequests.contains { $0.sessionId == sessionId && $0.agentId == node.id } == true)
+                .tag(AppModel.Selection.subagent(sessionId: sessionId, taskId: node.id))
+        case .more(_, let text, let depth):
+            Text(text)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.leading, CGFloat(depth) * 16 + 22)
+                .selectionDisabled()
         case .node(let node, let depth):
-            NodeRow(node: node, depth: depth, foldable: depth == 0 && !node.children.isEmpty && model.scope != .toezicht,
+            NodeRow(node: node, depth: depth,
+                    foldable: (depth == 0 && !node.children.isEmpty || agentTree(node) != nil) && model.scope != .toezicht,
                     folded: model.collapsed.contains(node.id), waiting: workspace.waiting.contains { $0.nodeId == node.id },
                     place: model.scope == .toezicht ? workspace.area(node.areaId)?.area.displayName : nil) {
                 toggle(node.id)
@@ -225,7 +260,7 @@ struct AgentTreeView: View {
         switch model.selection {
         case .goal(let id): workspace.node(id: "goal-\(id)")
         case .task(let id): workspace.node(id: "task-\(id)")
-        case .session(let id): workspace.node(sessionId: id)
+        case .session(let id), .subagent(let id, _): workspace.node(sessionId: id)
         case .worktree(let id): workspace.node(worktreeId: id)
         default: nil
         }
@@ -235,9 +270,23 @@ struct AgentTreeView: View {
         if model.collapsed.contains(id) { model.collapsed.remove(id) } else { model.collapsed.insert(id) }
     }
 
-    /// ← folds the selected goal, or goes from a subtask to its goal; → unfolds.
+    /// ← folds the selected goal or agent, or goes up: from a subagent to the agent that started it, from a subtask to
+    /// its goal; → unfolds.
     private func fold(_ fold: Bool) -> KeyPress.Result {
         guard model.scope != .toezicht, let node = selectedNode else { return .ignored }
+        if case .subagent(let sessionId, let taskId) = model.selection {
+            guard fold else { return .ignored }
+            if let parent = model.sessions?.agentTree(sessionId).node(taskId)?.parentId {
+                model.selection = .subagent(sessionId: sessionId, taskId: parent)
+            } else {
+                model.selection = model.selection(for: node)
+            }
+            return .handled
+        }
+        if !node.isGoal, agentTree(node) != nil, fold != model.collapsed.contains(node.id) {
+            if fold { model.collapsed.insert(node.id) } else { model.collapsed.remove(node.id) }
+            return .handled
+        }
         if node.isGoal {
             guard !node.children.isEmpty else { return .ignored }
             if fold { model.collapsed.insert(node.id) } else { model.collapsed.remove(node.id) }
@@ -338,6 +387,61 @@ private struct NodeRow: View {
     private var subline: String {
         var parts = [place, node.role, node.state.displayName].compactMap { $0 }
         if let now = node.now { parts.append("◌ " + now) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// A subagent or background command in the tree: name, subject, model, and what it does now.
+private struct SubagentRow: View {
+    var node: SubagentNode
+    var depth: Int
+    var waiting: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 6) {
+            Color.clear.frame(width: 14, height: 14)
+                .padding(.leading, CGFloat(depth) * 16)
+            StateDot(state: node.state(waiting: waiting))
+                .padding(.top, 4)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Image(systemName: node.kind == .command ? "terminal" : "person.crop.circle.badge.questionmark")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    Text(node.title).lineLimit(1)
+                    if !node.subject.isEmpty {
+                        Text(node.subject).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                    }
+                    if let model = node.modelChoice {
+                        ModelChip(model: model)
+                    }
+                }
+                Text(subline)
+                    .font(.caption)
+                    .foregroundStyle(waiting ? Color.signalOrange : node.status == .failed ? Color.signalRed : Color.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            Spacer(minLength: 4)
+            if waiting {
+                Image(systemName: "hand.raised.fill")
+                    .font(.caption)
+                    .foregroundStyle(.signalOrange)
+                    .help("Wacht op jou")
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    /// "subagent · Bezig · ◌ Read src/app.ts", "achtergrondtaak · Klaar".
+    private var subline: String {
+        var parts = [node.role, node.state(waiting: waiting).displayName]
+        if node.stopRequested {
+            parts.append(String(localized: "stopt…"))
+        } else if node.isRunning, let activity = node.activity {
+            parts.append("◌ " + activity)
+        }
         return parts.joined(separator: " · ")
     }
 }

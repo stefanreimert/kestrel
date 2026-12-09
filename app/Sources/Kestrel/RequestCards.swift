@@ -86,9 +86,14 @@ private struct ApprovalCard: View {
     private var request: PermissionRequest { record.request }
     private var rules: [String] { request.suggestedRules }
     private var safety: CommandSafety { model.sessions?.safety(of: record) ?? .unsafe(SafeCommandClassifier.unknown) }
+    /// The subagent that asks; nil when the main agent does.
+    private var subagent: String? {
+        guard let agentId = record.agentId else { return nil }
+        return model.sessions?.agentTree(record.sessionId).node(agentId)?.title ?? "agent"
+    }
 
     var body: some View {
-        RequestFrame(title: "Toestemming nodig", subtitle: "· Claude \(request.wantsTo)") {
+        RequestFrame(title: "Toestemming nodig", subtitle: subagent.map { "· subagent \($0) \(request.wantsTo)" } ?? "· Claude \(request.wantsTo)") {
             if let description = request.description, !description.isEmpty, description != request.summary,
                !(request.filePath.map { description.hasSuffix(($0 as NSString).lastPathComponent) } ?? false) {
                 Text(description).foregroundStyle(.secondary)

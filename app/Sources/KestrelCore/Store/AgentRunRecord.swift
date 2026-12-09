@@ -95,6 +95,14 @@ extension AppDatabase {
         }
     }
 
+    /// The runs of every session, in the order they started.
+    public func agentRunsBySession() throws -> [Int64: [AgentRunRecord]] {
+        let rows = try writer.read { db in
+            try AgentRunRecord.order(Column("startedAt"), Column("id")).fetchAll(db)
+        }
+        return Dictionary(grouping: rows, by: \.sessionId)
+    }
+
     /// At launch: what was still running belonged to processes that are gone.
     public func stopOpenAgentRuns(at now: Date = Date()) throws {
         try writer.write { db in

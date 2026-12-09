@@ -74,6 +74,32 @@ public struct SubagentNode: Sendable, Equatable, Identifiable {
 
     public var isRunning: Bool { status == .running }
 
+    /// "Explore", or *Achtergrond* for a command (as in the design).
+    public var title: String {
+        kind == .command ? localized("Achtergrond") : name
+    }
+
+    /// "subagent" or "achtergrondtaak".
+    public var role: String {
+        kind == .command ? localized("achtergrondtaak") : localized("subagent")
+    }
+
+    /// The model as one of Kestrel's choices: `claude-haiku-5-5` and `haiku` are both Haiku.
+    public var modelChoice: ModelChoice? {
+        guard let model = model?.lowercased() else { return nil }
+        return ModelChoice.allCases.first { model.contains($0.rawValue) }
+    }
+
+    /// Its colour in the tree; `waiting` when one of its requests waits for the user.
+    public func state(waiting: Bool) -> AgentState {
+        switch status {
+        case .running: waiting ? .waiting : .running
+        case .done: .done
+        case .stopped: .stopped
+        case .failed: .failed
+        }
+    }
+
     /// A message about this subagent for its main agent: subagents read no messages, so it says who it is about
     /// (NOTES, "Agentboom": "een bericht gaat altijd naar de hoofdagent").
     public func messageAbout(_ text: String) -> String {
@@ -136,6 +162,31 @@ public struct AgentTree: Sendable, Equatable {
     public func depthOfNewAgent(startedBy agentId: String?) -> Int {
         guard let agentId else { return 1 }
         return (node(agentId)?.depth ?? 1) + 1
+    }
+
+    /// A row of the tree under the main agent: the node and how deep it sits (0 = started by the main agent).
+    public struct Row: Identifiable, Sendable, Equatable {
+        public var node: SubagentNode
+        public var level: Int
+        public var id: String { node.id }
+    }
+
+    /// The rows to show, each followed by its children. With `onlyRunning` only branches where something runs.
+    /// Of what the main agent started, the finished ones beyond the latest `keepFinished` are left out; `hidden`
+    /// says how many.
+    public func rows(onlyRunning: Bool = false, keepFinished: Int = 5) -> (rows: [Row], hidden: Int) {
+        func runs(_ node: SubagentNode) -> Bool { subtree(of: node.id).contains(where: \.isRunning) }
+        var top = children(of: nil)
+        if onlyRunning { top = top.filter(runs) }
+        let finished = top.filter { !runs($0) }
+        let dropped = Set(finished.dropLast(keepFinished).map(\.id))
+        top.removeAll { dropped.contains($0.id) }
+        func walk(_ node: SubagentNode, _ level: Int) -> [Row] {
+            var below = children(of: node.id)
+            if onlyRunning { below = below.filter(runs) }
+            return [Row(node: node, level: level)] + below.flatMap { walk($0, level + 1) }
+        }
+        return (top.flatMap { walk($0, 0) }, dropped.count)
     }
 
     /// The node and everything under it.
@@ -303,7 +354,7 @@ public struct AgentTree: Sendable, Equatable {
         }
     }
 
-    static func activity(_ tool: String, _ input: JSONValue) -> String {
+    public static func activity(_ tool: String, _ input: JSONValue) -> String {
         let summary = ToolCall(id: "", name: tool, input: input).summary
         return summary.isEmpty ? tool : "\(tool) \(summary)"
     }

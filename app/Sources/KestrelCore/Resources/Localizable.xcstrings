@@ -553,6 +553,22 @@
         }
       }
     },
+    "Achtergrond" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Achtergrond"
+          }
+        }
+      }
+    },
     "Afgerond zonder pull request" : {
       "localizations" : {
         "en" : {
@@ -2531,6 +2547,22 @@
         }
       }
     },
+    "Hulpagents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagents"
+          }
+        }
+      }
+    },
     "In het plan" : {
       "localizations" : {
         "en" : {
@@ -4093,6 +4125,22 @@
         }
       }
     },
+    "achtergrondtaak" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "background task"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "achtergrondtaak"
+          }
+        }
+      }
+    },
     "afbeelding" : {
       "localizations" : {
         "en" : {
@@ -4825,6 +4873,22 @@
         }
       }
     },
+    "subagent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subagent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subagent"
+          }
+        }
+      }
+    },
     "toegestaan (alleen lezen)" : {
       "localizations" : {
         "en" : {
@@ -5117,6 +5181,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "‘%1$@’ is te groot (%2$lld MB); het maximum is %3$lld MB."
+          }
+        }
+      }
+    },
+    "… nog %lld regels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "… %lld more lines"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "… nog %lld regels"
           }
         }
       }

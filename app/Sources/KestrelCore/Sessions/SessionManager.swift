@@ -104,6 +104,8 @@ public final class SessionManager {
     /// All sessions, oldest first.
     public private(set) var sessions: [Session] = []
     public private(set) var runtimes: [Int64: SessionRuntime] = [:]
+    /// Agent trees as saved, for sessions whose runtime has not loaded (after a restart); see `agentTree(_:)`.
+    public private(set) var savedAgentTrees: [Int64: AgentTree] = [:]
     /// Latest subscription limits from `rate_limit_event`.
     public private(set) var rateLimit: RateLimitInfo?
     /// The queue waits until this moment because the limit was reached.
@@ -178,8 +180,27 @@ public final class SessionManager {
         runtime.totalUsage = (try? database.totalUsage(sessionId: id)) ?? TokenUsage()
         runtime.contextTokens = session.contextTokens
         runtime.agentTree = AgentTree(restoring: ((try? database.agentRuns(sessionId: id)) ?? []).map(\.node))
+        savedAgentTrees[id] = nil
         guard session.cliStarted, let url = transcriptURL(for: session) else { return }
         runtime.conversation = Conversation.from(transcript: TranscriptReader.read(url))
+    }
+
+    /// The subagents and background commands of a session: live once its runtime has loaded, otherwise as saved.
+    public func agentTree(_ id: Int64) -> AgentTree {
+        if let runtime = runtimes[id], runtime.loaded { return runtime.agentTree }
+        return savedAgentTrees[id] ?? AgentTree()
+    }
+
+    /// What a subagent did (from its transcript) or what a background command printed (from its output file).
+    public func output(of taskId: String, in id: Int64) -> [OutputLine] {
+        guard let node = agentTree(id).node(taskId) else { return [] }
+        if node.kind == .command {
+            guard let file = node.outputFile, let text = try? String(contentsOfFile: file, encoding: .utf8) else { return [] }
+            return SubagentOutput.lines(commandOutput: text)
+        }
+        guard let session = session(id), let main = transcriptURL(for: session) else { return [] }
+        let url = TranscriptReader.subagentTranscript(main: main, taskId: taskId)
+        return SubagentOutput.lines(TranscriptReader.read(url, sidechain: true))
     }
 
     public func transcriptURL(for session: Session) -> URL? {
@@ -196,6 +217,7 @@ public final class SessionManager {
         do {
             try database.expireOpenRequests()
             try database.stopOpenAgentRuns()
+            savedAgentTrees = try database.agentRunsBySession().mapValues { AgentTree(restoring: $0.map(\.node)) }
         } catch { report(error) }
         reload()
         for session in sessions where session.status.isActive {
@@ -383,7 +405,8 @@ public final class SessionManager {
         do {
             try process.write(line)
             applyToAgentTree(runtime) { $0.markStopRequested(taskId) }
-            runtime.log.add(.control, "stop_task · \(runtime.agentTree.node(taskId)?.name ?? taskId)", json: JSONValue.parse(line))
+            runtime.log.add(.control, "stop_task · \(runtime.agentTree.node(taskId)?.name ?? taskId)", json: JSONValue.parse(line),
+                            isSubagent: true)
         } catch {
             runtime.log.add(.error, localized("stoppen mislukt: \(error.localizedDescription)"), isError: true)
         }
@@ -516,7 +539,7 @@ public final class SessionManager {
         }
         let state: PendingRequest.State = record.kind == .tool ? (decision.isAllow ? .allowed : .denied) : .answered
         let text = summary ?? Self.describe(decision)
-        runtime.log.add(.permission, "\(record.tool) · \(text)", json: JSONValue.parse(line))
+        runtime.log.add(.permission, "\(record.tool) · \(text)", json: JSONValue.parse(line), isSubagent: record.agentId != nil)
         close(record, runtime: runtime, state: state, answer: text)
         // A plan approved with a mode, or "Edits automatisch" for the rest of the session.
         if case .allow(_, let updates) = decision {
@@ -602,7 +625,7 @@ public final class SessionManager {
         let line = StdinMessage.permission(permission.requestId, decision)
         do {
             try process.write(line)
-            runtime.log.add(.permission, "\(permission.toolName) · \(summary)", json: JSONValue.parse(line))
+            runtime.log.add(.permission, "\(permission.toolName) · \(summary)", json: JSONValue.parse(line), isSubagent: true)
         } catch {
             runtime.log.add(.error, localized("antwoord versturen mislukt: \(error.localizedDescription)"), isError: true)
         }

@@ -47,16 +47,26 @@ public enum TranscriptReader {
         return nil
     }
 
-    public static func read(_ url: URL) -> [TranscriptEntry] {
+    /// `sidechain`: a subagent's transcript, whose lines all have `isSidechain`; in the main transcript those
+    /// lines are skipped.
+    public static func read(_ url: URL, sidechain: Bool = false) -> [TranscriptEntry] {
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
-        return parse(text.split(separator: "\n").map(String.init))
+        return parse(text.split(separator: "\n").map(String.init), sidechain: sidechain)
     }
 
-    public static func parse(_ lines: [String]) -> [TranscriptEntry] {
+    /// The transcript of a subagent beside the main one: `<session>/subagents/agent-<task_id>.jsonl` (NOTES,
+    /// "Agentboom op 2.1.311").
+    public static func subagentTranscript(main: URL, taskId: String) -> URL {
+        main.deletingPathExtension()
+            .appendingPathComponent("subagents", isDirectory: true)
+            .appendingPathComponent("agent-\(taskId).jsonl")
+    }
+
+    public static func parse(_ lines: [String], sidechain: Bool = false) -> [TranscriptEntry] {
         lines.compactMap { line in
             guard let json = JSONValue.parse(line), let type = json["type"]?.string,
                   let role = TranscriptEntry.Role(rawValue: type),
-                  json["isSidechain"]?.bool != true,
+                  sidechain || json["isSidechain"]?.bool != true,
                   let message = json["message"]
             else { return nil }
             return TranscriptEntry(

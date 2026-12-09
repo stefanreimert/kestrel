@@ -147,6 +147,38 @@ import Testing
         #expect(bare.messageAbout("Stop maar") == "Over de hulpagent Explore:\n\nStop maar")
     }
 
+    @Test func rowsNestAndLeaveOutOldFinishedAgents() throws {
+        var tree = try tree("agent-tree-stop.jsonl")
+        #expect(tree.rows().rows.map(\.level) == [0, 1, 1])
+        #expect(tree.rows().hidden == 0)
+        #expect(tree.rows(onlyRunning: true).rows.isEmpty)
+
+        let start = Date()
+        for index in 0..<7 {
+            tree.apply(TaskEvent(kind: .started, taskId: "e\(index)", toolUseId: "toolu_e\(index)", taskType: "local_agent",
+                                 depth: 1, subagentType: "Explore"), at: start)
+            if index < 6 { tree.apply(TaskEvent(kind: .notification, taskId: "e\(index)", status: "completed"), at: start) }
+        }
+        // 7 finished at the top (outer and e0…e5) plus e6 that runs: the 5 latest finished stay.
+        let (rows, hidden) = tree.rows(keepFinished: 5)
+        #expect(hidden == 2)
+        #expect(rows.map(\.node.id) == ["e1", "e2", "e3", "e4", "e5", "e6"])
+        #expect(tree.rows(onlyRunning: true).rows.map(\.node.id) == ["e6"])
+    }
+
+    @Test func titlesModelsAndStates() throws {
+        let tree = try tree("agent-tree-stop.jsonl")
+        #expect(tree.nodes.map(\.title) == ["outer", "Achtergrond", "inner"])
+        #expect(tree.nodes.map(\.role) == ["subagent", "achtergrondtaak", "subagent"])
+        #expect(tree.nodes[0].modelChoice == .haiku)
+        var node = tree.nodes[2]
+        node.model = "sonnet"
+        #expect(node.modelChoice == .sonnet)
+        node.status = .running
+        #expect(node.state(waiting: true) == .waiting && node.state(waiting: false) == .running)
+        #expect(tree.nodes[1].state(waiting: false) == .stopped)
+    }
+
     @Test func taskEventsDecode() throws {
         let tasks = try Fixtures.lines("agent-tree-stop.jsonl").compactMap { line -> TaskEvent? in
             if case .task(let task) = StreamEvent.decode(line).event { return task }

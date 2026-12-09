@@ -21,6 +21,8 @@ final class AppModel {
         case orchestrator(Int64)
         case worktree(Int64)
         case session(Int64)
+        /// A subagent or background command of a session (PLAN, fase 8).
+        case subagent(sessionId: Int64, taskId: String)
     }
 
     /// What the middle column shows (PLAN, fase 7): Toezicht, *Voor jou*, a project or an area.
@@ -232,7 +234,7 @@ final class AppModel {
         switch selection {
         case .repo(let id), .orchestrator(let id): id
         case .worktree(let id): worktree(id: id)?.repoId
-        case .session(let id): session(id: id).flatMap { worktree(id: $0.worktreeId) }?.repoId
+        case .session(let id), .subagent(let id, _): session(id: id).flatMap { worktree(id: $0.worktreeId) }?.repoId
         case .goal(let id): orchestrator?.goals[id]?.repoId
         case .project(let id): repos(projectId: id).first?.id
         case .area(let id): areas.first { $0.id == id }.flatMap { repos(projectId: $0.projectId).first?.id }
@@ -294,7 +296,7 @@ final class AppModel {
         switch selection {
         case .goal(let id): return orchestrator?.goals[id] != nil ? id : nil
         case .task(let id): return workspace.node(id: "task-\(id)")?.goalId
-        case .session(let id): return workspace.node(sessionId: id)?.goalId
+        case .session(let id), .subagent(let id, _): return workspace.node(sessionId: id)?.goalId
         case .worktree(let id): return workspace.node(worktreeId: id)?.goalId
         default: return nil
         }
