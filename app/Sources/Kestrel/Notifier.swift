@@ -105,6 +105,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             content.body = until.map {
                 String(localized: "Sessies wachten tot \($0.formatted(date: .omitted, time: .shortened)). Lopende beurten maken hun werk af.")
             } ?? String(localized: "Sessies wachten. Lopende beurten maken hun werk af.")
+        case .paused(let sessionId):
+            guard let session = model.session(id: sessionId) else { return }
+            identifier = "paused-\(sessionId)"
+            content.title = String(localized: "\(session.title) is gepauzeerd")
+            content.body = session.pause?.text ?? ""
+            content.threadIdentifier = "session-\(sessionId)"
+            content.userInfo = ["sessionId": sessionId]
         case .requestClosed:
             return
         }

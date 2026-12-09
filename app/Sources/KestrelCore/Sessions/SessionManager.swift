@@ -21,6 +21,8 @@ public final class SessionRuntime {
     public internal(set) var contextUsage: ContextUsage?
     /// Tokens of all turns of the session together.
     public internal(set) var totalUsage = TokenUsage()
+    /// When the process last wrote something; Toezicht's *Lang stil* (decision X).
+    public internal(set) var lastEventAt: Date?
     /// Permission requests, questions and plans that wait for the user, oldest first.
     public internal(set) var pending: [PendingRequest] = []
     /// Tasks the CLI runs in the background (`background_tasks_changed`); they can outlast the turn.
@@ -79,6 +81,8 @@ public enum Attention: Sendable, Equatable {
     case failed(sessionId: Int64, message: String)
     /// The subscription limit was reached; the queue waits until `until`.
     case limitReached(until: Date?)
+    /// Toezicht or the user paused the session; it waits for the user (decision Y).
+    case paused(sessionId: Int64)
 }
 
 /// Starts, feeds and stops the `claude` processes, keeps the queue and the statuses (SPEC, "Sessiestatussen").
@@ -108,7 +112,15 @@ public final class SessionManager {
     /// Agent trees as saved, for sessions whose runtime has not loaded (after a restart); see `agentTree(_:)`.
     public private(set) var savedAgentTrees: [Int64: AgentTree] = [:]
     /// Latest subscription limits from `rate_limit_event`.
-    public private(set) var rateLimit: RateLimitInfo?
+    public internal(set) var rateLimit: RateLimitInfo?
+    /// Every event of every session, for Toezicht (decision X).
+    public var onEvent: ((Int64, StreamEvent) -> Void)?
+    /// A turn's cost was saved; Toezicht checks the budgets.
+    public var onCostRecorded: ((Int64) -> Void)?
+    /// `get_context_usage` answered after a turn.
+    public var onContextUsage: ((Int64, ContextUsage) -> Void)?
+    /// Whether a queued session may start now; Toezicht holds new agents back near the limit.
+    public var mayLaunch: ((Session) -> Bool)?
     /// The queue waits until this moment because the limit was reached.
     public private(set) var pausedUntil: Date?
     /// Last error that did not belong to one session (e.g. the database).
@@ -152,7 +164,8 @@ public final class SessionManager {
         sessions.filter { $0.status == .queued }.sorted { ($0.queuedAt ?? $0.startedAt) < ($1.queuedAt ?? $1.startedAt) }
     }
 
-    public var activeCount: Int { sessions.filter { $0.status.isActive }.count }
+    /// A paused session waits for the user, but takes no slot.
+    public var activeCount: Int { sessions.filter { $0.status.isActive && $0.pause == nil }.count }
 
     /// Some agent is at work: keep the Mac awake.
     public var isBusy: Bool { sessions.contains { $0.status.isActive } }
@@ -221,7 +234,8 @@ public final class SessionManager {
             savedAgentTrees = try database.agentRunsBySession().mapValues { AgentTree(restoring: $0.map(\.node)) }
         } catch { report(error) }
         reload()
-        for session in sessions where session.status.isActive {
+        // A paused session stays paused until the user chooses (decision Y).
+        for session in sessions where session.status.isActive && session.pause == nil {
             update(session.id!) { s in
                 s.status = .queued
                 s.queuedAt = s.queuedAt ?? Date()
@@ -254,7 +268,7 @@ public final class SessionManager {
                 if busy { s.resumeTurn = true }
                 if !leftover.isEmpty {
                     requeue(leftover, into: &s)
-                    if !busy {
+                    if !busy, s.pause == nil {
                         s.status = .queued
                         s.queuedAt = Date()
                     }
@@ -319,6 +333,15 @@ public final class SessionManager {
         let message = message.trimmed
         guard !message.isEmpty, let session = session(id), session.status != .done else { return }
         let runtime = runtimeFor(id)
+        if session.pause != nil {
+            // It waits until the user lets the session go on.
+            if runtime.process != nil, runtime.stopReason == nil {
+                runtime.outbox.append(message)
+            } else {
+                update(id) { requeue([message], into: &$0) }
+            }
+            return
+        }
         if runtime.process != nil, runtime.stopReason == nil {
             runtime.outbox.append(message)
             if !runtime.turnActive { sendNext(runtime) }
@@ -381,6 +404,70 @@ public final class SessionManager {
         } catch {
             runtime.log.add(.error, localized("onderbreken mislukt: \(error.localizedDescription)"), isError: true)
         }
+    }
+
+    // MARK: Pause (decision Y)
+
+    /// Pauses a session: the turn is interrupted and no new turn starts, also after a restart, until the user lets it
+    /// go on (`resumeSession`) or starts afresh. Messages that come in wait. Toezicht never stops an agent.
+    public func pauseSession(_ id: Int64, _ pause: SessionPause) {
+        guard let session = session(id), session.pause == nil, session.status != .done else { return }
+        update(id) { s in
+            s.pause = pause
+            s.status = .waiting
+        }
+        if let runtime = runtimes[id] {
+            runtime.conversation.appendNotice(.info(localized("Gepauzeerd: \(pause.text)")))
+            runtime.log.add(.system, localized("gepauzeerd: \(pause.text)"))
+            if runtime.turnActive { interrupt(id) }
+        }
+        onAttention?(.paused(sessionId: id))
+    }
+
+    /// Lets a paused session go on (*Hervatten*): with `message` (*Bijsturen*), else with what waited, else with a
+    /// short request to continue.
+    public func resumeSession(_ id: Int64, with message: UserMessage? = nil) {
+        guard let session = session(id), session.pause != nil else { return }
+        let runtime = runtimeFor(id)
+        let waited = !runtime.outbox.isEmpty || session.pendingMessage != nil
+        update(id) { s in
+            s.pause = nil
+            if runtime.pending.isEmpty { s.status = .idle }
+        }
+        runtime.conversation.appendNotice(.info(localized("Hervat.")))
+        runtime.log.add(.system, localized("hervat"))
+        if let message, !message.trimmed.isEmpty {
+            send(message, to: id)
+        } else if waited {
+            if runtime.process != nil, runtime.stopReason == nil {
+                if !runtime.turnActive { sendNext(runtime) }
+            } else {
+                update(id) { s in
+                    s.status = .queued
+                    s.queuedAt = Date()
+                }
+                pump()
+            }
+        } else {
+            send(UserMessage(text: localized("Je was gepauzeerd. Ga verder waar je gebleven was.")), to: id)
+        }
+    }
+
+    /// The first thing the user (or the orchestrator) asked of a session: for a fresh start with the same work.
+    public func firstPrompt(of id: Int64) -> String? {
+        guard let session = session(id) else { return nil }
+        for item in runtimes[id]?.conversation.items ?? [] {
+            if case .user(let text, _) = item.kind, !text.isEmpty { return text }
+        }
+        let entries = transcriptURL(for: session).map { TranscriptReader.read($0) } ?? []
+        for entry in entries where entry.role == .user && !entry.isMeta && !entry.isSynthetic {
+            let text = entry.blocks.compactMap { block -> String? in
+                if case .text(let text) = block { return text }
+                return nil
+            }.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !text.isEmpty { return text }
+        }
+        return session.pendingMessage
     }
 
     /// Changes the agent tree and saves the nodes that changed.
@@ -693,6 +780,8 @@ public final class SessionManager {
         for session in queue {
             guard active < limit else { break }
             guard let id = session.id, runtimes[id]?.process == nil else { continue }
+            // Near the subscription limit Toezicht holds new agents back (Gebruik › Bij het limiet).
+            if let mayLaunch, !mayLaunch(session) { continue }
             launch(id)
             active += 1
         }
@@ -823,7 +912,7 @@ public final class SessionManager {
     /// Writes the next message from the outbox; false when there was none.
     @discardableResult
     private func sendNext(_ runtime: SessionRuntime) -> Bool {
-        guard !runtime.outbox.isEmpty, let process = runtime.process else { return false }
+        guard !runtime.outbox.isEmpty, let process = runtime.process, session(runtime.sessionId)?.pause == nil else { return false }
         let message = runtime.outbox.removeFirst()
         let line = StdinMessage.user(message)
         do {
@@ -857,6 +946,7 @@ public final class SessionManager {
         switch output {
         case .stdout(let line):
             let (event, json) = StreamEvent.decode(line)
+            runtime.lastEventAt = Date()
             // The answer to `initialize` names the account (e-mail, organisation): keep it out of the logs (NOTES).
             if case .controlResponse(let requestId?, let success, let error) = event, requestId.hasPrefix(Self.initializePrefix) {
                 runtime.log.add(.control, success ? "initialize · ok" : "initialize · \(error ?? "error")", isError: !success)
@@ -866,6 +956,7 @@ public final class SessionManager {
                 if let usage = ContextUsage(json?["response"]?["response"]) {
                     runtime.contextUsage = usage
                     runtime.log.add(.control, "get_context_usage · \(usage.totalTokens)/\(usage.maxTokens)")
+                    onContextUsage?(id, usage)
                 }
                 return
             }
@@ -882,6 +973,7 @@ public final class SessionManager {
     private func handle(_ event: StreamEvent, runtime: SessionRuntime, process: ClaudeProcess) {
         let id = runtime.sessionId
         applyToAgentTree(runtime) { $0.apply(event) }
+        onEvent?(id, event)
         switch event {
         case .systemInit(let info):
             runtime.reportedModel = info.model
@@ -898,6 +990,8 @@ public final class SessionManager {
                 runtime.log.add(.system, localized("Claude Code begint zelf een beurt (achtergrondtaak klaar)"))
                 runtime.conversation.appendNotice(.info(localized("Een taak op de achtergrond is klaar; Claude gaat verder.")))
                 turnStarted(runtime)
+                // Paused: that turn stops too.
+                if session(id)?.pause != nil { interrupt(id) }
             }
         case .backgroundTasks(let tasks):
             let hadAgents = !runtime.backgroundAgents.isEmpty
@@ -1007,6 +1101,8 @@ public final class SessionManager {
             if let tokens = runtime.contextTokens { s.contextTokens = tokens }
             if let window = info.contextWindow { s.contextWindow = window }
         }
+        // Toezicht checks the budgets; it may pause the session right here.
+        onCostRecorded?(id)
 
         switch runtime.stopReason {
         case .shutdown, .rateLimit, .failed, .idle:
@@ -1045,9 +1141,10 @@ public final class SessionManager {
             pump()
             return
         }
-        // The orchestrator keeps one conversation for a whole goal: watch how full it gets (PLAN, fase 6 task 8).
-        // Before the next message, so the answer never lands inside a turn.
-        if runtime.hosted, let process = runtime.process {
+        // How full the context is: the orchestrator keeps one conversation for a whole goal (PLAN, fase 6 task 8),
+        // and Toezicht watches every agent (decision X). Before the next message, so the answer never lands inside a
+        // turn. It costs no tokens.
+        if runtime.hosted || onContextUsage != nil, let process = runtime.process {
             try? process.write(StdinMessage.contextUsage(Self.contextPrefix + UUID().uuidString.prefix(8)))
         }
         if sendNext(runtime) { return }
