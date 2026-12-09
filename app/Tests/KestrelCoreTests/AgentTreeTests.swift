@@ -139,6 +139,14 @@ import Testing
         #expect(tree.running.isEmpty)
     }
 
+    @Test func aMessageAboutASubagentSaysWhoItIsAbout() {
+        let node = SubagentNode(id: "t", kind: .agent, depth: 1, name: "Explore", subject: "Zoek de tests", startedAt: Date())
+        #expect(node.messageAbout("Kijk ook in app/") == "Over de hulpagent Explore (Zoek de tests):\n\nKijk ook in app/")
+        var bare = node
+        bare.subject = ""
+        #expect(bare.messageAbout("Stop maar") == "Over de hulpagent Explore:\n\nStop maar")
+    }
+
     @Test func taskEventsDecode() throws {
         let tasks = try Fixtures.lines("agent-tree-stop.jsonl").compactMap { line -> TaskEvent? in
             if case .task(let task) = StreamEvent.decode(line).event { return task }

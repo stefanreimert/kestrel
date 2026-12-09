@@ -282,6 +282,15 @@ public final class SessionManager {
         send(UserMessage(text: text), to: id)
     }
 
+    /// A message to a subagent: it goes to the main agent, with who it is about (PLAN, fase 8 task 5).
+    public func send(_ message: UserMessage, to id: Int64, about taskId: String) {
+        var message = message
+        if let node = runtimes[id]?.agentTree.node(taskId), !message.isEmpty {
+            message.text = node.messageAbout(message.text.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        send(message, to: id)
+    }
+
     /// Sends a follow-up with images; they wait with the text in the queue, also across a restart of the app.
     public func send(_ message: UserMessage, to id: Int64) {
         let message = message.trimmed

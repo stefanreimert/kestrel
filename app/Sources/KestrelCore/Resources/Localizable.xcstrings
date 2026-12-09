@@ -3063,6 +3063,38 @@
         }
       }
     },
+    "Over de hulpagent %@ (%@):" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the subagent %@ (%@):"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over de hulpagent %@ (%@):"
+          }
+        }
+      }
+    },
+    "Over de hulpagent %@:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the subagent %@:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over de hulpagent %@:"
+          }
+        }
+      }
+    },
     "Overlap:" : {
       "localizations" : {
         "en" : {

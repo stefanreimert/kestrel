@@ -73,6 +73,14 @@ public struct SubagentNode: Sendable, Equatable, Identifiable {
     }
 
     public var isRunning: Bool { status == .running }
+
+    /// A message about this subagent for its main agent: subagents read no messages, so it says who it is about
+    /// (NOTES, "Agentboom": "een bericht gaat altijd naar de hoofdagent").
+    public func messageAbout(_ text: String) -> String {
+        let who = subject.isEmpty ? localized("Over de hulpagent \(name):")
+            : localized("Over de hulpagent \(name) (\(subject)):")
+        return who + "\n\n" + text
+    }
 }
 
 /// The subagents and background commands of one session, built from its stream (NOTES, "Agentboom" and

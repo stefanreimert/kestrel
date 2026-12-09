@@ -42,6 +42,13 @@ import Testing
         #expect(restored.nodes.map(\.report) == tree.nodes.map(\.report))
         #expect(restored.nodes.map(\.usage) == tree.nodes.map(\.usage))
         #expect(restored.nodes[2].prompt == tree.nodes[2].prompt)
+
+        // A message about a subagent goes to the main agent, saying who it is about.
+        h.manager.send(UserMessage(text: "Waarom gestopt?"), to: id, about: tree.nodes[2].id)
+        try await h.wait("message sent") { h.sentLines.contains { $0.contains("Waarom gestopt?") } }
+        let sent = try #require(h.sentLines.last { $0.contains("Waarom gestopt?") })
+        #expect(sent.contains(#"Over de hulpagent inner (Run delayed echo command):\n\nWaarom gestopt?"#))
+        await h.manager.shutdown()
     }
 
     @Test func aTooDeepAgentCallIsRefused() async throws {
