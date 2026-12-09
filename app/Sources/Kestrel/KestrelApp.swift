@@ -8,6 +8,9 @@ struct KestrelApp: App {
     @State private var model: AppModel
 
     init() {
+        // First start under the name Kestrel: settings first, so a reopened app starts in the chosen language.
+        StartUnderNewName.copySettings()
+        if StartUnderNewName.renameBundleAndRelaunch() { exit(0) }
         // Core's texts in the language macOS chose for the app (Instellingen › Algemeen › Taal), before any of
         // them is made.
         Localization.language = Localization.preferredLanguage(of: .main)

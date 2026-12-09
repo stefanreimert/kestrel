@@ -50,8 +50,7 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   blijft staan tot jij kiest: bekijken, een stash maken en opruimen, of na bevestiging toch weggooien.
 - Nieuwe kleuren en een nieuw icoon, alvast uit het ontwerp van Kestrel. Bezig is groen, wacht op jou oranje,
   review paars, fout rood en PR blauw, in tinten die op wit beter leesbaar zijn, en met een eigen tint in donkere
-  modus. Het icoon is de kop van een torenvalk; in kleine formaten een eenvoudiger versie. De naam blijft nog
-  Kestrel.
+  modus. Het icoon is de kop van een torenvalk; in kleine formaten een eenvoudiger versie.
 - De database krijgt een migratie die alleen toevoegt. Zet je *Vorige versie terug* naar `v0.6.1`, dan blijft alles
   werken, zonder projecten en onderdelen; laat dan per repo hooguit één doel lopen, want die versie volgt er één.
 

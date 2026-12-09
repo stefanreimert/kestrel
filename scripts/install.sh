@@ -4,7 +4,8 @@
 #   scripts/install.sh            build, install and open
 #   scripts/install.sh --no-open  build and install only
 #
-# The previous version is kept in ~/Library/Application Support/Kestrel/previous/.
+# The previous version is kept in ~/Library/Application Support/Kestrel/previous/. The app under its old name
+# (0.8.0 and older) goes to the Trash; Kestrel takes over its data at the first start.
 # KESTREL_INSTALL_DIR installs somewhere else (for trying out the script); previous versions then go to
 # <dir>/previous/, so nothing outside that folder changes.
 set -euo pipefail
@@ -21,7 +22,7 @@ OPEN_AFTER=1
 for arg in "$@"; do
   case "$arg" in
     --no-open) OPEN_AFTER=0 ;;
-    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Onbekende optie: $arg" >&2; exit 2 ;;
   esac
 done
@@ -56,10 +57,23 @@ VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/
 
 # 3. Swap in the new version, keeping the previous one.
 TARGET="$INSTALL_DIR/Kestrel.app"
-if pgrep -f "^$TARGET/Contents/MacOS/Kestrel" >/dev/null 2>&1; then
+OLD_APP="$INSTALL_DIR/Kestrel.app"
+if pgrep -f "^$TARGET/Contents/MacOS/" >/dev/null 2>&1; then
   fail "Kestrel draait nog. Sluit de app (⌘Q) en draai het script opnieuw."
 fi
+if pgrep -f "^$OLD_APP/Contents/MacOS/" >/dev/null 2>&1; then
+  fail "De vorige versie van de app draait nog. Sluit die (⌘Q) en draai het script opnieuw."
+fi
 mkdir -p "$INSTALL_DIR"
+if [ -d "$OLD_APP" ]; then
+  OLD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$OLD_APP/Contents/Info.plist" 2>/dev/null || echo onbekend)"
+  if [ -n "${KESTREL_INSTALL_DIR:-}" ]; then BIN="$PREVIOUS"; else BIN="$HOME/.Trash"; fi
+  mkdir -p "$BIN"
+  SAVED="$BIN/Kestrel-$OLD_VERSION.app"
+  [ -e "$SAVED" ] && SAVED="$BIN/Kestrel-$OLD_VERSION-$(date +%Y%m%d-%H%M%S).app"
+  mv "$OLD_APP" "$SAVED"
+  echo "✓ De app onder de oude naam ($OLD_VERSION) staat nu in $BIN; Kestrel neemt je gegevens over bij de eerste start"
+fi
 if [ -d "$TARGET" ]; then
   OLD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$TARGET/Contents/Info.plist" 2>/dev/null || echo onbekend)"
   mkdir -p "$PREVIOUS"

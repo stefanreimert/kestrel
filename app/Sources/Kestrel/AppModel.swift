@@ -134,6 +134,7 @@ final class AppModel {
         gh = ToolLocator.standard.locate("gh", override: ProcessInfo.processInfo.environment["KESTREL_GH"]).map { GhService(gh: $0) }
         var opened: AppDatabase?
         do {
+            try StartUnderNewName.moveData(paths)
             let database = try AppDatabase.open(paths: paths)
             opened = database
             self.database = database
@@ -159,6 +160,8 @@ final class AppModel {
             } else {
                 startupError = String(localized: "Git is niet gevonden. Installeer de Command Line Tools met `xcode-select --install`.")
             }
+        } catch let problem as StartUnderNewName.Problem {
+            startupError = problem.message
         } catch {
             startupError = String(localized: "De database kon niet worden geopend: \(error.localizedDescription)")
         }

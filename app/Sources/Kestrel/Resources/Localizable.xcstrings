@@ -3804,6 +3804,16 @@
         }
       }
     },
+    "De vorige versie van deze app draait nog. Sluit die en open Kestrel opnieuw; dan neemt Kestrel je projecten en sessies over." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The previous version of this app is still running. Quit it and open Kestrel again; Kestrel then takes over your projects and sessions."
+          }
+        }
+      }
+    },
     "De worktree is opgeruimd" : {
       "localizations" : {
         "en" : {
@@ -6026,6 +6036,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kanaal"
+          }
+        }
+      }
+    },
+    "Kestrel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel"
+          }
+        }
+      }
+    },
+    "Kestrel %@ is beschikbaar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel %@ is available"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel %@ is beschikbaar"
+          }
+        }
+      }
+    },
+    "Kestrel %@ is gebouwd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel %@ has been built."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel %@ is gebouwd."
+          }
+        }
+      }
+    },
+    "Kestrel %@ terugzetten?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Kestrel %@?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel %@ terugzetten?"
+          }
+        }
+      }
+    },
+    "Kestrel gebruikt je eigen Claude Code met je eigen abonnement. Je login blijft bij Claude Code; Kestrel ziet die nooit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel uses your own Claude Code with your own subscription. Your login stays with Claude Code; Kestrel never sees it."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel gebruikt je eigen Claude Code met je eigen abonnement. Je login blijft bij Claude Code; Kestrel ziet die nooit."
+          }
+        }
+      }
+    },
+    "Kestrel kan niet starten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel cannot start"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel kan niet starten"
+          }
+        }
+      }
+    },
+    "Kestrel kon je gegevens niet overnemen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel could not take over your data: %@"
+          }
+        }
+      }
+    },
+    "Kestrel stelt onderdelen voor op basis van de mappen. Vink uit wat geen onderdeel is en pas namen aan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel suggests areas based on the folders. Untick what is not an area and change names."
+          }
+        }
+      }
+    },
+    "Kestrel: Claude-sessies zijn bezig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel: Claude sessions are working"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel: Claude-sessies zijn bezig"
           }
         }
       }
@@ -9908,128 +10050,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stuurt de laatste 50 regels van dit tabblad naar %@"
-          }
-        }
-      }
-    },
-    "Kestrel" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel"
-          }
-        }
-      }
-    },
-    "Kestrel %@ is beschikbaar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel %@ is available"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel %@ is beschikbaar"
-          }
-        }
-      }
-    },
-    "Kestrel %@ is gebouwd." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel %@ has been built."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel %@ is gebouwd."
-          }
-        }
-      }
-    },
-    "Kestrel %@ terugzetten?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore Kestrel %@?"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel %@ terugzetten?"
-          }
-        }
-      }
-    },
-    "Kestrel gebruikt je eigen Claude Code met je eigen abonnement. Je login blijft bij Claude Code; Kestrel ziet die nooit." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel uses your own Claude Code with your own subscription. Your login stays with Claude Code; Kestrel never sees it."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel gebruikt je eigen Claude Code met je eigen abonnement. Je login blijft bij Claude Code; Kestrel ziet die nooit."
-          }
-        }
-      }
-    },
-    "Kestrel kan niet starten" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel cannot start"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel kan niet starten"
-          }
-        }
-      }
-    },
-    "Kestrel stelt onderdelen voor op basis van de mappen. Vink uit wat geen onderdeel is en pas namen aan." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel suggests areas based on the folders. Untick what is not an area and change names."
-          }
-        }
-      }
-    },
-    "Kestrel: Claude-sessies zijn bezig" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel: Claude sessions are working"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel: Claude-sessies zijn bezig"
           }
         }
       }
