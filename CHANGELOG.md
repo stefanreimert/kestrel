@@ -4,6 +4,41 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.7.0] - Projecten en het nieuwe hoofdscherm
+
+- Je werkt nu per project: één klant of product, met een kleur en één of meer repo's. Een project heeft onderdelen,
+  zoals Users of Ritten, met paden en notities voor agents, en altijd *Meerdere onderdelen*. Bij de update wordt elke
+  gekoppelde repo een project met alleen *Meerdere onderdelen*; je doelen en worktrees horen daar dan bij.
+- Het hoofdscherm is nieuw. Links Toezicht, *Voor jou* met een teller, en de projecten met hun onderdelen en hoeveel
+  er bezig is. In het midden de boom: per onderdeel de doelen met hun deeltaken en je eigen features, met status,
+  model en wat de agent nu doet (↑↓ kiezen, ←→ in- en uitklappen, J naar de volgende die op je wacht). Of het bord,
+  met de features per status: Gepland, Bezig, Wacht op jou, Review, PR en klaar. Rechts een focusvenster dat past bij
+  wat je kiest: het plan en de deeltaken van een doel, of het gesprek, de diff en de terminal van een agent.
+- *Voor jou* zet alles wat op je wacht uit alle projecten op een rij, oudste eerst: approvals, vragen, plannen, het
+  plan of een bericht van een doel, features die klaar zijn voor review en agents die met een fout stopten. Eén staat
+  groot, met het gesprek of de diff erbij; ⌘↩ staat toe. Is het afgehandeld, dan komt de volgende.
+- *+ Nieuw* (⌘N) vraagt waar (project en onderdeel) en wat: een doel met een orchestrator, een eigen feature met een
+  model naar keuze, of een taak bij een doel dat daar loopt. *Nieuwe sessie…* zit nu onder ⌥⌘N.
+- Meer doelen tegelijk, ook in één repo: elk doel heeft een eigen orchestrator. Ze delen één map per repo, want ze
+  schrijven niet.
+- De notities van een onderdeel gaan mee naar de orchestrator en naar elke sessie in een worktree van dat onderdeel.
+  Bij *Meerdere onderdelen* krijgt het de notities van elk onderdeel, met zijn paden. Gewijzigde notities gelden voor
+  sessies die daarna starten.
+- *Nieuw project* gaat in drie stappen: naam, kleur en repo's (map kiezen, klonen of een pad typen); onderdelen,
+  voorgesteld uit de mappen; vertrouwen, map voor worktrees en setup-script. Een repo die al gekoppeld is, gaat naar
+  het nieuwe project; zijn oude project verdwijnt als er niets van jou in overblijft.
+- *Onderdeel bewerken*: naam, paden, notities en het model van de orchestrator. Verwijder je een onderdeel, dan gaan
+  zijn doelen en features naar *Meerdere onderdelen*.
+- Het *Project-overzicht* toont de repo's met hun vertrouwen, alle worktrees, de onderdelen en de afgeronde doelen.
+  *Opruimen* gooit gemergde, schone worktrees in één keer weg. Een worktree met wijzigingen die niet gecommit zijn
+  blijft staan tot jij kiest: bekijken, een stash maken en opruimen, of na bevestiging toch weggooien.
+- Nieuwe kleuren en een nieuw icoon, alvast uit het ontwerp van Kestrel. Bezig is groen, wacht op jou oranje,
+  review paars, fout rood en PR blauw, in tinten die op wit beter leesbaar zijn, en met een eigen tint in donkere
+  modus. Het icoon is de kop van een torenvalk; in kleine formaten een eenvoudiger versie. De naam blijft nog
+  Kestrel.
+- De database krijgt een migratie die alleen toevoegt. Zet je *Vorige versie terug* naar `v0.6.1`, dan blijft alles
+  werken, zonder projecten en onderdelen; laat dan per repo hooguit één doel lopen, want die versie volgt er één.
+
 ## [0.6.1] - Afbeeldingen in een opdracht
 
 - Je kunt een afbeelding in een opdracht zetten, zoals in de terminal van Claude Code: plak een screenshot met ⌘V
