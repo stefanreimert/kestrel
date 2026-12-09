@@ -25,7 +25,23 @@ struct SessionView: View {
         return worktree
     }
 
+    /// Below this width the inspector stays away, so the conversation keeps its room in the focus panel.
+    private static let inspectorMinWidth: CGFloat = 860
+
     var body: some View {
+        GeometryReader { proxy in
+            content(showsInspector: proxy.size.width >= Self.inspectorMinWidth)
+        }
+        .onAppear {
+            manager?.prepare(id)
+            if let review, review.changes == nil, liveWorktree != nil { Task { await review.refresh() } }
+        }
+        .sheet(isPresented: $showPullRequest) {
+            if let worktree { PullRequestSheet(session: session, worktree: worktree) }
+        }
+    }
+
+    private func content(showsInspector: Bool) -> some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
                 header
@@ -77,19 +93,12 @@ struct SessionView: View {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            if tab == .conversation {
+            if tab == .conversation, showsInspector {
                 // The Logs tab has its own side panel (Logs.html).
                 Divider()
                 SessionInspector(session: session)
                     .frame(width: 290)
             }
-        }
-        .onAppear {
-            manager?.prepare(id)
-            if let review, review.changes == nil, liveWorktree != nil { Task { await review.refresh() } }
-        }
-        .sheet(isPresented: $showPullRequest) {
-            if let worktree { PullRequestSheet(session: session, worktree: worktree) }
         }
     }
 
@@ -186,15 +195,22 @@ struct SessionView: View {
             default:
                 EmptyView()
             }
-            if isOrchestrator, let repoId = worktree?.repoId {
-                Banner(style: .info, text: "Het gesprek van de orchestrator. Hij leest alleen en werkt met de tools van Kestrel; zijn doel, plan en deeltaken staan op het scherm Orchestrator van de repo.") {
-                    Button("Open de orchestrator") { model.selection = .orchestrator(repoId) }
+            if isOrchestrator {
+                Banner(style: .info, text: "Het gesprek van de orchestrator. Hij leest alleen en werkt met de tools van Kestrel; zijn plan en deeltaken staan bij het doel.") {
+                    if let goalId = goalId {
+                        Button("Open het doel") { model.selection = .goal(goalId) }
+                    }
                 }
             } else if session.status != .done, let note = modeNote {
                 Banner(style: .info, text: note)
             }
         }
         .padding(.bottom, 4)
+    }
+
+    /// The goal whose orchestrator this session is.
+    private var goalId: Int64? {
+        model.orchestrator?.goal(sessionId: id)?.id ?? (try? model.database?.goal(sessionId: id))?.flatMap(\.id)
     }
 
     private var queueText: String {

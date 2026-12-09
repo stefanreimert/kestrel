@@ -90,6 +90,7 @@ struct ActiveGoalView: View {
     @State private var confirmStop = false
     @State private var openLogs: Set<Int64> = []
     @State private var openPrompts: Set<Int64> = []
+    @Environment(\.approvesFromKeyboard) private var approvesFromKeyboard
 
     var body: some View {
         if let orchestrator = model.orchestrator {
@@ -145,8 +146,11 @@ struct ActiveGoalView: View {
             if goal.status == .awaitingApproval, !planned.isEmpty {
                 planCard(goal, goalId: goalId, planned: planned, orchestrator: orchestrator)
             }
-            ForEach(orchestrator.cards(repoId: repo.id ?? -1).filter { $0.goalId == goalId }) { card in
-                messageCard(card, orchestrator: orchestrator)
+            let cards = orchestrator.cards(repoId: repo.id ?? -1).filter { $0.goalId == goalId }
+            ForEach(cards) { card in
+                // ⌘↩ sends the first message, unless a plan waits.
+                messageCard(card, orchestrator: orchestrator,
+                            primary: approvesFromKeyboard && card.id == cards.first?.id && goal.status != .awaitingApproval)
             }
             let shown = goal.status == .running ? tasks : tasks.filter { $0.status != .planned }
             if !shown.isEmpty {
@@ -227,11 +231,17 @@ struct ActiveGoalView: View {
                 Text("Deeltaken met dezelfde stap lopen tegelijk. Klik op een deeltaak voor de volledige opdracht.")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
-                    Button("Akkoord") {
+                    Button {
                         revising = false
                         orchestrator.approvePlan(goalId: goalId)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text("Akkoord")
+                            if approvesFromKeyboard { Text(verbatim: "⌘↩").opacity(0.7) }
+                        }
                     }
                     .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(approvesFromKeyboard ? .approve : nil)
                     Button("Aanpassen…") { revising.toggle() }
                     Button("Afwijzen", role: .destructive) { orchestrator.rejectPlan(goalId: goalId) }
                         .help("Het doel stopt; er is nog niets gestart")
@@ -256,7 +266,7 @@ struct ActiveGoalView: View {
 
     // MARK: Message cards
 
-    private func messageCard(_ card: MessageCard, orchestrator: Orchestrator) -> some View {
+    private func messageCard(_ card: MessageCard, orchestrator: Orchestrator, primary: Bool) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 8) {
                 ViewThatFits(in: .horizontal) {
@@ -277,8 +287,16 @@ struct ActiveGoalView: View {
                     .padding(8)
                     .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
                 HStack(spacing: 8) {
-                    Button("Doorsturen") { orchestrator.approveCard(card.id) }
-                        .buttonStyle(.borderedProminent)
+                    Button {
+                        orchestrator.approveCard(card.id)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text("Doorsturen")
+                            if primary { Text(verbatim: "⌘↩").opacity(0.7) }
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(primary ? .approve : nil)
                         .help("Naar de schrijvende sessie van de worktree, of een nieuwe sessie als die er niet is")
                     Button("Niet sturen") { orchestrator.dismissCard(card.id) }
                 }
