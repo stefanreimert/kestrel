@@ -843,6 +843,16 @@
         }
       }
     },
+    "Blauw" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue"
+          }
+        }
+      }
+    },
     "Brengt niets mee" : {
       "localizations" : {
         "en" : {
@@ -2157,6 +2167,26 @@
         }
       }
     },
+    "Grijs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grey"
+          }
+        }
+      }
+    },
+    "Groen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green"
+          }
+        }
+      }
+    },
     "Handmatig" : {
       "localizations" : {
         "en" : {
@@ -2607,6 +2637,16 @@
         }
       }
     },
+    "Meerdere onderdelen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multiple areas"
+          }
+        }
+      }
+    },
     "Meld het doel klaar als alle deeltaken af zijn. De gebruiker krijgt een melding met je samenvatting." : {
       "localizations" : {
         "en" : {
@@ -2829,6 +2869,16 @@
         }
       }
     },
+    "Oranje" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orange"
+          }
+        }
+      }
+    },
     "Output van de terminal ‘%@’ in deze worktree (laatste %lld regels):" : {
       "localizations" : {
         "en" : {
@@ -2851,6 +2901,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Overlap:"
+          }
+        }
+      }
+    },
+    "Paars" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purple"
           }
         }
       }

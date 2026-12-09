@@ -123,6 +123,9 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
     /// The orchestrator's own checkout of the base branch (`_orchestrator`, no branch of its own). Not listed
     /// with the other worktrees.
     public var isOrchestrator: Bool = false
+    /// The area of an own feature or a goal's subtask (PLAN, fase 7); nil = *Meerdere onderdelen* of the repo's
+    /// project. The orchestrator's checkout has none.
+    public var areaId: Int64?
 
     public static let databaseTableName = "worktree"
 

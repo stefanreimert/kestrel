@@ -91,6 +91,8 @@ final class AppModel {
             opened = database
             self.database = database
             settings = try database.settings()
+            // Repos an older version linked (after *Vorige versie terugzetten*) get a project of their own.
+            try database.adoptReposWithoutProject()
             if let git {
                 repoService = RepoService(database: database, git: git)
                 let worktreeService = WorktreeService(database: database, git: git)

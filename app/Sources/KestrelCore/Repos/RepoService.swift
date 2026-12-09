@@ -71,9 +71,10 @@ public struct RepoService: Sendable {
             defaultModel: .opus, createdAt: now())
     }
 
-    /// Saves the repo. When `trusted`, records the trust moment and the fingerprint of its main checkout.
+    /// Saves the repo. When `trusted`, records the trust moment and the fingerprint of its main checkout. The repo goes
+    /// into `projectId`, or into a new project of its own with only *Meerdere onderdelen*.
     @discardableResult
-    public func link(_ draft: Repo, trusted: Bool) throws -> Repo {
+    public func link(_ draft: Repo, trusted: Bool, projectId: Int64? = nil) throws -> Repo {
         if let other = try database.repos().first(where: { $0.path == draft.path }) {
             throw RepoError.alreadyLinked(other.name)
         }
@@ -87,7 +88,15 @@ public struct RepoService: Sendable {
             repo.trustedAt = nil
             repo.trustFingerprint = nil
         }
-        return try database.insert(repo)
+        let saved = try database.insert(repo)
+        guard let repoId = saved.id else { return saved }
+        if let projectId {
+            try database.addRepo(repoId, toProject: projectId)
+        } else {
+            let count = try database.projects().count
+            try database.createProject(name: saved.name, color: .next(after: count), repoIds: [repoId], now: now())
+        }
+        return saved
     }
 
     /// Trusts the repo as it is in `folder` (the main checkout by default), or revokes trust.
