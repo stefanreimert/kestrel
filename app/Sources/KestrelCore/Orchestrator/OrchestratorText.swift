@@ -78,6 +78,13 @@ public enum OrchestratorText {
             + localized("Leg het aangepaste plan opnieuw voor met propose_plan.")
     }
 
+    /// *+ Nieuw › Taak in …*: the user adds work to a goal that runs.
+    public static func newTask(_ text: String, images: Int = 0) -> String {
+        localized("De gebruiker geeft je er een taak bij:") + "\n\n" + text + "\n\n"
+            + (images > 0 ? imagesNote + "\n\n" : "")
+            + localized("Zet hem in je plan: leg het plan opnieuw voor met propose_plan. Deeltaken die al gestart of klaar zijn blijven staan; neem de deeltaken die nog niet gestart zijn opnieuw op als je ze nog wilt.")
+    }
+
     public static func events(_ lines: [String]) -> String {
         localized("Gebeurtenissen in je deeltaken:") + "\n"
             + lines.map { "- " + $0 }.joined(separator: "\n") + "\n\n"

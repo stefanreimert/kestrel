@@ -427,6 +427,34 @@ final class OrchestratorHarness {
         await h.manager.shutdown()
     }
 
+    @Test func aTaskForARunningGoalGoesToItsOrchestrator() async throws {
+        let h = try await OrchestratorHarness()
+        let (goal, sessionId) = try await h.startGoal()
+        let goalId = try #require(goal.id)
+        _ = await h.call("propose_plan", ["tasks": [["title": "API", "prompt": "Maak de API."]]], sessionId: sessionId)
+
+        // While the plan waits, the task is feedback on the plan.
+        h.orchestrator.addTask(goalId: goalId, text: "  Ook een CSV-knop.  ")
+        #expect(h.orchestrator.goals(repoId: h.repoId).first?.status == .planning)
+        try await h.wait("feedback delivered") {
+            h.messages(sessionId).last?.contains("Voeg deze taak toe: Ook een CSV-knop.") == true && h.idle(sessionId)
+        }
+
+        _ = await h.call("propose_plan", ["tasks": [["title": "API", "prompt": "Maak de API."]]], sessionId: sessionId)
+        h.orchestrator.approvePlan(goalId: goalId)
+        try await h.wait("approval delivered") { h.messages(sessionId).last?.contains("goedgekeurd") == true && h.idle(sessionId) }
+
+        // Once it runs, the orchestrator hears the task and proposes its plan again.
+        h.orchestrator.addTask(goalId: goalId, text: "Ook een PDF-knop.")
+        h.orchestrator.addTask(goalId: goalId, text: "   ")
+        #expect(h.orchestrator.goals(repoId: h.repoId).first?.status == .running)
+        try await h.wait("task delivered") {
+            h.messages(sessionId).last?.contains("De gebruiker geeft je er een taak bij:\n\nOok een PDF-knop.") == true
+        }
+        #expect(h.messages(sessionId).last?.contains("propose_plan") == true)
+        await h.manager.shutdown()
+    }
+
     @Test func startTaskMakesAWorktreeAndASessionAndHearsItsTurn() async throws {
         let h = try await OrchestratorHarness()
         let (goal, sessionId) = try await h.planned(["Export API", "Export scherm"])

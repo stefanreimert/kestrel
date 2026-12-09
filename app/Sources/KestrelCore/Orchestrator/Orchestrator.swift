@@ -240,6 +240,18 @@ public final class Orchestrator: SessionHost {
         send(UserMessage(text: OrchestratorText.planRevision(feedback, images: images.count), images: images), to: goal)
     }
 
+    /// *+ Nieuw › Taak in …*: more work for a goal. While its plan waits for approval, the task is feedback on the
+    /// plan; otherwise the orchestrator hears it and proposes its plan again.
+    public func addTask(goalId: Int64, text: String, images: [PromptImage] = []) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, let goal = activeGoal(goalId) else { return }
+        if goal.status == .awaitingApproval {
+            revisePlan(goalId: goalId, feedback: localized("Voeg deze taak toe:") + " " + text, images: images)
+        } else {
+            send(UserMessage(text: OrchestratorText.newTask(text, images: images.count), images: images), to: goal)
+        }
+    }
+
     /// *Afwijzen*: the plan is not wanted; the goal stops.
     public func rejectPlan(goalId: Int64) {
         stopGoal(goalId: goalId)

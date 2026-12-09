@@ -44,6 +44,15 @@ public struct ToolCall: Sendable, Equatable {
         }
     }
 
+    /// `Bash(npm test)`, `Read(src/a.swift)`, or the bare name when there is nothing to add.
+    public var activity: String {
+        let detail = summary
+        let name = name.hasPrefix("mcp__") ? (name.components(separatedBy: "__").last ?? name) : name
+        guard !detail.isEmpty else { return name }
+        let short = detail.count > 80 ? String(detail.prefix(79)) + "…" : detail
+        return "\(name)(\(short))"
+    }
+
     /// The one thing that says what the call does: the command, file, pattern or URL.
     public var summary: String {
         for key in ["command", "file_path", "notebook_path", "path", "pattern", "url", "query", "skill", "description", "prompt"] {
@@ -114,6 +123,17 @@ public struct Conversation: Sendable, Equatable {
             if case .assistant(let text) = item.kind, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return text }
         }
         return nil
+    }
+
+    /// What the session does now, for the tree: the tool call that runs, else the last one, as `Bash(npm test)`.
+    public var currentActivity: String? {
+        var last: ToolCall?
+        for item in items.reversed() {
+            guard case .tool(let call) = item.kind else { continue }
+            if !call.isFinished { return call.activity }
+            if last == nil { last = call }
+        }
+        return last?.activity
     }
 
     public mutating func appendUser(_ text: String) {

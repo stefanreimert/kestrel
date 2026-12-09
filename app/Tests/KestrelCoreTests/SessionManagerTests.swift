@@ -393,6 +393,22 @@ final class SessionHarness {
         #expect(kinds.contains { if case .assistant = $0 { true } else { false } })
     }
 
+    @Test func currentActivityIsTheRunningToolCall() throws {
+        var conversation = Conversation()
+        #expect(conversation.currentActivity == nil)
+        for line in try Fixtures.lines("interrupt-control.jsonl") {
+            conversation.apply(StreamEvent.decode(line).event)
+        }
+        // The last call finished: it is still what the session did last.
+        let activity = try #require(conversation.currentActivity)
+        #expect(activity.hasPrefix("Bash("))
+        #expect(activity.contains("python3"))
+        let call = ToolCall(id: "t", name: "mcp__kestrel__status", input: .object([:]))
+        #expect(call.activity == "status")
+        let long = ToolCall(id: "u", name: "Read", input: .object(["file_path": .string(String(repeating: "a", count: 100))]))
+        #expect(long.activity.count == "Read()".count + 80)
+    }
+
     @Test func transcriptRebuildsTheConversation() throws {
         let entries = TranscriptReader.parse(try Fixtures.lines("transcript-interrupted-resumed.jsonl"))
         #expect(entries.count == 10)

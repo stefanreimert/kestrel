@@ -737,6 +737,16 @@
         }
       }
     },
+    "Bericht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message"
+          }
+        }
+      }
+    },
     "Bericht gestuurd: %@" : {
       "localizations" : {
         "en" : {
@@ -1107,6 +1117,16 @@
         }
       }
     },
+    "De gebruiker geeft je er een taak bij:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user gives you another task:"
+          }
+        }
+      }
+    },
     "De gebruiker heeft het plan goedgekeurd. Start de deeltaken die nu kunnen met start_task en sluit dan je beurt af." : {
       "localizations" : {
         "en" : {
@@ -1189,6 +1209,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The orchestrator does not write and only runs read-only commands. Read with Read, Grep and Glob, use one `git -C <folder> diff`, `log` or `show` per command for git, and let a subtask do the work."
+          }
+        }
+      }
+    },
+    "De sessie stopte met een fout." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session stopped with an error."
           }
         }
       }
@@ -2125,6 +2155,16 @@
         }
       }
     },
+    "Gemerged" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merged"
+          }
+        }
+      }
+    },
     "Gepland" : {
       "localizations" : {
         "en" : {
@@ -3013,6 +3053,26 @@
         }
       }
     },
+    "PR en klaar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR and done"
+          }
+        }
+      }
+    },
+    "PR open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR open"
+          }
+        }
+      }
+    },
     "Paars" : {
       "localizations" : {
         "en" : {
@@ -3029,6 +3089,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paths of this area: %@."
+          }
+        }
+      }
+    },
+    "Plan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan"
           }
         }
       }
@@ -3235,6 +3305,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Setup script failed; no session started"
+          }
+        }
+      }
+    },
+    "Slaapt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleeping"
           }
         }
       }
@@ -3495,6 +3575,16 @@
         }
       }
     },
+    "Toestemming" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission"
+          }
+        }
+      }
+    },
     "Toestemmingen" : {
       "localizations" : {
         "en" : {
@@ -3575,6 +3665,16 @@
         }
       }
     },
+    "Voeg deze taak toe:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add this task:"
+          }
+        }
+      }
+    },
     "Voer `git merge %@` uit en los de conflicten op in: %@." : {
       "localizations" : {
         "en" : {
@@ -3613,6 +3713,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "For work that touches more than one area:"
+          }
+        }
+      }
+    },
+    "Vraag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Question"
           }
         }
       }
@@ -3879,6 +3989,16 @@
         }
       }
     },
+    "Zet hem in je plan: leg het plan opnieuw voor met propose_plan. Deeltaken die al gestart of klaar zijn blijven staan; neem de deeltaken die nog niet gestart zijn opnieuw op als je ze nog wilt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put it in your plan: propose the plan again with propose_plan. Subtasks that started or are done stay; include the subtasks that did not start yet again if you still want them."
+          }
+        }
+      }
+    },
     "Zoek de oorzaak (bijvoorbeeld met `gh run view --log-failed`), los het op en commit de oplossing." : {
       "localizations" : {
         "en" : {
@@ -4075,6 +4195,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "denkt na"
+          }
+        }
+      }
+    },
+    "doel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "goal"
+          }
+        }
+      }
+    },
+    "eigen feature" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "own feature"
           }
         }
       }
