@@ -9,14 +9,14 @@ import Testing
         func bash(_ id: String, _ command: String, description: String? = nil) -> StreamEvent {
             var input: [String: JSONValue] = ["command": .string(command)]
             if let description { input["description"] = .string(description) }
-            return .assistant(blocks: [.toolUse(id: id, name: "Bash", input: .object(input))], usage: nil, parentToolUseId: nil, model: "m")
+            return .assistant(blocks: [.toolUse(id: id, name: "Bash", input: .object(input))], usage: nil, parentToolUseId: nil, model: "m", messageId: nil)
         }
         func result(_ id: String, _ text: String, error: Bool = false) -> StreamEvent {
             .user(blocks: [.toolResult(toolUseId: id, content: text, isError: error)], isReplay: false, parentToolUseId: nil)
         }
         conversation.apply(bash("1", "npm install zod", description: "Install zod"), at: start)
         conversation.apply(result("1", "added 1 package"), at: start.addingTimeInterval(4))
-        conversation.apply(.assistant(blocks: [.toolUse(id: "2", name: "Read", input: ["file_path": "a.ts"])], usage: nil, parentToolUseId: nil, model: "m"), at: start)
+        conversation.apply(.assistant(blocks: [.toolUse(id: "2", name: "Read", input: ["file_path": "a.ts"])], usage: nil, parentToolUseId: nil, model: "m", messageId: nil), at: start)
         conversation.apply(bash("3", "npx tsc --noEmit"), at: start.addingTimeInterval(10))
         conversation.apply(result("3", "error TS2322", error: true), at: start.addingTimeInterval(16))
         conversation.apply(bash("4", "npm test -- checkout\n# and more"), at: start.addingTimeInterval(20))

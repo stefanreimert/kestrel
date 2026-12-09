@@ -4,12 +4,12 @@ import KestrelCore
 
 /// The tabs of Instellingen; the selected one is remembered (and set when a notification opens Updates).
 enum SettingsTab: String {
-    case general, claude, updates
+    case general, agents, claude, updates
 
     static let storageKey = "settingsTab"
 }
 
-/// Instellingen: Algemeen (theme, sessions, worktrees), Claude Code and Updates.
+/// Instellingen: Algemeen (theme, sessions, worktrees), Agents, Claude Code and Updates.
 struct SettingsView: View {
     @AppStorage(SettingsTab.storageKey) private var tab = SettingsTab.general.rawValue
 
@@ -18,6 +18,9 @@ struct SettingsView: View {
             GeneralSettings()
                 .tabItem { Label("Algemeen", systemImage: "gearshape") }
                 .tag(SettingsTab.general.rawValue)
+            AgentSettings()
+                .tabItem { Label("Agents", systemImage: "point.3.connected.trianglepath.dotted") }
+                .tag(SettingsTab.agents.rawValue)
             ScrollView {
                 ClaudeSetupView(showsIntro: false).padding(20)
             }
@@ -28,6 +31,37 @@ struct SettingsView: View {
                 .tabItem { Label("Updates", systemImage: "arrow.down.circle") }
                 .tag(SettingsTab.updates.rawValue)
         }
+    }
+}
+
+/// Instellingen › Agents: the model of subagents and how deep they may go (decisions Z and AA).
+private struct AgentSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Model", selection: Binding(
+                    get: { model.settings.subagentModel },
+                    set: { value in model.update { $0.subagentModel = value } }
+                )) {
+                    ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
+                }
+                Stepper(value: Binding(get: { model.settings.maxSubagentDepth },
+                                       set: { value in model.update { $0.maxSubagentDepth = value } }),
+                        in: 1...3) {
+                    LabeledContent("Hulpagents diep", value: "\(model.settings.maxSubagentDepth)")
+                }
+            } header: {
+                Text("Hulpagents")
+            } footer: {
+                Text("Hulpagents krijgen dit model, tenzij de agent die ze start zelf een model kiest. Bij 2 mag een hulpagent nog één laag starten; een diepere aanroep weigert Kestrel met een reden. Geldt voor sessies die daarna starten.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 520)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

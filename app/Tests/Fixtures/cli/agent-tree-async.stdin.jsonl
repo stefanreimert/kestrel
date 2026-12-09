@@ -1,0 +1,2 @@
+{"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Use the Agent tool with subagent_type outer. Tell outer to use the Agent tool with subagent_type inner, and tell inner to run the Bash command: touch inner-was-here.txt. Reply in one line."}]}}
+{"type": "control_response", "response": {"subtype": "success", "request_id": "f652f665-9ea5-4169-9004-40c43f086767", "response": {"behavior": "allow"}}}

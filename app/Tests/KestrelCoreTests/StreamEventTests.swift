@@ -47,7 +47,7 @@ import Testing
         #expect(info.mcpServers.contains { $0.status == "needs-auth" })
 
         let texts = events.flatMap { event -> [String] in
-            if case .assistant(let blocks, _, _, _) = event {
+            if case .assistant(let blocks, _, _, _, _) = event {
                 return blocks.compactMap { if case .text(let t) = $0 { t } else { nil } }
             }
             return []
@@ -109,7 +109,7 @@ import Testing
     @Test func toolUseBlocksKeepTheirInput() throws {
         let events = try Fixtures.lines("interrupt-sigint.jsonl").map { StreamEvent.decode($0).event }
         let tools = events.flatMap { event -> [ContentBlock] in
-            if case .assistant(let blocks, _, _, _) = event { return blocks }
+            if case .assistant(let blocks, _, _, _, _) = event { return blocks }
             return []
         }
         let use = try #require(tools.first { if case .toolUse = $0 { true } else { false } })
@@ -157,7 +157,7 @@ import Testing
         // Assistant content as a plain string and unknown block types.
         // An image block without data is still an image, without the image.
         let assistant = StreamEvent.decode(#"{"type":"assistant","message":{"content":[{"type":"video"},{"type":"image"},{"type":"text","text":"hi"}]}}"#).event
-        #expect(assistant == .assistant(blocks: [.other("video"), .image(nil), .text("hi")], usage: nil, parentToolUseId: nil, model: nil))
+        #expect(assistant == .assistant(blocks: [.other("video"), .image(nil), .text("hi")], usage: nil, parentToolUseId: nil, model: nil, messageId: nil))
     }
 
     @Test func toolResultContentAsBlocks() {

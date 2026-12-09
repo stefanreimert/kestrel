@@ -25,6 +25,8 @@ public final class SessionRuntime {
     public internal(set) var pending: [PendingRequest] = []
     /// Tasks the CLI runs in the background (`background_tasks_changed`); they can outlast the turn.
     public internal(set) var backgroundTasks: [BackgroundTaskInfo] = []
+    /// The subagents and background commands under the main agent (PLAN, fase 8).
+    public internal(set) var agentTree = AgentTree()
 
     /// Subagents in the background. When they finish, the CLI starts a turn of its own (NOTES).
     public var backgroundAgents: [BackgroundTaskInfo] { backgroundTasks.filter(\.isAgent) }
@@ -102,6 +104,8 @@ public final class SessionManager {
     /// All sessions, oldest first.
     public private(set) var sessions: [Session] = []
     public private(set) var runtimes: [Int64: SessionRuntime] = [:]
+    /// Agent trees as saved, for sessions whose runtime has not loaded (after a restart); see `agentTree(_:)`.
+    public private(set) var savedAgentTrees: [Int64: AgentTree] = [:]
     /// Latest subscription limits from `rate_limit_event`.
     public private(set) var rateLimit: RateLimitInfo?
     /// The queue waits until this moment because the limit was reached.
@@ -175,8 +179,28 @@ public final class SessionManager {
         runtime.loaded = true
         runtime.totalUsage = (try? database.totalUsage(sessionId: id)) ?? TokenUsage()
         runtime.contextTokens = session.contextTokens
+        runtime.agentTree = AgentTree(restoring: ((try? database.agentRuns(sessionId: id)) ?? []).map(\.node))
+        savedAgentTrees[id] = nil
         guard session.cliStarted, let url = transcriptURL(for: session) else { return }
         runtime.conversation = Conversation.from(transcript: TranscriptReader.read(url))
+    }
+
+    /// The subagents and background commands of a session: live once its runtime has loaded, otherwise as saved.
+    public func agentTree(_ id: Int64) -> AgentTree {
+        if let runtime = runtimes[id], runtime.loaded { return runtime.agentTree }
+        return savedAgentTrees[id] ?? AgentTree()
+    }
+
+    /// What a subagent did (from its transcript) or what a background command printed (from its output file).
+    public func output(of taskId: String, in id: Int64) -> [OutputLine] {
+        guard let node = agentTree(id).node(taskId) else { return [] }
+        if node.kind == .command {
+            guard let file = node.outputFile, let text = try? String(contentsOfFile: file, encoding: .utf8) else { return [] }
+            return SubagentOutput.lines(commandOutput: text)
+        }
+        guard let session = session(id), let main = transcriptURL(for: session) else { return [] }
+        let url = TranscriptReader.subagentTranscript(main: main, taskId: taskId)
+        return SubagentOutput.lines(TranscriptReader.read(url, sidechain: true))
     }
 
     public func transcriptURL(for session: Session) -> URL? {
@@ -189,8 +213,12 @@ public final class SessionManager {
     /// Reads the sessions and continues what the last run left: busy turns go back into the queue with
     /// `resumeTurn`, so they continue with `--resume` (NOTES, "Hervatten").
     public func restore() {
-        // Requests from the last run belonged to processes that are gone.
-        do { try database.expireOpenRequests() } catch { report(error) }
+        // Requests and subagents from the last run belonged to processes that are gone.
+        do {
+            try database.expireOpenRequests()
+            try database.stopOpenAgentRuns()
+            savedAgentTrees = try database.agentRunsBySession().mapValues { AgentTree(restoring: $0.map(\.node)) }
+        } catch { report(error) }
         reload()
         for session in sessions where session.status.isActive {
             update(session.id!) { s in
@@ -276,6 +304,15 @@ public final class SessionManager {
         send(UserMessage(text: text), to: id)
     }
 
+    /// A message to a subagent: it goes to the main agent, with who it is about (PLAN, fase 8 task 5).
+    public func send(_ message: UserMessage, to id: Int64, about taskId: String) {
+        var message = message
+        if let node = runtimes[id]?.agentTree.node(taskId), !message.isEmpty {
+            message.text = node.messageAbout(message.text.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        send(message, to: id)
+    }
+
     /// Sends a follow-up with images; they wait with the text in the queue, also across a restart of the app.
     public func send(_ message: UserMessage, to id: Int64) {
         let message = message.trimmed
@@ -342,6 +379,36 @@ public final class SessionManager {
             runtime.log.add(.control, localized("onderbreken"), json: JSONValue.parse(line))
         } catch {
             runtime.log.add(.error, localized("onderbreken mislukt: \(error.localizedDescription)"), isError: true)
+        }
+    }
+
+    /// Changes the agent tree and saves the nodes that changed.
+    private func applyToAgentTree(_ runtime: SessionRuntime, _ change: (inout AgentTree) -> Void) {
+        let before = runtime.agentTree
+        change(&runtime.agentTree)
+        guard runtime.agentTree != before else { return }
+        for node in runtime.agentTree.nodes where AgentTree.isSaved(node) && before.node(node.id) != node {
+            do {
+                try database.save(agentRun: node, sessionId: runtime.sessionId)
+            } catch {
+                report(error)
+            }
+        }
+    }
+
+    /// Stops one subagent or background command; the main agent and the rest go on (*Stop deze subagent*). Its
+    /// subagents and commands stop with it (NOTES, "Agentboom").
+    public func stopSubagent(_ id: Int64, taskId: String) {
+        guard let runtime = runtimes[id], let process = runtime.process,
+              runtime.agentTree.node(taskId)?.isRunning == true else { return }
+        let line = StdinMessage.stopTask("stop-\(UUID().uuidString.prefix(8))", taskId: taskId)
+        do {
+            try process.write(line)
+            applyToAgentTree(runtime) { $0.markStopRequested(taskId) }
+            runtime.log.add(.control, "stop_task · \(runtime.agentTree.node(taskId)?.name ?? taskId)", json: JSONValue.parse(line),
+                            isSubagent: true)
+        } catch {
+            runtime.log.add(.error, localized("stoppen mislukt: \(error.localizedDescription)"), isError: true)
         }
     }
 
@@ -472,7 +539,7 @@ public final class SessionManager {
         }
         let state: PendingRequest.State = record.kind == .tool ? (decision.isAllow ? .allowed : .denied) : .answered
         let text = summary ?? Self.describe(decision)
-        runtime.log.add(.permission, "\(record.tool) · \(text)", json: JSONValue.parse(line))
+        runtime.log.add(.permission, "\(record.tool) · \(text)", json: JSONValue.parse(line), isSubagent: record.agentId != nil)
         close(record, runtime: runtime, state: state, answer: text)
         // A plan approved with a mode, or "Edits automatisch" for the rest of the session.
         if case .allow(_, let updates) = decision {
@@ -509,6 +576,10 @@ public final class SessionManager {
 
     private func receive(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
         let id = runtime.sessionId
+        if permission.startsSubagent {
+            answerAgentCall(permission, runtime: runtime, process: process)
+            return
+        }
         if runtime.hosted, let host, case .answer(let decision, let summary) = host.decide(permission, sessionId: id) {
             let line = StdinMessage.permission(permission.requestId, decision)
             try? process.write(line)
@@ -534,6 +605,29 @@ public final class SessionManager {
         } catch {
             report(error)
             try? process.write(StdinMessage.permission(permission.requestId, .deny(message: localized("Kestrel kon de vraag niet bewaren."))))
+        }
+    }
+
+    /// Every `Agent` call comes here through the ask rule (decision AA). Kestrel answers it without a card:
+    /// allowed up to *Hulpagents diep*, refused deeper with a reason Claude reads.
+    private func answerAgentCall(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
+        let limit = max(1, ((try? database.settings()) ?? AppSettings()).maxSubagentDepth)
+        let depth = runtime.agentTree.depthOfNewAgent(startedBy: permission.agentId)
+        let decision: Decision
+        let summary: String
+        if depth > limit {
+            decision = .deny(message: localized("Kestrel staat hier maar \(limit) lagen hulpagents toe; deze zou laag \(depth) worden. Doe dit werk zelf of meld het aan wie jou de opdracht gaf."))
+            summary = localized("geweigerd: laag \(depth), het maximum is \(limit)")
+        } else {
+            decision = .allow()
+            summary = localized("toegestaan: laag \(depth)")
+        }
+        let line = StdinMessage.permission(permission.requestId, decision)
+        do {
+            try process.write(line)
+            runtime.log.add(.permission, "\(permission.toolName) · \(summary)", json: JSONValue.parse(line), isSubagent: true)
+        } catch {
+            runtime.log.add(.error, localized("antwoord versturen mislukt: \(error.localizedDescription)"), isError: true)
         }
     }
 
@@ -650,7 +744,7 @@ public final class SessionManager {
         var options = LaunchConfig.Options(
             sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model,
             mode: session.effectiveMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
-            repoRoot: repo.url)
+            repoRoot: repo.url, subagentModel: settings.subagentModel)
         if let hosted {
             options.allowRules = hosted.allowedTools
             options.appendSystemPrompt = hosted.systemPrompt
@@ -786,6 +880,7 @@ public final class SessionManager {
 
     private func handle(_ event: StreamEvent, runtime: SessionRuntime, process: ClaudeProcess) {
         let id = runtime.sessionId
+        applyToAgentTree(runtime) { $0.apply(event) }
         switch event {
         case .systemInit(let info):
             runtime.reportedModel = info.model
@@ -811,7 +906,7 @@ public final class SessionManager {
                 settleAfterTurn(runtime, after: configuration.backgroundSettleDelay)
                 scheduleIdleStop(runtime)
             }
-        case .assistant(_, let usage, let parent, _):
+        case .assistant(_, let usage, let parent, _, _):
             runtime.conversation.apply(event)
             if parent == nil, let usage, usage.contextTokens > 0 { runtime.contextTokens = usage.contextTokens }
         case .user:
@@ -997,6 +1092,8 @@ public final class SessionManager {
         let reason = runtime.stopReason
         let leftover = runtime.outbox
         runtime.backgroundTasks = []
+        // Subagents and background commands end with the process.
+        applyToAgentTree(runtime) { $0.stopRunning() }
         expirePending(runtime)
         runtime.process = nil
         runtime.stopReason = nil

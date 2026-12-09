@@ -20,7 +20,9 @@ import Testing
             "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
             "--session-id", "abc", "--model", "sonnet", "--permission-mode", "acceptEdits",
             "--permission-prompt-tool", "stdio",
+            "--settings", #"{"permissions":{"ask":["Agent"]}}"#, "--forward-subagent-text",
         ])
+        #expect(config.environment["CLAUDE_CODE_SUBAGENT_MODEL"] == nil)
         #expect(config.environment["WORKTREE"] == worktree.path)
         #expect(config.environment["PORT"] == "3004")
         #expect(config.environment["HOME"] == "/Users/user")
@@ -33,6 +35,14 @@ import Testing
         #expect(config.environment["CLAUDE_CODE_ENTRYPOINT"] == nil)
         #expect(config.environment["CLAUDECODE"] == nil)
         #expect(config.environment["PORT"] == nil)
+    }
+
+    @Test func subagentsGetTheirDefaultModel() {
+        // Set after the CLAUDE_CODE_ variables of the surrounding environment are removed.
+        let config = make(.init(sessionId: "abc", resume: false, model: .opus, mode: .default, trusted: true,
+                                subagentModel: .haiku))
+        #expect(config.environment["CLAUDE_CODE_SUBAGENT_MODEL"] == "haiku")
+        #expect(config.environment["CLAUDE_CODE_ENTRYPOINT"] == nil)
     }
 
     @Test func resumeUsesResumeFlag() {

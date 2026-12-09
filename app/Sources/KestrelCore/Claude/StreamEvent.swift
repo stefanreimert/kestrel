@@ -131,6 +131,62 @@ public struct BackgroundTaskInfo: Sendable, Equatable {
     public var isAgent: Bool { type.hasSuffix("_agent") }
 }
 
+/// A subagent or a background command, from `system/task_started`, `task_progress`, `task_updated` and
+/// `task_notification` (NOTES, "Agentboom op 2.1.311"). Fields the CLI leaves out stay nil.
+public struct TaskEvent: Sendable, Equatable {
+    public enum Kind: String, Sendable {
+        case started, progress, updated, notification
+    }
+
+    public var kind: Kind
+    public var taskId: String
+    /// The `tool_use` that started it (an `Agent` call, or a `Bash` call with `run_in_background`).
+    public var toolUseId: String?
+    /// `local_agent` for a subagent, `local_bash` for a command.
+    public var taskType: String?
+    /// The task of the agent that started it; nil when the main agent did.
+    public var parentTaskId: String?
+    /// `spawn_depth`: 1 when the main agent started it, 2 when a subagent did.
+    public var depth: Int?
+    public var subagentType: String?
+    public var description: String?
+    public var prompt: String?
+    public var isBackgrounded: Bool?
+    /// `patch.status` of `task_updated` (`completed`, `killed`, …) or `status` of `task_notification`
+    /// (`completed`, `stopped`, …).
+    public var status: String?
+    /// The agent's final report (`task_notification.summary`).
+    public var summary: String?
+    public var lastToolName: String?
+    public var totalTokens: Int?
+    public var toolUses: Int?
+    public var outputFile: String?
+    public var endTime: Date?
+
+    public init(kind: Kind, taskId: String, toolUseId: String? = nil, taskType: String? = nil, parentTaskId: String? = nil,
+                depth: Int? = nil, subagentType: String? = nil, description: String? = nil, prompt: String? = nil,
+                isBackgrounded: Bool? = nil, status: String? = nil, summary: String? = nil, lastToolName: String? = nil,
+                totalTokens: Int? = nil, toolUses: Int? = nil, outputFile: String? = nil, endTime: Date? = nil) {
+        self.kind = kind
+        self.taskId = taskId
+        self.toolUseId = toolUseId
+        self.taskType = taskType
+        self.parentTaskId = parentTaskId
+        self.depth = depth
+        self.subagentType = subagentType
+        self.description = description
+        self.prompt = prompt
+        self.isBackgrounded = isBackgrounded
+        self.status = status
+        self.summary = summary
+        self.lastToolName = lastToolName
+        self.totalTokens = totalTokens
+        self.toolUses = toolUses
+        self.outputFile = outputFile
+        self.endTime = endTime
+    }
+}
+
 public struct ResultInfo: Sendable, Equatable {
     public var subtype: String
     public var isError: Bool
@@ -161,9 +217,12 @@ public enum StreamEvent: Sendable, Equatable {
     case apiRetry(attempt: Int?, maxRetries: Int?, delayMs: Int?, error: String?)
     /// The full list of tasks that now run in the background (`system/background_tasks_changed`).
     case backgroundTasks([BackgroundTaskInfo])
+    /// A subagent or background command started, made progress, changed status or finished.
+    case task(TaskEvent)
     /// Any other `system` subtype (hooks, thinking tokens, tasks, compaction…).
     case system(subtype: String)
-    case assistant(blocks: [ContentBlock], usage: TokenUsage?, parentToolUseId: String?, model: String?)
+    /// `messageId` is the API message: the CLI sends one event per content block, each with the same usage.
+    case assistant(blocks: [ContentBlock], usage: TokenUsage?, parentToolUseId: String?, model: String?, messageId: String?)
     case user(blocks: [ContentBlock], isReplay: Bool, parentToolUseId: String?)
     case rateLimit(RateLimitInfo)
     case result(ResultInfo)
@@ -191,7 +250,7 @@ public enum StreamEvent: Sendable, Equatable {
             return .assistant(blocks: ContentBlock.blocks(of: message?["content"]),
                               usage: TokenUsage(message?["usage"]),
                               parentToolUseId: json["parent_tool_use_id"]?.string,
-                              model: message?["model"]?.string)
+                              model: message?["model"]?.string, messageId: message?["id"]?.string)
         case "user":
             return .user(blocks: ContentBlock.blocks(of: json["message"]?["content"]),
                          isReplay: json["isReplay"]?.bool ?? false,
@@ -243,9 +302,28 @@ public enum StreamEvent: Sendable, Equatable {
                                       description: task["description"]?.string,
                                       subagentType: task["subagent_type"]?.string)
             })
+        case "task_started", "task_progress", "task_updated", "task_notification":
+            guard let task = decodeTask(json, subtype: subtype) else { return .system(subtype: subtype) }
+            return .task(task)
         default:
             return .system(subtype: subtype)
         }
+    }
+
+    private static func decodeTask(_ json: JSONValue, subtype: String) -> TaskEvent? {
+        guard let taskId = json["task_id"]?.string,
+              let kind = TaskEvent.Kind(rawValue: String(subtype.dropFirst("task_".count))) else { return nil }
+        let patch = json["patch"]
+        let usage = json["usage"]
+        let end = (patch?["end_time"] ?? json["end_time"])?.double.map { Date(timeIntervalSince1970: $0 > 1e12 ? $0 / 1000 : $0) }
+        return TaskEvent(
+            kind: kind, taskId: taskId, toolUseId: json["tool_use_id"]?.string, taskType: json["task_type"]?.string,
+            parentTaskId: json["parent_task_id"]?.string, depth: json["spawn_depth"]?.int,
+            subagentType: json["subagent_type"]?.string, description: json["description"]?.string,
+            prompt: json["prompt"]?.string, isBackgrounded: json["is_backgrounded"]?.bool,
+            status: patch?["status"]?.string ?? json["status"]?.string, summary: json["summary"]?.string,
+            lastToolName: json["last_tool_name"]?.string, totalTokens: usage?["total_tokens"]?.int,
+            toolUses: usage?["tool_uses"]?.int, outputFile: json["output_file"]?.string, endTime: end)
     }
 
     private static func decodeRateLimit(_ info: JSONValue) -> RateLimitInfo {
@@ -315,6 +393,11 @@ public enum StdinMessage {
 
     public static func setPermissionMode(_ requestId: String, _ mode: PermissionMode) -> String {
         control(requestId, ["subtype": "set_permission_mode", "mode": .string(mode.rawValue)])
+    }
+
+    /// Stops one subagent or background command without interrupting the turn (NOTES, "Agentboom").
+    public static func stopTask(_ requestId: String, taskId: String) -> String {
+        control(requestId, ["subtype": "stop_task", "task_id": .string(taskId)])
     }
 
     public static func setModel(_ requestId: String, _ model: ModelChoice) -> String {

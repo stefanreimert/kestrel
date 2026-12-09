@@ -1,0 +1,4 @@
+{"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Use the Agent tool with subagent_type outer and run_in_background false. Tell outer to do these steps in order: 1) run the Bash command 'sleep 25' with run_in_background true; 2) use the Agent tool with subagent_type inner and tell inner to run the Bash command 'sleep 20 && echo inner-finished'; 3) reply in one line with what happened. Then reply in one line."}]}}
+{"type": "control_response", "response": {"subtype": "success", "request_id": "7d8d6009-592f-4416-af31-8daf72dd43c7", "response": {"behavior": "allow"}}}
+{"type": "control_response", "response": {"subtype": "success", "request_id": "13bf0e96-65f4-429b-aa6d-9ae0d3a28f96", "response": {"behavior": "allow"}}}
+{"type": "control_request", "request_id": "stop-1", "request": {"subtype": "stop_task", "task_id": "a8342cb56da25d891"}}

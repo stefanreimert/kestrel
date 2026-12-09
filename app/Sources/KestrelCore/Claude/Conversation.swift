@@ -155,7 +155,7 @@ public struct Conversation: Sendable, Equatable {
     /// Applies one live event.
     public mutating func apply(_ event: StreamEvent, at now: Date = Date()) {
         switch event {
-        case .assistant(let blocks, _, let parent, let model):
+        case .assistant(let blocks, _, let parent, let model, _):
             guard parent == nil, model != "<synthetic>" else { return }
             for block in blocks { addAssistant(block, at: now) }
         case .user(let blocks, let isReplay, let parent):

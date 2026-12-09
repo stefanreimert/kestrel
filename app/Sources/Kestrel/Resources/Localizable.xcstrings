@@ -833,6 +833,22 @@
         }
       }
     },
+    "%lld tools" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tools"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tools"
+          }
+        }
+      }
+    },
     "%lld van %lld bekeken" : {
       "localizations" : {
         "en" : {
@@ -1268,6 +1284,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 repo"
+          }
+        }
+      }
+    },
+    "1 tool" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 tool"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 tool"
           }
         }
       }
@@ -2156,6 +2188,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Message to %@"
+          }
+        }
+      }
+    },
+    "Bericht aan de hoofdagent van %@…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message to the main agent of %@…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bericht aan de hoofdagent van %@…"
           }
         }
       }
@@ -3080,6 +3128,22 @@
         }
       }
     },
+    "Commando" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commando"
+          }
+        }
+      }
+    },
     "Commando's" : {
       "localizations" : {
         "en" : {
@@ -3724,6 +3788,22 @@
         }
       }
     },
+    "De uitvoer verschijnt hier als het commando klaar is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The output appears here when the command has finished."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De uitvoer verschijnt hier als het commando klaar is."
+          }
+        }
+      }
+    },
     "De worktree is opgeruimd" : {
       "localizations" : {
         "en" : {
@@ -3898,6 +3978,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze repo heeft nog geen worktrees van Kestrel. Kies Nieuwe worktree."
+          }
+        }
+      }
+    },
+    "Deze subagent wacht op jou. De vraag staat bij de hoofdagent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This subagent is waiting for you. The request is with the main agent."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze subagent wacht op jou. De vraag staat bij de hoofdagent."
           }
         }
       }
@@ -4326,6 +4422,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A project is one client or product. It can consist of one or more repos."
+          }
+        }
+      }
+    },
+    "Een subagent spreek je niet direct aan. Je bericht gaat naar de hoofdagent van %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't talk to a subagent directly. Your message goes to the main agent of %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een subagent spreek je niet direct aan. Je bericht gaat naar de hoofdagent van %@."
           }
         }
       }
@@ -4876,6 +4988,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen terminal"
+          }
+        }
+      }
+    },
+    "Geen uitvoer bewaard." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No output kept."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen uitvoer bewaard."
           }
         }
       }
@@ -5498,6 +5626,22 @@
         }
       }
     },
+    "Het transcript van deze subagent is niet (meer) te vinden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The transcript of this subagent can't be found (any more)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het transcript van deze subagent is niet (meer) te vinden."
+          }
+        }
+      }
+    },
     "Hier wacht iets op jou" : {
       "localizations" : {
         "en" : {
@@ -5562,6 +5706,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hooks and MCP servers run code on your Mac. They only run once you trust the repo."
+          }
+        }
+      }
+    },
+    "Hulpagents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagents"
+          }
+        }
+      }
+    },
+    "Hulpagents diep" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagent depth"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagents diep"
+          }
+        }
+      }
+    },
+    "Hulpagents krijgen dit model, tenzij de agent die ze start zelf een model kiest. Bij 2 mag een hulpagent nog één laag starten; een diepere aanroep weigert Kestrel met een reden. Geldt voor sessies die daarna starten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagents get this model unless the agent that starts them picks one itself. At 2, a subagent may start one more layer; Kestrel refuses a deeper call with a reason. Applies to sessions that start afterwards."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagents krijgen dit model, tenzij de agent die ze start zelf een model kiest. Bij 2 mag een hulpagent nog één laag starten; een diepere aanroep weigert Kestrel met een reden. Geldt voor sessies die daarna starten."
           }
         }
       }
@@ -6730,6 +6922,22 @@
         }
       }
     },
+    "Naar de hoofdagent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to main agent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naar de hoofdagent"
+          }
+        }
+      }
+    },
     "Naar de schrijvende sessie van de worktree, of een nieuwe sessie als die er niet is" : {
       "localizations" : {
         "en" : {
@@ -7398,6 +7606,22 @@
         }
       }
     },
+    "Nog niets te zien." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to see yet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog niets te zien."
+          }
+        }
+      }
+    },
     "Notities" : {
       "localizations" : {
         "en" : {
@@ -7728,6 +7952,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prompt"
+          }
+        }
+      }
+    },
+    "Opdracht van %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task from %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opdracht van %@"
+          }
+        }
+      }
+    },
+    "Opdracht van de hoofdagent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task from the main agent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opdracht van de hoofdagent"
           }
         }
       }
@@ -9528,6 +9784,22 @@
         }
       }
     },
+    "Stop deze subagent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop this subagent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop deze subagent"
+          }
+        }
+      }
+    },
     "Stop het claude-proces; een volgend bericht hervat de sessie" : {
       "localizations" : {
         "en" : {
@@ -9540,6 +9812,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop het claude-proces; een volgend bericht hervat de sessie"
+          }
+        }
+      }
+    },
+    "Stoppen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppen"
+          }
+        }
+      }
+    },
+    "Stopt deze subagent en wat hij startte; de hoofdagent en de rest gaan door" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops this subagent and what it started; the main agent and the rest carry on"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopt deze subagent en wat hij startte; de hoofdagent en de rest gaan door"
+          }
+        }
+      }
+    },
+    "Stopt dit commando; de agents gaan door" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops this command; the agents carry on"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopt dit commando; de agents gaan door"
+          }
+        }
+      }
+    },
+    "Stuur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuur"
           }
         }
       }
@@ -10220,6 +10556,22 @@
         }
       }
     },
+    "Toon vraag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show request"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon vraag"
+          }
+        }
+      }
+    },
     "Transcript" : {
       "localizations" : {
         "en" : {
@@ -10280,6 +10632,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uitklappen"
+          }
+        }
+      }
+    },
+    "Uitvoer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Output"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitvoer"
           }
         }
       }
@@ -10402,6 +10770,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vernieuwen"
+          }
+        }
+      }
+    },
+    "Verslag aan %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report to %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verslag aan %@"
+          }
+        }
+      }
+    },
+    "Verslag aan de hoofdagent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report to the main agent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verslag aan de hoofdagent"
           }
         }
       }
@@ -11620,6 +12020,38 @@
         }
       }
     },
+    "afgelopen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "finished"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "afgelopen"
+          }
+        }
+      }
+    },
+    "alleen kijken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "view only"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alleen kijken"
+          }
+        }
+      }
+    },
     "alles afgehandeld" : {
       "localizations" : {
         "en" : {
@@ -11942,6 +12374,38 @@
         }
       }
     },
+    "en nog %lld eerdere hulpagents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "and %lld earlier subagents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en nog %lld eerdere hulpagents"
+          }
+        }
+      }
+    },
+    "en nog 1 eerdere hulpagent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "and 1 earlier subagent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en nog 1 eerdere hulpagent"
+          }
+        }
+      }
+    },
     "feat/naam" : {
       "localizations" : {
         "en" : {
@@ -12096,6 +12560,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "started %@"
+          }
+        }
+      }
+    },
+    "gestopt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stopped"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gestopt"
           }
         }
       }
@@ -12276,6 +12756,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "laatst: %@ %@"
+          }
+        }
+      }
+    },
+    "live" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "live"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "live"
           }
         }
       }
@@ -12476,6 +12972,22 @@
         }
       }
     },
+    "op de achtergrond" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in the background"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "op de achtergrond"
+          }
+        }
+      }
+    },
     "opgehaald %@ · elke 5 minuten" : {
       "localizations" : {
         "en" : {
@@ -12520,6 +13032,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "poort %@"
+          }
+        }
+      }
+    },
+    "proces op de achtergrond" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "background process"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "proces op de achtergrond"
           }
         }
       }
@@ -12656,6 +13184,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "quiet"
+          }
+        }
+      }
+    },
+    "stopt…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stopping…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stopt…"
           }
         }
       }
@@ -12830,6 +13374,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "· Claude schrijft pas code na jouw akkoord"
+          }
+        }
+      }
+    },
+    "· subagent %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· subagent %1$@ %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· subagent %@ %@"
           }
         }
       }

@@ -553,6 +553,22 @@
         }
       }
     },
+    "Achtergrond" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Achtergrond"
+          }
+        }
+      }
+    },
     "Afgerond zonder pull request" : {
       "localizations" : {
         "en" : {
@@ -2531,6 +2547,22 @@
         }
       }
     },
+    "Hulpagents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagents"
+          }
+        }
+      }
+    },
     "In het plan" : {
       "localizations" : {
         "en" : {
@@ -3063,6 +3095,38 @@
         }
       }
     },
+    "Over de hulpagent %@ (%@):" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the subagent %@ (%@):"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over de hulpagent %@ (%@):"
+          }
+        }
+      }
+    },
+    "Over de hulpagent %@:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the subagent %@:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over de hulpagent %@:"
+          }
+        }
+      }
+    },
     "Overlap:" : {
       "localizations" : {
         "en" : {
@@ -3533,6 +3597,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel ondersteunt '%@' niet."
+          }
+        }
+      }
+    },
+    "Kestrel staat hier maar %lld lagen hulpagents toe; deze zou laag %lld worden. Doe dit werk zelf of meld het aan wie jou de opdracht gaf." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel allows only %lld layers of subagents here; this one would be layer %lld. Do this work yourself or report back to whoever gave you the task."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel staat hier maar %lld lagen hulpagents toe; deze zou laag %lld worden. Doe dit werk zelf of meld het aan wie jou de opdracht gaf."
           }
         }
       }
@@ -4045,6 +4125,22 @@
         }
       }
     },
+    "achtergrondtaak" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "background task"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "achtergrondtaak"
+          }
+        }
+      }
+    },
     "afbeelding" : {
       "localizations" : {
         "en" : {
@@ -4297,6 +4393,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "denied (the orchestrator only reads)"
+          }
+        }
+      }
+    },
+    "geweigerd: laag %lld, het maximum is %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "refused: layer %lld, the maximum is %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "geweigerd: laag %lld, het maximum is %lld"
           }
         }
       }
@@ -4745,6 +4857,38 @@
         }
       }
     },
+    "stoppen mislukt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stopping failed: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stoppen mislukt: %@"
+          }
+        }
+      }
+    },
+    "subagent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subagent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subagent"
+          }
+        }
+      }
+    },
     "toegestaan (alleen lezen)" : {
       "localizations" : {
         "en" : {
@@ -4761,6 +4905,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "allowed (Kestrel's tool)"
+          }
+        }
+      }
+    },
+    "toegestaan: laag %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allowed: layer %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toegestaan: laag %lld"
           }
         }
       }
@@ -5021,6 +5181,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "‘%1$@’ is te groot (%2$lld MB); het maximum is %3$lld MB."
+          }
+        }
+      }
+    },
+    "… nog %lld regels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "… %lld more lines"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "… nog %lld regels"
           }
         }
       }

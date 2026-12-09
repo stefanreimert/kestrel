@@ -128,6 +128,40 @@ import Testing
         #expect(try db.usage(sessionId: session.id!).isEmpty)
     }
 
+    @Test func agentRunsAreSavedUpdatedAndClosed() throws {
+        let db = try AppDatabase.inMemory()
+        let repo = try db.insert(Repo(name: "demo", path: "/tmp/demo", remote: nil, defaultBranch: "main",
+                                      worktreeRoot: "/tmp/wt", portRangeStart: 3001, portRangeEnd: 3010))
+        let worktree = try db.insert(Worktree(repoId: repo.id!, path: "/tmp/wt/a", branch: "a", baseBranch: "origin/main", port: 3001))
+        let session = try db.insert(Session(worktreeId: worktree.id!, title: "Iets", model: .sonnet, permissionMode: .default))
+        let id = try #require(session.id)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var outer = SubagentNode(id: "a1", kind: .agent, toolUseId: "toolu_1", depth: 1, name: "Explore", subject: "Kijk rond",
+                                 prompt: "Lees src", model: "claude-haiku-5-5", startedAt: start)
+        let command = SubagentNode(id: "b1", kind: .command, parentId: "a1", depth: 2, name: "Bash", subject: "npm test",
+                                   isBackground: true, startedAt: start.addingTimeInterval(1))
+        try db.save(agentRun: outer, sessionId: id)
+        try db.save(agentRun: command, sessionId: id)
+        outer.status = .done
+        outer.report = "Klaar"
+        outer.usage = TokenUsage(input: 3, output: 40, cacheRead: 100, cacheCreation: 7)
+        outer.toolUses = 4
+        outer.endedAt = start.addingTimeInterval(9)
+        try db.save(agentRun: outer, sessionId: id)
+
+        let rows = try db.agentRuns(sessionId: id)
+        #expect(rows.map(\.taskId) == ["a1", "b1"])
+        #expect(rows[0].node.report == "Klaar" && rows[0].node.usage == outer.usage && rows[0].node.toolUses == 4)
+        #expect(rows[0].node.status == .done && rows[0].node.model == "claude-haiku-5-5")
+        #expect(rows[1].node.parentId == "a1" && rows[1].node.kind == .command && rows[1].node.isBackground)
+
+        try db.stopOpenAgentRuns(at: start.addingTimeInterval(60))
+        let after = try db.agentRuns(sessionId: id)
+        #expect(after.map(\.status) == [.done, .stopped])
+        #expect(after[0].endedAt == rows[0].endedAt)
+        #expect(after[1].endedAt != nil)
+    }
+
     @Test func repoAndWorktreeRoundTrip() throws {
         let db = try AppDatabase.inMemory()
         let repo = try db.insert(Repo(
