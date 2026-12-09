@@ -1,11 +1,6 @@
 import SwiftUI
 import KestrelCore
 
-struct NewWorkSheet: View {
-    var request: NewWorkRequest
-    var body: some View { Text(verbatim: "New") }
-}
-
 struct NewProjectSheet: View {
     var body: some View { Text(verbatim: "New project") }
 }

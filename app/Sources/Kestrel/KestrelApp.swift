@@ -22,8 +22,11 @@ struct KestrelApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Nieuwe sessie…") { model.newSession = NewSessionRequest(repoId: model.selectedRepoId) }
+                Button("Nieuw…") { model.openNewWork() }
                     .keyboardShortcut("n")
+                    .disabled(model.projects.isEmpty)
+                Button("Nieuwe sessie…") { model.newSession = NewSessionRequest(repoId: model.selectedRepoId) }
+                    .keyboardShortcut("n", modifiers: [.command, .option])
                     .disabled(model.repos.isEmpty)
                 Button("Repo koppelen…") { model.showLinkRepo = true }
                     .keyboardShortcut("o", modifiers: [.command, .shift])

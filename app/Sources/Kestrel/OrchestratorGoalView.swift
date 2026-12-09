@@ -68,7 +68,7 @@ struct OrchestratorGoalSection: View {
         let images = draftImages
         submitting = true
         Task {
-            if await model.giveGoal(repoId: repoId, text: text, images: images) {
+            if await model.giveGoal(repoId: repoId, text: text, images: images) != nil {
                 draft = ""
                 draftImages = []
             }

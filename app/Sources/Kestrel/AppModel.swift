@@ -289,6 +289,17 @@ final class AppModel {
         }
     }
 
+    /// The running goal in view, for *Taak in …*: the goal itself, or the goal of a subtask.
+    var contextGoalId: Int64? {
+        switch selection {
+        case .goal(let id): return orchestrator?.goals[id] != nil ? id : nil
+        case .task(let id): return workspace.node(id: "task-\(id)")?.goalId
+        case .session(let id): return workspace.node(sessionId: id)?.goalId
+        case .worktree(let id): return workspace.node(worktreeId: id)?.goalId
+        default: return nil
+        }
+    }
+
     /// The area of a goal: its own, or *Meerdere onderdelen* of its repo's project.
     func areaId(of goal: OrchestratorGoal) -> Int64? {
         if let id = goal.areaId, area(id: id) != nil { return id }
@@ -322,14 +333,25 @@ final class AppModel {
 
     /// Opens a node in the tree, e.g. from the board: in its project or area, with its goal unfolded.
     func reveal(_ node: AgentNode) {
-        layout = .tree
-        switch scope {
-        case .project(let id) where id == node.projectId: break
-        case .area(let id) where id == node.areaId: break
-        default: scope = .area(node.areaId)
-        }
+        showInTree(areaId: node.areaId, projectId: node.projectId)
         if let goalId = node.goalId, !node.isGoal { collapsed.remove("goal-\(goalId)") }
         selection = selection(for: node)
+    }
+
+    /// The tree with this area in view; the scope stays when it already shows the area.
+    func showInTree(areaId: Int64, projectId: Int64) {
+        layout = .tree
+        switch scope {
+        case .project(let id) where id == projectId: break
+        case .area(let id) where id == areaId: break
+        default: scope = .area(areaId)
+        }
+    }
+
+    /// *+ Nieuw* in the area and goal in view.
+    func openNewWork() {
+        guard !projects.isEmpty else { return }
+        newWork = NewWorkRequest(areaId: contextAreaId, goalId: contextGoalId)
     }
 
     /// Items left *Voor jou*: they go to *Net afgehandeld*, and the one shown makes way for the next.
@@ -647,10 +669,11 @@ final class AppModel {
 
     /// Creates a worktree and shows it; once its setup script is done, the session starts there.
     func startSessionInNewWorktree(
-        repo: Repo, branch: String, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode, waitForSlot: Bool
+        repo: Repo, branch: String, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode,
+        waitForSlot: Bool, areaId: Int64? = nil
     ) async throws {
         guard let worktreeService else { return }
-        let created = try await worktreeService.create(repo: repo, branch: branch)
+        let created = try await worktreeService.create(repo: repo, branch: branch, areaId: areaId)
         reload()
         guard let id = created.worktree.id else { return }
         selection = .worktree(id)
@@ -775,18 +798,24 @@ final class AppModel {
         }
     }
 
-    /// Gives the orchestrator of a repo a goal: the orchestrator starts in its own worktree (PLAN, fase 6).
-    func giveGoal(repoId: Int64, text: String, images: [PromptImage] = []) async -> Bool {
-        guard let orchestrator else { return false }
+    /// Gives the orchestrator of a repo a goal, in an area (PLAN, fase 6 and 7). Nil when it could not start.
+    @discardableResult
+    func giveGoal(repoId: Int64, areaId: Int64? = nil, text: String, images: [PromptImage] = []) async -> OrchestratorGoal? {
+        guard let orchestrator else { return nil }
         do {
-            try await orchestrator.startGoal(repoId: repoId, text: text, images: images)
+            let goal = try await orchestrator.startGoal(repoId: repoId, areaId: areaId, text: text, images: images)
             reload()
             updateKeepAwake()
-            return true
+            return goal
         } catch {
             errorMessage = error.localizedDescription
-            return false
+            return nil
         }
+    }
+
+    /// Gives a running goal one more task; its orchestrator puts it in the plan.
+    func addTask(goalId: Int64, text: String, images: [PromptImage] = []) {
+        orchestrator?.addTask(goalId: goalId, text: text, images: images)
     }
 
     /// Changes when orchestrator options are saved, so views that read them from the database redraw.
@@ -838,7 +867,7 @@ final class AppModel {
                 // The first line becomes the new session's title.
                 let prompt = "\(session.title)\n\n" + String(localized: "Voer dit plan uit; het is in een andere sessie goedgekeurd:") + "\n\n\(plan)"
                 try await startSessionInNewWorktree(repo: repo, branch: branch, prompt: prompt, model: session.model,
-                                                    mode: mode, waitForSlot: true)
+                                                    mode: mode, waitForSlot: true, areaId: worktree.areaId)
                 sessions.answer(id, .deny(message: String(localized: "Het plan is goedgekeurd en wordt in een eigen worktree uitgevoerd door een nieuwe sessie. Je hoeft hier niets meer te doen.")),
                                 summary: String(localized: "Plan akkoord · bouwt in \(branch)"))
                 sessions.archive(sessionId)
@@ -851,7 +880,7 @@ final class AppModel {
     }
 
     /// A new branch for a plan: the suggestion from the title, with -2, -3, … when that one is taken.
-    private func freeBranch(for title: String, in repo: Repo) async throws -> String {
+    func freeBranch(for title: String, in repo: Repo) async throws -> String {
         guard let worktreeService else { throw WorktreeError.invalidBranchName("") }
         let suggested = BranchName.suggest(from: title)
         let base = suggested.isEmpty ? "feat/plan" : suggested

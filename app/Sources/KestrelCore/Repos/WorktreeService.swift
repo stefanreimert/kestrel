@@ -157,8 +157,9 @@ public struct WorktreeService: Sendable {
         public var fetchWarning: String?
     }
 
-    /// Fetches, adds the worktree and records it. The setup script runs separately with `runSetup`.
-    public func create(repo: Repo, branch: String, fetch: Bool = true) async throws -> Created {
+    /// Fetches, adds the worktree and records it, in `areaId` when given. The setup script runs separately with
+    /// `runSetup`.
+    public func create(repo: Repo, branch: String, fetch: Bool = true, areaId: Int64? = nil) async throws -> Created {
         guard let repoId = repo.id else { throw RepoError.notARepository(repo.path) }
         var warning: String?
         if fetch, repo.remote != nil {
@@ -182,7 +183,7 @@ public struct WorktreeService: Sendable {
         let hasScript = !repo.setupScript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let record = try database.insert(Worktree(
             repoId: repoId, path: plan.path.path, branch: plan.branch, baseBranch: plan.compareRef,
-            baseCommit: head, port: plan.port, setupState: hasScript ? .pending : .skipped))
+            baseCommit: head, port: plan.port, setupState: hasScript ? .pending : .skipped, areaId: areaId))
         return Created(worktree: record, fetchWarning: warning)
     }
 

@@ -148,7 +148,7 @@ struct NewWorkButton: View {
     var body: some View {
         let area = model.contextAreaId.flatMap { model.area(id: $0) }
         Button {
-            model.newWork = NewWorkRequest(areaId: area?.id)
+            model.openNewWork()
         } label: {
             Label(area.map { String(localized: "Nieuw in \($0.displayName)") } ?? String(localized: "Nieuw"), systemImage: "plus")
                 .labelStyle(.titleAndIcon)

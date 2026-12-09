@@ -133,7 +133,7 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
         id: Int64? = nil, repoId: Int64, path: String, branch: String, baseBranch: String, baseCommit: String? = nil,
         port: Int?, createdAt: Date = Date(), prNumber: Int? = nil, status: WorktreeState = .active,
         setupState: SetupState = .pending, setupExitCode: Int? = nil, setupLog: String = "",
-        setupDuration: Double? = nil
+        setupDuration: Double? = nil, areaId: Int64? = nil
     ) {
         self.id = id
         self.repoId = repoId
@@ -149,6 +149,7 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
         self.setupExitCode = setupExitCode
         self.setupLog = setupLog
         self.setupDuration = setupDuration
+        self.areaId = areaId
     }
 
     public mutating func didInsert(_ inserted: InsertionSuccess) {
