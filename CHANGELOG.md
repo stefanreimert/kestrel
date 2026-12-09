@@ -4,6 +4,22 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.8.0] - De agentboom
+
+- In de boom staan onder elke feature en deeltaak nu de hulpagents die Claude start, tot drie lagen diep, en de
+  commando's die op de achtergrond lopen. Je ziet per hulpagent het model, de status en wat hij nu doet. Van wat al
+  klaar is, blijven de vijf laatste staan; de rest wordt één regel. ← gaat naar de agent die hem startte.
+- Kies je een hulpagent, dan zie je zijn opdracht, zijn verslag aan wie hem startte en zijn uitvoer, live zolang hij
+  loopt. *Stop deze subagent* stopt alleen hem (en wat hij zelf startte); de hoofdagent en de rest gaan door. Een
+  bericht over een hulpagent gaat naar de hoofdagent, met erbij over wie het gaat.
+- Na een herstart staat de boom er nog, met wat elke hulpagent deed en rapporteerde.
+- Instellingen › Agents: het model van hulpagents (standaard Haiku) en *Hulpagents diep* (standaard 2: een
+  hulpagent mag nog één laag starten). Een diepere aanroep weigert Kestrel, met een reden die Claude leest. Kiest
+  de agent zelf een model voor een hulpagent, dan geldt dat.
+- Een approvalkaart zegt welke hulpagent iets vraagt. Logs heeft het filter *Hulpagents*.
+- De database krijgt een migratie die alleen toevoegt. Zet je *Vorige versie terug* naar `v0.7.0`, dan blijft alles
+  werken, zonder de boom.
+
 ## [0.7.0] - Projecten en het nieuwe hoofdscherm
 
 - Je werkt nu per project: één klant of product, met een kleur en één of meer repo's. Een project heeft onderdelen,
