@@ -179,6 +179,28 @@ import Testing
         #expect(tree.nodes[1].state(waiting: false) == .stopped)
     }
 
+    @Test func aSubagentTranscriptGivesItsOutput() throws {
+        let url = Fixtures.cli("agent-tree-stop.subagents/agent-a8342cb56da25d891.jsonl")
+        // In the main transcript sidechain lines are skipped; a subagent's own transcript has only those.
+        #expect(TranscriptReader.read(url).isEmpty)
+        let lines = SubagentOutput.lines(TranscriptReader.read(url, sidechain: true))
+        #expect(lines.first?.kind == .tool)
+        #expect(lines.first?.text.hasPrefix("Bash") == true)
+        // Stopped while its command ran.
+        #expect(lines.contains { $0.kind == .error && $0.text.contains("rejected") })
+        // Its instructions are not output.
+        #expect(!lines.contains { $0.text.contains("report its output") })
+
+        let main = URL(fileURLWithPath: "/tmp/p/-tmp-repo/abc.jsonl")
+        #expect(TranscriptReader.subagentTranscript(main: main, taskId: "a1").path == "/tmp/p/-tmp-repo/abc/subagents/agent-a1.jsonl")
+    }
+
+    @Test func longResultsShowTheirFirstLines() {
+        #expect(SubagentOutput.firstLines("a\nb") == "a\nb")
+        #expect(SubagentOutput.firstLines("1\n2\n3\n4\n5\n6") == "1\n2\n3\n4\n… nog 2 regels")
+        #expect(SubagentOutput.lines(commandOutput: "x\ny", limit: 1).map(\.text) == ["y"])
+    }
+
     @Test func taskEventsDecode() throws {
         let tasks = try Fixtures.lines("agent-tree-stop.jsonl").compactMap { line -> TaskEvent? in
             if case .task(let task) = StreamEvent.decode(line).event { return task }

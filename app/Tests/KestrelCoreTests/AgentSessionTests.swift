@@ -31,6 +31,17 @@ import Testing
         #expect(tree.nodes.map(\.status) == [.done, .stopped, .stopped])
         #expect(try h.database.agentRuns(sessionId: id).map(\.taskId) == tree.nodes.map(\.id))
 
+        // The output of a subagent comes from its transcript beside the session's.
+        let projects = TranscriptReader.projectsDirectory(home: h.configuration.home)
+            .appendingPathComponent(TranscriptReader.folderName(for: h.worktrees[0].path))
+        let folder = projects.appendingPathComponent(session.claudeSessionId, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data().write(to: projects.appendingPathComponent("\(session.claudeSessionId).jsonl"))
+        try FileManager.default.copyItem(at: Fixtures.cli("agent-tree-stop.subagents"),
+                                         to: folder.appendingPathComponent("subagents"))
+        #expect(h.manager.output(of: "a8342cb56da25d891", in: id).first?.text.hasPrefix("Bash") == true)
+        #expect(h.manager.output(of: "unknown", in: id).isEmpty)
+
         await h.manager.shutdown()
         h.restart()
         h.manager.restore()
