@@ -31,9 +31,15 @@ struct LinkRepoSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("Repo koppelen")
-                .font(.headline)
-                .padding(.vertical, 12)
+            Group {
+                if let project = model.linkRepoProject.flatMap({ model.project(id: $0) }) {
+                    Text("Repo toevoegen aan \(project.name)")
+                } else {
+                    Text("Repo koppelen")
+                }
+            }
+            .font(.headline)
+            .padding(.vertical, 12)
             Divider()
             HStack(alignment: .top, spacing: 0) {
                 ScrollView {

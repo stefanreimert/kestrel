@@ -257,6 +257,21 @@ public struct GitService: Sendable {
         return GitStatus(changedFiles: changed, untrackedFiles: untracked, ahead: ahead, behind: behind)
     }
 
+    /// Puts the uncommitted changes, untracked files too, in the repo's stash (shared by all its worktrees).
+    public func stash(_ path: URL, message: String) async throws {
+        try await checked(["stash", "push", "--include-untracked", "-m", message], in: path)
+    }
+
+    /// The uncommitted changes as git shows them short: `M src/a.ts`, `?? src/b.ts`.
+    public func changedPaths(_ path: URL) async throws -> [String] {
+        let out = try await checked(["status", "--porcelain=v1", "--untracked-files=normal"], in: path)
+        return out.split(separator: "\n").compactMap { line in
+            guard line.count > 3 else { return nil }
+            let code = line.prefix(2).trimmingCharacters(in: .whitespaces)
+            return "\(code) \(line.dropFirst(3))"
+        }
+    }
+
     public func hasUncommittedChanges(_ path: URL) async throws -> Bool {
         let out = try await checked(["status", "--porcelain=v2", "--untracked-files=normal"], in: path)
         return Self.countStatus(out).changed > 0

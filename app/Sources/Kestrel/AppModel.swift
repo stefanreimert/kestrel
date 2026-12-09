@@ -536,13 +536,69 @@ final class AppModel {
 
     // MARK: Repos
 
+    /// Links a repo: into the project *Repo toevoegen…* was chosen in, or into a new project of its own.
     func link(_ draft: Repo, trusted: Bool) throws {
         guard let repoService else { return }
-        let repo = try repoService.link(draft, trusted: trusted)
+        let projectId = linkRepoProject.flatMap { project(id: $0)?.id }
+        let repo = try repoService.link(draft, trusted: trusted, projectId: projectId)
         reload()
         if let id = repo.id { Task { await signalMonitor?.refresh(repoId: id) } }
         if let id = repo.id { selection = .repo(id) }
         show(String(localized: "\(repo.name) is gekoppeld."))
+    }
+
+    /// Saves an area from *Onderdeel bewerken* with its paths (repo and folder); a new one is added at the end.
+    func saveArea(_ area: Area, paths: [(repoId: Int64, path: String)]) throws {
+        guard let database else { return }
+        var saved = area
+        if area.id == nil { saved = try database.insert(area) } else { try database.update(area) }
+        guard let id = saved.id else { return }
+        if !saved.isCross {
+            var seen = Set<AreaPath>()
+            let rows = paths.map { AreaPath(areaId: id, repoId: $0.repoId, path: $0.path) }.filter { seen.insert($0).inserted }
+            try database.setPaths(rows, areaId: id)
+        }
+        reload()
+        for repoId in Set(paths.map(\.repoId)) { Task { await signalMonitor?.refresh(repoId: repoId) } }
+        if area.id == nil {
+            layout = .tree
+            show(.area(id))
+        }
+    }
+
+    /// Removes an area; its goals and own features go to *Meerdere onderdelen*.
+    func deleteArea(id: Int64) {
+        guard let database else { return }
+        do {
+            let name = area(id: id)?.displayName ?? ""
+            try database.deleteArea(id: id)
+            reload()
+            show(String(localized: "\(name) is verwijderd."))
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func update(_ project: Project) {
+        guard let database else { return }
+        do {
+            try database.update(project)
+            reload()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Removes a project without repos, with its areas.
+    func deleteProject(id: Int64) {
+        guard let database else { return }
+        do {
+            try database.deleteProject(id: id)
+            show(.toezicht)
+            reload()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     /// Makes the project of *Nieuw project* and shows it.
@@ -641,6 +697,43 @@ final class AppModel {
             errorMessage = error.localizedDescription
             await refreshStatus()
         }
+    }
+
+    /// *Toch weggooien* in Opruimen, after the user confirmed: the uncommitted changes go with the worktree.
+    func removeDiscardingChanges(_ worktree: Worktree) async {
+        guard let worktreeService, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
+        if openSessions(worktreeId: id).contains(where: { $0.status.isActive || $0.status == .queued }) {
+            errorMessage = String(localized: "Er loopt nog een sessie in deze worktree. Stop of archiveer die eerst.")
+            return
+        }
+        busyWorktrees.insert(id)
+        defer { busyWorktrees.remove(id) }
+        do {
+            try await worktreeService.removeDiscardingChanges(worktree, repo: repo)
+            signalMonitor?.scheduleScan(repoId: worktree.repoId)
+            terminals.closeAll(worktreeId: id)
+            reviewStores[id] = nil
+            if selection == .worktree(id) { selection = .repo(worktree.repoId) }
+            reload()
+            await refreshStatus()
+            show(String(localized: "\(worktree.branch) is weggegooid, met zijn wijzigingen."))
+        } catch {
+            errorMessage = error.localizedDescription
+            await refreshStatus()
+        }
+    }
+
+    /// *Stash maken* in Opruimen: the changes go to the repo's stash, then the worktree is cleaned up.
+    func stashAndRemove(_ worktree: Worktree) async {
+        guard let git else { return }
+        do {
+            try await git.stash(worktree.url, message: "Kestrel: \(worktree.branch)")
+        } catch {
+            errorMessage = error.localizedDescription
+            return
+        }
+        await remove(worktree)
+        await refreshStatus()
     }
 
     /// The chosen editor from the settings, else the app macOS opens the file with.

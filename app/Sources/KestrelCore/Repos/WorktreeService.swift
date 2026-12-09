@@ -275,6 +275,25 @@ public struct WorktreeService: Sendable {
         return RemovalResult(branchDeleted: deleted)
     }
 
+    /// *Toch weggooien* in Opruimen: removes the worktree folder with its uncommitted changes, after the user
+    /// confirmed it. The branch only goes when it is merged, so no commit is lost.
+    @discardableResult
+    public func removeDiscardingChanges(_ worktree: Worktree, repo: Repo, mergedHead: String? = nil) async throws -> RemovalResult {
+        if FileManager.default.fileExists(atPath: worktree.path) {
+            try await git.forceRemoveWorktree(repo: repo.url, path: worktree.url)
+        } else {
+            try await git.pruneWorktrees(repo.url)
+        }
+        var deleted = try await git.deleteMergedBranch(worktree.branch, in: repo.url)
+        if !deleted, let mergedHead {
+            deleted = try await git.deleteBranch(worktree.branch, ifAt: mergedHead, in: repo.url)
+        }
+        var record = worktree
+        record.status = .removed
+        try database.update(record)
+        return RemovalResult(branchDeleted: deleted)
+    }
+
     /// Whether `worktree` still brings along what the repo had when it was trusted.
     public func trustState(of worktree: Worktree, repo: Repo) -> TrustState {
         scanner.trustState(of: repo, at: worktree.url)
