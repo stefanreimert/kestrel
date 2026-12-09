@@ -64,3 +64,17 @@ Patch `v0.6.1` (5 december 2026), met `--permission-mode default --permission-pr
 | --- | --- | --- | --- |
 | `image-prompt.jsonl` (+ `.stdin.jsonl`) | – | 2 berichten: een PNG met tekst, daarna een PNG zonder tekst | `image`-blokken naast tekst; Claude beschrijft beide afbeeldingen; het eigen bericht komt niet terug op stdout |
 | `transcript-image.jsonl` | – | – | Ingekort transcript van die sessie (alleen `user` en `assistant`): `image`-blokken met base64, `imagePasteIds`, en per afbeelding een `isMeta`-regel `[Image: source: …]` |
+
+Fase 8 (9 december 2026, Claude Code 2.1.311), alle met `--permission-mode default --permission-prompt-tool stdio
+--setting-sources user --strict-mcp-config`. `outer` en `inner` zijn eigen agents uit `--agents` (`outer` met de
+tools `Agent` en `Bash`, `inner` met `Bash`). Elke `can_use_tool` is toegestaan, tenzij anders vermeld.
+
+| Bestand | Extra flags | Stdin | Wat het laat zien |
+| --- | --- | --- | --- |
+| `agent-tree-stop.jsonl` (+ `.stdin.jsonl`) | `--agents`, `--forward-subagent-text`, `--settings '{"permissions":{"ask":["Agent"]}}'`, env `CLAUDE_CODE_SUBAGENT_MODEL=haiku`, `--session-id 11111111-…` | 1 bericht; `stop_task` voor `inner` 2 s na zijn start | Hoofdagent → `outer` → `inner` op de voorgrond; `outer` start een `local_bash` op de achtergrond; `can_use_tool` voor `Agent` (met `agent_id` uit `outer`); `inner` gestopt; de `local_bash` stopt als `outer` klaar is |
+| `agent-tree-stop.subagents/` | – | – | De transcripten (`agent-<task_id>.jsonl`, alleen `user` en `assistant`) en `.meta.json` van die twee hulpagents |
+| `agent-tree-resume.jsonl` (+ `.stdin.jsonl`) | `--resume 11111111-…`, zonder `--agents` | 1 vraag | De hoofdagent weet na hervatten wat er gebeurde; `init.agents` zonder `outer`/`inner` |
+| `agent-tree-nested.jsonl` (+ `.stdin.jsonl`) | `--agents` (`inner` zonder model), `--forward-subagent-text`, env `CLAUDE_CODE_SUBAGENT_MODEL=haiku` | 1 bericht | Twee lagen op de voorgrond met tekst en tools van diepte 2 in de stream; daarna `general-purpose` met `model: sonnet` in de aanroep |
+| `agent-tree-deny-depth.jsonl` (+ `.stdin.jsonl`) | `--agents`, `--settings '{"permissions":{"ask":["Agent"]}}'`, `--forward-subagent-text` | 1 bericht; de `Agent`-aanroep uit `outer` geweigerd | `outer` op de achtergrond; zijn `Agent`-aanroep geweigerd met een reden; hij gaat door |
+| `agent-tree-async.jsonl` (+ `.stdin.jsonl`) | `--agents` (`inner` op Sonnet) | 1 bericht | `outer` op de achtergrond (`result` vóór hij klaar is); van `inner` alleen `task_*`-events en zijn vraag (`agent_id`); de CLI begint zelf een tweede beurt |
+
