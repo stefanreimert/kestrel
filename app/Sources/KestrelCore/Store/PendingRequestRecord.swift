@@ -21,6 +21,8 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
     /// The CLI's `request_id`; only valid for the process that sent it.
     public var requestId: String
     public var toolUseId: String?
+    /// The subagent that asks (`agent_id`); nil = the main agent.
+    public var agentId: String?
     public var kind: PermissionRequest.Kind
     public var tool: String
     /// `input` of the request, as JSON.
@@ -40,6 +42,7 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
         self.sessionId = sessionId
         requestId = request.requestId
         toolUseId = request.toolUseId
+        agentId = request.agentId
         kind = request.kind
         tool = request.toolName
         input = request.input.compactText
@@ -59,6 +62,6 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
     public var request: PermissionRequest {
         PermissionRequest(requestId: requestId, toolName: tool, input: JSONValue.parse(input) ?? .object([:]),
                           description: details, toolUseId: toolUseId,
-                          suggestions: JSONValue.parse(suggestions)?.array ?? [])
+                          suggestions: JSONValue.parse(suggestions)?.array ?? [], agentId: agentId)
     }
 }

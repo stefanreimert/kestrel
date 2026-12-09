@@ -544,6 +544,10 @@ public final class SessionManager {
 
     private func receive(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
         let id = runtime.sessionId
+        if permission.startsSubagent {
+            answerAgentCall(permission, runtime: runtime, process: process)
+            return
+        }
         if runtime.hosted, let host, case .answer(let decision, let summary) = host.decide(permission, sessionId: id) {
             let line = StdinMessage.permission(permission.requestId, decision)
             try? process.write(line)
@@ -569,6 +573,29 @@ public final class SessionManager {
         } catch {
             report(error)
             try? process.write(StdinMessage.permission(permission.requestId, .deny(message: localized("Kestrel kon de vraag niet bewaren."))))
+        }
+    }
+
+    /// Every `Agent` call comes here through the ask rule (decision AA). Kestrel answers it without a card:
+    /// allowed up to *Hulpagents diep*, refused deeper with a reason Claude reads.
+    private func answerAgentCall(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
+        let limit = max(1, ((try? database.settings()) ?? AppSettings()).maxSubagentDepth)
+        let depth = runtime.agentTree.depthOfNewAgent(startedBy: permission.agentId)
+        let decision: Decision
+        let summary: String
+        if depth > limit {
+            decision = .deny(message: localized("Kestrel staat hier maar \(limit) lagen hulpagents toe; deze zou laag \(depth) worden. Doe dit werk zelf of meld het aan wie jou de opdracht gaf."))
+            summary = localized("geweigerd: laag \(depth), het maximum is \(limit)")
+        } else {
+            decision = .allow()
+            summary = localized("toegestaan: laag \(depth)")
+        }
+        let line = StdinMessage.permission(permission.requestId, decision)
+        do {
+            try process.write(line)
+            runtime.log.add(.permission, "\(permission.toolName) · \(summary)", json: JSONValue.parse(line))
+        } catch {
+            runtime.log.add(.error, localized("antwoord versturen mislukt: \(error.localizedDescription)"), isError: true)
         }
     }
 
@@ -685,7 +712,7 @@ public final class SessionManager {
         var options = LaunchConfig.Options(
             sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model,
             mode: session.effectiveMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
-            repoRoot: repo.url)
+            repoRoot: repo.url, subagentModel: settings.subagentModel)
         if let hosted {
             options.allowRules = hosted.allowedTools
             options.appendSystemPrompt = hosted.systemPrompt

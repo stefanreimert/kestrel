@@ -5566,6 +5566,54 @@
         }
       }
     },
+    "Hulpagents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagents"
+          }
+        }
+      }
+    },
+    "Hulpagents diep" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagent depth"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagents diep"
+          }
+        }
+      }
+    },
+    "Hulpagents krijgen dit model, tenzij de agent die ze start zelf een model kiest. Bij 2 mag een hulpagent nog één laag starten; een diepere aanroep weigert Kestrel met een reden. Geldt voor sessies die daarna starten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagents get this model unless the agent that starts them picks one itself. At 2, a subagent may start one more layer; Kestrel refuses a deeper call with a reason. Applies to sessions that start afterwards."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagents krijgen dit model, tenzij de agent die ze start zelf een model kiest. Bij 2 mag een hulpagent nog één laag starten; een diepere aanroep weigert Kestrel met een reden. Geldt voor sessies die daarna starten."
+          }
+        }
+      }
+    },
     "Ik vertrouw deze repo: hooks en MCP-servers mogen draaien" : {
       "localizations" : {
         "en" : {

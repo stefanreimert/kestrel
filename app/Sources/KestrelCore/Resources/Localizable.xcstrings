@@ -3537,6 +3537,22 @@
         }
       }
     },
+    "Kestrel staat hier maar %lld lagen hulpagents toe; deze zou laag %lld worden. Doe dit werk zelf of meld het aan wie jou de opdracht gaf." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel allows only %lld layers of subagents here; this one would be layer %lld. Do this work yourself or report back to whoever gave you the task."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel staat hier maar %lld lagen hulpagents toe; deze zou laag %lld worden. Doe dit werk zelf of meld het aan wie jou de opdracht gaf."
+          }
+        }
+      }
+    },
     "Kestrel vraagt de sessie van deeltaak %lld om commit- en PR-tekst en maakt dan commit, push en pull request. Je krijgt bericht als die er is." : {
       "localizations" : {
         "en" : {
@@ -4301,6 +4317,22 @@
         }
       }
     },
+    "geweigerd: laag %lld, het maximum is %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "refused: layer %lld, the maximum is %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "geweigerd: laag %lld, het maximum is %lld"
+          }
+        }
+      }
+    },
     "gh pr checks is mislukt." : {
       "localizations" : {
         "en" : {
@@ -4745,6 +4777,22 @@
         }
       }
     },
+    "stoppen mislukt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stopping failed: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stoppen mislukt: %@"
+          }
+        }
+      }
+    },
     "toegestaan (alleen lezen)" : {
       "localizations" : {
         "en" : {
@@ -4761,6 +4809,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "allowed (Kestrel's tool)"
+          }
+        }
+      }
+    },
+    "toegestaan: laag %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allowed: layer %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toegestaan: laag %lld"
           }
         }
       }

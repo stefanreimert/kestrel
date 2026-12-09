@@ -344,6 +344,14 @@ public final class AppDatabase: Sendable {
                 t.column("outputFile", .text)
                 t.uniqueKey(["sessionId", "taskId"])
             }
+            try db.alter(table: "settings") { t in
+                t.add(column: "subagentModel", .text).notNull().defaults(to: ModelChoice.haiku.rawValue)
+                t.add(column: "maxSubagentDepth", .integer).notNull().defaults(to: 2)
+            }
+            // The subagent that asks; nil = the main agent.
+            try db.alter(table: "pendingRequest") { t in
+                t.add(column: "agentId", .text)
+            }
         }
         return migrator
     }

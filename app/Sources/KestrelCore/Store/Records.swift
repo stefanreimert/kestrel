@@ -174,6 +174,11 @@ public struct AppSettings: Codable, Hashable, Sendable, FetchableRecord, Persist
     public var worktreeBaseDir: String = "~/.worktrees"
     /// Permission mode a new session starts with.
     public var defaultPermissionMode: PermissionMode = .acceptEdits
+    /// Model of subagents whose call names none (decision Z, `CLAUDE_CODE_SUBAGENT_MODEL`).
+    public var subagentModel: ModelChoice = .haiku
+    /// *Hulpagents diep*: how many layers of subagents a session may have; deeper `Agent` calls are refused
+    /// (decision AA). 2 = a subagent may start one more layer.
+    public var maxSubagentDepth: Int = 2
 
     public static let databaseTableName = "settings"
 

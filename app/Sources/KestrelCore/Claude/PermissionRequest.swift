@@ -23,10 +23,12 @@ public struct PermissionRequest: Sendable, Equatable {
     public var blockedPath: String?
     /// `permission_suggestions` as the CLI sent them.
     public var suggestions: [JSONValue]
+    /// The subagent that asks (`agent_id`, its `task_id`); nil = the main agent (NOTES, "Agentboom op 2.1.311").
+    public var agentId: String?
 
     public init(requestId: String, toolName: String, displayName: String? = nil, input: JSONValue,
                 description: String? = nil, toolUseId: String? = nil, blockedPath: String? = nil,
-                suggestions: [JSONValue] = []) {
+                suggestions: [JSONValue] = [], agentId: String? = nil) {
         self.requestId = requestId
         self.toolName = toolName
         self.displayName = displayName
@@ -35,6 +37,7 @@ public struct PermissionRequest: Sendable, Equatable {
         self.toolUseId = toolUseId
         self.blockedPath = blockedPath
         self.suggestions = suggestions
+        self.agentId = agentId
     }
 
     /// Reads the `request` object of a `can_use_tool` control request; nil for other subtypes.
@@ -43,7 +46,12 @@ public struct PermissionRequest: Sendable, Equatable {
         self.init(requestId: requestId, toolName: tool, displayName: request["display_name"]?.string,
                   input: request["input"] ?? .object([:]), description: request["description"]?.string,
                   toolUseId: request["tool_use_id"]?.string, blockedPath: request["blocked_path"]?.string,
-                  suggestions: request["permission_suggestions"]?.array ?? [])
+                  suggestions: request["permission_suggestions"]?.array ?? [], agentId: request["agent_id"]?.string)
+    }
+
+    /// A call that starts a subagent; the stream names the tool `Agent`, `system/init` still `Task`.
+    public var startsSubagent: Bool {
+        toolName == "Agent" || toolName == "Task"
     }
 
     public var kind: Kind {
