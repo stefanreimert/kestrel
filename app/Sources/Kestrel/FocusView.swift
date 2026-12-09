@@ -136,7 +136,7 @@ struct ToezichtView: View {
         let count = model.signalMonitor?.signals[repo.id ?? -1]?.attentionCount ?? 0
         HStack(spacing: 6) {
             Image(systemName: count > 0 ? "exclamationmark.triangle.fill" : "checkmark.circle")
-                .foregroundStyle(count > 0 ? Color.orange : Color.secondary)
+                .foregroundStyle(count > 0 ? Color.signalOrange : Color.secondary)
             Text(repo.name)
             Text(count == 0 ? String(localized: "geen botsingen") : count == 1 ? String(localized: "1 punt vraagt aandacht")
                  : String(localized: "\(count) punten vragen aandacht"))
@@ -272,7 +272,7 @@ struct AreaFocusView: View {
                 ForEach(goals.prefix(8)) { goal in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Image(systemName: goal.status == .done ? "checkmark" : "stop.circle")
-                            .foregroundStyle(goal.status == .done ? Color.green : Color.secondary)
+                            .foregroundStyle(goal.status == .done ? Color.signalGreen : Color.secondary)
                         Text(goal.title).lineLimit(1)
                         Text(verbatim: "\(goal.status.displayName.lowercased()) \((goal.endedAt ?? goal.createdAt).formatted(date: .abbreviated, time: .omitted))")
                             .font(.caption).foregroundStyle(.secondary)

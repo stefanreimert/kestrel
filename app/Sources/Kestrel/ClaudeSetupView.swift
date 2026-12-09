@@ -24,7 +24,7 @@ struct ClaudeSetupView: View {
             }
             if let problem = claude.problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout).foregroundStyle(.orange)
+                    .font(.callout).foregroundStyle(.signalOrange)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text("Alleen voor jouw eigen gebruik: deel Kestrel niet met anderen.")
@@ -40,7 +40,7 @@ struct ClaudeSetupView: View {
                     .font(.callout.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                 if claude.isTooOld {
                     Text("Ouder dan de laagste geteste versie (\(ClaudeVersion.lowestTested.description)). Werk bij met `brew upgrade --cask claude-code`.")
-                        .font(.caption).foregroundStyle(.orange)
+                        .font(.caption).foregroundStyle(.signalOrange)
                 } else if claude.channel != nil {
                     Text("Homebrew werkt Claude Code niet vanzelf bij.").font(.caption).foregroundStyle(.secondary)
                 }
@@ -178,9 +178,9 @@ struct StepRow<Content: View, Actions: View>: View {
 
     @ViewBuilder private var icon: some View {
         switch state {
-        case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .warning: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-        case .problem: Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
+        case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(.signalGreen)
+        case .warning: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.signalOrange)
+        case .problem: Image(systemName: "xmark.circle.fill").foregroundStyle(.signalRed)
         case .pending: Image(systemName: "circle").foregroundStyle(.secondary)
         case .busy: ProgressView().controlSize(.small)
         }

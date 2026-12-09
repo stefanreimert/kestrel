@@ -21,7 +21,7 @@ struct RequestCard: View {
 private struct RequestFrame<Content: View>: View {
     var title: LocalizedStringKey
     var subtitle: LocalizedStringKey?
-    var tint: Color = .orange
+    var tint: Color = .signalOrange
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -184,7 +184,7 @@ private struct QuestionCard: View {
     private var questions: [Question] { record.request.questions }
 
     var body: some View {
-        RequestFrame(title: "Claude heeft een vraag", subtitle: questions.count > 1 ? "· \(questions.count) vragen" : nil, tint: .blue) {
+        RequestFrame(title: "Claude heeft een vraag", subtitle: questions.count > 1 ? "· \(questions.count) vragen" : nil, tint: .signalBlue) {
             ForEach(questions) { question in
                 questionView(question)
             }
@@ -293,7 +293,7 @@ private struct PlanCard: View {
     @State private var feedback = ""
 
     var body: some View {
-        RequestFrame(title: "Plan ter goedkeuring", subtitle: "· Claude schrijft pas code na jouw akkoord", tint: .purple) {
+        RequestFrame(title: "Plan ter goedkeuring", subtitle: "· Claude schrijft pas code na jouw akkoord", tint: .signalPurple) {
             // The whole plan, without a scroll view of its own: the conversation already scrolls.
             MarkdownText(text: record.request.plan ?? String(localized: "(leeg plan)"))
                 .frame(maxWidth: .infinity, alignment: .leading)

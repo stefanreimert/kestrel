@@ -156,7 +156,7 @@ struct PullRequestSheet: View {
                 }
                 Text(detail).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 if case .failed(let message) = state {
-                    Text(message).font(.caption).foregroundStyle(.red).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                    Text(message).font(.caption).foregroundStyle(.signalRed).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -166,9 +166,9 @@ struct PullRequestSheet: View {
         Group {
             switch state {
             case .running: ProgressView().controlSize(.mini)
-            case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(.signalGreen)
             case .skipped: Image(systemName: "minus.circle.fill").foregroundStyle(.secondary)
-            case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
+            case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(.signalRed)
             case nil: Text("\(number)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 .frame(width: 16, height: 16)
                 .overlay(Circle().strokeBorder(Color.secondary.opacity(0.5)))
@@ -191,7 +191,7 @@ struct PullRequestSheet: View {
         HStack {
             if model.pullRequests == nil {
                 Label("gh is niet gevonden. Installeer het met `brew install gh`.", systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption).foregroundStyle(.orange)
+                    .font(.caption).foregroundStyle(.signalOrange)
             } else {
                 Text(login.map { "gh ingelogd als \($0)" } ?? "gh is niet ingelogd (gh auth login)")
                     .font(.caption).foregroundStyle(.secondary)

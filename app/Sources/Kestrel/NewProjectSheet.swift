@@ -109,7 +109,7 @@ struct NewProjectSheet: View {
                         if adding { ProgressView().controlSize(.small) }
                     }
                     if let addError {
-                        Label(addError, systemImage: "xmark.circle.fill").font(.caption).foregroundStyle(.red)
+                        Label(addError, systemImage: "xmark.circle.fill").font(.caption).foregroundStyle(.signalRed)
                     }
                 }
             }
@@ -134,7 +134,7 @@ struct NewProjectSheet: View {
 
     private func repoRow(_ entry: RepoEntry) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).padding(.top, 2)
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.signalGreen).padding(.top, 2)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(entry.name).fontWeight(.medium)
@@ -142,7 +142,7 @@ struct NewProjectSheet: View {
                 }
                 Text(repoLine(entry.inspection)).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 if let linked = entry.linked {
-                    Text(moveLine(linked)).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    Text(moveLine(linked)).font(.caption).foregroundStyle(.signalOrange).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer()
@@ -336,7 +336,7 @@ struct NewProjectSheet: View {
         HStack(spacing: 10) {
             if let createError {
                 Label(createError, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout).foregroundStyle(.red).lineLimit(2)
+                    .font(.callout).foregroundStyle(.signalRed).lineLimit(2)
             } else if creating {
                 ProgressView().controlSize(.small)
             }

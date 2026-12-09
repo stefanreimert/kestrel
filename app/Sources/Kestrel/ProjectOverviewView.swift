@@ -97,7 +97,7 @@ struct ProjectOverviewView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(repo.name).fontWeight(.semibold).lineLimit(1)
                     SignalChip(text: Text(repo.isTrusted ? "Vertrouwd" : "Niet vertrouwd"),
-                               tint: repo.isTrusted ? .green : .orange).fixedSize()
+                               tint: repo.isTrusted ? .green : .signalOrange).fixedSize()
                     Spacer(minLength: 6)
                     Button("Botsingen") { model.selection = .orchestrator(repo.id ?? -1) }.controlSize(.small)
                     Button("Instellingen") { model.selection = .repo(repo.id ?? -1) }.controlSize(.small)
@@ -109,7 +109,7 @@ struct ProjectOverviewView: View {
                 }
                 if !repo.isTrusted, report?.runsCode == true {
                     HStack(spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.signalOrange)
                         Text("\(repo.name) is nog niet vertrouwd. Agents werken gewoon, maar zonder de hooks en MCP-servers van deze repo.")
                             .font(.callout).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 6)
@@ -117,7 +117,7 @@ struct ProjectOverviewView: View {
                         Button("Vertrouwen") { model.setTrusted(repo, true) }
                     }
                     .padding(8)
-                    .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+                    .background(Color.signalOrange.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
                 }
             }
             .padding(12)
@@ -183,7 +183,7 @@ struct ProjectOverviewView: View {
                 HStack(spacing: 6) {
                     Text(verbatim: details.joined(separator: " · ")).lineLimit(1).truncationMode(.tail)
                     Spacer(minLength: 8)
-                    Text(verbatim: changes(row)).foregroundStyle(dirty ? Color.orange : Color.secondary)
+                    Text(verbatim: changes(row)).foregroundStyle(dirty ? Color.signalOrange : Color.secondary)
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -243,7 +243,7 @@ struct ProjectOverviewView: View {
                     Spacer(minLength: 8)
                     if waiting > 0 {
                         Text(waiting == 1 ? String(localized: "1 wacht op jou") : String(localized: "\(waiting) wachten op jou"))
-                            .font(.callout).foregroundStyle(.orange)
+                            .font(.callout).foregroundStyle(.signalOrange)
                     }
                 }
                 HStack(spacing: 8) {
@@ -304,7 +304,7 @@ struct ProjectOverviewView: View {
                 ForEach(goals.prefix(12)) { goal in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Image(systemName: goal.status == .done ? "checkmark" : "stop.circle")
-                            .foregroundStyle(goal.status == .done ? Color.green : Color.secondary)
+                            .foregroundStyle(goal.status == .done ? Color.signalGreen : Color.secondary)
                         Text(goal.title).lineLimit(1)
                         Text((goal.endedAt ?? goal.createdAt).formatted(date: .abbreviated, time: .omitted))
                             .font(.caption).foregroundStyle(.secondary)
@@ -437,7 +437,7 @@ struct ProjectCleanupSheet: View {
     private func dirtyRow(_ row: WorktreeRow) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(row.branch ?? "").font(.body.monospaced())
-            Text(detail(row, clean: false)).font(.caption).foregroundStyle(.orange)
+            Text(detail(row, clean: false)).font(.caption).foregroundStyle(.signalOrange)
             VStack(alignment: .leading, spacing: 1) {
                 ForEach(files[row.id] ?? [], id: \.self) { line in
                     Text(line).font(.caption.monospaced()).foregroundStyle(.secondary)
@@ -466,8 +466,8 @@ struct ProjectCleanupSheet: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.orange.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.orange.opacity(0.3)))
+        .background(Color.signalOrange.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.signalOrange.opacity(0.3)))
     }
 
     /// "Dienstroosters importeren · #48 gemerged · schoon"

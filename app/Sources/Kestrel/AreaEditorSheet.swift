@@ -121,7 +121,7 @@ struct AreaEditorSheet: View {
             }
             if let saveError {
                 Label(saveError, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout).foregroundStyle(.red).lineLimit(2)
+                    .font(.callout).foregroundStyle(.signalRed).lineLimit(2)
             }
             Spacer()
             Button("Annuleren") { dismiss() }.keyboardShortcut(.cancelAction)

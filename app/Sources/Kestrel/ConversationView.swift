@@ -138,7 +138,7 @@ private struct ReplyRow<Content: View>: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.white)
                         .frame(width: 22, height: 22)
-                        .background(Color.orange.gradient, in: Circle())
+                        .background(Color.signalOrange.gradient, in: Circle())
                 } else {
                     Color.clear.frame(width: 22, height: 1)
                 }
@@ -217,9 +217,9 @@ struct ToolCallRow: View {
         if !call.isFinished {
             ProgressView().controlSize(.mini)
         } else if call.isError {
-            Image(systemName: "xmark").foregroundStyle(.red)
+            Image(systemName: "xmark").foregroundStyle(.signalRed)
         } else {
-            Image(systemName: "checkmark").foregroundStyle(.green)
+            Image(systemName: "checkmark").foregroundStyle(.signalGreen)
         }
     }
 
@@ -265,7 +265,7 @@ private struct AnsweredQuestionsRow: View {
             } else {
                 ForEach(Array(answers.enumerated()), id: \.offset) { _, pair in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: "checkmark").foregroundStyle(.green).font(.caption)
+                        Image(systemName: "checkmark").foregroundStyle(.signalGreen).font(.caption)
                         Text(pair.question).foregroundStyle(.secondary)
                         Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.tertiary)
                         Text(pair.answer).fontWeight(.medium)
@@ -310,7 +310,7 @@ private struct PlanRow: View {
     }
 
     private var color: Color {
-        call.isFinished && !call.isError ? .green : .secondary
+        call.isFinished && !call.isError ? .signalGreen : .secondary
     }
 }
 
@@ -322,7 +322,7 @@ struct CodeBox: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             if let caption {
-                Text(caption).font(.caption).foregroundStyle(isError ? .red : .secondary)
+                Text(caption).font(.caption).foregroundStyle(isError ? .signalRed : .secondary)
             }
             ScrollView(.horizontal) {
                 Text(text.isEmpty ? String(localized: "(leeg)") : text)
@@ -369,7 +369,7 @@ private struct NoticeRow: View {
 
     private var color: Color {
         switch notice {
-        case .error: .red
+        case .error: .signalRed
         default: .secondary
         }
     }

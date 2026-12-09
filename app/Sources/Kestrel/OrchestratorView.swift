@@ -134,12 +134,12 @@ struct OrchestratorView: View {
         let touching = signals.overlaps.filter(\.conflicts.isEmpty).count
         let behind = signals.worktrees.filter { $0.behind > 0 }.count
         FlowLayout(spacing: 6) {
-            if base > 0 { SignalChip(text: Text("\(base) botst met main"), tint: .red) }
-            if pairs > 0 { SignalChip(text: Text(pairs == 1 ? "1 paar botst" : "\(pairs) paren botsen"), tint: .orange) }
-            if touching > 0 { SignalChip(text: Text(touching == 1 ? "1 paar raakt elkaar" : "\(touching) paren raken elkaar"), tint: .blue) }
+            if base > 0 { SignalChip(text: Text("\(base) botst met main"), tint: .signalRed) }
+            if pairs > 0 { SignalChip(text: Text(pairs == 1 ? "1 paar botst" : "\(pairs) paren botsen"), tint: .signalOrange) }
+            if touching > 0 { SignalChip(text: Text(touching == 1 ? "1 paar raakt elkaar" : "\(touching) paren raken elkaar"), tint: .signalBlue) }
             if behind > 0 { SignalChip(text: Text(behind == 1 ? "1 loopt achter" : "\(behind) lopen achter"), tint: .gray) }
             if base + pairs + touching + behind == 0, !signals.worktrees.isEmpty {
-                SignalChip(text: Text("Alles bij en niets botst"), tint: .green)
+                SignalChip(text: Text("Alles bij en niets botst"), tint: .signalGreen)
             }
         }
     }
@@ -250,7 +250,7 @@ struct OrchestratorView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     branchCell(item, worktree: worktree)
                     if let error = item.error {
-                        Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                        Text(error).foregroundStyle(.signalRed).fixedSize(horizontal: false, vertical: true)
                     } else {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 6) {
@@ -294,7 +294,7 @@ struct OrchestratorView: View {
     private func changedCell(_ item: WorktreeSignals) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             if let error = item.error {
-                Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                Text(error).foregroundStyle(.signalRed).fixedSize(horizontal: false, vertical: true)
             } else {
                 LineCounts(files: item.files.count, additions: item.additions, deletions: item.deletions)
                 if item.hasUncommittedChanges {
@@ -331,9 +331,9 @@ struct OrchestratorView: View {
                             Text(branch(pair.second, signals)).font(.system(.callout, design: .monospaced))
                             Spacer()
                             if pair.conflicts.isEmpty {
-                                SignalChip(text: Text("raakt"), tint: .blue)
+                                SignalChip(text: Text("raakt"), tint: .signalBlue)
                             } else {
-                                SignalChip(text: Text("botst"), tint: .orange)
+                                SignalChip(text: Text("botst"), tint: .signalOrange)
                             }
                         }
                         .lineLimit(1)
@@ -342,7 +342,7 @@ struct OrchestratorView: View {
                                 HStack(spacing: 3) {
                                     Text(file).font(.system(.caption, design: .monospaced))
                                     if pair.conflicts.contains(file) {
-                                        Text("botst").font(.caption).foregroundStyle(.red)
+                                        Text("botst").font(.caption).foregroundStyle(.signalRed)
                                     }
                                 }
                                 .foregroundStyle(.secondary)
@@ -459,8 +459,8 @@ private struct LineCounts: View {
     var body: some View {
         HStack(spacing: 5) {
             Text(files == 1 ? "1 bestand" : "\(files) bestanden")
-            if additions > 0 { Text(verbatim: "+\(additions)").foregroundStyle(.green).monospacedDigit() }
-            if deletions > 0 { Text(verbatim: "−\(deletions)").foregroundStyle(.red).monospacedDigit() }
+            if additions > 0 { Text(verbatim: "+\(additions)").foregroundStyle(.signalGreen).monospacedDigit() }
+            if deletions > 0 { Text(verbatim: "−\(deletions)").foregroundStyle(.signalRed).monospacedDigit() }
         }
     }
 }
@@ -500,19 +500,19 @@ struct SignalList: View {
         VStack(alignment: .leading, spacing: 5) {
             if let item, !item.baseConflicts.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
-                    SignalChip(text: Text("Botst met \(signals.baseName)"), tint: .red)
+                    SignalChip(text: Text("Botst met \(signals.baseName)"), tint: .signalRed)
                     files(item.baseConflicts)
                 }
             }
             ForEach(overlaps.filter { !$0.conflicts.isEmpty }, id: \.second) { pair in
                 VStack(alignment: .leading, spacing: 2) {
-                    SignalChip(text: Text("Botst met \(name(pair.other(than: worktreeId)))"), tint: .orange)
+                    SignalChip(text: Text("Botst met \(name(pair.other(than: worktreeId)))"), tint: .signalOrange)
                     files(pair.conflicts)
                 }
             }
             ForEach(overlaps.filter(\.conflicts.isEmpty), id: \.second) { pair in
                 VStack(alignment: .leading, spacing: 2) {
-                    SignalChip(text: Text("Raakt ook \(name(pair.other(than: worktreeId)))"), tint: .blue)
+                    SignalChip(text: Text("Raakt ook \(name(pair.other(than: worktreeId)))"), tint: .signalBlue)
                     Text(pair.files.count == 1 ? "1 bestand, botst niet" : "\(pair.files.count) bestanden, botst niet")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -610,7 +610,7 @@ struct SignalSection: View {
             VStack(alignment: .leading, spacing: 8) {
                 PanelHeading(title: "Orchestrator")
                 if let error = item.error {
-                    Text(error).font(.caption).foregroundStyle(.red)
+                    Text(error).font(.caption).foregroundStyle(.signalRed)
                 } else {
                     KeyValueRow(label: "Achterstand",
                                 value: item.behind > 0 ? String(localized: "\(item.behind) commits op \(signals.base)") : String(localized: "geen"))

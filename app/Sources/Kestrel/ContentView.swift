@@ -122,7 +122,7 @@ private struct StatusLine: View {
             model.openInbox()
         } label: {
             HStack(spacing: 6) {
-                Circle().fill(busy > 0 ? Color.green : Color.secondary).frame(width: 7, height: 7)
+                Circle().fill(busy > 0 ? Color.signalGreen : Color.secondary).frame(width: 7, height: 7)
                 Text(Self.text(busy: busy, waiting: waiting, queued: model.sessions?.queue.count ?? 0))
                     .monospacedDigit()
             }
@@ -217,7 +217,7 @@ struct WorkspaceSidebar: View {
             Label("Toezicht", systemImage: "eye")
             Spacer()
             if attention > 0 {
-                CountBadge(count: attention, tint: .orange)
+                CountBadge(count: attention, tint: .signalOrange)
                     .help(attention == 1 ? "1 punt vraagt aandacht" : "\(attention) punten vragen aandacht")
             }
         }
@@ -230,11 +230,11 @@ struct WorkspaceSidebar: View {
                 Text("Voor jou")
             } icon: {
                 Image(systemName: count > 0 ? "circle.fill" : "circle")
-                    .foregroundStyle(count > 0 ? Color.orange : Color.secondary)
+                    .foregroundStyle(count > 0 ? Color.signalOrange : Color.secondary)
                     .imageScale(.small)
             }
             Spacer()
-            if count > 0 { CountBadge(count: count, tint: .orange) }
+            if count > 0 { CountBadge(count: count, tint: .signalOrange) }
         }
     }
 
@@ -272,7 +272,7 @@ struct WorkspaceSidebar: View {
                 .foregroundStyle(branch.area.isCross ? .secondary : .primary)
             Spacer(minLength: 4)
             if waiting {
-                Circle().fill(Color.orange).frame(width: 6, height: 6)
+                Circle().fill(Color.signalOrange).frame(width: 6, height: 6)
                     .help("Hier wacht iets op jou")
             }
             busyText(busy)
@@ -331,10 +331,10 @@ struct CountBadge: View {
 extension ProjectColor {
     var tint: Color {
         switch self {
-        case .blue: .blue
-        case .green: .green
-        case .orange: .orange
-        case .purple: .purple
+        case .blue: .signalBlue
+        case .green: .signalGreen
+        case .orange: .projectRust
+        case .purple: .signalPurple
         case .gray: .gray
         }
     }

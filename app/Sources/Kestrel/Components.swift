@@ -122,18 +122,18 @@ struct Banner<Actions: View>: View {
 
     private var tint: Color {
         switch style {
-        case .success: .green
-        case .warning: .orange
-        case .failure: .red
+        case .success: .signalGreen
+        case .warning: .signalOrange
+        case .failure: .signalRed
         case .progress, .info: .accentColor
         }
     }
 
     @ViewBuilder private var icon: some View {
         switch style {
-        case .success: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .warning: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-        case .failure: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+        case .success: Image(systemName: "checkmark.circle.fill").foregroundStyle(.signalGreen)
+        case .warning: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.signalOrange)
+        case .failure: Image(systemName: "xmark.octagon.fill").foregroundStyle(.signalRed)
         case .progress: ProgressView().controlSize(.small)
         case .info: Image(systemName: "info.circle.fill").foregroundStyle(Color.accentColor)
         }
@@ -219,11 +219,11 @@ extension SessionStatus {
     var tint: Color {
         switch self {
         case .queued: .gray
-        case .running: .green
-        case .waiting: .orange
-        case .review: .purple
-        case .idle: .blue
-        case .failed: .red
+        case .running: .signalGreen
+        case .waiting: .signalOrange
+        case .review: .signalPurple
+        case .idle: .signalBlue
+        case .failed: .signalRed
         case .done: .secondary
         }
     }

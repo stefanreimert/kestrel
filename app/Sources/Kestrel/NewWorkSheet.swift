@@ -154,7 +154,7 @@ struct NewWorkSheet: View {
         HStack(spacing: 10) {
             if let startError {
                 Label(startError, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout).foregroundStyle(.red)
+                    .font(.callout).foregroundStyle(.signalRed)
                     .lineLimit(2)
             } else if starting {
                 ProgressView().controlSize(.small)

@@ -43,7 +43,7 @@ struct InboxList: View {
                                     if let node = workspace.node(id: handled.nodeId) { model.reveal(node) }
                                 } label: {
                                     HStack(spacing: 6) {
-                                        Image(systemName: "checkmark").foregroundStyle(.green)
+                                        Image(systemName: "checkmark").foregroundStyle(.signalGreen)
                                         Text(handled.title).lineLimit(1)
                                         Text(handled.kind.displayName).foregroundStyle(.secondary)
                                     }
@@ -254,9 +254,9 @@ struct WaitingFocusView: View {
 extension WaitingItem.Kind {
     var tint: Color {
         switch self {
-        case .approval, .question, .plan, .goalPlan, .message: .orange
-        case .review: .purple
-        case .failed: .red
+        case .approval, .question, .plan, .goalPlan, .message: .signalOrange
+        case .review: .signalPurple
+        case .failed: .signalRed
         }
     }
 }

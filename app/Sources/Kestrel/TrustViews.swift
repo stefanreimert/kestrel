@@ -58,7 +58,7 @@ struct TrustSummaryList: View {
             if !report.commands.isEmpty { note("Commando's", report.commands.joined(separator: ", ")) }
             ForEach(report.unreadableFiles, id: \.self) { file in
                 Label("\(file) is geen geldige JSON; Claude Code slaat het mogelijk over.", systemImage: "exclamationmark.triangle")
-                    .font(.caption).foregroundStyle(.orange)
+                    .font(.caption).foregroundStyle(.signalOrange)
             }
         }
     }

@@ -397,7 +397,7 @@ struct AttachmentProblem: View {
     var body: some View {
         Label(text, systemImage: "exclamationmark.triangle.fill")
             .font(.caption)
-            .foregroundStyle(.orange)
+            .foregroundStyle(.signalOrange)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

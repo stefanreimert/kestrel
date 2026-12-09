@@ -113,7 +113,7 @@ struct WorktreeDetailView: View {
             HStack(spacing: 10) {
                 if let writer = model.sessions?.writer(worktreeId: id) {
                     Label("‘\(writer.title)’ schrijft al hier: een nieuwe sessie mag alleen plannen.", systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption).foregroundStyle(.orange)
+                        .font(.caption).foregroundStyle(.signalOrange)
                         .lineLimit(2)
                 } else {
                     Text("\(repo?.defaultModel.displayName ?? "") · \(model.settings.defaultPermissionMode.displayName)")

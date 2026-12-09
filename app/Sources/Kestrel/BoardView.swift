@@ -107,7 +107,7 @@ struct BoardView: View {
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(node.state == .waiting ? Color.orange.opacity(0.6) : Color(nsColor: .separatorColor)))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(node.state == .waiting ? Color.signalOrange.opacity(0.6) : Color(nsColor: .separatorColor)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

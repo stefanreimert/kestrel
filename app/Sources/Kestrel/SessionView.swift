@@ -489,7 +489,7 @@ private struct LimitRow: View {
             }
             .font(.callout)
             ProgressView(value: min(1, max(0, value)))
-                .tint(value >= 0.9 ? .red : (value >= 0.7 ? .orange : .accentColor))
+                .tint(value >= 0.9 ? .signalRed : (value >= 0.7 ? .signalOrange : .accentColor))
             if let resets {
                 Text("Weer vrij \(resets.formatted(.relative(presentation: .named)))")
                     .font(.caption).foregroundStyle(.secondary)
@@ -530,7 +530,7 @@ struct PullRequestSection: View {
                     let failed = status.checks.filter { $0.bucket == .fail || $0.bucket == .cancel }
                     ForEach(failed) { check in
                         HStack {
-                            Image(systemName: "xmark").foregroundStyle(.red)
+                            Image(systemName: "xmark").foregroundStyle(.signalRed)
                             if let link = check.link.flatMap(URL.init(string:)), !(check.link ?? "").isEmpty {
                                 Link(check.name, destination: link)
                             } else {
@@ -549,7 +549,7 @@ struct PullRequestSection: View {
                         .disabled(session.status == .done)
                     }
                     if let error = status.error {
-                        Text(error).font(.caption).foregroundStyle(.orange).lineLimit(3)
+                        Text(error).font(.caption).foregroundStyle(.signalOrange).lineLimit(3)
                     }
                     TimelineView(.periodic(from: .now, by: 30)) { context in
                         Text("Bijgewerkt \(Format.elapsed(since: status.checkedAt, now: context.date)) geleden")
@@ -585,9 +585,9 @@ struct ChecksLabel: View {
         } icon: {
             switch summary {
             case .none: Image(systemName: "circle.dashed").foregroundStyle(.secondary)
-            case .pending: Image(systemName: "clock").foregroundStyle(.orange)
-            case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-            case .failed: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+            case .pending: Image(systemName: "clock").foregroundStyle(.signalOrange)
+            case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(.signalGreen)
+            case .failed: Image(systemName: "xmark.octagon.fill").foregroundStyle(.signalRed)
             }
         }
         .font(.callout)

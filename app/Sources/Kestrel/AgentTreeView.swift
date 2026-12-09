@@ -318,7 +318,7 @@ private struct NodeRow: View {
                 }
                 Text(subline)
                     .font(.caption)
-                    .foregroundStyle(node.state == .waiting ? Color.orange : node.state == .failed ? Color.red : Color.secondary)
+                    .foregroundStyle(node.state == .waiting ? Color.signalOrange : node.state == .failed ? Color.signalRed : Color.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -326,7 +326,7 @@ private struct NodeRow: View {
             if waiting {
                 Image(systemName: "hand.raised.fill")
                     .font(.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(.signalOrange)
                     .help("Wacht op jou")
             }
         }
@@ -383,7 +383,7 @@ struct WaitingStrip: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Circle().fill(Color.orange).frame(width: 7, height: 7)
+                Circle().fill(Color.signalOrange).frame(width: 7, height: 7)
                 Text("Voor jou · \(items.count)").font(.callout.weight(.semibold))
                 Spacer()
                 Button("Alles afhandelen") { model.openInbox(items.first?.id) }
@@ -409,8 +409,8 @@ struct WaitingStrip: View {
             }
         }
         .padding(10)
-        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.orange.opacity(0.35)))
+        .background(Color.signalOrange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.signalOrange.opacity(0.35)))
     }
 }
 
@@ -419,11 +419,11 @@ extension AgentState {
         switch self {
         case .planned, .idle, .done, .merged, .sleeping: .gray
         case .queued: .gray
-        case .running: .green
-        case .waiting: .orange
-        case .review: .purple
-        case .prOpen: .blue
-        case .failed, .stopped: .red
+        case .running: .signalGreen
+        case .waiting: .signalOrange
+        case .review: .signalPurple
+        case .prOpen: .signalBlue
+        case .failed, .stopped: .signalRed
         }
     }
 }

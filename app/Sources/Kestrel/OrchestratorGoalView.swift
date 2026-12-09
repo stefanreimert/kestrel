@@ -204,7 +204,7 @@ struct ActiveGoalView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     Text("Plan").font(.headline)
-                    SignalChip(text: Text("Wacht op je akkoord"), tint: .orange)
+                    SignalChip(text: Text("Wacht op je akkoord"), tint: .signalOrange)
                 }
                 if let summary = goal.planSummary, !summary.isEmpty {
                     Text(summary)
@@ -303,7 +303,7 @@ struct ActiveGoalView: View {
             }
             .padding(12)
         }
-        .overlay(alignment: .leading) { accent(.orange) }
+        .overlay(alignment: .leading) { accent(.signalOrange) }
     }
 
     private func accent(_ color: Color) -> some View {
@@ -408,8 +408,8 @@ struct ActiveGoalView: View {
     private func tint(_ task: OrchestratorTask, session: Session?) -> Color {
         switch task.status {
         case .planned, .stopped: .gray
-        case .done: .green
-        case .started: session?.status.tint ?? .blue
+        case .done: .signalGreen
+        case .started: session?.status.tint ?? .signalBlue
         }
     }
 
@@ -471,10 +471,10 @@ struct OrchestratorPanel: View {
 extension GoalStatus {
     var tint: Color {
         switch self {
-        case .planning: .blue
-        case .awaitingApproval: .orange
-        case .running: .green
-        case .done: .green
+        case .planning: .signalBlue
+        case .awaitingApproval: .signalOrange
+        case .running: .signalGreen
+        case .done: .signalGreen
         case .stopped: .gray
         }
     }

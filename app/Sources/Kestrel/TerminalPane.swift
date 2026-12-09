@@ -142,7 +142,7 @@ private struct TabButton: View {
     var body: some View {
         HStack(spacing: 6) {
             if tab.kind == .devServer {
-                Circle().fill(tab.exited ? Color.secondary : Color.green).frame(width: 6, height: 6)
+                Circle().fill(tab.exited ? Color.secondary : Color.signalGreen).frame(width: 6, height: 6)
             }
             Text(tab.title).lineLimit(1)
                 .foregroundStyle(tab.exited ? .secondary : .primary)
@@ -225,7 +225,7 @@ private struct TerminalSidePanel: View {
                 TimelineView(.periodic(from: .now, by: 5)) { context in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Circle().fill(tab.isBusy ? Color.green : Color.secondary).frame(width: 7, height: 7)
+                            Circle().fill(tab.isBusy ? Color.signalGreen : Color.secondary).frame(width: 7, height: 7)
                             Text("dev server").font(.callout.weight(.medium))
                             Spacer()
                             if let port = worktree.port { Text(verbatim: ":\(port)").font(.callout).monospacedDigit() }
@@ -331,8 +331,8 @@ struct CommandStateIcon: View {
     var body: some View {
         switch state {
         case .running: ProgressView().controlSize(.mini)
-        case .succeeded: Image(systemName: "checkmark").foregroundStyle(.green)
-        case .failed: Image(systemName: "xmark").foregroundStyle(.red)
+        case .succeeded: Image(systemName: "checkmark").foregroundStyle(.signalGreen)
+        case .failed: Image(systemName: "xmark").foregroundStyle(.signalRed)
         }
     }
 }

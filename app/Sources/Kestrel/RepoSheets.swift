@@ -23,7 +23,7 @@ struct NewWorktreeSheet: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 if let planError, !branch.isEmpty {
-                    Label(planError, systemImage: "xmark.circle.fill").foregroundStyle(.red)
+                    Label(planError, systemImage: "xmark.circle.fill").foregroundStyle(.signalRed)
                 } else if let plan {
                     Text("Wordt aangemaakt in \(Format.path(plan.path.path))")
                     Text("Vanaf \(plan.startDescription)")
@@ -39,7 +39,7 @@ struct NewWorktreeSheet: View {
 
             if let createError {
                 Label(createError, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout).foregroundStyle(.red)
+                    .font(.callout).foregroundStyle(.signalRed)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
@@ -123,7 +123,7 @@ struct RepoSettingsSheet: View {
             }
             .frame(maxHeight: 620)
             if let error {
-                Label(error, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.red)
+                Label(error, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.signalRed)
             }
             HStack {
                 Spacer()
