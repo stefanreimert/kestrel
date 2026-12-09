@@ -138,6 +138,12 @@ public struct GitService: Sendable {
             .split(whereSeparator: \.isNewline).map(String.init)
     }
 
+    /// The files git tracks in the checkout, relative to its root (`git ls-files`).
+    public func trackedFiles(_ repo: URL) async throws -> [String] {
+        let out = try await checked(["ls-files", "-z"], in: repo)
+        return out.split(separator: "\0").map(String.init)
+    }
+
     /// The full commit hash `ref` points at, or nil when it does not exist.
     public func commit(_ ref: String, in repo: URL) async throws -> String? {
         let result = try await run(["rev-parse", "--verify", "--quiet", ref + "^{commit}"], in: repo)
