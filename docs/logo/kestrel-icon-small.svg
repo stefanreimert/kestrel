@@ -1,0 +1,19 @@
+<svg role="img" aria-label="Kestrel" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D3253"/><stop offset="1" stop-color="#0F1B2E"/></linearGradient>
+    <clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+    <clipPath id="hd"><circle cx="440" cy="520" r="300"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#sky)"/>
+  <g clip-path="url(#sq)">
+    <rect x="100" y="800" width="824" height="200" fill="#C7773F"/>
+    <circle cx="440" cy="520" r="300" fill="#8FA4C4"/>
+    <g clip-path="url(#hd)"><ellipse cx="660" cy="720" rx="170" ry="150" fill="#F3EBE1"/></g>
+    <path d="M556 520 C530 610 522 690 540 780 C576 720 604 630 622 526 Z" fill="#14243B"/>
+    <path d="M680 380 C790 376 880 440 892 540 C898 590 874 632 830 646 C838 606 826 574 792 566 C758 560 724 568 690 578 Z" fill="#DCE3EE"/>
+    <path d="M680 380 C706 378 734 382 756 392 C756 426 746 454 730 470 C714 460 696 456 680 456 Z" fill="#F2C94C"/>
+    <circle cx="580" cy="450" r="76" fill="#F2C94C"/>
+    <circle cx="580" cy="450" r="58" fill="#0E1A2B"/>
+    <circle cx="600" cy="430" r="17" fill="#FFFFFF"/>
+  </g>
+</svg>

@@ -45,7 +45,7 @@ for language in nl en; do
     fi
   done
 done
-# App icon, made from docs/logo/kestrel-icon.svg by scripts/make-icon.sh.
+# App icon, made from docs/logo/kestrel-icon*.svg by scripts/make-icon.sh.
 cp "$PACKAGE/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
