@@ -3640,12 +3640,12 @@
         }
       }
     },
-    "Een Claude-sessie leest de repo en maakt een plan met deeltaken. Na jouw akkoord start hij per deeltaak een worktree en een sessie, en volgt ze. Hij schrijft zelf geen code, merget niet en ruimt niets op. Eén doel per repo tegelijk." : {
+    "Een Claude-sessie leest de repo en maakt een plan met deeltaken. Na jouw akkoord start hij per deeltaak een worktree en een sessie, en volgt ze. Hij schrijft zelf geen code, merget niet en ruimt niets op. Elk doel krijgt een eigen orchestrator; ze kunnen tegelijk lopen." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Claude session reads the repo and makes a plan with subtasks. After your approval it starts a worktree and a session per subtask and follows them. It writes no code itself, does not merge and cleans nothing up. One goal per repo at a time."
+            "value" : "A Claude session reads the repo and makes a plan with subtasks. After your approval it starts a worktree and a session per subtask and follows them. It writes no code itself, does not merge and cleans nothing up. Every goal gets an orchestrator of its own; they can run at the same time."
           }
         }
       }
@@ -6184,6 +6184,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nieuwe worktree…"
+          }
+        }
+      }
+    },
+    "Nog een doel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another goal"
           }
         }
       }

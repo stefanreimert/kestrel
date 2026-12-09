@@ -535,6 +535,11 @@ extension AppDatabase {
         try writer.read { db in try OrchestratorGoal.fetchOne(db, key: id) }
     }
 
+    /// The goal whose orchestrator session this is (also a goal that ended).
+    public func goal(sessionId: Int64) throws -> OrchestratorGoal? {
+        try writer.read { db in try OrchestratorGoal.filter(Column("sessionId") == sessionId).fetchOne(db) }
+    }
+
     /// Goals of a repo, newest first.
     public func goals(repoId: Int64) throws -> [OrchestratorGoal] {
         try writer.read { db in

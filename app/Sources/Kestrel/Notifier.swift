@@ -188,7 +188,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             identifier = "goal-plan-\(goalId)"
             let count = model.orchestrator?.tasks(goalId: goalId).filter { $0.status == .planned }.count ?? 0
             content.title = String(localized: "\(model.repo(id: id)?.name ?? ""): het plan wacht op je akkoord")
-            content.body = model.orchestrator?.goal(repoId: id).map {
+            content.body = model.orchestrator?.goals[goalId].map {
                 String(localized: "\($0.title) · \(count) deeltaken")
             } ?? ""
         case .messageCard(let cardId, let id):

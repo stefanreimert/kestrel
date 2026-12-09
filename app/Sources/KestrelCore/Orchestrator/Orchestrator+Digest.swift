@@ -4,25 +4,37 @@ import Foundation
 /// and per worktree the branch, its task, changed files with +/−, how far behind, conflicts and the pull request.
 /// No full diffs; those it reads itself when it needs them.
 extension Orchestrator {
-    public func digest(repoId: Int64) -> String {
+    /// The overview for the orchestrator of a goal: its goal and subtasks, the repo's other goals, and every worktree
+    /// with whose it is.
+    public func digest(goalId: Int64) -> String {
+        guard let goal = activeGoal(goalId) ?? (try? database.goal(id: goalId)) else { return "" }
+        let repoId = goal.repoId
         let signals = signalMonitor.signals[repoId]
         var lines: [String] = []
-        if let goal = goals[repoId], let goalId = goal.id {
-            lines.append(localized("Doel: \(goal.title) · \(goal.status.displayName)"))
-            let list = tasks(goalId: goalId)
-            if !list.isEmpty {
-                lines.append("")
-                lines.append(localized("Deeltaken:"))
-                for task in list {
-                    let session = task.sessionId.flatMap { sessions.session($0) }
-                    var line = "\(task.number). \(task.title) · \(task.displayStatus(session: session))"
-                    line += " · " + localized("stap \(task.step)")
-                    if let id = task.worktreeId { line += " · " + branch(worktreeId: id) }
-                    lines.append(line)
-                }
-            }
+        lines.append(localized("Doel: \(goal.title) · \(goal.status.displayName)"))
+        let list = tasks(goalId: goalId)
+        if !list.isEmpty {
             lines.append("")
+            lines.append(localized("Deeltaken:"))
+            for task in list {
+                let session = task.sessionId.flatMap { sessions.session($0) }
+                var line = "\(task.number). \(task.title) · \(task.displayStatus(session: session))"
+                line += " · " + localized("stap \(task.step)")
+                if let id = task.worktreeId { line += " · " + branch(worktreeId: id) }
+                lines.append(line)
+            }
         }
+        let others = goals(repoId: repoId).filter { $0.id != goalId }
+        if !others.isEmpty {
+            lines.append("")
+            lines.append(localized("Andere doelen in deze repo (elk met een eigen orchestrator):"))
+            for other in others {
+                var line = "- ‘\(other.title)’ · \(other.status.displayName)"
+                if let area = try? database.area(of: other), !area.isCross { line += " · " + localized("onderdeel \(area.name)") }
+                lines.append(line)
+            }
+        }
+        lines.append("")
         if let signals {
             lines.append(localized("Base: \(signals.base), bekeken om \(signals.scannedAt.formatted(date: .omitted, time: .shortened))"))
         }
@@ -34,9 +46,8 @@ extension Orchestrator {
         lines.append(localized("Worktrees:"))
         for worktree in worktrees {
             guard let id = worktree.id else { continue }
-            let owner = task(worktreeId: id).map { localized("deeltaak \($0.number)") } ?? localized("van de gebruiker")
             let session = sessions.sessions(worktreeId: id).last { $0.status != .done }
-            var head = "- \(worktree.branch) (\(owner))"
+            var head = "- \(worktree.branch) (\(owner(of: worktree, goalId: goalId)))"
             if let session { head += ": " + localized("sessie \(session.status.displayName)") + " · \(session.title)" }
             lines.append(head)
             lines += worktreeLines(worktree, signals: signals).map { "  " + $0 }
@@ -50,6 +61,14 @@ extension Orchestrator {
             }
         }
         return lines.joined(separator: "\n")
+    }
+
+    /// Whose a worktree is, seen from the orchestrator of `goalId`: its own subtask, another goal's, or the user's.
+    func owner(of worktree: Worktree, goalId: Int64) -> String {
+        guard let id = worktree.id, let task = task(worktreeId: id) else { return localized("van de gebruiker") }
+        if task.goalId == goalId { return localized("deeltaak \(task.number)") }
+        let title = activeGoal(task.goalId)?.title ?? "#\(task.goalId)"
+        return localized("deeltaak \(task.number) van het doel ‘\(title)’")
     }
 
     /// Files, behind, conflicts and pull request of one worktree.

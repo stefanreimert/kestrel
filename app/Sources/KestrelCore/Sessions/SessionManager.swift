@@ -251,9 +251,11 @@ public final class SessionManager {
     ) throws -> Session {
         let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let now = Date()
+        // Orchestrators share their checkout and never write there, so none of them is limited to planning.
+        let shared = (try? database.worktree(id: worktreeId))?.isOrchestrator ?? false
         var session = Session(
             worktreeId: worktreeId, title: Session.title(for: text), model: model, permissionMode: mode,
-            status: .queued, planOnly: writer(worktreeId: worktreeId) != nil, startedAt: now,
+            status: .queued, planOnly: !shared && writer(worktreeId: worktreeId) != nil, startedAt: now,
             pendingMessage: text.isEmpty ? nil : text, queuedAt: now)
         session = try database.insert(session)
         // The images wait with the first message until Claude Code has the session.
@@ -654,6 +656,10 @@ public final class SessionManager {
             options.appendSystemPrompt = hosted.systemPrompt
             options.tools = hosted.tools
             options.additionalDirectories = hosted.additionalDirectories
+        } else {
+            // The notes of the worktree's area (PLAN, fase 7 task 3). They count from the conversation's first
+            // request; a resume keeps what that one had (NOTES, "Systeemprompt aanvullen").
+            options.appendSystemPrompt = try? database.agentNotes(for: worktree)
         }
         var config = LaunchConfig.make(claude: claude, worktree: worktree.url, options: options)
         config.environment.merge(configuration.extraEnvironment) { _, new in new }

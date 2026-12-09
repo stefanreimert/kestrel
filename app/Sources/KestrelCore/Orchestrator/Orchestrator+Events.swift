@@ -40,7 +40,12 @@ extension Orchestrator {
             let files = signals.overlaps.first { $0.first == first && $0.second == second }?.conflicts.joined(separator: ", ") ?? ""
             for (id, other) in [(first, second), (second, first)] {
                 guard let task = task(worktreeId: id), task.status == .started else { continue }
-                let otherName = branch(worktreeId: other)
+                // Whose the other worktree is when it is not this goal's: another goal's subtask matters for the
+                // order (PLAN, besluit U).
+                var otherName = branch(worktreeId: other)
+                if self.task(worktreeId: other)?.goalId != task.goalId, let worktree = try? database.worktree(id: other) {
+                    otherName += " (\(owner(of: worktree, goalId: task.goalId)))"
+                }
                 queueEvent(localized("Deeltaak \(task.number) (\(branch(of: task))): nieuw conflict met \(otherName) in \(files)."), goalId: task.goalId)
                 // One line per pair is enough when both are subtasks of this goal.
                 if self.task(worktreeId: other)?.goalId == task.goalId { break }

@@ -1,8 +1,8 @@
 import SwiftUI
 import KestrelCore
 
-/// The goal part of the Orchestrator screen (Orchestrator.html, fase 6): give a goal, approve the plan, follow the subtasks with
-/// their log, and decide on the messages it wants to send to sessions you started.
+/// The goal part of the Orchestrator screen (Orchestrator.html, fase 6): the goals that run in the repo, each with its
+/// own orchestrator (PLAN, besluit U), and a field to give another one.
 struct OrchestratorGoalSection: View {
     var repo: Repo
 
@@ -10,23 +10,20 @@ struct OrchestratorGoalSection: View {
     @State private var draft = ""
     @State private var draftImages: [PromptImage] = []
     @State private var submitting = false
-    @State private var revising = false
-    @State private var feedback = ""
-    @State private var feedbackImages: [PromptImage] = []
-    @State private var confirmStop = false
-    @State private var openLogs: Set<Int64> = []
-    @State private var openPrompts: Set<Int64> = []
 
     private var repoId: Int64 { repo.id ?? -1 }
 
     var body: some View {
         if let orchestrator = model.orchestrator {
+            let goals = orchestrator.goals(repoId: repoId)
             VStack(alignment: .leading, spacing: 10) {
-                if let goal = orchestrator.goal(repoId: repoId), let goalId = goal.id {
-                    active(goal, goalId: goalId, orchestrator: orchestrator)
-                } else {
-                    newGoal
+                ForEach(goals) { goal in
+                    if let goalId = goal.id {
+                        ActiveGoalView(repo: repo, goal: goal, goalId: goalId)
+                    }
                 }
+                newGoal(first: goals.isEmpty)
+                    .padding(.top, goals.isEmpty ? 0 : 10)
                 if let problem = orchestrator.problem {
                     Banner(style: .warning, text: problem) {
                         Button("Sluiten") { orchestrator.problem = nil }
@@ -38,12 +35,12 @@ struct OrchestratorGoalSection: View {
 
     // MARK: No goal
 
-    private var newGoal: some View {
+    private func newGoal(first: Bool) -> some View {
         let _ = model.orchestratorSettingsRevision
         let settings = model.orchestratorSettings(repoId: repoId)
         let empty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return VStack(alignment: .leading, spacing: 10) {
-            heading
+            Text(first ? "Doel" : "Nog een doel").font(.title3.weight(.semibold))
             Card {
                 VStack(alignment: .leading, spacing: 10) {
                     PromptEditor(text: $draft, images: $draftImages,
@@ -57,17 +54,13 @@ struct OrchestratorGoalSection: View {
                         Text("Orchestrator op \(settings.orchestratorModel.displayName)")
                             .font(.callout).foregroundStyle(.secondary)
                     }
-                    Text("Een Claude-sessie leest de repo en maakt een plan met deeltaken. Na jouw akkoord start hij per deeltaak een worktree en een sessie, en volgt ze. Hij schrijft zelf geen code, merget niet en ruimt niets op. Eén doel per repo tegelijk.")
+                    Text("Een Claude-sessie leest de repo en maakt een plan met deeltaken. Na jouw akkoord start hij per deeltaak een worktree en een sessie, en volgt ze. Hij schrijft zelf geen code, merget niet en ruimt niets op. Elk doel krijgt een eigen orchestrator; ze kunnen tegelijk lopen.")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(12)
             }
         }
-    }
-
-    private var heading: some View {
-        Text("Doel").font(.title3.weight(.semibold))
     }
 
     private func give() {
@@ -81,6 +74,31 @@ struct OrchestratorGoalSection: View {
             }
             submitting = false
         }
+    }
+}
+
+/// One running goal: its plan, subtasks with their log, and the messages it wants to send to sessions you started.
+struct ActiveGoalView: View {
+    var repo: Repo
+    var goal: OrchestratorGoal
+    var goalId: Int64
+
+    @Environment(AppModel.self) private var model
+    @State private var revising = false
+    @State private var feedback = ""
+    @State private var feedbackImages: [PromptImage] = []
+    @State private var confirmStop = false
+    @State private var openLogs: Set<Int64> = []
+    @State private var openPrompts: Set<Int64> = []
+
+    var body: some View {
+        if let orchestrator = model.orchestrator {
+            active(goal, goalId: goalId, orchestrator: orchestrator)
+        }
+    }
+
+    private var heading: some View {
+        Text("Doel").font(.title3.weight(.semibold))
     }
 
     // MARK: Active goal
@@ -127,7 +145,7 @@ struct OrchestratorGoalSection: View {
             if goal.status == .awaitingApproval, !planned.isEmpty {
                 planCard(goal, goalId: goalId, planned: planned, orchestrator: orchestrator)
             }
-            ForEach(orchestrator.cards(repoId: repoId)) { card in
+            ForEach(orchestrator.cards(repoId: repo.id ?? -1).filter { $0.goalId == goalId }) { card in
                 messageCard(card, orchestrator: orchestrator)
             }
             let shown = goal.status == .running ? tasks : tasks.filter { $0.status != .planned }
@@ -396,7 +414,7 @@ struct OrchestratorPanel: View {
         let _ = model.orchestratorSettingsRevision
         let settings = model.orchestratorSettings(repoId: repoId)
         // Read the goals so the history redraws when one ends.
-        let _ = model.orchestrator?.goals[repoId]
+        let _ = model.orchestrator?.goals(repoId: repoId)
         let history = Array(model.orchestrator?.history(repoId: repoId).prefix(3) ?? [])
         VStack(alignment: .leading, spacing: 8) {
             PanelHeading(title: "Orchestrator")
