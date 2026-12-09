@@ -2083,6 +2083,16 @@
         }
       }
     },
+    "Geef het project een naam." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give the project a name."
+          }
+        }
+      }
+    },
     "Geef task of branch op." : {
       "localizations" : {
         "en" : {
@@ -2627,6 +2637,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kan wijzigingen weggooien"
+          }
+        }
+      }
+    },
+    "Kies minstens één repo voor het project." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose at least one repo for the project."
           }
         }
       }

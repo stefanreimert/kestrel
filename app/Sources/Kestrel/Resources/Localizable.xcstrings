@@ -7,6 +7,16 @@
     "#%lld" : {
       "shouldTranslate" : false
     },
+    "#%lld gemerged" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld merged"
+          }
+        }
+      }
+    },
     "%@ botst met %@ in %@." : {
       "localizations" : {
         "en" : {
@@ -35,6 +45,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ en %2$lld meer"
+          }
+        }
+      }
+    },
+    "%@ heeft %lld bestanden die niet gecommit zijn. Die blijft staan tot jij kiest." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ has %2$lld uncommitted files. It stays until you choose."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ heeft %2$lld bestanden die niet gecommit zijn. Die blijft staan tot jij kiest."
+          }
+        }
+      }
+    },
+    "%@ heeft 1 bestand dat niet gecommit is. Die blijft staan tot jij kiest." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ has 1 uncommitted file. It stays until you choose."
           }
         }
       }
@@ -167,6 +203,16 @@
         }
       }
     },
+    "%@ is nog niet vertrouwd. Agents werken gewoon, maar zonder de hooks en MCP-servers van deze repo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not trusted yet. Agents work as usual, but without the hooks and MCP servers of this repo."
+          }
+        }
+      }
+    },
     "%@ is vertrouwd." : {
       "localizations" : {
         "en" : {
@@ -179,6 +225,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ is vertrouwd."
+          }
+        }
+      }
+    },
+    "%@ is verwijderd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was removed."
+          }
+        }
+      }
+    },
+    "%@ is weggegooid, met zijn wijzigingen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was thrown away, with its changes."
           }
         }
       }
@@ -227,6 +293,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ van %@ tokens"
+          }
+        }
+      }
+    },
+    "%@ verwijderen?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@?"
           }
         }
       }
@@ -381,6 +457,16 @@
         }
       }
     },
+    "%lld agents bezig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld agents at work"
+          }
+        }
+      }
+    },
     "%lld agents werken op de achtergrond…" : {
       "localizations" : {
         "en" : {
@@ -407,6 +493,16 @@
         }
       }
     },
+    "%lld bestanden niet gecommit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld files uncommitted"
+          }
+        }
+      }
+    },
     "%lld bestanden, botst niet" : {
       "localizations" : {
         "en" : {
@@ -419,6 +515,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld bestanden, botst niet"
+          }
+        }
+      }
+    },
+    "%lld bezig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld at work"
           }
         }
       }
@@ -455,22 +561,6 @@
         }
       }
     },
-    "%lld commits achter op %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld commits behind %2$@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld commits achter op %2$@"
-          }
-        }
-      }
-    },
     "%lld commits op %@" : {
       "localizations" : {
         "en" : {
@@ -483,6 +573,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld commits op %2$@"
+          }
+        }
+      }
+    },
+    "%lld doelen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld goals"
+          }
+        }
+      }
+    },
+    "%lld eigen features" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld own features"
           }
         }
       }
@@ -567,6 +677,26 @@
         }
       }
     },
+    "%lld niet gecommit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld uncommitted"
+          }
+        }
+      }
+    },
+    "%lld onderdelen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld areas"
+          }
+        }
+      }
+    },
     "%lld open wijzigingen in de hoofd-checkout (worktrees hebben daar geen last van)" : {
       "localizations" : {
         "en" : {
@@ -595,6 +725,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld opmerkingen naar Claude gestuurd."
+          }
+        }
+      }
+    },
+    "%lld opruimen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean Up %lld"
+          }
+        }
+      }
+    },
+    "%lld opruimen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean Up %lld…"
           }
         }
       }
@@ -631,6 +781,16 @@
         }
       }
     },
+    "%lld projecten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld projects"
+          }
+        }
+      }
+    },
     "%lld punten vragen aandacht" : {
       "localizations" : {
         "en" : {
@@ -663,6 +823,16 @@
         }
       }
     },
+    "%lld repo’s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld repos"
+          }
+        }
+      }
+    },
     "%lld van %lld bekeken" : {
       "localizations" : {
         "en" : {
@@ -679,22 +849,6 @@
         }
       }
     },
-    "%lld van %lld bezig" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld of %lld busy"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld van %lld bezig"
-          }
-        }
-      }
-    },
     "%lld wachten op jou" : {
       "localizations" : {
         "en" : {
@@ -707,6 +861,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld wachten op jou"
+          }
+        }
+      }
+    },
+    "%lld wachten op jou · uit alle projecten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld waiting for you · from all projects"
           }
         }
       }
@@ -739,6 +903,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld worktrees bijgewerkt."
+          }
+        }
+      }
+    },
+    "%lld worktrees zijn gemerged en schoon. Weggooien kan zonder iets te verliezen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld worktrees are merged and clean. Removing them loses nothing."
+          }
+        }
+      }
+    },
+    "%lld · %lld met een agent bezig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld · %2$lld with an agent at work"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld · %2$lld met een agent bezig"
           }
         }
       }
@@ -874,6 +1064,16 @@
         }
       }
     },
+    "1 agent bezig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agent at work"
+          }
+        }
+      }
+    },
     "1 agent werkt op de achtergrond…" : {
       "localizations" : {
         "en" : {
@@ -900,6 +1100,16 @@
         }
       }
     },
+    "1 bestand niet gecommit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 file uncommitted"
+          }
+        }
+      }
+    },
     "1 bestand, botst niet" : {
       "localizations" : {
         "en" : {
@@ -912,6 +1122,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 bestand, botst niet"
+          }
+        }
+      }
+    },
+    "1 doel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 goal"
+          }
+        }
+      }
+    },
+    "1 eigen feature" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 own feature"
           }
         }
       }
@@ -964,6 +1194,16 @@
         }
       }
     },
+    "1 onderdeel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 area"
+          }
+        }
+      }
+    },
     "1 paar botst" : {
       "localizations" : {
         "en" : {
@@ -996,6 +1236,16 @@
         }
       }
     },
+    "1 project" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 project"
+          }
+        }
+      }
+    },
     "1 punt vraagt aandacht" : {
       "localizations" : {
         "en" : {
@@ -1008,6 +1258,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 punt vraagt aandacht"
+          }
+        }
+      }
+    },
+    "1 repo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 repo"
           }
         }
       }
@@ -1028,6 +1288,16 @@
         }
       }
     },
+    "1 wacht op jou · uit alle projecten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 waiting for you · from all projects"
+          }
+        }
+      }
+    },
     "1 worktree bijgewerkt." : {
       "localizations" : {
         "en" : {
@@ -1040,6 +1310,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 worktree bijgewerkt."
+          }
+        }
+      }
+    },
+    "1 worktree is gemerged en schoon. Weggooien kan zonder iets te verliezen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 worktree is merged and clean. Removing it loses nothing."
           }
         }
       }
@@ -1230,6 +1510,16 @@
         }
       }
     },
+    "Afgeronde doelen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished Goals"
+          }
+        }
+      }
+    },
     "Afwijzen" : {
       "localizations" : {
         "en" : {
@@ -1290,6 +1580,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Akkoord, bouw in eigen worktree"
+          }
+        }
+      }
+    },
+    "Al gekoppeld in %@; gaat naar dit project. Houdt %@ dan geen repo en niets van jou over, dan verdwijnt het." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already linked in %1$@; it moves to this project. If %2$@ is then left with no repo and nothing of yours, it goes away."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al gekoppeld in %1$@; gaat naar dit project. Houdt %2$@ dan geen repo en niets van jou over, dan verdwijnt het."
+          }
+        }
+      }
+    },
+    "Al gekoppeld; gaat naar dit project." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already linked; it moves to this project."
           }
         }
       }
@@ -1374,6 +1690,26 @@
         }
       }
     },
+    "Alle projecten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All projects"
+          }
+        }
+      }
+    },
+    "Alle repo’s van dit project zijn al gekoppeld; hun instellingen en vertrouwen blijven zoals ze zijn." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All repos of this project are linked already; their settings and trust stay as they are."
+          }
+        }
+      }
+    },
     "Alleen als een sessie op je wacht, klaar is voor review, met een fout stopt of je abonnementslimiet bereikt. Toestaan vanuit een melding kan alleen voor veilige commando's; verwijderen, pushen, installeren en netwerk keur je goed in de app." : {
       "localizations" : {
         "en" : {
@@ -1438,6 +1774,26 @@
         }
       }
     },
+    "Alleen wat loopt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only What Runs"
+          }
+        }
+      }
+    },
+    "Alles afhandelen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handle All"
+          }
+        }
+      }
+    },
     "Alles bij en niets botst" : {
       "localizations" : {
         "en" : {
@@ -1466,6 +1822,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alles bijwerken (%lld)"
+          }
+        }
+      }
+    },
+    "Alles loopt. Kies links een project om mee te kijken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything is running. Choose a project on the left to look along."
           }
         }
       }
@@ -1758,6 +2124,16 @@
         }
       }
     },
+    "Bekijken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
+          }
+        }
+      }
+    },
     "Bekijk…" : {
       "localizations" : {
         "en" : {
@@ -1848,6 +2224,16 @@
         }
       }
     },
+    "Bestaat altijd. Doelen die meer dan één onderdeel raken komen hier, en krijgen de notities van elk onderdeel mee." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always there. Goals that touch more than one area go here, and get the notes of every area."
+          }
+        }
+      }
+    },
     "Bestanden" : {
       "localizations" : {
         "en" : {
@@ -1896,6 +2282,26 @@
         }
       }
     },
+    "Bewaart de wijzigingen in git stash van de repo en ruimt de worktree daarna op" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps the changes in the repo's git stash, then cleans up the worktree"
+          }
+        }
+      }
+    },
+    "Bewaren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
     "Bewerken" : {
       "localizations" : {
         "en" : {
@@ -1908,6 +2314,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bewerken"
+          }
+        }
+      }
+    },
+    "Bewerken…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit…"
           }
         }
       }
@@ -1960,6 +2376,26 @@
         }
       }
     },
+    "Bijvoorbeeld: Fietsverhuur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example: Bike Rental"
+          }
+        }
+      }
+    },
+    "Bijvoorbeeld: Users" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example: Users"
+          }
+        }
+      }
+    },
     "Bijvoorbeeld: voeg een knop toe om de lijst te exporteren als CSV, met tests." : {
       "localizations" : {
         "en" : {
@@ -1972,6 +2408,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bijvoorbeeld: voeg een knop toe om de lijst te exporteren als CSV, met tests."
+          }
+        }
+      }
+    },
+    "Bijvoorbeeld: voeg ook een migratie toe voor de bestaande gebruikers." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example: also add a migration for the existing users."
           }
         }
       }
@@ -2072,6 +2518,46 @@
         }
       }
     },
+    "Boom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tree"
+          }
+        }
+      }
+    },
+    "Bord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Board"
+          }
+        }
+      }
+    },
+    "Botsingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicts"
+          }
+        }
+      }
+    },
+    "Botsingen en mergevolgorde" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicts and Merge Order"
+          }
+        }
+      }
+    },
     "Botst met %@" : {
       "localizations" : {
         "en" : {
@@ -2084,22 +2570,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Botst met %@"
-          }
-        }
-      }
-    },
-    "Botst met main of een andere worktree; zie de orchestrator" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflicts with main or another worktree; see the orchestrator"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Botst met main of een andere worktree; zie de orchestrator"
           }
         }
       }
@@ -2184,6 +2654,16 @@
         }
       }
     },
+    "Brengt mee: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brings along: %@"
+          }
+        }
+      }
+    },
     "Bron" : {
       "localizations" : {
         "en" : {
@@ -2212,54 +2692,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "C"
-          }
-        }
-      }
-    },
-    "CI bezig" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CI running"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CI bezig"
-          }
-        }
-      }
-    },
-    "CI geslaagd" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CI passed"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CI geslaagd"
-          }
-        }
-      }
-    },
-    "CI rood" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CI red"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CI rood"
           }
         }
       }
@@ -2888,6 +3320,26 @@
         }
       }
     },
+    "De bestanden die niet gecommit zijn gaan verloren. Dit kun je niet ongedaan maken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The uncommitted files are lost. You cannot undo this."
+          }
+        }
+      }
+    },
+    "De boom per onderdeel, of het bord met de features per status" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tree per area, or the board with the features per status"
+          }
+        }
+      }
+    },
     "De database kon niet worden geopend: %@" : {
       "localizations" : {
         "en" : {
@@ -3152,12 +3604,32 @@
         }
       }
     },
+    "De orchestrator plant dit in en start het zelf, in een eigen worktree." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator schedules this and starts it itself, in a worktree of its own."
+          }
+        }
+      }
+    },
     "De orchestrator stopt. De sessies van de deeltaken blijven als gewone sessies; worktrees en branches blijven bestaan." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The orchestrator stops. The subtasks' sessions stay as ordinary sessions; worktrees and branches remain."
+          }
+        }
+      }
+    },
+    "De orchestrator van dit doel neemt het op in zijn plan en legt dat opnieuw aan je voor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator of this goal adds it to its plan and shows you the plan again."
           }
         }
       }
@@ -3372,6 +3844,16 @@
         }
       }
     },
+    "Deze deeltaak bestaat niet meer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This subtask no longer exists"
+          }
+        }
+      }
+    },
     "Deze repo brengt geen Claude-instellingen, hooks of MCP-servers mee." : {
       "localizations" : {
         "en" : {
@@ -3516,6 +3998,66 @@
         }
       }
     },
+    "Dit doel bestaat niet meer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This goal no longer exists"
+          }
+        }
+      }
+    },
+    "Dit is al afgehandeld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This has been handled"
+          }
+        }
+      }
+    },
+    "Dit onderdeel zit in meer dan één repo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This area is in more than one repo."
+          }
+        }
+      }
+    },
+    "Dit project heeft geen repo meer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This project has no repo left."
+          }
+        }
+      }
+    },
+    "Dit project heeft geen repo meer. Voeg er een toe, of verwijder het project bij Project-instellingen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This project has no repo left. Add one, or remove the project in Project Settings."
+          }
+        }
+      }
+    },
+    "Dit vul je zelf in. Het draait in elke nieuwe worktree, vóór de agent begint. Je krijgt $PORT, $WORKTREE en $REPO_ROOT mee." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You fill this in yourself. It runs in every new worktree, before the agent starts. You get $PORT, $WORKTREE and $REPO_ROOT."
+          }
+        }
+      }
+    },
     "Doel" : {
       "localizations" : {
         "en" : {
@@ -3526,12 +4068,32 @@
         }
       }
     },
+    "Doel gestart in %@. De orchestrator maakt eerst een plan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal started in %@. The orchestrator makes a plan first."
+          }
+        }
+      }
+    },
     "Doel geven" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Give Goal"
+          }
+        }
+      }
+    },
+    "Doel met een orchestrator" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal with an orchestrator"
           }
         }
       }
@@ -3562,6 +4124,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop Goal…"
+          }
+        }
+      }
+    },
+    "Doel: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal: %@"
+          }
+        }
+      }
+    },
+    "Doelen die meer dan één onderdeel raken komen hier, en krijgen de notities van elk onderdeel mee." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goals that touch more than one area go here, and get the notes of every area."
+          }
+        }
+      }
+    },
+    "Doorgegeven aan de orchestrator van %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passed on to the orchestrator of %@."
           }
         }
       }
@@ -3682,6 +4274,16 @@
         }
       }
     },
+    "Een doel, een eigen feature of een taak bij een lopend doel (⌘N)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A goal, an own feature or a task for a running goal (⌘N)"
+          }
+        }
+      }
+    },
     "Een korte prompt met Haiku in een lege tijdelijke map." : {
       "localizations" : {
         "en" : {
@@ -3694,6 +4296,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Een korte prompt met Haiku in een lege tijdelijke map."
+          }
+        }
+      }
+    },
+    "Een orchestrator maakt een plan en verdeelt het over features, elk in een eigen worktree. Jij keurt het plan eerst goed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An orchestrator makes a plan and splits it into features, each in a worktree of its own. You approve the plan first."
+          }
+        }
+      }
+    },
+    "Een project is één klant of product, met één of meer repo’s en vaste onderdelen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A project is one client or product, with one or more repos and fixed areas."
+          }
+        }
+      }
+    },
+    "Een project is één klant of product. Het kan uit één of meer repo’s bestaan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A project is one client or product. It can consist of one or more repos."
+          }
+        }
+      }
+    },
+    "Een worktree met niet-gecommitte wijzigingen ruimt Kestrel nooit vanzelf op. Weggooien kan alleen hier, na bevestiging." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel never cleans up a worktree with uncommitted changes by itself. Throwing it away is only possible here, after you confirm."
           }
         }
       }
@@ -3788,6 +4430,46 @@
         }
       }
     },
+    "Eigen feature" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Own feature"
+          }
+        }
+      }
+    },
+    "Eigen feature in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Own Feature in %@"
+          }
+        }
+      }
+    },
+    "Elke orchestrator en agent die hier werkt, krijgt deze notities mee." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every orchestrator and agent that works here gets these notes."
+          }
+        }
+      }
+    },
+    "Elke orchestrator en agent die hier werkt, krijgt dit mee in zijn opdracht. Geldt voor sessies die daarna starten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every orchestrator and agent that works here gets this with its prompt. Applies to sessions that start afterwards."
+          }
+        }
+      }
+    },
     "Er is al een pull request (#%lld); nieuwe commits komen daarin." : {
       "localizations" : {
         "en" : {
@@ -3800,6 +4482,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Er is al een pull request (#%lld); nieuwe commits komen daarin."
+          }
+        }
+      }
+    },
+    "Er is niets op te ruimen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is nothing to clean up."
           }
         }
       }
@@ -3868,6 +4560,16 @@
         }
       }
     },
+    "Eén agent in een eigen worktree, zonder orchestrator. Jij stuurt hem; hij mag zelf subagents starten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One agent in a worktree of its own, without an orchestrator. You steer it; it may start subagents itself."
+          }
+        }
+      }
+    },
     "Eén schrijvende sessie per worktree. Deze sessie mag hier alleen plannen; na akkoord bouwt een nieuwe sessie het plan in een eigen worktree." : {
       "localizations" : {
         "en" : {
@@ -3896,6 +4598,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eén schrijvende sessie per worktree: %@ schrijft hier al. Deze sessie mag hier alleen plannen; na akkoord bouwt een nieuwe sessie het plan in een eigen worktree."
+          }
+        }
+      }
+    },
+    "Feature gestart in %@, op %@, in een eigen worktree." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feature started in %1$@, on %2$@, in a worktree of its own."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feature gestart in %1$@, op %2$@, in een eigen worktree."
+          }
+        }
+      }
+    },
+    "Features per status · klik een kaart om hem in de boom te openen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Features per status · click a card to open it in the tree"
           }
         }
       }
@@ -4006,6 +4734,26 @@
         }
       }
     },
+    "Geef %@ een map voor worktrees." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give %@ a folder for worktrees."
+          }
+        }
+      }
+    },
+    "Geef door aan de orchestrator" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pass On to the Orchestrator"
+          }
+        }
+      }
+    },
     "Geef een map voor worktrees op." : {
       "localizations" : {
         "en" : {
@@ -4050,6 +4798,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen"
+          }
+        }
+      }
+    },
+    "Geen lopend werk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No running work"
+          }
+        }
+      }
+    },
+    "Geen lopend werk." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No running work."
+          }
+        }
+      }
+    },
+    "Geen mappen gevonden die op een onderdeel lijken. Voeg er zelf een toe, of ga verder: alles komt dan in Meerdere onderdelen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No folders found that look like an area. Add one yourself, or continue: everything then goes into Multiple areas."
           }
         }
       }
@@ -4198,6 +4976,26 @@
         }
       }
     },
+    "Gemerged werk dat nog een worktree heeft. Opruimen verwijdert de map en de lokale branch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merged work that still has a worktree. Cleaning up removes the folder and the local branch."
+          }
+        }
+      }
+    },
+    "Gepland" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planned"
+          }
+        }
+      }
+    },
     "Geselecteerd event" : {
       "localizations" : {
         "en" : {
@@ -4252,6 +5050,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Conversation"
+          }
+        }
+      }
+    },
+    "Gesprek van de orchestrator" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation of the orchestrator"
           }
         }
       }
@@ -4464,6 +5272,26 @@
         }
       }
     },
+    "Haal deze repo uit het project" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take this repo out of the project"
+          }
+        }
+      }
+    },
+    "Haal dit pad weg" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove this path"
+          }
+        }
+      }
+    },
     "Hernoemd van %@; de inhoud is gelijk." : {
       "localizations" : {
         "en" : {
@@ -4554,12 +5382,12 @@
         }
       }
     },
-    "Het gesprek van de orchestrator. Hij leest alleen en werkt met de tools van Kestrel; zijn doel, plan en deeltaken staan op het scherm Orchestrator van de repo." : {
+    "Het gesprek van de orchestrator. Hij leest alleen en werkt met de tools van Kestrel; zijn plan en deeltaken staan bij het doel." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The orchestrator's conversation. It only reads and works with Kestrel's tools; its goal, plan and subtasks are on the repo's Orchestrator screen."
+            "value" : "The conversation of the orchestrator. It only reads and works with Kestrel's tools; its plan and subtasks are with the goal."
           }
         }
       }
@@ -4670,6 +5498,16 @@
         }
       }
     },
+    "Hier wacht iets op jou" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something waits for you here"
+          }
+        }
+      }
+    },
     "Hoe het werkt" : {
       "localizations" : {
         "en" : {
@@ -4714,6 +5552,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Homebrew werkt Claude Code niet vanzelf bij."
+          }
+        }
+      }
+    },
+    "Hooks en MCP-servers voeren code uit op je Mac. Ze draaien pas als je de repo vertrouwt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hooks and MCP servers run code on your Mac. They only run once you trust the repo."
           }
         }
       }
@@ -4942,22 +5790,6 @@
         }
       }
     },
-    "Je repo's en hun worktrees staan links." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your repos and their worktrees are on the left."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je repo's en hun worktrees staan links."
-          }
-        }
-      }
-    },
     "Jouw opmerkingen (%lld)" : {
       "localizations" : {
         "en" : {
@@ -5086,22 +5918,6 @@
         }
       }
     },
-    "Kies een repo of worktree" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose a repo or worktree"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kies een repo of worktree"
-          }
-        }
-      }
-    },
     "Kies eerst een map. Dan zie je hier wat de repo meebrengt: CLAUDE.md, hooks, MCP-servers en andere instellingen." : {
       "localizations" : {
         "en" : {
@@ -5118,6 +5934,16 @@
         }
       }
     },
+    "Kies eerst waar het hoort" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First choose where it belongs"
+          }
+        }
+      }
+    },
     "Kies het claude-programma" : {
       "localizations" : {
         "en" : {
@@ -5130,6 +5956,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kies het claude-programma"
+          }
+        }
+      }
+    },
+    "Kies links iets anders." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose something else on the left."
           }
         }
       }
@@ -5178,6 +6014,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klaar"
+          }
+        }
+      }
+    },
+    "Kleur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color"
+          }
+        }
+      }
+    },
+    "Kleur in de zijbalk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color in the sidebar"
           }
         }
       }
@@ -5262,6 +6118,16 @@
         }
       }
     },
+    "Klonen van GitHub…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone from GitHub…"
+          }
+        }
+      }
+    },
     "Klonen…" : {
       "localizations" : {
         "en" : {
@@ -5290,22 +6156,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kon %@ niet lezen."
-          }
-        }
-      }
-    },
-    "Koppel een git-repo. Daarna maak je per taak een worktree, zodat sessies elkaar niet in de weg zitten." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Link a git repo. Then you make a worktree per task, so sessions don't get in each other's way."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Koppel een git-repo. Daarna maak je per taak een worktree, zodat sessies elkaar niet in de weg zitten."
           }
         }
       }
@@ -5560,6 +6410,16 @@
         }
       }
     },
+    "Map kiezen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Folder…"
+          }
+        }
+      }
+    },
     "Map van de installatie gebruiken" : {
       "localizations" : {
         "en" : {
@@ -5592,6 +6452,36 @@
         }
       }
     },
+    "Mappen bekijken…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking at the folders…"
+          }
+        }
+      }
+    },
+    "Mappen van dit onderdeel, vanaf de root van hun repo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folders of this area, from the root of their repo."
+          }
+        }
+      }
+    },
+    "Mappen vanaf de root van hun repo. Toezicht gebruikt de paden om botsingen tussen doelen te zien." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folders from the root of their repo. Oversight uses the paths to see conflicts between goals."
+          }
+        }
+      }
+    },
     "Meer opties…" : {
       "localizations" : {
         "en" : {
@@ -5620,6 +6510,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meer sessies tegelijk maakt je abonnementslimiet sneller op; de rest wacht in de wachtrij. Een stil claude-proces stopt na 15 minuten en hervat bij je volgende bericht."
+          }
+        }
+      }
+    },
+    "Meerdere onderdelen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multiple areas"
+          }
+        }
+      }
+    },
+    "Meerdere onderdelen bestaat altijd. Doelen die meer dan één onderdeel raken komen hier, en krijgen de notities van elk onderdeel mee." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multiple areas is always there. Goals that touch more than one area go here, and get the notes of every area."
           }
         }
       }
@@ -5720,6 +6630,16 @@
         }
       }
     },
+    "Model van de orchestrator" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model of the orchestrator"
+          }
+        }
+      }
+    },
     "Modus" : {
       "localizations" : {
         "en" : {
@@ -5768,6 +6688,16 @@
         }
       }
     },
+    "Naam en repo’s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name and repos"
+          }
+        }
+      }
+    },
     "Naam, map en standaardbranch mogen niet leeg zijn." : {
       "localizations" : {
         "en" : {
@@ -5806,6 +6736,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To the worktree's writing session, or a new session if there is none"
+          }
+        }
+      }
+    },
+    "Naar het doel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to the Goal"
+          }
+        }
+      }
+    },
+    "Net afgehandeld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just handled"
           }
         }
       }
@@ -5886,6 +6836,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niet meer nodig?"
+          }
+        }
+      }
+    },
+    "Niet meer te vinden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No longer there"
           }
         }
       }
@@ -5996,6 +6956,26 @@
         }
       }
     },
+    "Niets bezig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing at work"
+          }
+        }
+      }
+    },
+    "Niets dat loopt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing running"
+          }
+        }
+      }
+    },
     "Niets te doen" : {
       "localizations" : {
         "en" : {
@@ -6012,18 +6992,82 @@
         }
       }
     },
-    "Niets wacht op jou" : {
+    "Niets wacht op je" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing is waiting for you"
+            "value" : "Nothing waits for you"
           }
-        },
-        "nl" : {
+        }
+      }
+    },
+    "Nieuw" : {
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Niets wacht op jou"
+            "value" : "New"
+          }
+        }
+      }
+    },
+    "Nieuw doel in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Goal in %@"
+          }
+        }
+      }
+    },
+    "Nieuw doel…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Goal…"
+          }
+        }
+      }
+    },
+    "Nieuw in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New in %@"
+          }
+        }
+      }
+    },
+    "Nieuw project · stap %lld van 3" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New project · step %lld of 3"
+          }
+        }
+      }
+    },
+    "Nieuw project…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Project…"
+          }
+        }
+      }
+    },
+    "Nieuwe eigen feature…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Own Feature…"
           }
         }
       }
@@ -6056,22 +7100,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nieuwe sessie"
-          }
-        }
-      }
-    },
-    "Nieuwe sessie (⌘N)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New session (⌘N)"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nieuwe sessie (⌘N)"
           }
         }
       }
@@ -6172,18 +7200,12 @@
         }
       }
     },
-    "Nieuwe worktree…" : {
+    "Nieuw…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New worktree…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nieuwe worktree…"
+            "value" : "New…"
           }
         }
       }
@@ -6278,34 +7300,42 @@
         }
       }
     },
-    "Nog geen repo's" : {
+    "Nog geen notities." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No repos yet"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nog geen repo's"
+            "value" : "No notes yet."
           }
         }
       }
     },
-    "Nog geen sessie" : {
+    "Nog geen paden. Toezicht gebruikt de paden om botsingen tussen doelen te zien." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No session yet"
+            "value" : "No paths yet. Oversight uses the paths to see conflicts between goals."
           }
-        },
-        "nl" : {
+        }
+      }
+    },
+    "Nog geen plek gekozen" : {
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nog geen sessie"
+            "value" : "No place chosen yet"
+          }
+        }
+      }
+    },
+    "Nog geen projecten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No projects yet"
           }
         }
       }
@@ -6342,6 +7372,16 @@
         }
       }
     },
+    "Nog geen worktrees." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No worktrees yet."
+          }
+        }
+      }
+    },
     "Nog geen worktrees. Met + Worktree maak je er een vanaf origin/%@; het setup-script draait daarna vanzelf." : {
       "localizations" : {
         "en" : {
@@ -6354,6 +7394,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nog geen worktrees. Met + Worktree maak je er een vanaf origin/%@; het setup-script draait daarna vanzelf."
+          }
+        }
+      }
+    },
+    "Notities" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        }
+      }
+    },
+    "Notities voor agents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes for agents"
+          }
+        }
+      }
+    },
+    "Nu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now"
           }
         }
       }
@@ -6434,22 +7504,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nu ophalen"
-          }
-        }
-      }
-    },
-    "Nu ophalen en controleren" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fetch and Check Now"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nu ophalen en controleren"
           }
         }
       }
@@ -6582,6 +7636,76 @@
         }
       }
     },
+    "Onderdeel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Area"
+          }
+        }
+      }
+    },
+    "Onderdeel bewerken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit area"
+          }
+        }
+      }
+    },
+    "Onderdeel bewerken…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Area…"
+          }
+        }
+      }
+    },
+    "Onderdeel toevoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add area"
+          }
+        }
+      }
+    },
+    "Onderdeel toevoegen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Area…"
+          }
+        }
+      }
+    },
+    "Onderdeel verwijderen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Area…"
+          }
+        }
+      }
+    },
+    "Onderdelen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Areas"
+          }
+        }
+      }
+    },
     "Ook in deze worktree" : {
       "localizations" : {
         "en" : {
@@ -6594,6 +7718,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ook in deze worktree"
+          }
+        }
+      }
+    },
+    "Opdracht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt"
+          }
+        }
+      }
+    },
+    "Opdracht van de orchestrator" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt from the orchestrator"
           }
         }
       }
@@ -6690,6 +7834,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open de worktree"
+          }
+        }
+      }
+    },
+    "Open dit in de boom van zijn onderdeel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open this in the tree of its area"
+          }
+        }
+      }
+    },
+    "Open het doel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Goal"
           }
         }
       }
@@ -7098,6 +8262,26 @@
         }
       }
     },
+    "Pad toevoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Path"
+          }
+        }
+      }
+    },
+    "Paden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paths"
+          }
+        }
+      }
+    },
     "Paneel" : {
       "localizations" : {
         "en" : {
@@ -7406,6 +8590,86 @@
         }
       }
     },
+    "Project" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        }
+      }
+    },
+    "Project %@ is gemaakt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project %@ was created."
+          }
+        }
+      }
+    },
+    "Project maken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Project"
+          }
+        }
+      }
+    },
+    "Project verwijderen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Project…"
+          }
+        }
+      }
+    },
+    "Project-instellingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings"
+          }
+        }
+      }
+    },
+    "Project-instellingen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings…"
+          }
+        }
+      }
+    },
+    "Project-overzicht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Overview"
+          }
+        }
+      }
+    },
+    "Projecten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projects"
+          }
+        }
+      }
+    },
     "Pull request" : {
       "localizations" : {
         "en" : {
@@ -7550,6 +8814,26 @@
         }
       }
     },
+    "Repo toevoegen aan %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a repo to %@"
+          }
+        }
+      }
+    },
+    "Repo toevoegen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Repo…"
+          }
+        }
+      }
+    },
     "Repo's ophalen met gh…" : {
       "localizations" : {
         "en" : {
@@ -7598,22 +8882,6 @@
         }
       }
     },
-    "Repositories" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repositories"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repositories"
-          }
-        }
-      }
-    },
     "Repository" : {
       "localizations" : {
         "en" : {
@@ -7626,6 +8894,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repository"
+          }
+        }
+      }
+    },
+    "Repo’s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repos"
           }
         }
       }
@@ -7832,38 +9110,6 @@
         }
       }
     },
-    "Setup loopt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Setup running"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Setup loopt"
-          }
-        }
-      }
-    },
-    "Setup mislukt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Setup failed"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Setup mislukt"
-          }
-        }
-      }
-    },
     "Setup-log" : {
       "localizations" : {
         "en" : {
@@ -8008,6 +9254,16 @@
         }
       }
     },
+    "Setup-script voor een nieuwe worktree" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setup script for a new worktree"
+          }
+        }
+      }
+    },
     "Skills" : {
       "localizations" : {
         "en" : {
@@ -8136,6 +9392,36 @@
         }
       }
     },
+    "Start" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
+    "Start doel in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Goal in %@"
+          }
+        }
+      }
+    },
+    "Start feature in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Feature in %@"
+          }
+        }
+      }
+    },
     "Start in een terminaltab van de worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT" : {
       "localizations" : {
         "en" : {
@@ -8164,6 +9450,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start sessie"
+          }
+        }
+      }
+    },
+    "Stash maken en opruimen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stash and Clean Up"
           }
         }
       }
@@ -8376,6 +9672,16 @@
         }
       }
     },
+    "Kestrel stelt onderdelen voor op basis van de mappen. Vink uit wat geen onderdeel is en pas namen aan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel suggests areas based on the folders. Untick what is not an area and change names."
+          }
+        }
+      }
+    },
     "Kestrel: Claude-sessies zijn bezig" : {
       "localizations" : {
         "en" : {
@@ -8388,6 +9694,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel: Claude-sessies zijn bezig"
+          }
+        }
+      }
+    },
+    "Taak in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task in %@"
           }
         }
       }
@@ -8478,6 +9794,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminal openen lukte niet: %@"
+          }
+        }
+      }
+    },
+    "Terug" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
           }
         }
       }
@@ -8668,6 +9994,16 @@
         }
       }
     },
+    "Toch weggooien…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Throw Away Anyway…"
+          }
+        }
+      }
+    },
     "Toegestaan" : {
       "localizations" : {
         "en" : {
@@ -8780,6 +10116,36 @@
         }
       }
     },
+    "Toevoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "Toezicht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversight"
+          }
+        }
+      }
+    },
+    "Toezicht doet zelf geen werk en verdeelt niets. Het kijkt over alle projecten mee: hier zie je wat er loopt, wat op je wacht en waar worktrees met elkaar botsen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversight does no work itself and hands out nothing. It looks over all projects: here you see what runs, what waits for you and where worktrees conflict."
+          }
+        }
+      }
+    },
     "Tokens deze sessie" : {
       "localizations" : {
         "en" : {
@@ -8824,6 +10190,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toon in Finder"
+          }
+        }
+      }
+    },
+    "Toon in boom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Tree"
           }
         }
       }
@@ -8988,6 +10364,16 @@
         }
       }
     },
+    "Verberg wat klaar, gestopt of gepland is" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide what is done, stopped or planned"
+          }
+        }
+      }
+    },
     "Vergeleken met %@" : {
       "localizations" : {
         "en" : {
@@ -9116,6 +10502,26 @@
         }
       }
     },
+    "Vertrouwen en toevoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust and Add"
+          }
+        }
+      }
+    },
+    "Vertrouwen en worktrees" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust and worktrees"
+          }
+        }
+      }
+    },
     "Vertrouwen ingetrokken: sessies draaien zonder hooks en MCP-servers." : {
       "localizations" : {
         "en" : {
@@ -9212,6 +10618,32 @@
         }
       }
     },
+    "Volgende" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        }
+      }
+    },
+    "Volgende: %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next: %1$@ · %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volgende: %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "Voor de terminal van een worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT" : {
       "localizations" : {
         "en" : {
@@ -9224,6 +10656,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voor de terminal van een worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT"
+          }
+        }
+      }
+    },
+    "Voor jou" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For You"
+          }
+        }
+      }
+    },
+    "Voor jou openen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open For You"
+          }
+        }
+      }
+    },
+    "Voor jou · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For you · %lld"
+          }
+        }
+      }
+    },
+    "Voor nieuwe doelen in dit onderdeel." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For new goals in this area."
           }
         }
       }
@@ -9276,6 +10748,16 @@
         }
       }
     },
+    "Waar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where"
+          }
+        }
+      }
+    },
     "Waarom: %@" : {
       "localizations" : {
         "en" : {
@@ -9302,12 +10784,32 @@
         }
       }
     },
+    "Wacht %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting %@"
+          }
+        }
+      }
+    },
     "Wacht op je akkoord" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for your approval"
+          }
+        }
+      }
+    },
+    "Wacht op jou" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for you"
           }
         }
       }
@@ -9340,6 +10842,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wanneer wisselen"
+          }
+        }
+      }
+    },
+    "Wat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What"
           }
         }
       }
@@ -9392,6 +10904,16 @@
         }
       }
     },
+    "Wat deze repo meebrengt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What this repo brings along"
+          }
+        }
+      }
+    },
     "Wat er gebeurt" : {
       "localizations" : {
         "en" : {
@@ -9434,6 +10956,16 @@
         }
       }
     },
+    "Wat moet de orchestrator erbij doen?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What should the orchestrator add?"
+          }
+        }
+      }
+    },
     "Wat moet er anders?" : {
       "localizations" : {
         "en" : {
@@ -9450,12 +10982,32 @@
         }
       }
     },
+    "Wat moet er gebeuren? Bijvoorbeeld: voeg een knop toe om de lijst als CSV te exporteren, met tests." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What needs to happen? For example: add a button to export the list as CSV, with tests."
+          }
+        }
+      }
+    },
     "Wat wil je bereiken in deze repo? Bijvoorbeeld: voeg een CSV-export toe aan de orderpagina, met tests." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "What do you want to achieve in this repo? For example: add a CSV export to the orders page, with tests."
+          }
+        }
+      }
+    },
+    "Wat wil je bereiken? De orchestrator maakt er een plan van." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do you want to achieve? The orchestrator turns it into a plan."
           }
         }
       }
@@ -9504,6 +11056,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weergave"
+          }
+        }
+      }
+    },
+    "Weggooien" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Throw Away"
           }
         }
       }
@@ -9594,6 +11156,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wijzigingen in %@"
+          }
+        }
+      }
+    },
+    "Wijzigingen in %@ weggooien?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Throw away the changes in %@?"
           }
         }
       }
@@ -9902,6 +11474,16 @@
         }
       }
     },
+    "Worktrees opruimen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean up worktrees"
+          }
+        }
+      }
+    },
     "Zelf invullen" : {
       "localizations" : {
         "en" : {
@@ -9914,6 +11496,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zelf invullen"
+          }
+        }
+      }
+    },
+    "Zijn doelen en eigen features gaan naar Meerdere onderdelen. De notities en paden gaan verloren." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its goals and own features go to Multiple areas. The notes and paths are lost."
+          }
+        }
+      }
+    },
+    "Zijn onderdelen en hun notities gaan verloren." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its areas and their notes are lost."
+          }
+        }
+      }
+    },
+    "Zoals ingesteld bij de repo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As set for the repo"
           }
         }
       }
@@ -9982,6 +11594,16 @@
         }
       }
     },
+    "Zonder vertrouwen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without Trust"
+          }
+        }
+      }
+    },
     "\\ Geen nieuwe regel aan het einde" : {
       "localizations" : {
         "en" : {
@@ -9994,6 +11616,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "\\ Geen nieuwe regel aan het einde"
+          }
+        }
+      }
+    },
+    "alles afgehandeld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "all handled"
           }
         }
       }
@@ -10300,6 +11932,16 @@
         }
       }
     },
+    "en nog %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "and %lld more"
+          }
+        }
+      }
+    },
     "feat/naam" : {
       "localizations" : {
         "en" : {
@@ -10376,6 +12018,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "geen"
+          }
+        }
+      }
+    },
+    "geen botsingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no conflicts"
+          }
+        }
+      }
+    },
+    "geen paden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no paths"
           }
         }
       }
@@ -10518,6 +12180,16 @@
         }
       }
     },
+    "git-repo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git repo"
+          }
+        }
+      }
+    },
     "hoofd-checkout" : {
       "localizations" : {
         "en" : {
@@ -10604,22 +12276,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "laatst: %@ %@"
-          }
-        }
-      }
-    },
-    "limiet tot %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "limit until %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "limiet tot %@"
           }
         }
       }
@@ -10794,6 +12450,16 @@
         }
       }
     },
+    "of een pad: ~/Code/naam" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "or a path: ~/Code/name"
+          }
+        }
+      }
+    },
     "onbekend" : {
       "localizations" : {
         "en" : {
@@ -10938,6 +12604,26 @@
         }
       }
     },
+    "snel en goedkoop, voor kleine klussen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fast and cheap, for small jobs"
+          }
+        }
+      }
+    },
+    "src/naam" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "src/name"
+          }
+        }
+      }
+    },
     "standaardbranch %@" : {
       "localizations" : {
         "en" : {
@@ -10960,6 +12646,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "step %lld"
+          }
+        }
+      }
+    },
+    "stil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quiet"
           }
         }
       }
@@ -10992,6 +12688,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "versie %@"
+          }
+        }
+      }
+    },
+    "voor het meeste werk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "for most work"
+          }
+        }
+      }
+    },
+    "voor lastig werk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "for hard work"
           }
         }
       }
@@ -11200,6 +12916,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "← %@"
+          }
+        }
+      }
+    },
+    "↑ ↓ kiezen · J volgende die op je wacht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑ ↓ choose · J next one waiting for you"
+          }
+        }
+      }
+    },
+    "↑ ↓ kiezen · ← → in- en uitklappen · J volgende die op je wacht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑ ↓ choose · ← → fold and unfold · J next one waiting for you"
+          }
+        }
+      }
+    },
+    "↑ ↓ kiezen · ⌘↩ toestaan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑ ↓ choose · ⌘↩ allow"
           }
         }
       }

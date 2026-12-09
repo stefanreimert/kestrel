@@ -274,7 +274,7 @@ struct AreaFocusView: View {
                         Image(systemName: goal.status == .done ? "checkmark" : "stop.circle")
                             .foregroundStyle(goal.status == .done ? Color.green : Color.secondary)
                         Text(goal.title).lineLimit(1)
-                        Text("\(goal.status.displayName.lowercased()) \((goal.endedAt ?? goal.createdAt).formatted(date: .abbreviated, time: .omitted))")
+                        Text(verbatim: "\(goal.status.displayName.lowercased()) \((goal.endedAt ?? goal.createdAt).formatted(date: .abbreviated, time: .omitted))")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     .help(goal.summary ?? "")
@@ -364,7 +364,7 @@ struct PlannedTaskView: View {
                         Crumb(parts: [goal.flatMap { model.areaId(of: $0) }.flatMap { model.area(id: $0)?.displayName } ?? "",
                                       goal?.title ?? ""])
                         HStack(spacing: 8) {
-                            Text("\(task.number) · \(task.title)").font(.title2.weight(.semibold))
+                            Text(verbatim: "\(task.number) · \(task.title)").font(.title2.weight(.semibold))
                             SignalChip(text: Text("Gepland"), tint: .gray)
                         }
                         Text("stap \(task.step)").foregroundStyle(.secondary)
