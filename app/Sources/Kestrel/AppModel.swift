@@ -5,12 +5,35 @@ import KestrelCore
 /// The app's state and the actions the views call. Logic lives in KestrelCore; this only wires it to the UI.
 @MainActor @Observable
 final class AppModel {
+    /// What the focus panel shows.
     enum Selection: Hashable {
+        /// The overview of Toezicht.
+        case toezicht
+        /// The project overview.
+        case project(Int64)
+        case area(Int64)
+        /// A goal: its plan, subtasks and log.
+        case goal(Int64)
+        /// A subtask that has not started: what the orchestrator will ask.
+        case task(Int64)
         case repo(Int64)
-        /// The orchestrator of a repo.
+        /// The signals of a repo: overlap, conflicts, merge order (fase 5).
         case orchestrator(Int64)
         case worktree(Int64)
         case session(Int64)
+    }
+
+    /// What the middle column shows (PLAN, fase 7): Toezicht, *Voor jou*, a project or an area.
+    enum Scope: Hashable {
+        case toezicht
+        case inbox
+        case project(Int64)
+        case area(Int64)
+    }
+
+    enum Layout: Hashable {
+        case tree
+        case board
     }
 
     // MARK: State
@@ -35,7 +58,29 @@ final class AppModel {
     /// Worktrees whose session starts once their setup script is done, with the prompt.
     private(set) var pendingStarts: [Int64: String] = [:]
 
-    var selection: Selection?
+    var selection: Selection? = .toezicht
+    var scope: Scope = .toezicht
+    var layout: Layout = .tree
+    /// *Alleen wat loopt*: the tree hides what is done or quiet.
+    var onlyRunning = false
+    /// Goals whose subtasks are folded away, by node id.
+    var collapsed: Set<String> = []
+    /// The item *Voor jou* shows big.
+    var inboxSelection: String?
+    /// What left *Voor jou* while it was open, newest first.
+    private(set) var recentlyHandled: [HandledItem] = []
+    /// The *+ Nieuw* sheet.
+    var newWork: NewWorkRequest?
+    var showNewProject = false
+    var editingArea: AreaEditRequest?
+    /// *Repo koppelen* adds the repo to this project instead of making a new one.
+    var linkRepoProject: Int64?
+    private(set) var projects: [Project] = []
+    private(set) var areas: [Area] = []
+    /// Paths per area id.
+    private(set) var areaPaths: [Int64: [AreaPath]] = [:]
+    /// The project of each repo id.
+    private(set) var projectOfRepo: [Int64: Int64] = [:]
     var showLinkRepo = false
     var newSession: NewSessionRequest?
     var showClaudeSetup = false
@@ -91,6 +136,8 @@ final class AppModel {
             opened = database
             self.database = database
             settings = try database.settings()
+            // Repos an older version linked (after *Vorige versie terugzetten*) get a project of their own.
+            try database.adoptReposWithoutProject()
             if let git {
                 repoService = RepoService(database: database, git: git)
                 let worktreeService = WorktreeService(database: database, git: git)
@@ -186,8 +233,148 @@ final class AppModel {
         case .repo(let id), .orchestrator(let id): id
         case .worktree(let id): worktree(id: id)?.repoId
         case .session(let id): session(id: id).flatMap { worktree(id: $0.worktreeId) }?.repoId
-        case nil: nil
+        case .goal(let id): orchestrator?.goals[id]?.repoId
+        case .project(let id): repos(projectId: id).first?.id
+        case .area(let id): areas.first { $0.id == id }.flatMap { repos(projectId: $0.projectId).first?.id }
+        case .task, .toezicht, nil: nil
         }
+    }
+
+    func project(id: Int64?) -> Project? {
+        projects.first { $0.id == id }
+    }
+
+    func area(id: Int64?) -> Area? {
+        areas.first { $0.id == id }
+    }
+
+    /// The repos of a project, by name.
+    func repos(projectId: Int64) -> [Repo] {
+        repos.filter { projectOfRepo[$0.id ?? -1] == projectId }
+    }
+
+    /// The tree, the board and *Voor jou*, from what the app knows now.
+    var workspace: Workspace {
+        var snapshot = WorkspaceSnapshot()
+        snapshot.projects = projects
+        snapshot.areas = areas
+        snapshot.paths = areaPaths
+        snapshot.repos = repos
+        snapshot.projectOfRepo = projectOfRepo
+        snapshot.worktrees = worktrees.values.flatMap { $0 }
+        if let sessions {
+            snapshot.sessions = sessions.sessions
+            snapshot.requests = sessions.openRequests
+            for session in sessions.sessions where session.status.isActive {
+                guard let id = session.id, let runtime = sessions.runtime(id) else { continue }
+                if runtime.isWorking { snapshot.working.insert(id) }
+                snapshot.activity[id] = runtime.conversation.currentActivity
+            }
+        }
+        if let orchestrator {
+            snapshot.goals = orchestrator.activeGoals
+            snapshot.tasks = orchestrator.tasks
+            snapshot.cards = orchestrator.cards
+        }
+        return Workspace(snapshot)
+    }
+
+    /// The area in view, for *+ Nieuw in …*.
+    var contextAreaId: Int64? {
+        if case .area(let id) = scope { return id }
+        switch selection {
+        case .area(let id): return id
+        case .goal(let id): return orchestrator?.goals[id].flatMap(areaId(of:))
+        default: return nil
+        }
+    }
+
+    /// The running goal in view, for *Taak in …*: the goal itself, or the goal of a subtask.
+    var contextGoalId: Int64? {
+        switch selection {
+        case .goal(let id): return orchestrator?.goals[id] != nil ? id : nil
+        case .task(let id): return workspace.node(id: "task-\(id)")?.goalId
+        case .session(let id): return workspace.node(sessionId: id)?.goalId
+        case .worktree(let id): return workspace.node(worktreeId: id)?.goalId
+        default: return nil
+        }
+    }
+
+    /// The area of a goal: its own, or *Meerdere onderdelen* of its repo's project.
+    func areaId(of goal: OrchestratorGoal) -> Int64? {
+        if let id = goal.areaId, area(id: id) != nil { return id }
+        guard let project = projectOfRepo[goal.repoId] else { return nil }
+        return areas.first { $0.projectId == project && $0.isCross }?.id
+    }
+
+    // MARK: Moving around
+
+    /// A row of the sidebar: the middle column shows it, and the focus its overview.
+    func show(_ scope: Scope) {
+        self.scope = scope
+        switch scope {
+        case .toezicht: selection = .toezicht
+        case .inbox:
+            let waiting = workspace.waiting
+            if !waiting.contains(where: { $0.id == inboxSelection }) { inboxSelection = waiting.first?.id }
+        case .project(let id): selection = .project(id)
+        case .area(let id): selection = .area(id)
+        }
+    }
+
+    /// What the focus panel shows for a row of the tree.
+    func selection(for node: AgentNode) -> Selection {
+        switch node.kind {
+        case .goal(let id): .goal(id)
+        case .task(_, let taskId): node.sessionId.map(Selection.session) ?? node.worktreeId.map(Selection.worktree) ?? .task(taskId)
+        case .feature(let worktreeId): node.sessionId.map(Selection.session) ?? .worktree(worktreeId)
+        }
+    }
+
+    /// Opens a node in the tree, e.g. from the board: in its project or area, with its goal unfolded.
+    func reveal(_ node: AgentNode) {
+        showInTree(areaId: node.areaId, projectId: node.projectId)
+        if let goalId = node.goalId, !node.isGoal { collapsed.remove("goal-\(goalId)") }
+        selection = selection(for: node)
+    }
+
+    /// The tree with this area in view; the scope stays when it already shows the area.
+    func showInTree(areaId: Int64, projectId: Int64) {
+        layout = .tree
+        switch scope {
+        case .project(let id) where id == projectId: break
+        case .area(let id) where id == areaId: break
+        default: scope = .area(areaId)
+        }
+    }
+
+    /// *+ Nieuw* in the area and goal in view.
+    func openNewWork() {
+        guard !projects.isEmpty else { return }
+        newWork = NewWorkRequest(areaId: contextAreaId, goalId: contextGoalId)
+    }
+
+    /// Items left *Voor jou*: they go to *Net afgehandeld*, and the one shown makes way for the next.
+    func waitingChanged(from old: [WaitingItem], to new: [WaitingItem]) {
+        let remaining = Set(new.map(\.id))
+        let gone = old.filter { !remaining.contains($0.id) }
+        guard !gone.isEmpty else { return }
+        recentlyHandled.insert(contentsOf: gone.reversed().map {
+            HandledItem(id: $0.id, kind: $0.kind, title: $0.title, nodeId: $0.nodeId)
+        }, at: 0)
+        recentlyHandled = Array(recentlyHandled.prefix(20))
+        if let selected = inboxSelection, !remaining.contains(selected) {
+            // The one that took its place: the next oldest that is still there.
+            let index = old.firstIndex { $0.id == selected } ?? 0
+            inboxSelection = old[index...].first { remaining.contains($0.id) }?.id ?? new.last?.id
+        }
+    }
+
+    /// *Voor jou* with this item big.
+    func openInbox(_ itemId: String? = nil) {
+        layout = .tree
+        scope = .inbox
+        inboxSelection = itemId ?? workspace.waiting.first?.id
     }
 
     var selectedSessionId: Int64? {
@@ -210,6 +397,21 @@ final class AppModel {
         do {
             settings = try database.settings()
             repos = try database.repos()
+            projects = try database.projects()
+            var projectAreas: [Area] = []
+            var paths: [Int64: [AreaPath]] = [:]
+            var owners: [Int64: Int64] = [:]
+            for project in projects {
+                guard let id = project.id else { continue }
+                projectAreas += try database.areas(projectId: id)
+                paths.merge(try database.paths(projectId: id)) { a, _ in a }
+                for repo in try database.repos(projectId: id) {
+                    if let repoId = repo.id { owners[repoId] = id }
+                }
+            }
+            areas = projectAreas
+            areaPaths = paths
+            projectOfRepo = owners
             var map: [Int64: [Worktree]] = [:]
             var own: [Int64: Worktree] = [:]
             for repo in repos {
@@ -233,6 +435,13 @@ final class AppModel {
         if case .session(let id) = selection, session(id: id) == nil { selection = nil }
         if case .repo(let id) = selection, repo(id: id) == nil { selection = nil }
         if case .orchestrator(let id) = selection, repo(id: id) == nil { selection = nil }
+        if case .project(let id) = selection, project(id: id) == nil { selection = .toezicht }
+        if case .area(let id) = selection, area(id: id) == nil { selection = .toezicht }
+        switch scope {
+        case .project(let id) where project(id: id) == nil: show(.toezicht)
+        case .area(let id) where area(id: id) == nil: show(.toezicht)
+        default: break
+        }
         updateWatchers()
         Task { await refreshStatus() }
     }
@@ -327,13 +536,84 @@ final class AppModel {
 
     // MARK: Repos
 
+    /// Links a repo: into the project *Repo toevoegen…* was chosen in, or into a new project of its own.
     func link(_ draft: Repo, trusted: Bool) throws {
         guard let repoService else { return }
-        let repo = try repoService.link(draft, trusted: trusted)
+        let projectId = linkRepoProject.flatMap { project(id: $0)?.id }
+        let repo = try repoService.link(draft, trusted: trusted, projectId: projectId)
         reload()
         if let id = repo.id { Task { await signalMonitor?.refresh(repoId: id) } }
         if let id = repo.id { selection = .repo(id) }
         show(String(localized: "\(repo.name) is gekoppeld."))
+    }
+
+    /// Saves an area from *Onderdeel bewerken* with its paths (repo and folder); a new one is added at the end.
+    func saveArea(_ area: Area, paths: [(repoId: Int64, path: String)]) throws {
+        guard let database else { return }
+        var saved = area
+        if area.id == nil { saved = try database.insert(area) } else { try database.update(area) }
+        guard let id = saved.id else { return }
+        if !saved.isCross {
+            var seen = Set<AreaPath>()
+            let rows = paths.map { AreaPath(areaId: id, repoId: $0.repoId, path: $0.path) }.filter { seen.insert($0).inserted }
+            try database.setPaths(rows, areaId: id)
+        }
+        reload()
+        for repoId in Set(paths.map(\.repoId)) { Task { await signalMonitor?.refresh(repoId: repoId) } }
+        if area.id == nil {
+            layout = .tree
+            show(.area(id))
+        }
+    }
+
+    /// Removes an area; its goals and own features go to *Meerdere onderdelen*.
+    func deleteArea(id: Int64) {
+        guard let database else { return }
+        do {
+            let name = area(id: id)?.displayName ?? ""
+            try database.deleteArea(id: id)
+            reload()
+            show(String(localized: "\(name) is verwijderd."))
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func update(_ project: Project) {
+        guard let database else { return }
+        do {
+            try database.update(project)
+            reload()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Removes a project without repos, with its areas.
+    func deleteProject(id: Int64) {
+        guard let database else { return }
+        do {
+            try database.deleteProject(id: id)
+            show(.toezicht)
+            reload()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Makes the project of *Nieuw project* and shows it.
+    func createProject(_ setup: ProjectSetup) throws {
+        guard let repoService else { return }
+        let project = try repoService.createProject(setup)
+        reload()
+        for repo in repos where projectOfRepo[repo.id ?? -1] == project.id {
+            if let id = repo.id { Task { await signalMonitor?.refresh(repoId: id) } }
+        }
+        if let id = project.id {
+            layout = .tree
+            show(.project(id))
+        }
+        show(String(localized: "Project \(project.name) is gemaakt."))
     }
 
     func save(_ repo: Repo) {
@@ -419,6 +699,43 @@ final class AppModel {
         }
     }
 
+    /// *Toch weggooien* in Opruimen, after the user confirmed: the uncommitted changes go with the worktree.
+    func removeDiscardingChanges(_ worktree: Worktree) async {
+        guard let worktreeService, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
+        if openSessions(worktreeId: id).contains(where: { $0.status.isActive || $0.status == .queued }) {
+            errorMessage = String(localized: "Er loopt nog een sessie in deze worktree. Stop of archiveer die eerst.")
+            return
+        }
+        busyWorktrees.insert(id)
+        defer { busyWorktrees.remove(id) }
+        do {
+            try await worktreeService.removeDiscardingChanges(worktree, repo: repo)
+            signalMonitor?.scheduleScan(repoId: worktree.repoId)
+            terminals.closeAll(worktreeId: id)
+            reviewStores[id] = nil
+            if selection == .worktree(id) { selection = .repo(worktree.repoId) }
+            reload()
+            await refreshStatus()
+            show(String(localized: "\(worktree.branch) is weggegooid, met zijn wijzigingen."))
+        } catch {
+            errorMessage = error.localizedDescription
+            await refreshStatus()
+        }
+    }
+
+    /// *Stash maken* in Opruimen: the changes go to the repo's stash, then the worktree is cleaned up.
+    func stashAndRemove(_ worktree: Worktree) async {
+        guard let git else { return }
+        do {
+            try await git.stash(worktree.url, message: "Kestrel: \(worktree.branch)")
+        } catch {
+            errorMessage = error.localizedDescription
+            return
+        }
+        await remove(worktree)
+        await refreshStatus()
+    }
+
     /// The chosen editor from the settings, else the app macOS opens the file with.
     func openInEditor(_ url: URL) {
         if let editor = settings.defaultEditor?.trimmingCharacters(in: .whitespaces), !editor.isEmpty {
@@ -460,10 +777,11 @@ final class AppModel {
 
     /// Creates a worktree and shows it; once its setup script is done, the session starts there.
     func startSessionInNewWorktree(
-        repo: Repo, branch: String, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode, waitForSlot: Bool
+        repo: Repo, branch: String, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode,
+        waitForSlot: Bool, areaId: Int64? = nil
     ) async throws {
         guard let worktreeService else { return }
-        let created = try await worktreeService.create(repo: repo, branch: branch)
+        let created = try await worktreeService.create(repo: repo, branch: branch, areaId: areaId)
         reload()
         guard let id = created.worktree.id else { return }
         selection = .worktree(id)
@@ -588,18 +906,24 @@ final class AppModel {
         }
     }
 
-    /// Gives the orchestrator of a repo a goal: the orchestrator starts in its own worktree (PLAN, fase 6).
-    func giveGoal(repoId: Int64, text: String, images: [PromptImage] = []) async -> Bool {
-        guard let orchestrator else { return false }
+    /// Gives the orchestrator of a repo a goal, in an area (PLAN, fase 6 and 7). Nil when it could not start.
+    @discardableResult
+    func giveGoal(repoId: Int64, areaId: Int64? = nil, text: String, images: [PromptImage] = []) async -> OrchestratorGoal? {
+        guard let orchestrator else { return nil }
         do {
-            try await orchestrator.startGoal(repoId: repoId, text: text, images: images)
+            let goal = try await orchestrator.startGoal(repoId: repoId, areaId: areaId, text: text, images: images)
             reload()
             updateKeepAwake()
-            return true
+            return goal
         } catch {
             errorMessage = error.localizedDescription
-            return false
+            return nil
         }
+    }
+
+    /// Gives a running goal one more task; its orchestrator puts it in the plan.
+    func addTask(goalId: Int64, text: String, images: [PromptImage] = []) {
+        orchestrator?.addTask(goalId: goalId, text: text, images: images)
     }
 
     /// Changes when orchestrator options are saved, so views that read them from the database redraw.
@@ -651,7 +975,7 @@ final class AppModel {
                 // The first line becomes the new session's title.
                 let prompt = "\(session.title)\n\n" + String(localized: "Voer dit plan uit; het is in een andere sessie goedgekeurd:") + "\n\n\(plan)"
                 try await startSessionInNewWorktree(repo: repo, branch: branch, prompt: prompt, model: session.model,
-                                                    mode: mode, waitForSlot: true)
+                                                    mode: mode, waitForSlot: true, areaId: worktree.areaId)
                 sessions.answer(id, .deny(message: String(localized: "Het plan is goedgekeurd en wordt in een eigen worktree uitgevoerd door een nieuwe sessie. Je hoeft hier niets meer te doen.")),
                                 summary: String(localized: "Plan akkoord · bouwt in \(branch)"))
                 sessions.archive(sessionId)
@@ -664,7 +988,7 @@ final class AppModel {
     }
 
     /// A new branch for a plan: the suggestion from the title, with -2, -3, … when that one is taken.
-    private func freeBranch(for title: String, in repo: Repo) async throws -> String {
+    func freeBranch(for title: String, in repo: Repo) async throws -> String {
         guard let worktreeService else { throw WorktreeError.invalidBranchName("") }
         let suggested = BranchName.suggest(from: title)
         let base = suggested.isEmpty ? "feat/plan" : suggested
@@ -780,6 +1104,35 @@ struct NewSessionRequest: Identifiable {
     var prompt = ""
     var images: [PromptImage] = []
     let id = UUID()
+}
+
+/// What the *+ Nieuw* sheet starts with: where, and a goal, an own feature or a task for a goal that runs.
+struct NewWorkRequest: Identifiable {
+    enum Kind: Hashable {
+        case goal
+        case feature
+        case task
+    }
+
+    var areaId: Int64?
+    /// The goal a task goes to.
+    var goalId: Int64?
+    var kind: Kind = .goal
+    let id = UUID()
+}
+
+/// Something that left *Voor jou*, for *Net afgehandeld*.
+struct HandledItem: Identifiable {
+    var id: String
+    var kind: WaitingItem.Kind
+    var title: String
+    var nodeId: String
+}
+
+/// *Onderdeel bewerken*: an area that exists, or a new one (no id yet).
+struct AreaEditRequest: Identifiable {
+    var area: Area
+    var id: String { area.id.map { "area-\($0)" } ?? "new-\(area.projectId)" }
 }
 
 /// A request to look at what a folder brings along and decide on trust.

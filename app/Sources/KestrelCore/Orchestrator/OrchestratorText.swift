@@ -37,10 +37,26 @@ public enum OrchestratorText {
             """)
     }
 
-    /// The first message of a goal: the goal and the overview. The first line is the session's title.
-    public static func firstMessage(goal: String, digest: String, images: Int = 0) -> String {
+    /// More goals can run in one repo at the same time (PLAN, besluit U); added to the role.
+    public static var otherGoals: String {
+        localized("Er kunnen in deze repo meer doelen tegelijk lopen, elk met een eigen orchestrator. Het overzicht (status) zegt bij elke worktree van wie hij is. Worktrees van een ander doel zijn niet van jou: je stuurt ze geen berichten. Raken ze dezelfde bestanden als jouw deeltaken, kies dan een volgorde die botsingen voorkomt; Kestrel meldt je nieuwe conflicten met die worktrees.")
+    }
+
+    /// The system prompt of a goal's orchestrator: the role, other goals, and the notes of its area.
+    public static func systemPrompt(notes: String?) -> String {
+        var parts = [role, otherGoals]
+        if let notes = notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
+            // The sessions of its subtasks get the same notes (their worktrees are in the goal's area).
+            parts.append(notes)
+        }
+        return parts.joined(separator: "\n\n")
+    }
+
+    /// The first message of a goal: the goal, its area and the overview. The first line is the session's title.
+    public static func firstMessage(goal: String, area: String? = nil, digest: String, images: Int = 0) -> String {
         localized("Doel: \(Session.title(for: goal))") + "\n\n"
             + localized("Het doel van de gebruiker:") + "\n\n" + goal + "\n\n"
+            + (area.map { localized("Onderdeel: \($0)") + "\n\n" } ?? "")
             + (images > 0 ? imagesNote + "\n\n" : "")
             + localized("Het overzicht:") + "\n\n" + digest + "\n\n"
             + localized("Lees wat je nodig hebt, maak een plan en leg het voor met propose_plan.")
@@ -60,6 +76,13 @@ public enum OrchestratorText {
         localized("De gebruiker wil het plan aangepast hebben:") + "\n\n" + feedback + "\n\n"
             + (images > 0 ? imagesNote + "\n\n" : "")
             + localized("Leg het aangepaste plan opnieuw voor met propose_plan.")
+    }
+
+    /// *+ Nieuw › Taak in …*: the user adds work to a goal that runs.
+    public static func newTask(_ text: String, images: Int = 0) -> String {
+        localized("De gebruiker geeft je er een taak bij:") + "\n\n" + text + "\n\n"
+            + (images > 0 ? imagesNote + "\n\n" : "")
+            + localized("Zet hem in je plan: leg het plan opnieuw voor met propose_plan. Deeltaken die al gestart of klaar zijn blijven staan; neem de deeltaken die nog niet gestart zijn opnieuw op als je ze nog wilt.")
     }
 
     public static func events(_ lines: [String]) -> String {

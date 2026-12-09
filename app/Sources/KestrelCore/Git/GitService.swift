@@ -138,6 +138,12 @@ public struct GitService: Sendable {
             .split(whereSeparator: \.isNewline).map(String.init)
     }
 
+    /// The files git tracks in the checkout, relative to its root (`git ls-files`).
+    public func trackedFiles(_ repo: URL) async throws -> [String] {
+        let out = try await checked(["ls-files", "-z"], in: repo)
+        return out.split(separator: "\0").map(String.init)
+    }
+
     /// The full commit hash `ref` points at, or nil when it does not exist.
     public func commit(_ ref: String, in repo: URL) async throws -> String? {
         let result = try await run(["rev-parse", "--verify", "--quiet", ref + "^{commit}"], in: repo)
@@ -249,6 +255,21 @@ public struct GitService: Sendable {
             (behind, ahead) = Self.parseLeftRight(counts)
         }
         return GitStatus(changedFiles: changed, untrackedFiles: untracked, ahead: ahead, behind: behind)
+    }
+
+    /// Puts the uncommitted changes, untracked files too, in the repo's stash (shared by all its worktrees).
+    public func stash(_ path: URL, message: String) async throws {
+        try await checked(["stash", "push", "--include-untracked", "-m", message], in: path)
+    }
+
+    /// The uncommitted changes as git shows them short: `M src/a.ts`, `?? src/b.ts`.
+    public func changedPaths(_ path: URL) async throws -> [String] {
+        let out = try await checked(["status", "--porcelain=v1", "--untracked-files=normal"], in: path)
+        return out.split(separator: "\n").compactMap { line in
+            guard line.count > 3 else { return nil }
+            let code = line.prefix(2).trimmingCharacters(in: .whitespaces)
+            return "\(code) \(line.dropFirst(3))"
+        }
     }
 
     public func hasUncommittedChanges(_ path: URL) async throws -> Bool {

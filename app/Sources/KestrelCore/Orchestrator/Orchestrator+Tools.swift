@@ -13,7 +13,7 @@ extension Orchestrator {
         let reason = arguments["reason"]?.string
         switch tool {
         case "propose_plan": return proposePlan(goal, arguments)
-        case "status": return ToolResult(digest(repoId: goal.repoId))
+        case "status": return ToolResult(digest(goalId: goalId))
         case "start_task": return startTask(goal, number: arguments["task"]?.int, reason: reason)
         case "send_to_session": return sendToSession(goal, arguments, reason: reason)
         case "update_with_main": return await updateWithMain(goalId, number: arguments["task"]?.int, reason: reason)
@@ -99,6 +99,11 @@ extension Orchestrator {
                 worktree = try await worktrees.create(repo: repo, branch: branch).worktree
                 if worktree.setupState == .pending { worktree = try await worktrees.runSetup(worktree, repo: repo) }
             }
+            // In the goal's area, so the subtask's session gets the area's notes (PLAN, fase 7 task 3).
+            if let areaId = activeGoal(task.goalId)?.areaId ?? (try? database.goal(id: task.goalId))?.areaId {
+                worktree.areaId = areaId
+                try database.update(worktree)
+            }
             task = current(task)
             task.worktreeId = worktree.id
             task.record(localized("Worktree \(branch) aangemaakt"))
@@ -154,8 +159,13 @@ extension Orchestrator {
               let worktreeId = worktree.id else {
             return .error(localized("Er is geen worktree met branch \(branch)."))
         }
-        if let task = task(worktreeId: worktreeId), task.goalId == goalId {
-            return .error(localized("\(branch) is deeltaak \(task.number); gebruik task: \(task.number)."))
+        if let task = task(worktreeId: worktreeId) {
+            if task.goalId == goalId {
+                return .error(localized("\(branch) is deeltaak \(task.number); gebruik task: \(task.number)."))
+            }
+            // Another goal's subtask: its own orchestrator steers it (PLAN, besluit U).
+            let other = activeGoal(task.goalId)?.title ?? "#\(task.goalId)"
+            return .error(localized("\(branch) is deeltaak \(task.number) van een ander doel (‘\(other)’); die orchestrator stuurt hem. Kies een volgorde voor je eigen deeltaken die er niet mee botst."))
         }
         let card = MessageCard(goalId: goalId, repoId: goal.repoId, worktreeId: worktreeId, branch: branch,
                                text: message, reason: reason)
@@ -210,7 +220,7 @@ extension Orchestrator {
         } else if let branch = arguments["branch"]?.string,
                   let worktree = ((try? database.worktrees(repoId: goal.repoId)) ?? []).first(where: { $0.branch == branch }) {
             worktreeId = worktree.id
-            header = localized("Worktree \(branch) (van de gebruiker)")
+            header = localized("Worktree \(branch) (\(owner(of: worktree, goalId: goalId)))")
         } else {
             return .error(localized("Geef task of branch op."))
         }

@@ -94,7 +94,7 @@ struct NewSessionSheet: View {
             }
             Group {
                 if let planError, !branch.isEmpty {
-                    Label(planError, systemImage: "xmark.circle.fill").foregroundStyle(.red)
+                    Label(planError, systemImage: "xmark.circle.fill").foregroundStyle(.signalRed)
                 } else if let plan, let repo {
                     Text("Vanaf \(plan.startDescription) · wordt aangemaakt in \(Format.path(plan.path.path))")
                     Text(setupLine(repo, plan))
@@ -122,7 +122,7 @@ struct NewSessionSheet: View {
                 .frame(maxWidth: 320)
                 if let worktreeId, let writer = model.sessions?.writer(worktreeId: worktreeId) {
                     Label("‘\(writer.title)’ schrijft al in deze worktree; deze sessie mag alleen plannen.", systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption).foregroundStyle(.orange)
+                        .font(.caption).foregroundStyle(.signalOrange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let worktreeId, model.pendingStarts[worktreeId] != nil || model.runningSetups.contains(worktreeId) {
@@ -187,7 +187,7 @@ struct NewSessionSheet: View {
         HStack {
             if let startError {
                 Label(startError, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout).foregroundStyle(.red)
+                    .font(.callout).foregroundStyle(.signalRed)
                     .lineLimit(2)
             } else if starting {
                 ProgressView().controlSize(.small)

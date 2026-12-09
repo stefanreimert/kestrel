@@ -157,8 +157,9 @@ public struct WorktreeService: Sendable {
         public var fetchWarning: String?
     }
 
-    /// Fetches, adds the worktree and records it. The setup script runs separately with `runSetup`.
-    public func create(repo: Repo, branch: String, fetch: Bool = true) async throws -> Created {
+    /// Fetches, adds the worktree and records it, in `areaId` when given. The setup script runs separately with
+    /// `runSetup`.
+    public func create(repo: Repo, branch: String, fetch: Bool = true, areaId: Int64? = nil) async throws -> Created {
         guard let repoId = repo.id else { throw RepoError.notARepository(repo.path) }
         var warning: String?
         if fetch, repo.remote != nil {
@@ -182,7 +183,7 @@ public struct WorktreeService: Sendable {
         let hasScript = !repo.setupScript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let record = try database.insert(Worktree(
             repoId: repoId, path: plan.path.path, branch: plan.branch, baseBranch: plan.compareRef,
-            baseCommit: head, port: plan.port, setupState: hasScript ? .pending : .skipped))
+            baseCommit: head, port: plan.port, setupState: hasScript ? .pending : .skipped, areaId: areaId))
         return Created(worktree: record, fetchWarning: warning)
     }
 
@@ -261,6 +262,25 @@ public struct WorktreeService: Sendable {
             let status = try await git.status(worktree.url, compareRef: nil)
             guard status.isClean else { throw WorktreeError.uncommittedChanges(status.changedFiles) }
             try await git.removeWorktree(repo: repo.url, path: worktree.url)
+        } else {
+            try await git.pruneWorktrees(repo.url)
+        }
+        var deleted = try await git.deleteMergedBranch(worktree.branch, in: repo.url)
+        if !deleted, let mergedHead {
+            deleted = try await git.deleteBranch(worktree.branch, ifAt: mergedHead, in: repo.url)
+        }
+        var record = worktree
+        record.status = .removed
+        try database.update(record)
+        return RemovalResult(branchDeleted: deleted)
+    }
+
+    /// *Toch weggooien* in Opruimen: removes the worktree folder with its uncommitted changes, after the user
+    /// confirmed it. The branch only goes when it is merged, so no commit is lost.
+    @discardableResult
+    public func removeDiscardingChanges(_ worktree: Worktree, repo: Repo, mergedHead: String? = nil) async throws -> RemovalResult {
+        if FileManager.default.fileExists(atPath: worktree.path) {
+            try await git.forceRemoveWorktree(repo: repo.url, path: worktree.url)
         } else {
             try await git.pruneWorktrees(repo.url)
         }

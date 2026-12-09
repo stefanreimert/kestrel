@@ -11,6 +11,8 @@ final class OrchestratorHarness {
     let database: AppDatabase
     let checkout: URL
     let repo: Repo
+    /// The repo's project, with only *Meerdere onderdelen* until a test adds areas.
+    let projectId: Int64
     let userWorktree: Worktree
     let log: URL
     let manager: SessionManager
@@ -32,6 +34,7 @@ final class OrchestratorHarness {
         repo = try database.insert(Repo(
             name: "demo", path: checkout.path, remote: origin.path, defaultBranch: "main",
             worktreeRoot: dir.url.appendingPathComponent("wt").path, portRangeStart: 3001, portRangeEnd: 3010))
+        projectId = try database.createProject(name: "Demo", color: .blue, repoIds: [repo.id!]).id!
         let path = dir.url.appendingPathComponent("wt/feat-user", isDirectory: true)
         try await TestTools.git(["worktree", "add", "-q", "-b", "feat-user", path.path, "origin/main"], in: checkout)
         userWorktree = try database.insert(Worktree(
@@ -116,7 +119,7 @@ final class OrchestratorHarness {
         try await wait("approval delivered") {
             messages(sessionId).last?.contains("goedgekeurd") == true && idle(sessionId)
         }
-        return (orchestrator.goal(repoId: repoId) ?? goal, sessionId)
+        return (orchestrator.goals(repoId: repoId).first ?? goal, sessionId)
     }
 
     /// One tool call, as the CLI sends it.
@@ -373,7 +376,6 @@ final class OrchestratorHarness {
         #expect(h.sentLines.contains { $0.contains("get_context_usage") })
 
         await #expect(throws: OrchestratorError.emptyGoal) { try await h.orchestrator.startGoal(repoId: h.repoId, text: "  ") }
-        await #expect(throws: OrchestratorError.goalActive) { try await h.orchestrator.startGoal(repoId: h.repoId, text: "Nog een") }
         await h.manager.shutdown()
     }
 
@@ -394,8 +396,8 @@ final class OrchestratorHarness {
         ], sessionId: sessionId)
         #expect(!proposed.isError)
         #expect(proposed.text.contains("deeltaken 1–2"))
-        #expect(h.orchestrator.goal(repoId: h.repoId)?.status == .awaitingApproval)
-        #expect(h.orchestrator.goal(repoId: h.repoId)?.planSummary == "Eerst de API, dan het scherm.")
+        #expect(h.orchestrator.goals(repoId: h.repoId).first?.status == .awaitingApproval)
+        #expect(h.orchestrator.goals(repoId: h.repoId).first?.planSummary == "Eerst de API, dan het scherm.")
         #expect(h.orchestrator.tasks(goalId: goalId).map(\.number) == [1, 2])
         #expect(h.orchestrator.tasks(goalId: goalId).map(\.step) == [1, 2])
         #expect(h.attention == [.planReady(goalId: goalId, repoId: h.repoId)])
@@ -408,7 +410,7 @@ final class OrchestratorHarness {
 
         // *Aanpassen…*: back to planning, with the feedback.
         h.orchestrator.revisePlan(goalId: goalId, feedback: "Alleen de API graag.")
-        #expect(h.orchestrator.goal(repoId: h.repoId)?.status == .planning)
+        #expect(h.orchestrator.goals(repoId: h.repoId).first?.status == .planning)
         try await h.wait("feedback delivered") {
             h.messages(sessionId).last?.contains("Alleen de API graag.") == true && h.idle(sessionId)
         }
@@ -420,8 +422,36 @@ final class OrchestratorHarness {
         #expect(try h.database.tasks(goalId: goalId).count == 1)
 
         h.orchestrator.approvePlan(goalId: goalId)
-        #expect(h.orchestrator.goal(repoId: h.repoId)?.status == .running)
+        #expect(h.orchestrator.goals(repoId: h.repoId).first?.status == .running)
         try await h.wait("approval delivered") { h.messages(sessionId).last?.contains("goedgekeurd") == true }
+        await h.manager.shutdown()
+    }
+
+    @Test func aTaskForARunningGoalGoesToItsOrchestrator() async throws {
+        let h = try await OrchestratorHarness()
+        let (goal, sessionId) = try await h.startGoal()
+        let goalId = try #require(goal.id)
+        _ = await h.call("propose_plan", ["tasks": [["title": "API", "prompt": "Maak de API."]]], sessionId: sessionId)
+
+        // While the plan waits, the task is feedback on the plan.
+        h.orchestrator.addTask(goalId: goalId, text: "  Ook een CSV-knop.  ")
+        #expect(h.orchestrator.goals(repoId: h.repoId).first?.status == .planning)
+        try await h.wait("feedback delivered") {
+            h.messages(sessionId).last?.contains("Voeg deze taak toe: Ook een CSV-knop.") == true && h.idle(sessionId)
+        }
+
+        _ = await h.call("propose_plan", ["tasks": [["title": "API", "prompt": "Maak de API."]]], sessionId: sessionId)
+        h.orchestrator.approvePlan(goalId: goalId)
+        try await h.wait("approval delivered") { h.messages(sessionId).last?.contains("goedgekeurd") == true && h.idle(sessionId) }
+
+        // Once it runs, the orchestrator hears the task and proposes its plan again.
+        h.orchestrator.addTask(goalId: goalId, text: "Ook een PDF-knop.")
+        h.orchestrator.addTask(goalId: goalId, text: "   ")
+        #expect(h.orchestrator.goals(repoId: h.repoId).first?.status == .running)
+        try await h.wait("task delivered") {
+            h.messages(sessionId).last?.contains("De gebruiker geeft je er een taak bij:\n\nOok een PDF-knop.") == true
+        }
+        #expect(h.messages(sessionId).last?.contains("propose_plan") == true)
         await h.manager.shutdown()
     }
 
@@ -561,7 +591,7 @@ final class OrchestratorHarness {
 
         let done = await h.call("finish_goal", ["summary": "Export staat erin."], sessionId: sessionId)
         #expect(!done.isError)
-        #expect(h.orchestrator.goal(repoId: h.repoId) == nil)
+        #expect(h.orchestrator.goals(repoId: h.repoId).first == nil)
         let stored = try #require(try h.database.goal(id: goalId))
         #expect(stored.status == .done)
         #expect(stored.summary == "Export staat erin.")
@@ -583,7 +613,7 @@ final class OrchestratorHarness {
         #expect(h.orchestrator.cards.count == 1)
 
         h.orchestrator.stopGoal(goalId: goalId)
-        #expect(h.orchestrator.goal(repoId: h.repoId) == nil)
+        #expect(h.orchestrator.goals(repoId: h.repoId).first == nil)
         #expect(h.orchestrator.cards.isEmpty)
         let stored = try #require(try h.database.goal(id: goalId))
         #expect(stored.status == .stopped)
@@ -673,7 +703,7 @@ final class OrchestratorHarness {
         let signalMonitor = SignalMonitor(database: database, git: TestTools.gitService, sessions: manager)
         let orchestrator = Orchestrator(database: database, git: TestTools.gitService, sessions: manager, signalMonitor: signalMonitor)
         orchestrator.load()
-        #expect(orchestrator.goal(repoId: repo.id!)?.text == "Doel")
+        #expect(orchestrator.goals(repoId: repo.id!).first?.text == "Doel")
         let tasks = orchestrator.tasks(goalId: goal.id!)
         #expect(tasks.map(\.status) == [.planned, .started])
         #expect(tasks[0].log.last?.action == "Starten onderbroken: Kestrel werd afgesloten")

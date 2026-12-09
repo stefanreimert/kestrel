@@ -109,15 +109,15 @@ struct SessionLogsView: View {
     }
 
     private func color(_ entry: LogEntry) -> Color {
-        if entry.isError { return .red }
+        if entry.isError { return .signalRed }
         switch entry.kind {
         case .user: return .accentColor
-        case .claude: return .orange
-        case .tool: return .purple
-        case .permission: return .orange
-        case .result: return .green
+        case .claude: return .signalOrange
+        case .tool: return .signalPurple
+        case .permission: return .signalOrange
+        case .result: return .signalGreen
         case .retry: return .yellow
-        case .error: return .red
+        case .error: return .signalRed
         case .system, .control: return .secondary
         }
     }

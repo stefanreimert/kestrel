@@ -2,15 +2,15 @@ import Foundation
 import Observation
 
 public enum OrchestratorError: Error, LocalizedError, Equatable {
-    /// Per repo one goal at a time (PLAN, besluit Q).
-    case goalActive
     case goalMissing
     case emptyGoal
     case folderExists(String)
+    /// The area is not one of the repo's project.
+    case areaNotInProject
 
     public var errorDescription: String? {
         switch self {
-        case .goalActive: localized("De orchestrator van deze repo werkt al aan een doel. Stop dat eerst of wacht tot het klaar is.")
+        case .areaNotInProject: localized("Dit onderdeel hoort niet bij het project van deze repo.")
         case .goalMissing: localized("Dit doel bestaat niet meer.")
         case .emptyGoal: localized("Beschrijf eerst het doel.")
         case .folderExists(let path): localized("\(PathFormatting.abbreviate(path)) bestaat al en is geen worktree van deze repo.")
@@ -43,6 +43,9 @@ public struct MessageCard: Sendable, Equatable, Identifiable {
 /// The orchestrator (SPEC, "Orchestrator"; PLAN, fase 6): one session per goal that plans subtasks, starts
 /// worktrees and sessions for them after the user's approval, and follows them. It reads and decides; the sessions
 /// write the code. Its tools reach Kestrel over its own `claude` process (`SessionHost`).
+///
+/// More goals can run in one repo at the same time (PLAN, besluit U), each with its own orchestrator session. They
+/// share the repo's `_orchestrator` checkout: none of them writes there (NOTES, "Orchestrators delen een map").
 @MainActor @Observable
 public final class Orchestrator: SessionHost {
     public struct Configuration: Sendable {
@@ -57,7 +60,7 @@ public final class Orchestrator: SessionHost {
     public static let builtInTools = ["Read", "Grep", "Glob", "Bash", "AskUserQuestion"]
     static let worktreeFolder = "_orchestrator"
 
-    /// The goal each repo works on now, by repo id.
+    /// The goals that run now, by goal id.
     public internal(set) var goals: [Int64: OrchestratorGoal] = [:]
     /// Subtasks by goal id, by number.
     public internal(set) var tasks: [Int64: [OrchestratorTask]] = [:]
@@ -84,6 +87,10 @@ public final class Orchestrator: SessionHost {
     @ObservationIgnored let worktrees: WorktreeService
     @ObservationIgnored var pendingEvents: [Int64: [String]] = [:]
     @ObservationIgnored var deliveries: [Int64: Task<Void, Never>] = [:]
+    /// The `_orchestrator` checkout being made or moved, by repo: two goals that start together wait for one.
+    @ObservationIgnored var worktreeJobs: [Int64: Task<Worktree, any Error>] = [:]
+    /// The goal whose orchestrator session is being created: it launches before the goal knows its session.
+    @ObservationIgnored var launchingGoal: Int64?
     @ObservationIgnored let server = MCPToolServer(name: Orchestrator.serverName, version: "1", tools: OrchestratorText.tools)
 
     public init(database: AppDatabase, git: GitService, sessions: SessionManager, signalMonitor: SignalMonitor,
@@ -100,7 +107,15 @@ public final class Orchestrator: SessionHost {
 
     // MARK: Reading
 
-    public func goal(repoId: Int64) -> OrchestratorGoal? { goals[repoId] }
+    /// The goals that run in a repo now, oldest first.
+    public func goals(repoId: Int64) -> [OrchestratorGoal] {
+        goals.values.filter { $0.repoId == repoId }.sorted { ($0.createdAt, $0.id ?? 0) < ($1.createdAt, $1.id ?? 0) }
+    }
+
+    /// All goals that run now, oldest first.
+    public var activeGoals: [OrchestratorGoal] {
+        goals.values.sorted { ($0.createdAt, $0.id ?? 0) < ($1.createdAt, $1.id ?? 0) }
+    }
 
     public func tasks(goalId: Int64) -> [OrchestratorTask] { tasks[goalId] ?? [] }
 
@@ -143,7 +158,7 @@ public final class Orchestrator: SessionHost {
         do {
             for goal in try database.activeGoals() {
                 guard let goalId = goal.id else { continue }
-                goals[goal.repoId] = goal
+                goals[goalId] = goal
                 var list = try database.tasks(goalId: goalId)
                 for index in list.indices where list[index].status == .started && list[index].sessionId == nil
                     && list[index].worktreeId == nil {
@@ -160,36 +175,49 @@ public final class Orchestrator: SessionHost {
 
     // MARK: Goals
 
-    /// Gives the orchestrator of a repo a goal: makes (or refreshes) its worktree and starts the orchestrator session
-    /// with the goal and the overview. Per repo one goal at a time.
+    /// Starts a goal in an area of the repo's project (nil: *Meerdere onderdelen*): makes or refreshes the repo's
+    /// `_orchestrator` checkout and starts a new orchestrator session with the goal, its area and the overview. Other
+    /// goals in the repo keep running (PLAN, besluit U).
     @discardableResult
-    public func startGoal(repoId: Int64, text: String, images: [PromptImage] = []) async throws -> OrchestratorGoal {
+    public func startGoal(repoId: Int64, areaId: Int64? = nil, text: String,
+                          images: [PromptImage] = []) async throws -> OrchestratorGoal {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw OrchestratorError.emptyGoal }
-        guard goals[repoId] == nil else { throw OrchestratorError.goalActive }
         guard let repo = try database.repo(id: repoId) else { throw OrchestratorError.goalMissing }
-        var goal = try database.insert(OrchestratorGoal(repoId: repoId, text: text))
+        let projectId = try database.project(repoId: repoId)?.id
+        var area: Area?
+        if let areaId {
+            area = try database.area(id: areaId)
+            guard let found = area, found.projectId == projectId else { throw OrchestratorError.areaNotInProject }
+        } else if let projectId {
+            area = try database.crossArea(projectId: projectId)
+        }
+        var goal = try database.insert(OrchestratorGoal(repoId: repoId, areaId: area?.id, text: text))
         guard let goalId = goal.id else { throw OrchestratorError.goalMissing }
-        goals[repoId] = goal
+        goals[goalId] = goal
         tasks[goalId] = []
         startingGoals.insert(goalId)
         defer { startingGoals.remove(goalId) }
         do {
             let worktree = try await ensureWorktree(repo)
             let settings = try database.orchestratorSettings(repoId: repoId)
-            let message = OrchestratorText.firstMessage(goal: text, digest: digest(repoId: repoId), images: images.count)
+            let message = OrchestratorText.firstMessage(goal: text, area: try database.areaSummary(for: goal),
+                                                        digest: digest(goalId: goalId), images: images.count)
+            launchingGoal = goalId
+            defer { launchingGoal = nil }
             let session = try sessions.startSession(worktreeId: worktree.id ?? -1, prompt: message, images: images,
-                                                    model: settings.orchestratorModel, mode: .default)
+                                                    model: area?.orchestratorModel ?? settings.orchestratorModel,
+                                                    mode: .default)
             goal.sessionId = session.id
             try database.update(goal)
-            goals[repoId] = goal
+            goals[goalId] = goal
             onChange?()
             return goal
         } catch {
             goal.status = .stopped
             goal.endedAt = Date()
             try? database.update(goal)
-            goals[repoId] = nil
+            goals[goalId] = nil
             tasks[goalId] = nil
             throw error
         }
@@ -210,6 +238,18 @@ public final class Orchestrator: SessionHost {
         goal.status = .planning
         save(goal)
         send(UserMessage(text: OrchestratorText.planRevision(feedback, images: images.count), images: images), to: goal)
+    }
+
+    /// *+ Nieuw › Taak in …*: more work for a goal. While its plan waits for approval, the task is feedback on the
+    /// plan; otherwise the orchestrator hears it and proposes its plan again.
+    public func addTask(goalId: Int64, text: String, images: [PromptImage] = []) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, let goal = activeGoal(goalId) else { return }
+        if goal.status == .awaitingApproval {
+            revisePlan(goalId: goalId, feedback: localized("Voeg deze taak toe:") + " " + text, images: images)
+        } else {
+            send(UserMessage(text: OrchestratorText.newTask(text, images: images.count), images: images), to: goal)
+        }
     }
 
     /// *Afwijzen*: the plan is not wanted; the goal stops.
@@ -238,7 +278,7 @@ public final class Orchestrator: SessionHost {
         pendingEvents[goalId] = nil
         deliveries.removeValue(forKey: goalId)?.cancel()
         do { try database.update(goal) } catch { problem = error.localizedDescription }
-        goals[goal.repoId] = nil
+        goals[goalId] = nil
         tasks[goalId] = nil
         onChange?()
     }
@@ -271,10 +311,18 @@ public final class Orchestrator: SessionHost {
 
     // MARK: The orchestrator's worktree
 
-    /// `_orchestrator` in the repo's worktree folder: a checkout of the base branch without a branch of its own. Made
-    /// when missing, moved to the newest base when it exists.
+    /// `_orchestrator` in the repo's worktree folder: a checkout of the base branch without a branch of its own, shared
+    /// by the repo's goals. Made when missing, moved to the newest base when it exists and no orchestrator is at work.
     func ensureWorktree(_ repo: Repo) async throws -> Worktree {
         guard let repoId = repo.id else { throw OrchestratorError.goalMissing }
+        if let job = worktreeJobs[repoId] { return try await job.value }
+        let job = Task { try await self.makeWorktree(repo, repoId: repoId) }
+        worktreeJobs[repoId] = job
+        defer { worktreeJobs[repoId] = nil }
+        return try await job.value
+    }
+
+    private func makeWorktree(_ repo: Repo, repoId: Int64) async throws -> Worktree {
         let base = await worktrees.defaultStartPoint(for: repo)
         let path = repo.worktreeRootURL.appendingPathComponent(Self.worktreeFolder, isDirectory: true)
         let exists = FileManager.default.fileExists(atPath: path.path)
@@ -328,8 +376,12 @@ public final class Orchestrator: SessionHost {
     // MARK: SessionHost
 
     public func launch(for session: Session, worktree: Worktree, repo: Repo) -> HostedLaunch? {
-        HostedLaunch(
-            systemPrompt: OrchestratorText.role, tools: Self.builtInTools,
+        // The goal's area notes. Only the first start counts; a resume keeps that prompt (NOTES).
+        let goal = session.id.flatMap { self.goal(sessionId: $0) ?? (try? database.goal(sessionId: $0)) }
+            ?? launchingGoal.flatMap { goals[$0] }
+        let notes = goal.flatMap { try? database.agentNotes(for: $0) }
+        return HostedLaunch(
+            systemPrompt: OrchestratorText.systemPrompt(notes: notes), tools: Self.builtInTools,
             allowedTools: ["mcp__\(Self.serverName)"],
             additionalDirectories: readableFolders(repo), mcpServers: [Self.serverName])
     }
@@ -371,13 +423,13 @@ public final class Orchestrator: SessionHost {
     // MARK: Helpers
 
     func activeGoal(_ goalId: Int64) -> OrchestratorGoal? {
-        goals.values.first { $0.id == goalId }
+        goals[goalId]
     }
 
     func save(_ goal: OrchestratorGoal) {
         do {
             try database.update(goal)
-            if goal.status.isActive { goals[goal.repoId] = goal }
+            if goal.status.isActive, let goalId = goal.id { goals[goalId] = goal }
         } catch {
             problem = error.localizedDescription
         }

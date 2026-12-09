@@ -75,7 +75,8 @@ KESTREL_INSTALL_DIR=/tmp/x scripts/install.sh --no-open   # installatiescript pr
 - Updates proberen zonder je eigen app: installeer uit een kloon met tags in een tijdelijke map, met
   `KESTREL_INSTALL_DIR`, `KESTREL_BUNDLE_ID` en open met `open --env KESTREL_SUPPORT_DIR=…`.
 - `scripts/make-icon.sh` maakt `app/Resources/AppIcon.icns` (en een PNG van 1024 px) uit
-  `docs/logo/kestrel-icon.svg`. Draai het na een wijziging aan het logo en commit beide.
+  `docs/logo/kestrel-icon.svg` en, tot en met 32 px, `kestrel-icon-small.svg`. Draai het na een wijziging
+  aan het logo en commit het resultaat.
 - De app in het Engels proberen zonder je instelling te veranderen: `open <app> --args -AppleLanguages '(en)'`
   (een startargument wordt niet bewaard; Instellingen toont dan wel de herstart-melding).
 - `KESTREL_SUPPORT_DIR` laat de app een andere datamap gebruiken dan

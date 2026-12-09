@@ -68,6 +68,40 @@ import Testing
         #expect(done.setupLog.contains("stuk"))
     }
 
+    @Test func aNewWorktreeRemembersItsArea() async throws {
+        let f = try await makeFixture()
+        let project = try f.db.createProject(name: "Winkel", color: .blue, repoIds: [f.repo.id!])
+        let area = try f.db.insert(Area(projectId: project.id!, name: "Kassa"))
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x", areaId: area.id).worktree
+        #expect(try f.db.worktree(id: wt.id!)?.areaId == area.id)
+        #expect(try f.db.area(of: wt)?.name == "Kassa")
+    }
+
+    /// Opruimen: a dirty worktree is refused, unless the user chose to throw the changes away.
+    @Test func discardingChangesRemovesADirtyWorktree() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try "nieuw\n".write(to: wt.url.appendingPathComponent("los.txt"), atomically: true, encoding: .utf8)
+        try "# anders\n".write(to: wt.url.appendingPathComponent("README.md"), atomically: true, encoding: .utf8)
+        #expect(try await TestTools.gitService.changedPaths(wt.url) == ["M README.md", "?? los.txt"])
+        await #expect(throws: WorktreeError.uncommittedChanges(2)) { try await f.service.remove(wt, repo: f.repo) }
+
+        let result = try await f.service.removeDiscardingChanges(wt, repo: f.repo)
+        #expect(result.branchDeleted)
+        #expect(!FileManager.default.fileExists(atPath: wt.path))
+        #expect(try f.db.worktree(id: wt.id!)?.status == .removed)
+    }
+
+    @Test func stashedChangesLetAWorktreeGo() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/y").worktree
+        try "nieuw\n".write(to: wt.url.appendingPathComponent("los.txt"), atomically: true, encoding: .utf8)
+        try await TestTools.gitService.stash(wt.url, message: "Kestrel: feat/y")
+        try await f.service.remove(wt, repo: f.repo)
+        let list = try await TestTools.git(["stash", "list"], in: f.checkout)
+        #expect(list.contains("Kestrel: feat/y"))
+    }
+
     @Test func noScriptMeansSkipped() async throws {
         let f = try await makeFixture()
         let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree

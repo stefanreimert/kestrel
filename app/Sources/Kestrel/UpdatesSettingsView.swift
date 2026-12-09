@@ -88,7 +88,7 @@ struct UpdatesSettings: View {
                     Button("Wijzig…", action: chooseSource)
                 }
                 if let problem = updates.sourceProblem {
-                    Text(problem).font(.caption).foregroundStyle(.orange)
+                    Text(problem).font(.caption).foregroundStyle(.signalOrange)
                 }
                 if model.settings.sourcePath != nil, updates.installed?.sourcePath != nil {
                     Button("Map van de installatie gebruiken") { model.update { $0.sourcePath = nil } }
@@ -111,7 +111,7 @@ struct UpdatesSettings: View {
                 Text(checkStatus).font(.caption).foregroundStyle(.secondary)
                 if let error = updates.checkError ?? updates.lastCheck?.fetchError {
                     Text("Ophalen mislukt: \(error)")
-                        .font(.caption).foregroundStyle(.orange)
+                        .font(.caption).foregroundStyle(.signalOrange)
                         .lineLimit(3)
                 }
             }
@@ -189,7 +189,7 @@ struct UpdatesSettings: View {
         case .buildFailed(let message):
             VStack(alignment: .leading, spacing: 6) {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.signalRed)
                 Text("Er is niets veranderd; je werkt verder met \(updates.installed?.version.description ?? "deze versie").")
                     .font(.caption).foregroundStyle(.secondary)
                 logView
@@ -210,7 +210,7 @@ struct UpdatesSettings: View {
         case .waitingForAgents(let app):
             VStack(alignment: .leading, spacing: 6) {
                 Label("Kestrel \(app.version.description) is gebouwd.", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(.signalGreen)
                 Text("Wisselen zodra alle agents klaar zijn (nu \(model.sessions?.activeCount ?? 0) bezig).")
                     .foregroundStyle(.secondary)
                 HStack {

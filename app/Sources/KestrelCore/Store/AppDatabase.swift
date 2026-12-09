@@ -265,6 +265,57 @@ public final class AppDatabase: Sendable {
                 t.column("pixelHeight", .integer).notNull().defaults(to: 0)
             }
         }
+        // Projects and areas (PLAN, fase 7; SPEC, "Projecten en onderdelen"). Every linked repo becomes a project with
+        // only *Meerdere onderdelen*, which its goals and worktrees then belong to (besluit T).
+        migrator.registerMigration("v8") { db in
+            try db.create(table: "project") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("name", .text).notNull()
+                t.column("color", .text).notNull().defaults(to: ProjectColor.blue.rawValue)
+                t.column("createdAt", .datetime).notNull()
+            }
+            try db.create(table: "projectRepo") { t in
+                // A repo belongs to one project.
+                t.primaryKey("repoId", .integer).references("repo", onDelete: .cascade)
+                t.belongsTo("project", onDelete: .cascade).notNull()
+            }
+            try db.create(table: "area") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("project", onDelete: .cascade).notNull()
+                t.column("name", .text).notNull()
+                t.column("isCross", .boolean).notNull().defaults(to: false)
+                t.column("notes", .text).notNull().defaults(to: "")
+                t.column("goalBudgetUsd", .double)
+                t.column("featureBudgetUsd", .double)
+                t.column("orchestratorModel", .text)
+                t.column("sortOrder", .integer).notNull().defaults(to: 0)
+            }
+            try db.create(table: "areaPath") { t in
+                t.belongsTo("area", onDelete: .cascade).notNull()
+                t.belongsTo("repo", onDelete: .cascade).notNull()
+                t.column("path", .text).notNull()
+                t.primaryKey(["areaId", "repoId", "path"])
+            }
+            // Nil (also for rows an older version adds after *Vorige versie terugzetten*) = *Meerdere onderdelen*.
+            try db.alter(table: "orchestratorGoal") { t in
+                t.add(column: "areaId", .integer).references("area", onDelete: .setNull)
+            }
+            try db.alter(table: "worktree") { t in
+                t.add(column: "areaId", .integer).references("area", onDelete: .setNull)
+            }
+            // Plain SQL: the record types grow with later migrations.
+            let repos = try Row.fetchAll(db, sql: "SELECT id, name, createdAt FROM repo ORDER BY name COLLATE NOCASE, id")
+            for (index, repo) in repos.enumerated() {
+                let repoId: Int64 = repo["id"]
+                let projectId = try Self.insertProject(db, name: repo["name"], color: .next(after: index),
+                                                       createdAt: repo["createdAt"], repoIds: [repoId])
+                let crossId = try Int64.fetchOne(db, sql: "SELECT id FROM area WHERE projectId = ? AND isCross = 1",
+                                                 arguments: [projectId])
+                try db.execute(sql: "UPDATE orchestratorGoal SET areaId = ? WHERE repoId = ?", arguments: [crossId, repoId])
+                try db.execute(sql: "UPDATE worktree SET areaId = ? WHERE repoId = ? AND isOrchestrator = 0",
+                               arguments: [crossId, repoId])
+            }
+        }
         return migrator
     }
 }
@@ -301,8 +352,15 @@ extension AppDatabase {
         try writer.write { db in try repo.update(db) }
     }
 
+    /// Removes the repo with its worktrees and sessions; a project left without repos goes too.
     public func deleteRepo(id: Int64) throws {
-        _ = try writer.write { db in try Repo.deleteOne(db, key: id) }
+        try writer.write { db in
+            let projectId = try Int64.fetchOne(db, sql: "SELECT projectId FROM projectRepo WHERE repoId = ?", arguments: [id])
+            _ = try Repo.deleteOne(db, key: id)
+            if let projectId, try ProjectRepo.filter(Column("projectId") == projectId).fetchCount(db) == 0 {
+                _ = try Project.deleteOne(db, key: projectId)
+            }
+        }
     }
 
     /// Worktrees of a repo that have not been removed, oldest first. The orchestrator's checkout is not one of them.
@@ -475,6 +533,11 @@ extension AppDatabase {
 
     public func goal(id: Int64) throws -> OrchestratorGoal? {
         try writer.read { db in try OrchestratorGoal.fetchOne(db, key: id) }
+    }
+
+    /// The goal whose orchestrator session this is (also a goal that ended).
+    public func goal(sessionId: Int64) throws -> OrchestratorGoal? {
+        try writer.read { db in try OrchestratorGoal.filter(Column("sessionId") == sessionId).fetchOne(db) }
     }
 
     /// Goals of a repo, newest first.

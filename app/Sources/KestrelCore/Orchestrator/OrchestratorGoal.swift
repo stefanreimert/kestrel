@@ -39,13 +39,17 @@ public struct OrchestratorGoal: Codable, Hashable, Sendable, Identifiable, Fetch
     public var summary: String?
     public var createdAt: Date
     public var endedAt: Date?
+    /// The area the goal was started in (PLAN, fase 7); nil = *Meerdere onderdelen* of the repo's project.
+    public var areaId: Int64?
 
     public static let databaseTableName = "orchestratorGoal"
 
-    public init(id: Int64? = nil, repoId: Int64, text: String, sessionId: Int64? = nil, status: GoalStatus = .planning,
-                planSummary: String? = nil, summary: String? = nil, createdAt: Date = Date(), endedAt: Date? = nil) {
+    public init(id: Int64? = nil, repoId: Int64, areaId: Int64? = nil, text: String, sessionId: Int64? = nil,
+                status: GoalStatus = .planning, planSummary: String? = nil, summary: String? = nil,
+                createdAt: Date = Date(), endedAt: Date? = nil) {
         self.id = id
         self.repoId = repoId
+        self.areaId = areaId
         self.text = text
         self.sessionId = sessionId
         self.status = status

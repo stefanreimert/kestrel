@@ -31,9 +31,15 @@ struct LinkRepoSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("Repo koppelen")
-                .font(.headline)
-                .padding(.vertical, 12)
+            Group {
+                if let project = model.linkRepoProject.flatMap({ model.project(id: $0) }) {
+                    Text("Repo toevoegen aan \(project.name)")
+                } else {
+                    Text("Repo koppelen")
+                }
+            }
+            .font(.headline)
+            .padding(.vertical, 12)
             Divider()
             HStack(alignment: .top, spacing: 0) {
                 ScrollView {
@@ -69,7 +75,7 @@ struct LinkRepoSheet: View {
             HStack {
                 if let linkError {
                     Label(linkError, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red).font(.callout).lineLimit(2)
+                        .foregroundStyle(.signalRed).font(.callout).lineLimit(2)
                 }
                 Spacer()
                 Button("Annuleren") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -110,10 +116,10 @@ struct LinkRepoSheet: View {
             }
         } else if let inspectError {
             Label(inspectError, systemImage: "xmark.circle.fill")
-                .font(.caption).foregroundStyle(.red)
+                .font(.caption).foregroundStyle(.signalRed)
         } else if let inspection {
             VStack(alignment: .leading, spacing: 3) {
-                Label("Git-repo", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                Label("Git-repo", systemImage: "checkmark.circle.fill").foregroundStyle(.signalGreen)
                 Text("Standaardbranch \(inspection.defaultBranch)")
                 Text(inspection.remote.map { "Remote \(RemoteFormatting.display($0))" } ?? "Geen remote: worktrees starten vanaf de lokale \(inspection.defaultBranch)")
                 Text(inspection.status.isClean
@@ -298,7 +304,7 @@ struct CloneFromGitHub: View {
                     Text("Klonen…").font(.caption).foregroundStyle(.secondary)
                 }
                 if let cloneError {
-                    Label(cloneError, systemImage: "xmark.circle.fill").font(.caption).foregroundStyle(.red).lineLimit(3)
+                    Label(cloneError, systemImage: "xmark.circle.fill").font(.caption).foregroundStyle(.signalRed).lineLimit(3)
                 }
                 Spacer()
                 Button("Klonen") { Task { await clone() } }

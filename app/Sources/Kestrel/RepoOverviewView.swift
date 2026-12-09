@@ -108,7 +108,7 @@ struct RepoOverviewView: View {
                 .help(repo.name)
             Label(repo.trustLine(report), systemImage: repo.isTrusted ? "checkmark.shield" : "shield.slash")
                 .font(.callout)
-                .foregroundStyle(repo.isTrusted ? Color.secondary : Color.orange)
+                .foregroundStyle(repo.isTrusted ? Color.secondary : Color.signalOrange)
         }
     }
 
@@ -274,7 +274,7 @@ struct RepoOverviewView: View {
 
     @ViewBuilder private func statusText(_ row: WorktreeRow) -> some View {
         if row.isMissing {
-            Label("map ontbreekt", systemImage: "questionmark.folder").foregroundStyle(.orange)
+            Label("map ontbreekt", systemImage: "questionmark.folder").foregroundStyle(.signalOrange)
         } else if let worktree = row.worktree, model.runningSetups.contains(worktree.id ?? -1) {
             HStack(spacing: 5) {
                 ProgressView().controlSize(.mini)
@@ -282,12 +282,12 @@ struct RepoOverviewView: View {
             }
             .foregroundStyle(.secondary)
         } else if row.worktree?.setupState == .failed {
-            Text("setup mislukt").foregroundStyle(.red)
+            Text("setup mislukt").foregroundStyle(.signalRed)
         } else if row.worktree?.status == .merged {
             Text("gemerged").foregroundStyle(.secondary)
         } else {
             Text(Format.status(row.status))
-                .foregroundStyle(row.status?.isClean == false ? Color.orange : Color.secondary)
+                .foregroundStyle(row.status?.isClean == false ? Color.signalOrange : Color.secondary)
         }
     }
 

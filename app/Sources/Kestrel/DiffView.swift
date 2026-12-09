@@ -67,8 +67,8 @@ struct DiffView: View {
             if let changes = store.changes, !changes.isEmpty {
                 Text("\(changes.files.count) \(changes.files.count == 1 ? "bestand" : "bestanden")")
                 HStack(spacing: 4) {
-                    Text("+\(changes.additions)").foregroundStyle(.green)
-                    Text("−\(changes.deletions)").foregroundStyle(.red)
+                    Text("+\(changes.additions)").foregroundStyle(.signalGreen)
+                    Text("−\(changes.deletions)").foregroundStyle(.signalRed)
                 }
                 .monospacedDigit()
             }
@@ -123,10 +123,10 @@ struct DiffView: View {
 extension FileDiff.Change {
     var tint: Color {
         switch self {
-        case .added: .green
-        case .deleted: .red
-        case .renamed, .copied: .purple
-        case .modified: .orange
+        case .added: .signalGreen
+        case .deleted: .signalRed
+        case .renamed, .copied: .signalPurple
+        case .modified: .signalOrange
         }
     }
 }
@@ -157,14 +157,14 @@ private struct FileRow: View {
                 Text("bin").font(.caption).foregroundStyle(.secondary)
             } else {
                 HStack(spacing: 3) {
-                    if file.additions > 0 { Text("+\(file.additions)").foregroundStyle(.green) }
-                    if file.deletions > 0 { Text("−\(file.deletions)").foregroundStyle(.red) }
+                    if file.additions > 0 { Text("+\(file.additions)").foregroundStyle(.signalGreen) }
+                    if file.deletions > 0 { Text("−\(file.deletions)").foregroundStyle(.signalRed) }
                 }
                 .font(.caption).monospacedDigit()
             }
             Image(systemName: "checkmark")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.green)
+                .foregroundStyle(.signalGreen)
                 .opacity(reviewed ? 1 : 0)
         }
         .help(file.path)
@@ -238,8 +238,8 @@ private struct FileDiffView: View {
             }
             if !file.isBinary {
                 HStack(spacing: 4) {
-                    Text("+\(file.additions)").foregroundStyle(.green)
-                    Text("−\(file.deletions)").foregroundStyle(.red)
+                    Text("+\(file.additions)").foregroundStyle(.signalGreen)
+                    Text("−\(file.deletions)").foregroundStyle(.signalRed)
                 }
                 .font(.callout).monospacedDigit()
                 .fixedSize()
@@ -330,13 +330,13 @@ private struct DiffLineRow: View {
     }
 
     private var signColor: Color {
-        line.kind == .added ? .green : (line.kind == .removed ? .red : .secondary)
+        line.kind == .added ? .signalGreen : (line.kind == .removed ? .signalRed : .secondary)
     }
 
     private var background: Color {
         switch line.kind {
-        case .added: Color.green.opacity(0.12)
-        case .removed: Color.red.opacity(0.12)
+        case .added: Color.signalGreen.opacity(0.12)
+        case .removed: Color.signalRed.opacity(0.12)
         default: .clear
         }
     }

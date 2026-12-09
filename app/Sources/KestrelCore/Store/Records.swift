@@ -123,6 +123,9 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
     /// The orchestrator's own checkout of the base branch (`_orchestrator`, no branch of its own). Not listed
     /// with the other worktrees.
     public var isOrchestrator: Bool = false
+    /// The area of an own feature or a goal's subtask (PLAN, fase 7); nil = *Meerdere onderdelen* of the repo's
+    /// project. The orchestrator's checkout has none.
+    public var areaId: Int64?
 
     public static let databaseTableName = "worktree"
 
@@ -130,7 +133,7 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
         id: Int64? = nil, repoId: Int64, path: String, branch: String, baseBranch: String, baseCommit: String? = nil,
         port: Int?, createdAt: Date = Date(), prNumber: Int? = nil, status: WorktreeState = .active,
         setupState: SetupState = .pending, setupExitCode: Int? = nil, setupLog: String = "",
-        setupDuration: Double? = nil
+        setupDuration: Double? = nil, areaId: Int64? = nil
     ) {
         self.id = id
         self.repoId = repoId
@@ -146,6 +149,7 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
         self.setupExitCode = setupExitCode
         self.setupLog = setupLog
         self.setupDuration = setupDuration
+        self.areaId = areaId
     }
 
     public mutating func didInsert(_ inserted: InsertionSuccess) {

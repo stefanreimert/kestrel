@@ -1,8 +1,8 @@
 import SwiftUI
 import KestrelCore
 
-/// The goal part of the Orchestrator screen (Orchestrator.html, fase 6): give a goal, approve the plan, follow the subtasks with
-/// their log, and decide on the messages it wants to send to sessions you started.
+/// The goal part of the Orchestrator screen (Orchestrator.html, fase 6): the goals that run in the repo, each with its
+/// own orchestrator (PLAN, besluit U), and a field to give another one.
 struct OrchestratorGoalSection: View {
     var repo: Repo
 
@@ -10,23 +10,20 @@ struct OrchestratorGoalSection: View {
     @State private var draft = ""
     @State private var draftImages: [PromptImage] = []
     @State private var submitting = false
-    @State private var revising = false
-    @State private var feedback = ""
-    @State private var feedbackImages: [PromptImage] = []
-    @State private var confirmStop = false
-    @State private var openLogs: Set<Int64> = []
-    @State private var openPrompts: Set<Int64> = []
 
     private var repoId: Int64 { repo.id ?? -1 }
 
     var body: some View {
         if let orchestrator = model.orchestrator {
+            let goals = orchestrator.goals(repoId: repoId)
             VStack(alignment: .leading, spacing: 10) {
-                if let goal = orchestrator.goal(repoId: repoId), let goalId = goal.id {
-                    active(goal, goalId: goalId, orchestrator: orchestrator)
-                } else {
-                    newGoal
+                ForEach(goals) { goal in
+                    if let goalId = goal.id {
+                        ActiveGoalView(repo: repo, goal: goal, goalId: goalId)
+                    }
                 }
+                newGoal(first: goals.isEmpty)
+                    .padding(.top, goals.isEmpty ? 0 : 10)
                 if let problem = orchestrator.problem {
                     Banner(style: .warning, text: problem) {
                         Button("Sluiten") { orchestrator.problem = nil }
@@ -38,12 +35,12 @@ struct OrchestratorGoalSection: View {
 
     // MARK: No goal
 
-    private var newGoal: some View {
+    private func newGoal(first: Bool) -> some View {
         let _ = model.orchestratorSettingsRevision
         let settings = model.orchestratorSettings(repoId: repoId)
         let empty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return VStack(alignment: .leading, spacing: 10) {
-            heading
+            Text(first ? "Doel" : "Nog een doel").font(.title3.weight(.semibold))
             Card {
                 VStack(alignment: .leading, spacing: 10) {
                     PromptEditor(text: $draft, images: $draftImages,
@@ -57,7 +54,7 @@ struct OrchestratorGoalSection: View {
                         Text("Orchestrator op \(settings.orchestratorModel.displayName)")
                             .font(.callout).foregroundStyle(.secondary)
                     }
-                    Text("Een Claude-sessie leest de repo en maakt een plan met deeltaken. Na jouw akkoord start hij per deeltaak een worktree en een sessie, en volgt ze. Hij schrijft zelf geen code, merget niet en ruimt niets op. Eén doel per repo tegelijk.")
+                    Text("Een Claude-sessie leest de repo en maakt een plan met deeltaken. Na jouw akkoord start hij per deeltaak een worktree en een sessie, en volgt ze. Hij schrijft zelf geen code, merget niet en ruimt niets op. Elk doel krijgt een eigen orchestrator; ze kunnen tegelijk lopen.")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -66,21 +63,43 @@ struct OrchestratorGoalSection: View {
         }
     }
 
-    private var heading: some View {
-        Text("Doel").font(.title3.weight(.semibold))
-    }
-
     private func give() {
         let text = draft
         let images = draftImages
         submitting = true
         Task {
-            if await model.giveGoal(repoId: repoId, text: text, images: images) {
+            if await model.giveGoal(repoId: repoId, text: text, images: images) != nil {
                 draft = ""
                 draftImages = []
             }
             submitting = false
         }
+    }
+}
+
+/// One running goal: its plan, subtasks with their log, and the messages it wants to send to sessions you started.
+struct ActiveGoalView: View {
+    var repo: Repo
+    var goal: OrchestratorGoal
+    var goalId: Int64
+
+    @Environment(AppModel.self) private var model
+    @State private var revising = false
+    @State private var feedback = ""
+    @State private var feedbackImages: [PromptImage] = []
+    @State private var confirmStop = false
+    @State private var openLogs: Set<Int64> = []
+    @State private var openPrompts: Set<Int64> = []
+    @Environment(\.approvesFromKeyboard) private var approvesFromKeyboard
+
+    var body: some View {
+        if let orchestrator = model.orchestrator {
+            active(goal, goalId: goalId, orchestrator: orchestrator)
+        }
+    }
+
+    private var heading: some View {
+        Text("Doel").font(.title3.weight(.semibold))
     }
 
     // MARK: Active goal
@@ -127,8 +146,11 @@ struct OrchestratorGoalSection: View {
             if goal.status == .awaitingApproval, !planned.isEmpty {
                 planCard(goal, goalId: goalId, planned: planned, orchestrator: orchestrator)
             }
-            ForEach(orchestrator.cards(repoId: repoId)) { card in
-                messageCard(card, orchestrator: orchestrator)
+            let cards = orchestrator.cards(repoId: repo.id ?? -1).filter { $0.goalId == goalId }
+            ForEach(cards) { card in
+                // ⌘↩ sends the first message, unless a plan waits.
+                messageCard(card, orchestrator: orchestrator,
+                            primary: approvesFromKeyboard && card.id == cards.first?.id && goal.status != .awaitingApproval)
             }
             let shown = goal.status == .running ? tasks : tasks.filter { $0.status != .planned }
             if !shown.isEmpty {
@@ -182,7 +204,7 @@ struct OrchestratorGoalSection: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     Text("Plan").font(.headline)
-                    SignalChip(text: Text("Wacht op je akkoord"), tint: .orange)
+                    SignalChip(text: Text("Wacht op je akkoord"), tint: .signalOrange)
                 }
                 if let summary = goal.planSummary, !summary.isEmpty {
                     Text(summary)
@@ -209,11 +231,17 @@ struct OrchestratorGoalSection: View {
                 Text("Deeltaken met dezelfde stap lopen tegelijk. Klik op een deeltaak voor de volledige opdracht.")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
-                    Button("Akkoord") {
+                    Button {
                         revising = false
                         orchestrator.approvePlan(goalId: goalId)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text("Akkoord")
+                            if approvesFromKeyboard { Text(verbatim: "⌘↩").opacity(0.7) }
+                        }
                     }
                     .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(approvesFromKeyboard ? .approve : nil)
                     Button("Aanpassen…") { revising.toggle() }
                     Button("Afwijzen", role: .destructive) { orchestrator.rejectPlan(goalId: goalId) }
                         .help("Het doel stopt; er is nog niets gestart")
@@ -238,7 +266,7 @@ struct OrchestratorGoalSection: View {
 
     // MARK: Message cards
 
-    private func messageCard(_ card: MessageCard, orchestrator: Orchestrator) -> some View {
+    private func messageCard(_ card: MessageCard, orchestrator: Orchestrator, primary: Bool) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 8) {
                 ViewThatFits(in: .horizontal) {
@@ -259,15 +287,23 @@ struct OrchestratorGoalSection: View {
                     .padding(8)
                     .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
                 HStack(spacing: 8) {
-                    Button("Doorsturen") { orchestrator.approveCard(card.id) }
-                        .buttonStyle(.borderedProminent)
+                    Button {
+                        orchestrator.approveCard(card.id)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text("Doorsturen")
+                            if primary { Text(verbatim: "⌘↩").opacity(0.7) }
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(primary ? .approve : nil)
                         .help("Naar de schrijvende sessie van de worktree, of een nieuwe sessie als die er niet is")
                     Button("Niet sturen") { orchestrator.dismissCard(card.id) }
                 }
             }
             .padding(12)
         }
-        .overlay(alignment: .leading) { accent(.orange) }
+        .overlay(alignment: .leading) { accent(.signalOrange) }
     }
 
     private func accent(_ color: Color) -> some View {
@@ -372,8 +408,8 @@ struct OrchestratorGoalSection: View {
     private func tint(_ task: OrchestratorTask, session: Session?) -> Color {
         switch task.status {
         case .planned, .stopped: .gray
-        case .done: .green
-        case .started: session?.status.tint ?? .blue
+        case .done: .signalGreen
+        case .started: session?.status.tint ?? .signalBlue
         }
     }
 
@@ -396,7 +432,7 @@ struct OrchestratorPanel: View {
         let _ = model.orchestratorSettingsRevision
         let settings = model.orchestratorSettings(repoId: repoId)
         // Read the goals so the history redraws when one ends.
-        let _ = model.orchestrator?.goals[repoId]
+        let _ = model.orchestrator?.goals(repoId: repoId)
         let history = Array(model.orchestrator?.history(repoId: repoId).prefix(3) ?? [])
         VStack(alignment: .leading, spacing: 8) {
             PanelHeading(title: "Orchestrator")
@@ -435,10 +471,10 @@ struct OrchestratorPanel: View {
 extension GoalStatus {
     var tint: Color {
         switch self {
-        case .planning: .blue
-        case .awaitingApproval: .orange
-        case .running: .green
-        case .done: .green
+        case .planning: .signalBlue
+        case .awaitingApproval: .signalOrange
+        case .running: .signalGreen
+        case .done: .signalGreen
         case .stopped: .gray
         }
     }
