@@ -316,6 +316,35 @@ public final class AppDatabase: Sendable {
                                arguments: [crossId, repoId])
             }
         }
+        // The agent tree: one row per subagent or background command (PLAN, fase 8; decision AB).
+        migrator.registerMigration("v9") { db in
+            try db.create(table: "agentRun") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("session", onDelete: .cascade).notNull()
+                t.column("taskId", .text).notNull()
+                t.column("parentTaskId", .text)
+                t.column("toolUseId", .text)
+                t.column("kind", .text).notNull()
+                t.column("depth", .integer).notNull().defaults(to: 1)
+                t.column("name", .text).notNull()
+                t.column("subject", .text).notNull().defaults(to: "")
+                t.column("prompt", .text)
+                t.column("model", .text)
+                t.column("report", .text)
+                t.column("status", .text).notNull()
+                t.column("isBackground", .boolean).notNull().defaults(to: false)
+                t.column("inputTokens", .integer).notNull().defaults(to: 0)
+                t.column("outputTokens", .integer).notNull().defaults(to: 0)
+                t.column("cacheReadTokens", .integer).notNull().defaults(to: 0)
+                t.column("cacheCreationTokens", .integer).notNull().defaults(to: 0)
+                t.column("toolUses", .integer).notNull().defaults(to: 0)
+                t.column("estimatedCostUsd", .double)
+                t.column("startedAt", .datetime).notNull()
+                t.column("endedAt", .datetime)
+                t.column("outputFile", .text)
+                t.uniqueKey(["sessionId", "taskId"])
+            }
+        }
         return migrator
     }
 }

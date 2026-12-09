@@ -1,0 +1,154 @@
+import Foundation
+import Testing
+@testable import KestrelCore
+
+@Suite struct AgentTreeTests {
+    private func tree(_ fixture: String) throws -> AgentTree {
+        var tree = AgentTree()
+        for line in try Fixtures.lines(fixture) {
+            tree.apply(StreamEvent.decode(line).event)
+        }
+        return tree
+    }
+
+    @Test func nestedAgentsAndACommandFormATree() throws {
+        let tree = try tree("agent-tree-stop.jsonl")
+        #expect(tree.nodes.map(\.name) == ["outer", "Bash", "inner"])
+        let outer = try #require(tree.nodes.first)
+        #expect(outer.parentId == nil && outer.depth == 1 && outer.kind == .agent)
+        #expect(outer.status == .done)
+        #expect(outer.report?.contains("interrupted") == true)
+        #expect(outer.model == "claude-haiku-5-5")
+        #expect(outer.usage.total > 0)
+
+        let command = tree.nodes[1]
+        #expect(command.kind == .command && command.parentId == outer.id && command.depth == 2)
+        #expect(command.isBackground)
+        // A subagent's background command stops with it (NOTES, "Agentboom op 2.1.311").
+        #expect(command.status == .stopped)
+
+        let inner = tree.nodes[2]
+        #expect(inner.kind == .agent && inner.parentId == outer.id && inner.depth == 2)
+        #expect(inner.status == .stopped)
+        #expect(inner.subject == "Run delayed echo command")
+        #expect(inner.prompt?.contains("sleep 20") == true)
+        #expect(inner.endedAt != nil && inner.activity == nil)
+
+        #expect(tree.children(of: nil).map(\.id) == [outer.id])
+        #expect(tree.children(of: outer.id).map(\.id) == [command.id, inner.id])
+        #expect(tree.subtree(of: outer.id).count == 3)
+        #expect(tree.running.isEmpty)
+    }
+
+    @Test func depthOfANewAgentFollowsWhoStartsIt() throws {
+        let tree = try tree("agent-tree-stop.jsonl")
+        let outer = try #require(tree.nodes.first { $0.name == "outer" })
+        let inner = try #require(tree.nodes.first { $0.name == "inner" })
+        #expect(tree.depthOfNewAgent(startedBy: nil) == 1)
+        #expect(tree.depthOfNewAgent(startedBy: outer.id) == 2)
+        #expect(tree.depthOfNewAgent(startedBy: inner.id) == 3)
+        #expect(tree.depthOfNewAgent(startedBy: "unknown") == 2)
+    }
+
+    @Test func forwardedMessagesGiveModelAndTokensOfDeeperAgents() throws {
+        let lines = try Fixtures.lines("agent-tree-nested.jsonl")
+        var tree = AgentTree()
+        for line in lines { tree.apply(StreamEvent.decode(line).event) }
+        #expect(tree.nodes.map(\.name) == ["outer", "inner", "general-purpose"])
+        let inner = tree.nodes[1]
+        #expect(inner.depth == 2 && inner.status == .done)
+        #expect(inner.model == "claude-haiku-5-5")
+        #expect(inner.report == "DONE")
+        // The model the call asked for: Sonnet.
+        #expect(tree.nodes[2].model == "claude-sonnet-5-5")
+
+        // Each API message counts once, although the CLI sends an event per content block.
+        var seen = Set<String>()
+        var expected = TokenUsage()
+        for line in lines {
+            guard case .assistant(_, let usage?, let parent, _, let id?) = StreamEvent.decode(line).event,
+                  parent == inner.toolUseId, seen.insert(id).inserted else { continue }
+            expected = expected + usage
+        }
+        #expect(expected.total > 0)
+        #expect(inner.usage == expected)
+    }
+
+    @Test func aRefusedAgentCallStartsNothing() throws {
+        let tree = try tree("agent-tree-deny-depth.jsonl")
+        #expect(tree.nodes.map(\.name) == ["outer"])
+        #expect(tree.nodes.first?.isBackground == true)
+        #expect(tree.nodes.first?.status == .done)
+    }
+
+    @Test func aDeeperAgentWithoutForwardedMessagesStillShows() throws {
+        let tree = try tree("agent-tree-async.jsonl")
+        #expect(tree.nodes.map(\.name) == ["outer", "inner"])
+        let inner = tree.nodes[1]
+        #expect(inner.parentId == tree.nodes[0].id && inner.depth == 2)
+        #expect(inner.status == .done)
+        #expect(inner.usage.total == 0)
+    }
+
+    @Test func messagesBeforeTaskStartedJoinTheNode() {
+        var tree = AgentTree()
+        let usage = TokenUsage(input: 3, output: 7)
+        tree.apply(.assistant(blocks: [.text("hi")], usage: usage, parentToolUseId: "toolu_A", model: "claude-haiku-5-5",
+                              messageId: "msg_1"))
+        tree.apply(.assistant(blocks: [.toolUse(id: "toolu_B", name: "Read", input: ["file_path": "a.ts"])], usage: usage,
+                              parentToolUseId: "toolu_A", model: "claude-haiku-5-5", messageId: "msg_1"))
+        #expect(tree.nodes.count == 1)
+        tree.apply(TaskEvent(kind: .started, taskId: "t1", toolUseId: "toolu_A", taskType: "local_agent", depth: 1,
+                             subagentType: "Explore", description: "Look around"))
+        #expect(tree.nodes.count == 1)
+        let node = try? #require(tree.node("t1"))
+        #expect(node?.name == "Explore" && node?.subject == "Look around")
+        #expect(node?.usage == usage)
+        #expect(node?.activity == "Read a.ts")
+        tree.apply(.assistant(blocks: [.text("more")], usage: usage, parentToolUseId: "toolu_A", model: nil, messageId: "msg_2"))
+        #expect(tree.node("t1")?.usage == usage + usage)
+    }
+
+    @Test func unknownTasksAndStatusesAreTolerated() {
+        var tree = AgentTree()
+        tree.apply(TaskEvent(kind: .progress, taskId: "t9", description: "Running tests", toolUses: 2))
+        #expect(tree.node("t9")?.activity == "Running tests")
+        tree.apply(TaskEvent(kind: .updated, taskId: "t9", status: "something-new"))
+        #expect(tree.node("t9")?.status == .running)
+        tree.apply(TaskEvent(kind: .notification, taskId: "t9", status: "completed", summary: "All green"))
+        #expect(tree.node("t9")?.status == .done)
+        #expect(tree.node("t9")?.report == "All green")
+    }
+
+    @Test func anInterruptStopsForegroundAgentsOnly() {
+        var tree = AgentTree()
+        tree.apply(TaskEvent(kind: .started, taskId: "front", toolUseId: "a", taskType: "local_agent", depth: 1,
+                             isBackgrounded: false))
+        tree.apply(TaskEvent(kind: .started, taskId: "back", toolUseId: "b", taskType: "local_agent", depth: 1,
+                             isBackgrounded: true))
+        tree.markStopRequested("front")
+        #expect(tree.node("front")?.stopRequested == true)
+        let interrupted = ResultInfo(subtype: "error_during_execution", isError: true, terminalReason: "aborted_tools",
+                                     sessionId: nil, usage: TokenUsage(), numTurns: nil, durationMs: nil, totalCostUsd: nil,
+                                     permissionDenials: 0, resultText: nil, contextWindow: nil)
+        tree.apply(.result(interrupted))
+        #expect(tree.node("front")?.status == .stopped)
+        #expect(tree.node("front")?.stopRequested == false)
+        #expect(tree.node("back")?.status == .running)
+        tree.stopRunning()
+        #expect(tree.running.isEmpty)
+    }
+
+    @Test func taskEventsDecode() throws {
+        let tasks = try Fixtures.lines("agent-tree-stop.jsonl").compactMap { line -> TaskEvent? in
+            if case .task(let task) = StreamEvent.decode(line).event { return task }
+            return nil
+        }
+        let started = tasks.filter { $0.kind == .started }
+        #expect(started.map(\.depth) == [1, nil, 2])
+        #expect(started.map(\.taskType) == ["local_agent", "local_bash", "local_agent"])
+        #expect(started[2].parentTaskId == started[0].taskId)
+        #expect(tasks.contains { $0.kind == .updated && $0.status == "killed" && $0.endTime != nil })
+        #expect(tasks.contains { $0.kind == .notification && $0.status == "stopped" })
+    }
+}

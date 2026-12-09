@@ -25,6 +25,8 @@ public final class SessionRuntime {
     public internal(set) var pending: [PendingRequest] = []
     /// Tasks the CLI runs in the background (`background_tasks_changed`); they can outlast the turn.
     public internal(set) var backgroundTasks: [BackgroundTaskInfo] = []
+    /// The subagents and background commands under the main agent (PLAN, fase 8).
+    public internal(set) var agentTree = AgentTree()
 
     /// Subagents in the background. When they finish, the CLI starts a turn of its own (NOTES).
     public var backgroundAgents: [BackgroundTaskInfo] { backgroundTasks.filter(\.isAgent) }
@@ -175,6 +177,7 @@ public final class SessionManager {
         runtime.loaded = true
         runtime.totalUsage = (try? database.totalUsage(sessionId: id)) ?? TokenUsage()
         runtime.contextTokens = session.contextTokens
+        runtime.agentTree = AgentTree(restoring: ((try? database.agentRuns(sessionId: id)) ?? []).map(\.node))
         guard session.cliStarted, let url = transcriptURL(for: session) else { return }
         runtime.conversation = Conversation.from(transcript: TranscriptReader.read(url))
     }
@@ -189,8 +192,11 @@ public final class SessionManager {
     /// Reads the sessions and continues what the last run left: busy turns go back into the queue with
     /// `resumeTurn`, so they continue with `--resume` (NOTES, "Hervatten").
     public func restore() {
-        // Requests from the last run belonged to processes that are gone.
-        do { try database.expireOpenRequests() } catch { report(error) }
+        // Requests and subagents from the last run belonged to processes that are gone.
+        do {
+            try database.expireOpenRequests()
+            try database.stopOpenAgentRuns()
+        } catch { report(error) }
         reload()
         for session in sessions where session.status.isActive {
             update(session.id!) { s in
@@ -342,6 +348,35 @@ public final class SessionManager {
             runtime.log.add(.control, localized("onderbreken"), json: JSONValue.parse(line))
         } catch {
             runtime.log.add(.error, localized("onderbreken mislukt: \(error.localizedDescription)"), isError: true)
+        }
+    }
+
+    /// Changes the agent tree and saves the nodes that changed.
+    private func applyToAgentTree(_ runtime: SessionRuntime, _ change: (inout AgentTree) -> Void) {
+        let before = runtime.agentTree
+        change(&runtime.agentTree)
+        guard runtime.agentTree != before else { return }
+        for node in runtime.agentTree.nodes where AgentTree.isSaved(node) && before.node(node.id) != node {
+            do {
+                try database.save(agentRun: node, sessionId: runtime.sessionId)
+            } catch {
+                report(error)
+            }
+        }
+    }
+
+    /// Stops one subagent or background command; the main agent and the rest go on (*Stop deze subagent*). Its
+    /// subagents and commands stop with it (NOTES, "Agentboom").
+    public func stopSubagent(_ id: Int64, taskId: String) {
+        guard let runtime = runtimes[id], let process = runtime.process,
+              runtime.agentTree.node(taskId)?.isRunning == true else { return }
+        let line = StdinMessage.stopTask("stop-\(UUID().uuidString.prefix(8))", taskId: taskId)
+        do {
+            try process.write(line)
+            applyToAgentTree(runtime) { $0.markStopRequested(taskId) }
+            runtime.log.add(.control, "stop_task · \(runtime.agentTree.node(taskId)?.name ?? taskId)", json: JSONValue.parse(line))
+        } catch {
+            runtime.log.add(.error, localized("stoppen mislukt: \(error.localizedDescription)"), isError: true)
         }
     }
 
@@ -786,6 +821,7 @@ public final class SessionManager {
 
     private func handle(_ event: StreamEvent, runtime: SessionRuntime, process: ClaudeProcess) {
         let id = runtime.sessionId
+        applyToAgentTree(runtime) { $0.apply(event) }
         switch event {
         case .systemInit(let info):
             runtime.reportedModel = info.model
@@ -811,7 +847,7 @@ public final class SessionManager {
                 settleAfterTurn(runtime, after: configuration.backgroundSettleDelay)
                 scheduleIdleStop(runtime)
             }
-        case .assistant(_, let usage, let parent, _):
+        case .assistant(_, let usage, let parent, _, _):
             runtime.conversation.apply(event)
             if parent == nil, let usage, usage.contextTokens > 0 { runtime.contextTokens = usage.contextTokens }
         case .user:
@@ -997,6 +1033,8 @@ public final class SessionManager {
         let reason = runtime.stopReason
         let leftover = runtime.outbox
         runtime.backgroundTasks = []
+        // Subagents and background commands end with the process.
+        applyToAgentTree(runtime) { $0.stopRunning() }
         expirePending(runtime)
         runtime.process = nil
         runtime.stopReason = nil

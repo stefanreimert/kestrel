@@ -100,7 +100,11 @@ public struct SessionLog: Sendable, Equatable {
             return [(.system, ([localized("achtergrond")] + (names.isEmpty ? [localized("geen taken meer")] : names)).joined(separator: " · "), false)]
         case .system(let subtype):
             return [(.system, subtype.isEmpty ? "system" : subtype, false)]
-        case .assistant(let blocks, _, let parent, _):
+        case .task(let task):
+            let parts = ["task_\(task.kind.rawValue)", task.subagentType, task.description ?? task.summary.map { Self.short($0) },
+                         task.status].compactMap { $0 }
+            return [(.system, parts.joined(separator: " · "), task.status == "failed")]
+        case .assistant(let blocks, _, let parent, _, _):
             let prefix = parent == nil ? "" : "subagent · "
             return blocks.compactMap { block in
                 switch block {
