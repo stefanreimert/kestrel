@@ -163,6 +163,71 @@ import Testing
         #expect(ProjectColor.next(after: 5) == .blue)
     }
 
+    /// *Nieuw project*: a linked repo moves in (its empty project goes), a new one is linked, areas get their folders.
+    @Test func newProjectLinksMovesAndMakesAreas() throws {
+        let db = try AppDatabase.inMemory()
+        let service = RepoService(database: db, git: TestTools.gitService)
+        let api = try service.link(Self.draft("api"), trusted: false)
+        let old = try #require(try db.project(repoId: api.id!))
+        let kept = try service.link(Self.draft("site"), trusted: false)
+        let keptProject = try #require(try db.project(repoId: kept.id!))
+        let app = Self.draft("app")
+
+        let project = try service.createProject(ProjectSetup(
+            name: "  Busmaatschappij ", color: .orange, linkedRepoIds: [api.id!],
+            newRepos: [.init(draft: app, trusted: true)],
+            areas: [
+                .init(name: "Users", folders: [.init(repo: api.url, path: "src/users"),
+                                               .init(repo: URL(fileURLWithPath: app.path), path: "app/users"),
+                                               .init(repo: api.url, path: "src/users")]),
+                .init(name: " ", folders: []),
+                .init(name: "Ritten", folders: [.init(repo: URL(fileURLWithPath: "/elders"), path: "rides")]),
+            ]))
+
+        #expect(project.name == "Busmaatschappij")
+        #expect(project.color == .orange)
+        let repos = try db.repos(projectId: project.id!)
+        #expect(repos.map(\.name) == ["api", "app"])
+        #expect(repos.first { $0.name == "app" }?.isTrusted == true)
+        let areas = try db.areas(projectId: project.id!)
+        #expect(areas.map(\.displayName) == ["Users", "Ritten", "Meerdere onderdelen"])
+        let users = try db.paths(areaId: areas[0].id!)
+        #expect(users.map(\.path).sorted() == ["app/users", "src/users"])
+        #expect(try db.paths(areaId: areas[1].id!).isEmpty)
+        // The project api came from had nothing else, so it went; the other one stays.
+        #expect(try db.project(id: old.id!) == nil)
+        #expect(try db.project(id: keptProject.id!) != nil)
+    }
+
+    @Test func newProjectNeedsANameAndARepoAndRefusesALinkedFolder() throws {
+        let db = try AppDatabase.inMemory()
+        let service = RepoService(database: db, git: TestTools.gitService)
+        let api = try service.link(Self.draft("api"), trusted: false)
+        #expect(throws: ProjectSetupError.noName) {
+            try service.createProject(ProjectSetup(name: " ", color: .blue, linkedRepoIds: [api.id!]))
+        }
+        #expect(throws: ProjectSetupError.noRepos) { try service.createProject(ProjectSetup(name: "Leeg", color: .blue)) }
+        var again = Self.draft("api")
+        again.path = api.path
+        #expect(throws: RepoError.alreadyLinked("api")) {
+            try service.createProject(ProjectSetup(name: "Dubbel", color: .blue, newRepos: [.init(draft: again, trusted: false)]))
+        }
+        #expect(try db.projects().count == 1)
+    }
+
+    /// A project that still holds notes stays, even without repos: the user removes it.
+    @Test func aProjectWithNotesStaysWhenItsRepoMoves() throws {
+        let db = try AppDatabase.inMemory()
+        let service = RepoService(database: db, git: TestTools.gitService)
+        let api = try service.link(Self.draft("api"), trusted: false)
+        let old = try #require(try db.project(repoId: api.id!))
+        var cross = try #require(try db.crossArea(projectId: old.id!))
+        cross.notes = "Gebruik altijd de logger."
+        try db.update(cross)
+        try service.createProject(ProjectSetup(name: "Nieuw", color: .green, linkedRepoIds: [api.id!]))
+        #expect(try db.project(id: old.id!) != nil)
+    }
+
     static func draft(_ name: String) -> Repo {
         Repo(name: name, path: "/tmp/\(name)-\(UUID().uuidString)", remote: nil, defaultBranch: "main",
              worktreeRoot: "/tmp/wt/\(name)", portRangeStart: 3001, portRangeEnd: 3010)

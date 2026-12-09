@@ -545,6 +545,21 @@ final class AppModel {
         show(String(localized: "\(repo.name) is gekoppeld."))
     }
 
+    /// Makes the project of *Nieuw project* and shows it.
+    func createProject(_ setup: ProjectSetup) throws {
+        guard let repoService else { return }
+        let project = try repoService.createProject(setup)
+        reload()
+        for repo in repos where projectOfRepo[repo.id ?? -1] == project.id {
+            if let id = repo.id { Task { await signalMonitor?.refresh(repoId: id) } }
+        }
+        if let id = project.id {
+            layout = .tree
+            show(.project(id))
+        }
+        show(String(localized: "Project \(project.name) is gemaakt."))
+    }
+
     func save(_ repo: Repo) {
         guard let database else { return }
         do {
