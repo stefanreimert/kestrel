@@ -353,6 +353,72 @@ public final class AppDatabase: Sendable {
                 t.add(column: "agentId", .text)
             }
         }
+        migrator.registerMigration("v10") { db in
+            // Phase 9: costs per agent and model, budgets, pausing and Toezicht.
+            try db.create(table: "turnCost") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.belongsTo("session", onDelete: .cascade).notNull()
+                t.column("at", .datetime).notNull().indexed()
+                t.column("model", .text).notNull()
+                t.column("taskId", .text)
+                t.column("costUsd", .double).notNull()
+                t.column("inputTokens", .integer).notNull().defaults(to: 0)
+                t.column("outputTokens", .integer).notNull().defaults(to: 0)
+                t.column("cacheReadTokens", .integer).notNull().defaults(to: 0)
+                t.column("cacheCreationTokens", .integer).notNull().defaults(to: 0)
+            }
+            // Earlier turns: their cost under the session's model, for the main agent.
+            try db.execute(sql: """
+                INSERT INTO turnCost (sessionId, at, model, taskId, costUsd, inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens)
+                SELECT usage.sessionId, usage.at, session.model, NULL, usage.estimatedCostUsd, usage.inputTokens,
+                       usage.outputTokens, usage.cacheReadTokens, usage.cacheCreationTokens
+                FROM usage JOIN session ON session.id = usage.sessionId
+                """)
+            try db.alter(table: "session") { t in
+                t.add(column: "costBaseline", .text)
+                t.add(column: "pause", .text)
+            }
+            try db.alter(table: "orchestratorGoal") { t in
+                t.add(column: "budgetUsd", .double)
+                t.add(column: "modelReason", .text)
+                t.add(column: "planQuestion", .text)
+                t.add(column: "pinned", .boolean).notNull().defaults(to: false)
+            }
+            try db.alter(table: "orchestratorTask") { t in
+                t.add(column: "model", .text)
+                t.add(column: "budgetUsd", .double)
+                t.add(column: "part", .text)
+            }
+            try db.alter(table: "worktree") { t in
+                t.add(column: "budgetUsd", .double)
+            }
+            try db.alter(table: "settings") { t in
+                t.add(column: "goalBudgetUsd", .double).notNull().defaults(to: 25)
+                t.add(column: "featureBudgetUsd", .double).notNull().defaults(to: 10)
+                t.add(column: "supervision", .text).notNull().defaults(to: "{}")
+            }
+            try db.create(table: "signal") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("kind", .text).notNull()
+                t.column("tone", .text).notNull()
+                t.column("subject", .text).notNull().indexed()
+                t.column("title", .text).notNull()
+                t.column("text", .text).notNull()
+                t.column("sessionId", .integer)
+                t.column("goalId", .integer)
+                t.column("worktreeId", .integer)
+                t.column("createdAt", .datetime).notNull()
+                t.column("resolvedAt", .datetime)
+                t.column("explanation", .text)
+            }
+            try db.create(table: "supervisorMessage") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("role", .text).notNull()
+                t.column("text", .text).notNull()
+                t.column("at", .datetime).notNull().indexed()
+                t.column("costUsd", .double).notNull().defaults(to: 0)
+            }
+        }
         return migrator
     }
 }
@@ -497,6 +563,22 @@ extension AppDatabase {
         var copy = usage
         try writer.write { db in try copy.insert(db) }
         return copy
+    }
+
+    public func insert(_ costs: [TurnCostRecord]) throws {
+        guard !costs.isEmpty else { return }
+        try writer.write { db in
+            for var cost in costs { try cost.insert(db) }
+        }
+    }
+
+    /// Every turn's cost per agent and model since `date` (all of them without one).
+    public func turnCosts(since date: Date? = nil) throws -> [TurnCostRecord] {
+        try writer.read { db in
+            var request = TurnCostRecord.all()
+            if let date { request = request.filter(Column("at") >= date) }
+            return try request.order(Column("at")).fetchAll(db)
+        }
     }
 
     public func usage(sessionId: Int64) throws -> [UsageRecord] {

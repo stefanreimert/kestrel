@@ -49,6 +49,10 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public var contextWindow: Int?
     /// Order in the queue.
     public var queuedAt: Date?
+    /// The CLI's totals per model at the last turn Kestrel counted; the next turn costs the difference (NOTES).
+    public var costBaseline: [String: ModelTotals]?
+    /// Paused by Toezicht or by the user: no new turn until the user chooses (decision Y).
+    public var pause: SessionPause?
 
     public static let databaseTableName = "session"
 

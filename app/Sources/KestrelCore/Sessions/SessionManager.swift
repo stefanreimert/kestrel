@@ -41,7 +41,8 @@ public final class SessionRuntime {
     }
     @ObservationIgnored var stopReason: StopReason?
     @ObservationIgnored var idleTask: Task<Void, Never>?
-    @ObservationIgnored var lastCost: Double = 0
+    /// Turns the CLI's running totals into the cost per turn and agent (decision V).
+    @ObservationIgnored var ledger = CostLedger()
     @ObservationIgnored var rateLimitedThisTurn = false
     @ObservationIgnored var stderrTail: [String] = []
     @ObservationIgnored var turnNumber = 0
@@ -769,7 +770,7 @@ public final class SessionManager {
         }
         runtime.process = process
         runtime.stopReason = nil
-        runtime.lastCost = 0
+        runtime.ledger = costLedger(for: session)
         runtime.stderrTail = []
         runtime.hosted = hosted != nil
         runtime.log.add(.system, [
@@ -907,6 +908,7 @@ public final class SessionManager {
                 scheduleIdleStop(runtime)
             }
         case .assistant(_, let usage, let parent, _, _):
+            runtime.ledger.record(event)
             runtime.conversation.apply(event)
             if parent == nil, let usage, usage.contextTokens > 0 { runtime.contextTokens = usage.contextTokens }
         case .user:
@@ -980,19 +982,27 @@ public final class SessionManager {
         runtime.turnStartedAt = nil
         if let worktreeId = session(id)?.worktreeId { onTurnEnded?(worktreeId) }
 
-        // `total_cost_usd` adds up since the process started; the usage itself is per turn (NOTES).
-        let total = info.totalCostUsd ?? runtime.lastCost
-        let cost = max(0, total - runtime.lastCost)
-        runtime.lastCost = total
+        // `total_cost_usd` and `modelUsage` add up over the whole session, also after `--resume`; the usage itself
+        // is per turn (NOTES, "Tokens en limieten").
+        let tree = runtime.agentTree
+        let shares = runtime.ledger.settle(info) { tree.node(toolUseId: $0)?.id }
+        let cost = shares.reduce(0) { $0 + $1.costUsd }
         let rateLimited = runtime.rateLimitedThisTurn || (info.isError && Self.looksRateLimited(info.resultText))
+        let now = Date()
         do {
-            try database.insert(UsageRecord(sessionId: id, tokens: info.usage, estimatedCostUsd: cost,
+            try database.insert(UsageRecord(sessionId: id, at: now, tokens: info.usage, estimatedCostUsd: cost,
                                             rateLimited: rateLimited, durationMs: info.durationMs))
+            try database.insert(shares.map { TurnCostRecord(sessionId: id, at: now, share: $0) })
             runtime.totalUsage = runtime.totalUsage + info.usage
         } catch {
             report(error)
         }
+        applyToAgentTree(runtime) { tree in
+            for share in shares { if let task = share.taskId { tree.addCost(share.costUsd, to: task) } }
+        }
+        let baseline = runtime.ledger.baseline
         update(id) { s in
+            s.costBaseline = baseline
             s.lastActivityAt = Date()
             if let tokens = runtime.contextTokens { s.contextTokens = tokens }
             if let window = info.contextWindow { s.contextWindow = window }
@@ -1172,6 +1182,14 @@ public final class SessionManager {
     }
 
     /// Request ids of `initialize` start with this, so its answer can be kept out of the logs.
+    /// The ledger of a session's next process: it goes on from the totals of the last turn Kestrel counted. A session
+    /// from before 0.9.0 has none; then what Kestrel counted before is the starting point.
+    func costLedger(for session: Session) -> CostLedger {
+        if let baseline = session.costBaseline { return CostLedger(baseline: baseline) }
+        let counted = session.id.flatMap { try? database.usage(sessionId: $0).reduce(0) { $0 + $1.estimatedCostUsd } } ?? 0
+        return CostLedger(alreadyCounted: session.cliStarted ? counted : 0)
+    }
+
     static let initializePrefix = "kestrel-init-"
     static let contextPrefix = "kestrel-context-"
 

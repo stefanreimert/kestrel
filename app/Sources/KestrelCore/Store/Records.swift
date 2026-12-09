@@ -14,6 +14,31 @@ public enum ModelChoice: String, Codable, CaseIterable, Sendable, Identifiable {
         case .haiku: "Haiku 5.5"
         }
     }
+
+    /// The short name, as in the plan: "Opus".
+    public var shortName: String {
+        switch self {
+        case .opus: "Opus"
+        case .sonnet: "Sonnet"
+        case .haiku: "Haiku"
+        }
+    }
+
+    /// `claude-haiku-5-5`, `haiku` and `claude-haiku-5-5[1m]` are all Haiku.
+    public init?(cliModel: String?) {
+        guard let model = cliModel?.lowercased() else { return nil }
+        guard let choice = ModelChoice.allCases.first(where: { model.contains($0.rawValue) }) else { return nil }
+        self = choice
+    }
+
+    /// Opus costs most, Haiku least.
+    public var weight: Int {
+        switch self {
+        case .opus: 3
+        case .sonnet: 2
+        case .haiku: 1
+        }
+    }
 }
 
 public enum ThemeChoice: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -126,6 +151,9 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
     /// The area of an own feature or a goal's subtask (PLAN, fase 7); nil = *Meerdere onderdelen* of the repo's
     /// project. The orchestrator's checkout has none.
     public var areaId: Int64?
+    /// Budget of an own feature in estimated dollars (decision W); nil = the area's or the default. A goal's subtask
+    /// has its budget on the task.
+    public var budgetUsd: Double?
 
     public static let databaseTableName = "worktree"
 
@@ -179,6 +207,11 @@ public struct AppSettings: Codable, Hashable, Sendable, FetchableRecord, Persist
     /// *Hulpagents diep*: how many layers of subagents a session may have; deeper `Agent` calls are refused
     /// (decision AA). 2 = a subagent may start one more layer.
     public var maxSubagentDepth: Int = 2
+    /// Budget of a new goal and of a new own feature, in estimated dollars (decision W); an area can set its own.
+    public var goalBudgetUsd: Double = 25
+    public var featureBudgetUsd: Double = 10
+    /// Instellingen › Toezicht (decision X).
+    public var supervision = SupervisionSettings()
 
     public static let databaseTableName = "settings"
 
