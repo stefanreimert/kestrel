@@ -302,3 +302,35 @@ actor FakeSupervisorRunner: SupervisorRunning {
         #expect(await runner.calls.count == 1)
     }
 }
+
+/// *Alle agents pauzeren* and *Alles hervatten* from the menu bar (PLAN, fase 10 task 1).
+@MainActor
+@Suite struct PauseAllTests {
+    @Test func pausesWhatRunsAndWaitsAndResumesOnlyYourPauses() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"), environment: ["FAKE_CLAUDE_DELAY": "0.4"],
+                                         maxParallel: 1, worktreeCount: 2)
+        let supervisor = Supervisor(database: h.database, sessions: h.manager)
+        var attention: [Attention] = []
+        h.manager.onAttention = { attention.append($0) }
+        let first = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku, mode: .acceptEdits).id!
+        let second = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku, mode: .acceptEdits).id!
+        #expect(h.status(second) == .queued)
+
+        #expect(supervisor.pauseAll() == 2)
+        #expect(h.manager.session(first)?.pause?.reason == .user)
+        #expect(h.manager.session(second)?.pause?.reason == .user)
+        #expect(supervisor.pausedByUserCount == 2)
+        // One action, no notification per agent.
+        #expect(!attention.contains { if case .paused = $0 { true } else { false } })
+        // Nothing left to pause.
+        #expect(supervisor.pauseAll() == 0)
+        try await h.wait("first turn interrupted") { h.manager.runtime(first)?.turnActive == false }
+
+        #expect(supervisor.resumeAllPausedByUser() == 2)
+        #expect(h.manager.session(first)?.pause == nil)
+        #expect(h.manager.session(second)?.pause == nil)
+        #expect(supervisor.pausedByUserCount == 0)
+        try await h.wait("both went on") { h.status(first) != .waiting && h.status(second) != .waiting }
+        await h.manager.shutdown()
+    }
+}
