@@ -82,6 +82,7 @@ extension AppModel {
         case .updateArea(let areaId): updateArea(areaId)
         case .askSupervisor(let goalId): askSupervisorAboutCost(goalId: goalId)
         case .newProject: showNewProject = true
+        case .fetchFromGitHub: openFetchFromGitHub()
         case .showToezicht: show(.toezicht)
         case .showInbox: openInbox()
         case .showUsage: show(.usage)

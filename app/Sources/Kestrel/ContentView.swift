@@ -62,6 +62,7 @@ struct ContentView: View {
         .sheet(item: $model.newSession) { NewSessionSheet(request: $0) }
         .sheet(item: $model.newWork) { NewWorkSheet(request: $0) }
         .sheet(isPresented: $model.showNewProject) { NewProjectSheet() }
+        .sheet(item: $model.fetchFromGitHub) { FetchFromGitHubSheet(request: $0) }
         .sheet(item: $model.editingArea) { AreaEditorSheet(request: $0) }
         .toolbar { toolbar }
         .alert("Dat lukte niet", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {

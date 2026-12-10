@@ -233,6 +233,16 @@
         }
       }
     },
+    "%@ is opgehaald van GitHub." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was fetched from GitHub."
+          }
+        }
+      }
+    },
     "%@ is vertrouwd." : {
       "localizations" : {
         "en" : {
@@ -877,6 +887,16 @@
         }
       }
     },
+    "%lld ophalen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch %lld"
+          }
+        }
+      }
+    },
     "%lld opmerkingen naar Claude gestuurd." : {
       "localizations" : {
         "en" : {
@@ -1115,6 +1135,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld worktrees bijgewerkt."
+          }
+        }
+      }
+    },
+    "%lld worktrees opgehaald van GitHub." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld worktrees fetched from GitHub."
           }
         }
       }
@@ -1446,6 +1476,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 area"
+          }
+        }
+      }
+    },
+    "1 ophalen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch 1"
           }
         }
       }
@@ -3282,6 +3322,16 @@
         }
       }
     },
+    "Branches zonder worktree" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches without a worktree"
+          }
+        }
+      }
+    },
     "Brengt mee: %@" : {
       "localizations" : {
         "en" : {
@@ -3880,6 +3930,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit & pull request · %@"
+          }
+        }
+      }
+    },
+    "Commit en push naar #%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit and push to #%lld"
           }
         }
       }
@@ -5260,6 +5320,16 @@
         }
       }
     },
+    "Een gesprek met Claude gaat niet mee naar deze Mac: Claude Code bewaart het op de Mac waar de sessie liep. In een opgehaalde worktree start je een nieuwe sessie; de commits en de pull request zijn de overdracht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conversation with Claude does not come along to this Mac: Claude Code keeps it on the Mac where the session ran. In a fetched worktree you start a new session; the commits and the pull request are the handover."
+          }
+        }
+      }
+    },
     "Een korte opdracht op Haiku in een tijdelijke map, om te zien dat alles werkt." : {
       "localizations" : {
         "en" : {
@@ -5984,6 +6054,16 @@
         }
       }
     },
+    "Geen branches op origin zonder worktree hier. Branches die al in %@ zitten, staan er niet bij." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No branches on origin without a worktree here. Branches that are already in %@ are not listed."
+          }
+        }
+      }
+    },
     "Geen lopend werk" : {
       "localizations" : {
         "en" : {
@@ -6020,6 +6100,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No New Agents at"
+          }
+        }
+      }
+    },
+    "Geen open pull requests." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No open pull requests."
           }
         }
       }
@@ -7114,6 +7204,16 @@
         }
       }
     },
+    "In onderdeel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In area"
+          }
+        }
+      }
+    },
     "In wachtrij als alle plekken bezet zijn (nu %lld van %lld)" : {
       "localizations" : {
         "en" : {
@@ -7540,6 +7640,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel gebruikt je eigen Claude Code met je eigen abonnement. Je login blijft bij Claude Code; Kestrel ziet die nooit."
+          }
+        }
+      }
+    },
+    "Kestrel haalt origin op en vraagt de open pull requests aan GitHub…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel is fetching origin and asking GitHub for the open pull requests…"
           }
         }
       }
@@ -8306,6 +8416,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loopt nog…"
+          }
+        }
+      }
+    },
+    "Maak eerst een project met een repo; daarna kun je ophalen van GitHub." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a project with a repo first; then you can fetch from GitHub."
           }
         }
       }
@@ -10194,6 +10314,36 @@
         }
       }
     },
+    "Open pull requests" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open pull requests"
+          }
+        }
+      }
+    },
+    "Open pull requests en branches op origin zonder worktree op deze Mac. Kestrel maakt er een worktree van; een pull request blijft eraan gekoppeld, voor CI, mergen en opruimen na de merge." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open pull requests and branches on origin without a worktree on this Mac. Kestrel makes a worktree of each; a pull request stays linked to it, for CI, merging and cleaning up after the merge."
+          }
+        }
+      }
+    },
+    "Open pull requests en branches van origin, bijvoorbeeld van een andere Mac, als worktree in Kestrel zetten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put open pull requests and branches from origin, for example from another Mac, into Kestrel as worktrees"
+          }
+        }
+      }
+    },
     "Open worktree in Finder" : {
       "localizations" : {
         "en" : {
@@ -10270,6 +10420,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ophalen mislukte: %@ De orchestrator gebruikt wat eerder is opgehaald."
+          }
+        }
+      }
+    },
+    "Ophalen van GitHub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch from GitHub"
+          }
+        }
+      }
+    },
+    "Ophalen van GitHub…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch from GitHub…"
           }
         }
       }
@@ -11120,6 +11290,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pull request #%lld gemerged"
+          }
+        }
+      }
+    },
+    "Pull request #%lld is bijgewerkt. De status van de CI verschijnt in de inspector." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request #%lld is updated. The CI status appears in the inspector."
           }
         }
       }
@@ -14684,6 +14864,16 @@
         }
       }
     },
+    "bestaat al, geen gh pr create" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "already exists, no gh pr create"
+          }
+        }
+      }
+    },
     "bij" : {
       "localizations" : {
         "en" : {
@@ -14940,6 +15130,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dev-server-poort %lld"
+          }
+        }
+      }
+    },
+    "door %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "by %@"
           }
         }
       }

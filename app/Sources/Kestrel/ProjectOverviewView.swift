@@ -134,6 +134,11 @@ struct ProjectOverviewView: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("Worktrees").font(.headline)
                 Text("\(rows.count) · \(busy) met een agent bezig").font(.callout).foregroundStyle(.secondary)
+                Spacer()
+                Button("Ophalen van GitHub…", systemImage: "arrow.down.circle") { model.openFetchFromGitHub(projectId: projectId) }
+                    .controlSize(.small)
+                    .help("Open pull requests en branches van origin, bijvoorbeeld van een andere Mac, als worktree in Kestrel zetten")
+                    .disabled(repos.isEmpty)
             }
             if rows.isEmpty {
                 Text("Nog geen worktrees.").font(.callout).foregroundStyle(.secondary)
