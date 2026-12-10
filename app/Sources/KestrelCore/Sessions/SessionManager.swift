@@ -410,7 +410,7 @@ public final class SessionManager {
 
     /// Pauses a session: the turn is interrupted and no new turn starts, also after a restart, until the user lets it
     /// go on (`resumeSession`) or starts afresh. Messages that come in wait. Toezicht never stops an agent.
-    public func pauseSession(_ id: Int64, _ pause: SessionPause) {
+    public func pauseSession(_ id: Int64, _ pause: SessionPause, notify: Bool = true) {
         guard let session = session(id), session.pause == nil, session.status != .done else { return }
         update(id) { s in
             s.pause = pause
@@ -421,7 +421,7 @@ public final class SessionManager {
             runtime.log.add(.system, localized("gepauzeerd: \(pause.text)"))
             if runtime.turnActive { interrupt(id) }
         }
-        onAttention?(.paused(sessionId: id))
+        if notify { onAttention?(.paused(sessionId: id)) }
     }
 
     /// Lets a paused session go on (*Hervatten*): with `message` (*Bijsturen*), else with what waited, else with a
@@ -682,6 +682,14 @@ public final class SessionManager {
                             json: JSONValue.parse(line))
             return
         }
+        if isSafeCommandToAllow(permission, sessionId: id) {
+            // *Veilige commando's vanzelf toestaan* (Instellingen › Agents): ls, cat, git status, tests and the like.
+            let line = StdinMessage.permission(permission.requestId, .allow())
+            try? process.write(line)
+            runtime.log.add(.permission, "\(permission.toolName) · " + localized("automatisch toegestaan (veilig commando)"),
+                            json: JSONValue.parse(line), isSubagent: permission.agentId != nil)
+            return
+        }
         do {
             let record = try database.insert(PendingRequest(sessionId: id, request: permission))
             runtime.pending.append(record)
@@ -696,22 +704,37 @@ public final class SessionManager {
         }
     }
 
-    /// Every `Agent` call comes here through the ask rule (decision AA). Kestrel answers it without a card:
-    /// allowed up to *Hulpagents diep*, refused deeper with a reason Claude reads.
+    /// A Bash command SafeCommandClassifier calls safe, while *Veilige commando's vanzelf toestaan* is on. *Handmatig*
+    /// keeps asking for everything, as you chose; plan mode runs nothing.
+    private func isSafeCommandToAllow(_ permission: PermissionRequest, sessionId: Int64) -> Bool {
+        guard permission.toolName == "Bash", let settings = try? database.settings(), settings.preferences.autoAllowSafe,
+              let session = session(sessionId), session.permissionMode != .default, session.permissionMode != .plan,
+              let worktree = try? database.worktree(id: session.worktreeId) else { return false }
+        return SafeCommandClassifier.classify(permission, worktree: worktree.path).isSafe
+    }
+
     /// An `Agent` call that asks a heavier model than the agent that makes it, while the tightest budget of the work is
-    /// at or above the warning level.
+    /// at or above the warning level, or always with *Altijd aan jou vragen* (Instellingen › Agents).
     private func heavierModel(_ permission: PermissionRequest, runtime: SessionRuntime)
-        -> (requested: ModelChoice, current: ModelChoice, percent: Int, note: String)? {
+        -> (requested: ModelChoice, current: ModelChoice, percent: Int?, note: String)? {
         guard let requested = ModelChoice(cliModel: permission.input["model"]?.string),
               let session = session(runtime.sessionId) else { return nil }
         let current = permission.agentId.flatMap { runtime.agentTree.node($0)?.modelChoice } ?? session.model
-        guard requested.weight > current.weight, let data = try? database.costData(),
-              let budget = CostReport(data).tightestBudget(ofSession: runtime.sessionId) else { return nil }
-        let percent = budget.status.percent
-        guard percent >= data.settings.supervision.budgetWarnPercent else { return nil }
-        let note = localized("Budget \(percent)%: \(Money.format(budget.status.spentUsd)) van \(Money.format(budget.status.budgetUsd)) (geschat)")
+        guard requested.weight > current.weight else { return nil }
+        let data = try? database.costData()
+        let settings = data?.settings ?? (try? database.settings()) ?? AppSettings()
+        let budget = data.flatMap { CostReport($0).tightestBudget(ofSession: runtime.sessionId) }
+        let percent = budget?.status.percent
+        let nearBudget = percent.map { $0 >= settings.supervision.budgetWarnPercent } ?? false
+        guard nearBudget || settings.preferences.escalation == .alwaysAsk else { return nil }
+        let note = budget.map {
+            localized("Budget \($0.status.percent)%: \(Money.format($0.status.spentUsd)) van \(Money.format($0.status.budgetUsd)) (geschat)")
+        } ?? localized("Je kiest zelf als een hulpagent zwaarder wil (Instellingen › Agents).")
         return (requested, current, percent, note)
     }
+
+    /// Every `Agent` call comes here through the ask rule (decision AA). Kestrel answers it without a card:
+    /// allowed up to *Hulpagents diep*, refused deeper with a reason Claude reads.
 
     /// The models the *Ander model* card offers: from the one asked for down to the agent's own.
     public func modelOptions(_ record: PendingRequest) -> (requested: ModelChoice, current: ModelChoice, options: [ModelChoice])? {
@@ -752,7 +775,9 @@ public final class SessionManager {
                     s.status = .waiting
                     s.lastActivityAt = Date()
                 }
-                runtime.log.add(.permission, "\(permission.toolName) · " + localized("wil \(heavier.requested.shortName); budget \(heavier.percent)%"), isSubagent: true)
+                let wants = heavier.percent.map { localized("wil \(heavier.requested.shortName); budget \($0)%") }
+                    ?? localized("wil \(heavier.requested.shortName)")
+                runtime.log.add(.permission, "\(permission.toolName) · " + wants, isSubagent: true)
                 onAttention?(.request(sessionId: runtime.sessionId, requestId: record.id!))
                 return
             } catch {

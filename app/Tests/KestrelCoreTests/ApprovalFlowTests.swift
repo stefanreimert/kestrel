@@ -14,6 +14,36 @@ import Testing
         return try #require(h.manager.runtime(id)?.pending.first)
     }
 
+    /// *Veilige commando's vanzelf toestaan* (fase 10): `echo hallo > a.txt` in the worktree needs no card…
+    @Test func safeCommandsAreAllowedWithoutACard() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("stdio-deny.jsonl"))
+        var settings = try h.database.settings()
+        settings.preferences.autoAllowSafe = true
+        try h.database.save(settings)
+        var events: [Attention] = []
+        h.manager.onAttention = { events.append($0) }
+        let id = try start(h, mode: .acceptEdits)
+        try await h.wait("allowed") { h.sentLines.contains { $0.contains("control_response") } }
+        let answer = try #require(h.sentLines.first { $0.contains("control_response") })
+        #expect(answer.contains(#""behavior":"allow""#))
+        #expect(events.isEmpty)
+        #expect(try h.database.pendingRequests(sessionId: id).isEmpty)
+        #expect(h.manager.runtime(id)?.log.entries.contains { $0.summary.contains("automatisch toegestaan (veilig commando)") } == true)
+        await h.manager.shutdown()
+    }
+
+    /// …but *Handmatig* keeps asking.
+    @Test func manualModeStillAsksForSafeCommands() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("stdio-deny.jsonl"))
+        var settings = try h.database.settings()
+        settings.preferences.autoAllowSafe = true
+        try h.database.save(settings)
+        let id = try start(h, mode: .default)
+        let record = try await firstRequest(h, id)
+        #expect(record.request.command == "echo hallo > a.txt")
+        await h.manager.shutdown()
+    }
+
     @Test func denyWithReason() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("stdio-deny.jsonl"))
         var events: [Attention] = []

@@ -20,6 +20,8 @@ final class SessionHarness {
         var settings = try database.settings()
         settings.claudePath = Fixtures.fakeClaude.path
         settings.maxParallel = maxParallel
+        // The recordings ask for safe commands; the tests are about the cards (auto-allowing has its own test).
+        settings.preferences.autoAllowSafe = false
         try database.save(settings)
 
         let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir)

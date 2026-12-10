@@ -212,6 +212,8 @@ public struct AppSettings: Codable, Hashable, Sendable, FetchableRecord, Persist
     public var featureBudgetUsd: Double = 10
     /// Instellingen › Toezicht (decision X).
     public var supervision = SupervisionSettings()
+    /// Instellingen › Algemeen, Agents and Meldingen, and the first start (fase 10).
+    public var preferences = AppPreferences()
 
     public static let databaseTableName = "settings"
 
