@@ -4,6 +4,43 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.9.0] - Toezicht en budget
+
+- De app heet nu Kestrel. Bij de eerste start verhuist hij je gegevens, cache en instellingen van de oude naam en
+  staat hij als `Kestrel.app` in Programma's. Het oude icoon in het Dock kun je weghalen. macOS vraagt opnieuw of
+  Kestrel meldingen mag sturen, want het is voor macOS een nieuwe app.
+- Kosten in geschatte dollars: wat het werk via de API gekost zou hebben, uit Claude Code. Per beurt, per agent
+  (ook elke hulpagent) en per model, opgeteld per feature, doel, onderdeel en project. Je ziet ze in de boom, bij
+  een sessie, bij een doel en in Gebruik. Met een abonnement betaal je dit niet per beurt; het laat zien wat zwaar
+  en licht werk is.
+- Budget: een doel krijgt $25, een eigen feature $10. Andere bedragen stel je in bij Instellingen › Toezicht, per
+  onderdeel in *Onderdeel bewerken*, en per doel of feature als het zover is.
+- De orchestrator kiest per feature een model en een budget en zegt waarom (*Waarom deze modellen*). Hij kan je in
+  de plankaart één vraag stellen met keuzes, een feature splitsen (1 → 1a en 1b) en om meer budget vragen: dan
+  kies je *Budget naar …* of *Afronden binnen …*.
+- Toezicht let op alles: een agent die steeds dezelfde fout maakt zonder iets te veranderen (4×), een budget op 80%
+  en 100%, twee doelen in dezelfde paden, een context die bijna vol is en een agent die lang stil is. Bij een
+  vastloper of een op budget pauzeert hij de agent; hij stopt nooit iets. Verder gaan kan met *Hervatten*, *Verder
+  met een hint…* of *Fris beginnen* (een nieuwe sessie met dezelfde opdracht; de wijzigingen blijven staan).
+  Pauzeren kan ook zelf, per doel.
+- Toezicht heeft een eigen weergave (⌘1) met de signalen, het budget per doel en een gesprek: vraag waar het staat
+  of wat het meest kost. Een kleine Claude-sessie zonder tools legt signalen uit en schrijft om 17:00 een
+  dagrapport.
+- Wil een hulpagent naar een zwaarder model terwijl het budget hoog staat, dan vraagt Kestrel het jou (*Ander
+  model*).
+- Is een doel klaar, dan stelt de orchestrator een volgorde voor om te mergen, met een notitie per feature.
+  *Mergen in deze volgorde* doet het voor je (squash of merge-commit) en ruimt daarna de worktrees op; of je merget
+  zelf op GitHub en Kestrel ruimt op als hij het ziet.
+- Gebruik (⌘2): kosten of tokens per dag per model, per project en onderdeel, de zwaarste agents, het 5-uurs- en
+  weeklimiet en wat Kestrel bij het limiet doet. Export als CSV. Bij 80% van het 5-uurslimiet krijg je een melding;
+  vanaf 95% start Kestrel geen nieuwe agents. De statusregel toont het 5-uurslimiet.
+- Instellingen › Toezicht: model, wanneer Toezicht kijkt, of hij mag pauzeren, de drempels, het dagrapport, de
+  budgetten en de limieten.
+- Bedragen van vóór deze versie komen uit de oude telling. Daar telde de eerste beurt na een herstart van de app
+  de hele sessie nog eens, dus oudere dagen in Gebruik kunnen te hoog zijn.
+- De database krijgt een migratie die alleen toevoegt. Eerdere versies in `previous/` gaan bij de overstap naar de
+  prullenbak, want die gebruiken de oude datamap: *Vorige versie terugzetten* kan weer na de volgende update.
+
 ## [0.8.0] - De agentboom
 
 - In de boom staan onder elke feature en deeltaak nu de hulpagents die Claude start, tot drie lagen diep, en de
