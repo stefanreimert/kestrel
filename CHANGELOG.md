@@ -4,6 +4,32 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.10.0] - Menubalk, zoeken en eerste start
+
+- Kestrel staat in de menubalk, met een valk en het aantal dat op je wacht. Het paneel toont het 5-uurslimiet, wat
+  op je wacht (een veilig commando sta je daar meteen toe) en wat bezig is per doel of feature, met het aantal
+  agents en de kosten. Vanuit het paneel open je Kestrel, start je een doel of feature en pauzeer je alle agents
+  in één keer; *Alles hervatten* laat ze weer verder gaan. Een nieuwe versie van Kestrel zie je er ook.
+- Sluit je het venster, dan blijft Kestrel in de menubalk en werken de agents door (uit te zetten in Instellingen ›
+  Algemeen). Stop je Kestrel terwijl agents werken, dan vraagt hij het eerst; ze gaan bij de volgende start verder.
+- ⌘K zoekt in projecten, onderdelen, doelen, features, branches en pull requests (ook `#57` of een deel van een
+  branchnaam), met acties: een nieuw doel in het onderdeel, het onderdeel bijwerken vanaf main, Toezicht vragen
+  wat een doel kost. ↩ opent in de boom, ⌘↩ op het bord. Leeg toont het wat wacht en wat loopt.
+- Welkomstscherm bij de eerste start en na een update van Claude Code: Claude Code, de login, `git` en `gh` (met
+  GitHub), een testsessie op Haiku en je eerste project. Het staat ook in het menu Sessie.
+- Instellingen heeft zes tabbladen: Algemeen, Agents, Toezicht, Projecten, Meldingen en Updates.
+  - Algemeen: boom of bord bij openen, je editor, wat er gebeurt bij afsluiten en in de menubalk blijven.
+  - Agents: het standaardmodel per rol (orchestrator, hoofdagent van een feature en hulpagents),
+    *Altijd aan jou vragen* als een hulpagent zwaarder wil, agents tegelijk, en de toestemmingen. Een nieuwe repo
+    krijgt het model van de hoofdagent, standaard Sonnet (was Opus); per repo pas je het aan.
+  - Projecten: je projecten met hun repo's en of je ze vertrouwt.
+  - Meldingen: per soort aan of uit, en het geluid.
+- Veilige commando's (`ls`, `cat`, `git status`, tests en lint) staat Kestrel nu vanzelf toe, behalve in
+  *Handmatig* en *Alleen plannen*. Uit te zetten in Instellingen › Agents.
+- Claude Code bijwerken in Instellingen › Updates: Kestrel vraagt Homebrew of er een nieuwe versie is en draait
+  `brew upgrade` als je op *Bijwerken* klikt. Lopende sessies houden hun versie.
+- `scripts/release.sh` maakt een release: versie, CHANGELOG-sectie, tag en push.
+
 ## [0.9.0] - Toezicht en budget
 
 - De app heet nu Kestrel. Bij de eerste start verhuist hij je gegevens, cache en instellingen van de oude naam en
