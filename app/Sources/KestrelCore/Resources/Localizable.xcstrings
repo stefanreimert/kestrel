@@ -11,6 +11,16 @@
         }
       }
     },
+    "#%lld bijgewerkt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld updated"
+          }
+        }
+      }
+    },
     "%@ bestaat al en is geen worktree van deze repo." : {
       "localizations" : {
         "en" : {
@@ -813,6 +823,16 @@
         }
       }
     },
+    "Al in Kestrel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in Kestrel"
+          }
+        }
+      }
+    },
     "Alle agents pauzeren" : {
       "localizations" : {
         "en" : {
@@ -1567,6 +1587,16 @@
         }
       }
     },
+    "De branch staat niet (meer) op origin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch is not on origin (anymore)"
+          }
+        }
+      }
+    },
     "De branch van een worktree die geen deeltaak is." : {
       "localizations" : {
         "en" : {
@@ -1711,6 +1741,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The user wants the plan changed:"
+          }
+        }
+      }
+    },
+    "De lokale branch %@ heeft commits die nog niet op origin staan; de worktree begint daar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The local branch %@ has commits that are not on origin yet; the worktree starts there."
+          }
+        }
+      }
+    },
+    "De lokale branch %@ wijkt af van origin; de worktree begint bij de lokale. Haal origin binnen met git pull in de terminal." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The local branch %@ differs from origin; the worktree starts at the local one. Bring in origin with git pull in the terminal."
           }
         }
       }
@@ -1865,6 +1915,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De worktree heeft nog geen commits."
+          }
+        }
+      }
+    },
+    "De worktree van %@ bestaat niet meer in Kestrel." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The worktree of %@ no longer exists in Kestrel."
           }
         }
       }
@@ -3833,6 +3893,16 @@
         }
       }
     },
+    "Koppelt de PR aan de worktree die Kestrel al heeft" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links the PR to the worktree Kestrel already has"
+          }
+        }
+      }
+    },
     "Korte titel, wordt ook de branchnaam." : {
       "localizations" : {
         "en" : {
@@ -4255,6 +4325,16 @@
         }
       }
     },
+    "Ophalen van GitHub…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch from GitHub…"
+          }
+        }
+      }
+    },
     "Ophalen van origin is mislukt; de worktree start vanaf de laatst opgehaalde stand. (%@)" : {
       "localizations" : {
         "en" : {
@@ -4267,6 +4347,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ophalen van origin is mislukt; de worktree start vanaf de laatst opgehaalde stand. (%@)"
+          }
+        }
+      }
+    },
+    "Ophalen van origin is mislukt; dit is de laatst opgehaalde stand. (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetching origin failed; this is the last fetched state. (%@)"
           }
         }
       }
@@ -4997,6 +5087,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Split from subtask %lld"
+          }
+        }
+      }
+    },
+    "Uit een fork; die branch staat niet op origin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From a fork; that branch is not on origin"
+          }
+        }
+      }
+    },
+    "Uitgecheckt in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checked out in %@"
           }
         }
       }
@@ -5863,6 +5973,16 @@
         }
       }
     },
+    "gh is niet gevonden, dus Kestrel ziet geen pull requests. Installeer het met `brew install gh`." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh was not found, so Kestrel sees no pull requests. Install it with `brew install gh`."
+          }
+        }
+      }
+    },
     "gh ontbreekt" : {
       "localizations" : {
         "en" : {
@@ -5901,6 +6021,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "gh pr create is mislukt."
+          }
+        }
+      }
+    },
+    "gh pr list is mislukt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh pr list failed."
           }
         }
       }

@@ -78,6 +78,8 @@ final class AppModel {
     /// The *+ Nieuw* sheet.
     var newWork: NewWorkRequest?
     var showNewProject = false
+    /// *Ophalen van GitHub…* (patch v0.10.1).
+    var fetchFromGitHub: FetchFromGitHubRequest?
     var editingArea: AreaEditRequest?
     /// *Repo koppelen* adds the repo to this project instead of making a new one.
     var linkRepoProject: Int64?
@@ -1184,6 +1186,13 @@ struct NewWorkRequest: Identifiable {
     /// The goal a task goes to.
     var goalId: Int64?
     var kind: Kind = .goal
+    let id = UUID()
+}
+
+/// *Ophalen van GitHub…* for a project, with the area the worktrees go to.
+struct FetchFromGitHubRequest: Identifiable {
+    var projectId: Int64?
+    var areaId: Int64?
     let id = UUID()
 }
 

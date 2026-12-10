@@ -9,6 +9,8 @@ public enum SearchAction: Hashable, Sendable {
     /// *Toezicht: wat kost Vertraging live tonen?*: the question goes to Toezicht's conversation.
     case askSupervisor(goalId: Int64)
     case newProject
+    /// *Ophalen van GitHub…*: open pull requests and branches on origin become worktrees (patch v0.10.1).
+    case fetchFromGitHub
     case showToezicht
     case showInbox
     case showUsage
@@ -222,6 +224,7 @@ public struct SearchIndex: Sendable {
             action(.showToezicht, localized("Toezicht"), detail: "⌘1"),
             action(.showUsage, localized("Gebruik"), detail: "⌘2"),
             action(.newProject, localized("Nieuw project…")),
+            action(.fetchFromGitHub, localized("Ophalen van GitHub…")),
             action(.pauseAll, localized("Alle agents pauzeren")),
         ]
     }

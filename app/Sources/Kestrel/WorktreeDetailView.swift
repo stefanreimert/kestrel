@@ -200,6 +200,7 @@ struct WorktreeDetailView: View {
                 KeyValueRow(label: "Poort", value: worktree.port.map(String.init) ?? "—")
                 KeyValueRow(label: "Aangemaakt", value: worktree.createdAt.formatted(date: .abbreviated, time: .shortened))
             }
+            pullRequestPanel
             SignalSection(worktree: worktree)
             VStack(alignment: .leading, spacing: 8) {
                 PanelHeading(title: "Setup-log")
@@ -212,6 +213,30 @@ struct WorktreeDetailView: View {
                     .disabled(isRunning || model.busyWorktrees.contains(id))
                 Text("Kan alleen zolang er geen niet-gecommitte wijzigingen zijn.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// The pull request of the worktree, also before it has a session (one fetched from GitHub).
+    @ViewBuilder private var pullRequestPanel: some View {
+        if let number = worktree.prNumber, worktree.status == .prOpen || worktree.status == .merged {
+            let status = model.pullRequests?.statuses[id]
+            VStack(alignment: .leading, spacing: 8) {
+                PanelHeading(title: "Pull request")
+                HStack {
+                    if let link = (status?.info.url ?? worktree.prUrl).flatMap(URL.init(string:)) {
+                        Link("#\(number)", destination: link)
+                    } else {
+                        Text("#\(number)")
+                    }
+                    if let title = status?.info.title { Text(verbatim: title).lineLimit(1).foregroundStyle(.secondary) }
+                }
+                .font(.callout)
+                if worktree.status == .merged {
+                    Text("Gemerged").font(.callout).foregroundStyle(.secondary)
+                } else if let status {
+                    ChecksLabel(summary: status.summary)
+                }
             }
         }
     }

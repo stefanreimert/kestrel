@@ -142,6 +142,7 @@ struct SearchPanel: View {
         case .updateArea: "arrow.triangle.2.circlepath"
         case .askSupervisor, .showToezicht: "eye"
         case .newProject: "folder.badge.plus"
+        case .fetchFromGitHub: "arrow.down.circle"
         case .showInbox: "tray"
         case .showUsage: "chart.bar"
         case .pauseAll: "pause.circle"

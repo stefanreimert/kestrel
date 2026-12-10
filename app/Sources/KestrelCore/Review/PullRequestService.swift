@@ -164,8 +164,12 @@ public struct PullRequestService: Sendable {
 
     /// Commits everything (`git add -A`), pushes the branch with `-u` and opens the pull request. A step that has
     /// nothing to do is skipped; a failing step stops the rest and throws.
+    ///
+    /// `existing`: the pull request the worktree already has (fetched from GitHub, or made earlier). While it is open
+    /// the push updates it and `gh pr create` is not run: with another base it would open a second PR (NOTES,
+    /// *Ophalen van GitHub*). A closed or merged one gets a new PR.
     public func create(
-        _ draft: PullRequestDraft, in worktree: URL, branch: String,
+        _ draft: PullRequestDraft, in worktree: URL, branch: String, existing: Int? = nil,
         progress: @escaping @Sendable (PullRequestStep, PullRequestStepState) -> Void
     ) async throws -> PullRequestInfo {
         // 1. Commit
@@ -197,6 +201,10 @@ public struct PullRequestService: Sendable {
 
         // 3. Pull request
         progress(.create, .running)
+        if let existing, let info = try? await view(existing, in: worktree), info.state == .open {
+            progress(.create, .done(localized("#\(info.number) bijgewerkt")))
+            return info
+        }
         var args = ["pr", "create", "--base", draft.base, "--head", branch, "--title", draft.title, "--body", draft.body]
         if !draft.reviewers.isEmpty { args += ["--reviewer", draft.reviewers.joined(separator: ",")] }
         for label in draft.labels { args += ["--label", label] }

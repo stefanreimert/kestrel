@@ -69,7 +69,9 @@ struct PullRequestSheet: View {
             steps
             options.disabled(running || created != nil)
             if let created {
-                Banner(style: .success, text: "Pull request #\(created.number) staat klaar. De status van de CI verschijnt in de inspector.") {
+                Banner(style: .success, text: existingPR == created.number
+                       ? "Pull request #\(created.number) is bijgewerkt. De status van de CI verschijnt in de inspector."
+                       : "Pull request #\(created.number) staat klaar. De status van de CI verschijnt in de inspector.") {
                     if let url = URL(string: created.url) { Button("Open op GitHub") { NSWorkspace.shared.open(url) } }
                 }
             } else if let error {
@@ -95,32 +97,37 @@ struct PullRequestSheet: View {
                     .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
             }
-            FieldLabel(title: "Titel pull request") {
-                TextField("Titel", text: $title).textFieldStyle(.roundedBorder)
-            }
-            FieldLabel(title: "Beschrijving") {
-                TextEditor(text: $prBody)
-                    .font(.system(.callout, design: .monospaced))
-                    .frame(height: 130)
-                    .scrollContentBackground(.hidden)
-                    .padding(4)
-                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
-            }
-            HStack(alignment: .top, spacing: 12) {
-                FieldLabel(title: "Naar branch") {
-                    TextField("main", text: $base).textFieldStyle(.roundedBorder).frame(width: 140)
-                }
-                FieldLabel(title: "Reviewers") {
-                    TextField("GitHub-namen, met komma's", text: $reviewers).textFieldStyle(.roundedBorder)
-                }
-                FieldLabel(title: "Labels") {
-                    TextField("bijv. feature", text: $labels).textFieldStyle(.roundedBorder)
-                }
-            }
-            Toggle("Als concept-PR openen", isOn: $isDraft).toggleStyle(.checkbox)
+            if existingPR == nil { pullRequestFields }
         }
         .disabled(proposing)
+    }
+
+    /// Title, text, base, reviewers and labels: only for a new pull request. An open one keeps its own on GitHub.
+    @ViewBuilder private var pullRequestFields: some View {
+        FieldLabel(title: "Titel pull request") {
+            TextField("Titel", text: $title).textFieldStyle(.roundedBorder)
+        }
+        FieldLabel(title: "Beschrijving") {
+            TextEditor(text: $prBody)
+                .font(.system(.callout, design: .monospaced))
+                .frame(height: 130)
+                .scrollContentBackground(.hidden)
+                .padding(4)
+                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
+        }
+        HStack(alignment: .top, spacing: 12) {
+            FieldLabel(title: "Naar branch") {
+                TextField("main", text: $base).textFieldStyle(.roundedBorder).frame(width: 140)
+            }
+            FieldLabel(title: "Reviewers") {
+                TextField("GitHub-namen, met komma's", text: $reviewers).textFieldStyle(.roundedBorder)
+            }
+            FieldLabel(title: "Labels") {
+                TextField("bijv. feature", text: $labels).textFieldStyle(.roundedBorder)
+            }
+        }
+        Toggle("Als concept-PR openen", isOn: $isDraft).toggleStyle(.checkbox)
     }
 
     // MARK: Steps
@@ -130,7 +137,11 @@ struct PullRequestSheet: View {
             PanelHeading(title: "Wat er gebeurt")
             stepRow(1, .commit, "Commit", "git add -A · git commit" + (changes.map { " — " + ($0.files.count == 1 ? String(localized: "1 bestand") : String(localized: "\($0.files.count) bestanden")) + ", +\($0.additions) −\($0.deletions)" } ?? ""))
             stepRow(2, .push, "Push", "git push -u origin \(worktree.branch)")
-            stepRow(3, .create, "Pull request", "gh pr create --base \(base.isEmpty ? "…" : base)")
+            if let existingPR {
+                stepRow(3, .create, "Pull request", "gh pr view \(existingPR) — " + String(localized: "bestaat al, geen gh pr create"))
+            } else {
+                stepRow(3, .create, "Pull request", "gh pr create --base \(base.isEmpty ? "…" : base)")
+            }
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 stepNumber(4, state: created == nil ? nil : .running)
                 VStack(alignment: .leading, spacing: 2) {
@@ -201,7 +212,9 @@ struct PullRequestSheet: View {
                 Button("Klaar") { dismiss() }.keyboardShortcut(.defaultAction)
             } else {
                 Button("Terug naar diff") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(running ? "Bezig…" : "Commit, push en PR maken", action: submit)
+                Button(running ? String(localized: "Bezig…")
+                       : existingPR.map { String(localized: "Commit en push naar #\($0)") } ?? String(localized: "Commit, push en PR maken"),
+                       action: submit)
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canSubmit)
             }
@@ -210,8 +223,9 @@ struct PullRequestSheet: View {
 
     private var canSubmit: Bool {
         !running && !proposing && model.pullRequests != nil
-            && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !base.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && (existingPR != nil
+                || (!title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    && !base.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
     }
 
     // MARK: Actions
