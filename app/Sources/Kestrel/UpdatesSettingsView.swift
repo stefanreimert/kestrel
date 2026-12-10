@@ -19,6 +19,7 @@ struct UpdatesSettings: View {
             if updates.installed != nil {
                 previousSection
             }
+            ClaudeCodeUpdateSection()
         }
         .formStyle(.grouped)
         .frame(width: 600, height: 560)
@@ -322,6 +323,84 @@ struct UpdatesSettings: View {
         if let source = updates.source { panel.directoryURL = source }
         if panel.runModal() == .OK, let url = panel.url {
             model.update { $0.sourcePath = PathFormatting.abbreviate(url.path) }
+        }
+    }
+}
+
+/// Claude Code in Instellingen › Updates (PLAN, fase 10 task 5): the version, the cask, what Homebrew has, and
+/// *Bijwerken*. Homebrew does not do it by itself; Kestrel only runs `brew upgrade` when you click.
+private struct ClaudeCodeUpdateSection: View {
+    @Environment(AppModel.self) private var model
+
+    private var updates: ClaudeCodeUpdates { model.claudeUpdates }
+
+    var body: some View {
+        Section {
+            LabeledContent("Geïnstalleerde versie") {
+                HStack(spacing: 6) {
+                    Text(model.claude.version?.description ?? "–").fontWeight(.semibold)
+                    if let cask = updates.cask {
+                        Text(verbatim: "cask \(cask.rawValue) (\(cask.displayName))").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if let unavailable = updates.unavailable {
+                Text(unavailable).font(.callout).foregroundStyle(.secondary)
+            } else {
+                LabeledContent("Beschikbaar") { availability }
+            }
+            if updates.phase == .upgrading || !updates.log.isEmpty {
+                ScrollView {
+                    Text(updates.log.suffix(12).joined(separator: "\n"))
+                        .font(.caption.monospaced())
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                }
+                .frame(height: 90)
+            }
+            if case .failed(let message) = updates.phase {
+                Label(message, systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout).foregroundStyle(.signalOrange)
+            }
+        } header: {
+            Text("Claude Code")
+        } footer: {
+            Text("Homebrew werkt Claude Code niet vanzelf bij. Lopende sessies houden hun versie; nieuwe sessies krijgen de nieuwe. Daarna zie je het welkomstscherm met een testsessie.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .task(id: model.claude.executable) { await updates.check(claude: model.claude.executable) }
+    }
+
+    @ViewBuilder private var availability: some View {
+        HStack(spacing: 8) {
+            switch updates.phase {
+            case .checking:
+                ProgressView().controlSize(.small)
+                Text("Homebrew vragen…").foregroundStyle(.secondary)
+            case .upgrading:
+                ProgressView().controlSize(.small)
+                Text("Bijwerken…").foregroundStyle(.secondary)
+            default:
+                if let release = updates.release, release.canUpdate, let available = release.available {
+                    Text(available.description).fontWeight(.semibold)
+                    Button("Bijwerken", action: upgrade)
+                } else if let release = updates.release {
+                    Text(updates.upgradedTo.map { String(localized: "Bijgewerkt naar \($0.description)") }
+                         ?? String(localized: "Up-to-date (\(release.available?.description ?? "?"))"))
+                        .foregroundStyle(.secondary)
+                }
+                Button("Controleren") { Task { await updates.check(claude: model.claude.executable) } }
+                    .disabled(updates.isBusy)
+            }
+        }
+    }
+
+    private func upgrade() {
+        Task {
+            guard await updates.upgrade(claude: model.claude.executable) else { return }
+            await model.claude.check()
+            // A new version: the welcome screen checks it again, with a test session.
+            model.decideWelcome()
         }
     }
 }
