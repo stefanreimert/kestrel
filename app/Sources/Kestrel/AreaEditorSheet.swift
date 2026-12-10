@@ -20,6 +20,8 @@ struct AreaEditorSheet: View {
     @State private var paths: [PathRow] = []
     @State private var notes = ""
     @State private var orchestratorModel: ModelChoice?
+    @State private var goalBudget: Double?
+    @State private var featureBudget: Double?
     @State private var confirmDelete = false
     @State private var saveError: String?
 
@@ -65,6 +67,12 @@ struct AreaEditorSheet: View {
                         .labelsHidden()
                         .frame(maxWidth: 260)
                     }
+                    FieldLabel(title: "Budget", caption: "Geschatte dollars voor nieuwe doelen en eigen features hier. Leeg = de standaard uit Instellingen › Toezicht.") {
+                        HStack(spacing: 16) {
+                            budgetField("Per doel", value: $goalBudget, placeholder: model.settings.goalBudgetUsd)
+                            budgetField("Per eigen feature", value: $featureBudget, placeholder: model.settings.featureBudgetUsd)
+                        }
+                    }
                 }
                 .padding(24)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -72,7 +80,7 @@ struct AreaEditorSheet: View {
             Divider()
             footer.padding(16)
         }
-        .frame(width: 600, height: area.isCross ? 440 : 600)
+        .frame(width: 600, height: area.isCross ? 500 : 660)
         .onAppear(perform: setUp)
         .confirmationDialog("\(area.displayName) verwijderen?", isPresented: $confirmDelete) {
             Button("Verwijderen", role: .destructive) {
@@ -131,10 +139,21 @@ struct AreaEditorSheet: View {
         }
     }
 
+    private func budgetField(_ title: LocalizedStringKey, value: Binding<Double?>, placeholder: Double) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+            Text(verbatim: "$").foregroundStyle(.secondary)
+            TextField(Money.format(placeholder), value: value, format: .number.precision(.fractionLength(0...2)))
+                .frame(width: 70)
+        }
+    }
+
     private func setUp() {
         name = area.name
         notes = area.notes
         orchestratorModel = area.orchestratorModel
+        goalBudget = area.goalBudgetUsd
+        featureBudget = area.featureBudgetUsd
         paths = (area.id.flatMap { model.areaPaths[$0] } ?? []).map { PathRow(repoId: $0.repoId, path: $0.path) }
     }
 
@@ -143,6 +162,8 @@ struct AreaEditorSheet: View {
         if !area.isCross { copy.name = name.trimmingCharacters(in: .whitespacesAndNewlines) }
         copy.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         copy.orchestratorModel = orchestratorModel
+        copy.goalBudgetUsd = goalBudget.flatMap { $0 > 0 ? $0 : nil }
+        copy.featureBudgetUsd = featureBudget.flatMap { $0 > 0 ? $0 : nil }
         let cleaned = paths.compactMap { row -> (Int64, String)? in
             let path = row.path.trimmingCharacters(in: .whitespacesAndNewlines)
                 .trimmingCharacters(in: CharacterSet(charactersIn: "/"))

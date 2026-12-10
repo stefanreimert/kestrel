@@ -41,7 +41,7 @@ struct BoardView: View {
 
     private var title: String {
         switch model.scope {
-        case .toezicht, .inbox: String(localized: "Alle projecten")
+        case .toezicht, .inbox, .usage: String(localized: "Alle projecten")
         case .project(let id): workspace.project(id)?.project.name ?? ""
         case .area(let id): workspace.area(id)?.area.displayName ?? ""
         }
@@ -49,7 +49,7 @@ struct BoardView: View {
 
     private var nodes: [AgentNode] {
         switch model.scope {
-        case .toezicht, .inbox: workspace.projects.flatMap(\.nodes)
+        case .toezicht, .inbox, .usage: workspace.projects.flatMap(\.nodes)
         case .project(let id): workspace.project(id)?.nodes ?? []
         case .area(let id): workspace.area(id)?.nodes ?? []
         }

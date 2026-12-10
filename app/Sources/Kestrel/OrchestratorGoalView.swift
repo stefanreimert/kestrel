@@ -90,6 +90,9 @@ struct ActiveGoalView: View {
     @State private var confirmStop = false
     @State private var openLogs: Set<Int64> = []
     @State private var openPrompts: Set<Int64> = []
+    @State private var editingBudget = false
+    @State private var newBudget: Double = 0
+    @State private var otherAnswer = ""
     @Environment(\.approvesFromKeyboard) private var approvesFromKeyboard
 
     var body: some View {
@@ -143,6 +146,9 @@ struct ActiveGoalView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            if let request = goal.budgetRequest {
+                budgetCard(goal, request: request, goalId: goalId, orchestrator: orchestrator)
+            }
             if goal.status == .awaitingApproval, !planned.isEmpty {
                 planCard(goal, goalId: goalId, planned: planned, orchestrator: orchestrator)
             }
@@ -170,16 +176,33 @@ struct ActiveGoalView: View {
                 Button("Gesprek openen") { model.selection = .session(sessionId) }
                     .help("Het gesprek van de orchestrator; je kunt hem daar ook zelf een bericht sturen")
             }
+            if goal.status == .running, let supervisor = model.supervisor {
+                if paused(goal) {
+                    Button("Hervatten") { supervisor.resume(goalId: goalId) }
+                        .help("De gepauzeerde sessies van dit doel gaan verder")
+                } else {
+                    Button("Pauzeren") { supervisor.pause(goalId: goalId) }
+                        .help("De orchestrator en de deeltaken stoppen na hun huidige stap; niets gaat verloren")
+                }
+            }
             Button("Doel stoppen…", role: .destructive) { confirmStop = true }
         }
         .fixedSize()
     }
 
-    /// "Orchestrator op Sonnet 5.5 · 48k tokens · context 21%".
+    /// Whether a session of the goal is paused (by the user or by Toezicht).
+    private func paused(_ goal: OrchestratorGoal) -> Bool {
+        let ids = [goal.sessionId] + (model.orchestrator?.tasks(goalId: goalId).map(\.sessionId) ?? [])
+        return ids.compactMap { $0 }.contains { model.session(id: $0)?.pause != nil }
+    }
+
+    /// "Orchestrator op Sonnet 5.5 · $0,40 van $25 · 48k tokens · context 21%".
     private func metaLine(_ goal: OrchestratorGoal, goalId: Int64, orchestrator: Orchestrator) -> String {
         var parts: [String] = []
         let session = goal.sessionId.flatMap { model.session(id: $0) }
         if let session { parts.append(String(localized: "Orchestrator op \(session.model.displayName)")) }
+        let budget = model.costs.budgetStatus(goal: goal)
+        parts.append(String(localized: "\(Money.format(budget.spentUsd)) van \(Money.format(budget.budgetUsd)) (geschat)"))
         let usage = orchestrator.usage(goalId: goalId)
         let tokens = usage.input + usage.output + usage.cacheRead + usage.cacheCreation
         if tokens > 0 { parts.append(String(localized: "\(Format.tokens(tokens)) tokens")) }
@@ -211,24 +234,36 @@ struct ActiveGoalView: View {
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(planned) { task in
-                        DisclosureGroup(isExpanded: member(task.id, of: $openPrompts)) {
-                            Text(task.prompt)
-                                .font(.callout)
-                                .textSelection(.enabled)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.vertical, 4)
-                        } label: {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text("\(task.number). \(task.title)")
-                                Text("stap \(task.step)").font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
+                planTable(planned)
+                let plannedSum = planned.compactMap(\.budgetUsd).reduce(0, +)
+                let budget = model.costs.budget(ofGoal: goal)
+                if plannedSum > 0 {
+                    Text(plannedSum <= budget
+                         ? String(localized: "Samen \(Money.format(plannedSum)) van \(Money.format(budget)). \(Money.format(budget - plannedSum)) blijft over voor de orchestrator, hulpagents en herkansingen.")
+                         : String(localized: "Samen \(Money.format(plannedSum)), meer dan het budget van \(Money.format(budget))."))
+                        .font(.callout)
+                        .foregroundStyle(plannedSum <= budget ? Color.secondary : Color.signalOrange)
                 }
                 Text("Deeltaken met dezelfde stap lopen tegelijk. Klik op een deeltaak voor de volledige opdracht.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if let question = goal.planQuestion {
+                    planQuestion(question, orchestrator: orchestrator)
+                }
+                if let reason = goal.modelReason, !reason.isEmpty {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Waarom deze modellen").font(.callout.weight(.semibold))
+                        Text(reason).font(.callout).foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                HStack(spacing: 6) {
+                    Text("Budget").font(.callout.weight(.semibold))
+                    Text(Money.format(budget)).font(.callout.monospacedDigit())
+                    Text("voor het hele doel").font(.callout).foregroundStyle(.secondary)
+                    budgetButton(goal, label: "Wijzigen")
+                }
+                Text("Geschatte kosten. Toezicht meldt zich bij \(model.settings.supervision.budgetWarnPercent)%.")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     Button {
@@ -262,6 +297,151 @@ struct ActiveGoalView: View {
             .padding(12)
         }
         .overlay(alignment: .leading) { accent(.accentColor) }
+    }
+
+    /// Feature, model, budget and start: one row per subtask, its parts under it (↳).
+    private func planTable(_ planned: [OrchestratorTask]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Text("Feature").frame(maxWidth: .infinity, alignment: .leading)
+                Text("Model").frame(width: 58, alignment: .leading)
+                Text("Budget").frame(width: 54, alignment: .trailing)
+                Text("Start").frame(width: 76, alignment: .leading)
+            }
+            .font(.caption).foregroundStyle(.secondary)
+            .padding(.leading, 20)
+            Divider()
+            ForEach(planned) { task in
+                DisclosureGroup(isExpanded: member(task.id, of: $openPrompts)) {
+                    Text(task.prompt)
+                        .font(.callout)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 4)
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Group {
+                            if let part = task.part {
+                                Text(verbatim: "↳ \(task.title) (\(task.number)\(part))")
+                            } else {
+                                Text(verbatim: "\(task.number). \(task.title)")
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(task.model?.shortName ?? "—").frame(width: 58, alignment: .leading)
+                        Text(task.budgetUsd.map { Money.format($0) } ?? "—").monospacedDigit().frame(width: 54, alignment: .trailing)
+                        Text(task.step <= 1 ? "—" : String(localized: "na stap \(task.step - 1)"))
+                            .foregroundStyle(.secondary).frame(width: 76, alignment: .leading)
+                    }
+                    .padding(.leading, task.part == nil ? 0 : 12)
+                }
+            }
+        }
+    }
+
+    /// "Eén vraag voordat ik begin": the options, the recommended one marked, or a different answer.
+    private func planQuestion(_ question: PlanQuestion, orchestrator: Orchestrator) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Eén vraag voordat ik begin").font(.callout.weight(.semibold))
+            Text(question.question).fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(question.options.enumerated()), id: \.offset) { index, option in
+                Button {
+                    orchestrator.answerPlanQuestion(goalId: goalId, answer: option)
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(option).multilineTextAlignment(.leading)
+                        if index == question.recommended { Text("(aanbevolen)").foregroundStyle(.secondary) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.bordered)
+            }
+            HStack {
+                TextField("Of schrijf iets anders…", text: $otherAnswer)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(answerOther)
+                Button("Antwoorden", action: answerOther)
+                    .disabled(otherAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(10)
+        .background(Color.signalOrange.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func answerOther() {
+        let text = otherAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        model.orchestrator?.answerPlanQuestion(goalId: goalId, answer: text)
+        otherAnswer = ""
+    }
+
+    /// *Wijzigen*: a new budget for the whole goal.
+    private func budgetButton(_ goal: OrchestratorGoal, label: LocalizedStringKey) -> some View {
+        Button(label) {
+            newBudget = model.costs.budget(ofGoal: goal)
+            editingBudget = true
+        }
+        .controlSize(.small)
+        .popover(isPresented: $editingBudget, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Budget van dit doel").font(.headline)
+                HStack {
+                    Text(verbatim: "$")
+                    TextField("Bedrag", value: $newBudget, format: .number.precision(.fractionLength(0...2)))
+                        .frame(width: 90)
+                }
+                Text("Geschatte dollars, voor de orchestrator en alle deeltaken samen.")
+                    .font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Spacer()
+                    Button("Annuleren") { editingBudget = false }
+                    Button("Opslaan") {
+                        if newBudget > 0 { model.supervisor?.setBudget(newBudget, goalId: goalId) }
+                        editingBudget = false
+                    }
+                    .keyboardShortcut(.defaultAction)
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    // MARK: Budget card
+
+    /// The orchestrator asks for more (`request_budget`): raise it, or let it finish within the budget.
+    private func budgetCard(_ goal: OrchestratorGoal, request: BudgetRequest, goalId: Int64, orchestrator: Orchestrator) -> some View {
+        let status = model.costs.budgetStatus(goal: goal)
+        return Card {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text("Budget").font(.headline)
+                    SignalChip(text: Text("Wacht op jou"), tint: .signalOrange)
+                }
+                Text("De orchestrator vraagt het budget te verhogen naar \(Money.format(request.amountUsd)).")
+                    .fixedSize(horizontal: false, vertical: true)
+                if !request.reason.isEmpty {
+                    Text(request.reason).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Nu \(Money.format(status.spentUsd)) van \(Money.format(status.budgetUsd)) (geschat)")
+                        .font(.callout).monospacedDigit()
+                    BudgetBar(fraction: status.fraction, hot: status.percent >= model.settings.supervision.budgetWarnPercent)
+                        .frame(maxWidth: 280)
+                }
+                HStack(spacing: 8) {
+                    Button("Budget naar \(Money.format(request.amountUsd))") {
+                        model.supervisor?.setBudget(request.amountUsd, goalId: goalId)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Button("Afronden binnen \(Money.format(status.budgetUsd))") { orchestrator.declineBudget(goalId: goalId) }
+                        .help("De orchestrator maakt af wat kan binnen het huidige budget, en zegt wat blijft liggen")
+                    budgetButton(goal, label: "Ander bedrag…")
+                }
+            }
+            .padding(12)
+        }
+        .overlay(alignment: .leading) { accent(.signalOrange) }
     }
 
     // MARK: Message cards
@@ -338,7 +518,7 @@ struct ActiveGoalView: View {
         let busy = task.id.map { orchestrator.busyTasks.contains($0) } ?? false
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("\(task.number)")
+                Text(verbatim: task.label)
                     .font(.headline.monospacedDigit())
                     .frame(minWidth: 16, alignment: .trailing)
                 VStack(alignment: .leading, spacing: 3) {
@@ -356,6 +536,8 @@ struct ActiveGoalView: View {
                         }
                         if let number = worktree?.prNumber { Text("PR #\(number)") }
                         Text("stap \(task.step)")
+                        if let model = task.model { Text(model.shortName) }
+                        costText(task)
                     }
                     .font(.caption).foregroundStyle(.secondary)
                 }
@@ -388,6 +570,18 @@ struct ActiveGoalView: View {
             }
         }
         .padding(10)
+    }
+
+    /// "$6,10 van $10", orange from the warning level.
+    @ViewBuilder private func costText(_ task: OrchestratorTask) -> some View {
+        let spent = model.costs.task(task)
+        if let budget = task.budgetUsd, budget > 0 {
+            Text("\(Money.format(spent)) van \(Money.format(budget))")
+                .monospacedDigit()
+                .foregroundStyle(spent / budget * 100 >= Double(model.settings.supervision.budgetWarnPercent) ? Color.signalOrange : Color.secondary)
+        } else if spent > 0 {
+            Text(Money.format(spent)).monospacedDigit()
+        }
     }
 
     private func logLine(_ entry: TaskLogEntry) -> some View {

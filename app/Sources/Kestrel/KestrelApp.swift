@@ -34,6 +34,15 @@ struct KestrelApp: App {
                 Button("Repo koppelen…") { model.showLinkRepo = true }
                     .keyboardShortcut("o", modifiers: [.command, .shift])
             }
+            CommandGroup(before: .sidebar) {
+                Button("Toezicht") { model.show(.toezicht) }
+                    .keyboardShortcut("1")
+                Button("Gebruik") { model.show(.usage) }
+                    .keyboardShortcut("2")
+                Button("Voor jou") { model.show(.inbox) }
+                    .keyboardShortcut("3")
+                Divider()
+            }
             CommandMenu("Sessie") {
                 Button("Onderbreek") {
                     if let id = model.selectedSessionId { model.sessions?.interrupt(id) }

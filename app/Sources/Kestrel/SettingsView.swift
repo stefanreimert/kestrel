@@ -4,12 +4,12 @@ import KestrelCore
 
 /// The tabs of Instellingen; the selected one is remembered (and set when a notification opens Updates).
 enum SettingsTab: String {
-    case general, agents, claude, updates
+    case general, agents, toezicht, claude, updates
 
     static let storageKey = "settingsTab"
 }
 
-/// Instellingen: Algemeen (theme, sessions, worktrees), Agents, Claude Code and Updates.
+/// Instellingen: Algemeen (theme, sessions, worktrees), Agents, Toezicht, Claude Code and Updates.
 struct SettingsView: View {
     @AppStorage(SettingsTab.storageKey) private var tab = SettingsTab.general.rawValue
 
@@ -21,6 +21,9 @@ struct SettingsView: View {
             AgentSettings()
                 .tabItem { Label("Agents", systemImage: "point.3.connected.trianglepath.dotted") }
                 .tag(SettingsTab.agents.rawValue)
+            SupervisionSettingsView()
+                .tabItem { Label("Toezicht", systemImage: "eye") }
+                .tag(SettingsTab.toezicht.rawValue)
             ScrollView {
                 ClaudeSetupView(showsIntro: false).padding(20)
             }
@@ -31,6 +34,132 @@ struct SettingsView: View {
                 .tabItem { Label("Updates", systemImage: "arrow.down.circle") }
                 .tag(SettingsTab.updates.rawValue)
         }
+    }
+}
+
+/// Instellingen › Toezicht (InstellingenTz.html; decisions W and X): what Toezicht does, when it speaks up, the
+/// daily report, the default budgets and the limits.
+private struct SupervisionSettingsView: View {
+    @Environment(AppModel.self) private var model
+
+    private func binding<Value>(_ path: WritableKeyPath<SupervisionSettings, Value>) -> Binding<Value> {
+        Binding(get: { model.settings.supervision[keyPath: path] },
+                set: { value in model.update { $0.supervision[keyPath: path] = value } })
+    }
+
+    private func money(_ path: WritableKeyPath<AppSettings, Double>) -> Binding<Double> {
+        Binding(get: { model.settings[keyPath: path] },
+                set: { value in if value > 0 { model.update { $0[keyPath: path] = value } } })
+    }
+
+    var body: some View {
+        let settings = model.settings.supervision
+        ScrollView {
+            Form {
+                Section {
+                    Picker("Model", selection: binding(\.model)) {
+                        ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
+                    }
+                    Picker(selection: binding(\.wake)) {
+                        ForEach(SupervisionSettings.Wake.allCases) { Text($0.displayName).tag($0) }
+                    } label: {
+                        Text("Wakker worden")
+                        Text("Tussendoor kost Toezicht niets.")
+                    }
+                    Toggle(isOn: binding(\.mayPause)) {
+                        Text("Mag pauzeren")
+                        Text("Toezicht stopt een agent nooit; pauzeren kun je altijd hervatten.")
+                    }
+                } header: {
+                    Text("Wat Toezicht doet")
+                }
+                Section {
+                    Stepper(value: binding(\.stuckRepeats), in: 2...10) {
+                        LabeledContent {
+                            Text(verbatim: "\(settings.stuckRepeats)×")
+                        } label: {
+                            Text("Vastloper")
+                            Text("Dezelfde fout vaker dan dit, zonder dat de code verandert: pauzeren.")
+                        }
+                    }
+                    Stepper(value: binding(\.budgetWarnPercent), in: 50...95, step: 5) {
+                        LabeledContent {
+                            Text(verbatim: "\(settings.budgetWarnPercent)% · \(settings.budgetPausePercent)%")
+                        } label: {
+                            Text("Budget")
+                            Text("Bij \(settings.budgetWarnPercent)% melden, bij \(settings.budgetPausePercent)% pauzeren tot jij kiest.")
+                        }
+                    }
+                    Toggle(isOn: binding(\.reportOverlap)) {
+                        Text("Overlap tussen doelen")
+                        Text("Twee doelen in dezelfde paden: melden en een volgorde voorstellen.")
+                    }
+                    Stepper(value: binding(\.contextPercent), in: 50...99, step: 5) {
+                        LabeledContent {
+                            Text(verbatim: "\(settings.contextPercent)%")
+                        } label: {
+                            Text("Context bijna vol")
+                            Text("Een agent wiens context bijna vol is, laten samenvatten of fris beginnen.")
+                        }
+                    }
+                    Stepper(value: binding(\.quietMinutes), in: 5...120, step: 5) {
+                        LabeledContent {
+                            Text("\(settings.quietMinutes) min")
+                        } label: {
+                            Text("Lang stil")
+                            Text("Een agent die zo lang niets doet terwijl zijn beurt loopt.")
+                        }
+                    }
+                } header: {
+                    Text("Signalen")
+                }
+                Section {
+                    Toggle(isOn: binding(\.dailyReport)) {
+                        Text("Dagelijks overzicht")
+                        Text("Om \(settings.dailyReportHour):00: wat klaar is, wat wacht, wat het kostte.")
+                    }
+                    Stepper(value: binding(\.dailyReportHour), in: 6...23) {
+                        LabeledContent("Tijd", value: "\(settings.dailyReportHour):00")
+                    }
+                    .disabled(!settings.dailyReport)
+                } header: {
+                    Text("Rapport")
+                }
+                Section {
+                    LabeledContent("Per doel") {
+                        TextField("Per doel", value: money(\.goalBudgetUsd), format: .currency(code: "USD").precision(.fractionLength(0...2)))
+                            .labelsHidden().frame(width: 90).multilineTextAlignment(.trailing)
+                    }
+                    LabeledContent("Per eigen feature") {
+                        TextField("Per eigen feature", value: money(\.featureBudgetUsd), format: .currency(code: "USD").precision(.fractionLength(0...2)))
+                            .labelsHidden().frame(width: 90).multilineTextAlignment(.trailing)
+                    }
+                } header: {
+                    Text("Budget")
+                } footer: {
+                    Text("Geschatte dollars: wat het werk via de API gekost zou hebben. Een onderdeel kan eigen bedragen hebben; een doel of feature kun je zelf verhogen.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section {
+                    Stepper(value: binding(\.limitWarnPercent), in: 50...95, step: 5) {
+                        LabeledContent("Melden bij", value: "\(settings.limitWarnPercent)%")
+                    }
+                    Stepper(value: binding(\.limitHoldPercent), in: 60...100, step: 5) {
+                        LabeledContent("Geen nieuwe agents bij", value: "\(settings.limitHoldPercent)%")
+                    }
+                    Stepper(value: binding(\.weekHoldPercent), in: 50...100, step: 5) {
+                        LabeledContent("Weeklimiet: alleen vastgezette doelen bij", value: "\(settings.weekHoldPercent)%")
+                    }
+                } header: {
+                    Text("Limieten van je abonnement")
+                } footer: {
+                    Text("Het 5-uurslimiet en de weeklimiet komen uit Claude Code. Lopende agents maken hun beurt altijd af.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .formStyle(.grouped)
+        }
+        .frame(width: 560, height: 520)
     }
 }
 

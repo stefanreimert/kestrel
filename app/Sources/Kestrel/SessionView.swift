@@ -432,8 +432,12 @@ private struct SessionInspector: View {
             KeyValueRow(label: "Input", value: Format.tokens(usage.input))
             KeyValueRow(label: "Output", value: Format.tokens(usage.output))
             KeyValueRow(label: "Cache", value: Format.tokens(usage.cacheRead + usage.cacheCreation))
-            Text("Valt onder je abonnement; geen kosten per sessie.")
+            if let id = session.id {
+                KeyValueRow(label: "Kosten (geschat)", value: Money.format(model.costs.session(id)))
+            }
+            Text("Met een abonnement betaal je dit niet per beurt; het bedrag is wat het via de API gekost zou hebben.")
                 .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

@@ -32,6 +32,10 @@ struct ConversationView: View {
                             .environment(\.isPrimaryRequest, index == 0)
                             .padding(.leading, 32)
                     }
+                    if let pause = session.pause {
+                        PausedCard(session: session, pause: pause)
+                            .padding(.leading, 32)
+                    }
                     if runtime.turnActive && runtime.pending.isEmpty {
                         BusyRow(since: runtime.turnStartedAt)
                     } else if !runtime.turnActive && !runtime.backgroundAgents.isEmpty {

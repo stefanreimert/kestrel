@@ -9,6 +9,8 @@ final class AppModel {
     enum Selection: Hashable {
         /// The overview of Toezicht.
         case toezicht
+        /// Gebruik en limieten.
+        case usage
         /// The project overview.
         case project(Int64)
         case area(Int64)
@@ -29,6 +31,8 @@ final class AppModel {
     enum Scope: Hashable {
         case toezicht
         case inbox
+        /// Gebruik en limieten (PLAN, fase 9 task 8).
+        case usage
         case project(Int64)
         case area(Int64)
     }
@@ -109,6 +113,10 @@ final class AppModel {
     private(set) var signalMonitor: SignalMonitor?
     /// The orchestrator: a goal per repo, spread over subtasks (PLAN, fase 6).
     private(set) var orchestrator: Orchestrator?
+    /// Toezicht: signals, pausing and its own Claude session (PLAN, fase 9).
+    private(set) var supervisor: Supervisor?
+    /// Estimated costs and budgets of everything (decision V), refreshed after each turn and reload.
+    private(set) var costs = CostReport(CostData())
     /// The orchestrator's own worktree per repo id; not in `worktrees`, but its session needs it.
     private(set) var orchestratorWorktrees: [Int64: Worktree] = [:]
     @ObservationIgnored private var reviewStores: [Int64: ReviewStore] = [:]
@@ -157,6 +165,9 @@ final class AppModel {
                                                 pullRequests: pullRequests)
                 orchestrator.load()
                 self.orchestrator = orchestrator
+                let supervisor = Supervisor(database: database, sessions: sessions, signalMonitor: signalMonitor)
+                supervisor.orchestrator = orchestrator
+                self.supervisor = supervisor
             } else {
                 startupError = String(localized: "Git is niet gevonden. Installeer de Command Line Tools met `xcode-select --install`.")
             }
@@ -183,6 +194,16 @@ final class AppModel {
             guard let self else { throw CancellationError() }
             return try await self.prepareSubtaskWorktree(repo: repo, branch: branch)
         }
+        supervisor?.runner = supervisorRunner()
+        supervisor?.onSignal = { [weak self] signal in self?.notifier.post(signal: signal) }
+        supervisor?.onReport = { [weak self] report in self?.notifier.post(report: report) }
+        supervisor?.onLimitWarning = { [weak self] percent in
+            let heaviest = (try? self?.database?.costData(since: Calendar.current.startOfDay(for: Date())))
+                .map { CostReport($0).heaviestAgents(limit: 3).map(\.name) } ?? []
+            self?.notifier.post(limitWarning: percent, heaviest: heaviest)
+        }
+        // Before `restore`: Toezicht hears every session from its first event.
+        supervisor?.start()
         sessions?.restore()
         pullRequests?.onMerged = { [weak self] worktree, info in
             self?.orchestrator?.merged(worktree, info: info)
@@ -193,7 +214,11 @@ final class AppModel {
             self?.orchestrator?.checksFailed(worktree, checks: checks)
         }
         pullRequests?.start()
-        sessions?.onTurnEnded = { [weak self] worktreeId in self?.signalMonitor?.scheduleScan(worktreeId: worktreeId) }
+        sessions?.onTurnEnded = { [weak self] worktreeId in
+            self?.signalMonitor?.scheduleScan(worktreeId: worktreeId)
+            self?.refreshCosts()
+        }
+        supervisor?.onChange = { [weak self] in self?.refreshCosts() }
         signalMonitor?.onNewConflict = { [weak self] repo, key, signals in
             self?.notifier.post(conflict: key, repo: repo, signals: signals)
             self?.orchestrator?.conflict(key, signals: signals)
@@ -241,7 +266,7 @@ final class AppModel {
         case .goal(let id): orchestrator?.goals[id]?.repoId
         case .project(let id): repos(projectId: id).first?.id
         case .area(let id): areas.first { $0.id == id }.flatMap { repos(projectId: $0.projectId).first?.id }
-        case .task, .toezicht, nil: nil
+        case .task, .toezicht, .usage, nil: nil
         }
     }
 
@@ -320,6 +345,7 @@ final class AppModel {
         self.scope = scope
         switch scope {
         case .toezicht: selection = .toezicht
+        case .usage: selection = .usage
         case .inbox:
             let waiting = workspace.waiting
             if !waiting.contains(where: { $0.id == inboxSelection }) { inboxSelection = waiting.first?.id }
@@ -398,8 +424,15 @@ final class AppModel {
     }
 
     /// Reloads repos and worktrees from the database, then git status in the background.
+    /// Reads the costs again: after a turn, a new budget or a reload.
+    func refreshCosts() {
+        guard let data = try? database?.costData() else { return }
+        costs = CostReport(data)
+    }
+
     func reload() {
         guard let database else { return }
+        refreshCosts()
         do {
             settings = try database.settings()
             repos = try database.repos()
@@ -1038,10 +1071,18 @@ final class AppModel {
             updates.configure(sourcePath: copy.sourcePath, channel: copy.channel)
             if claude.settingsPath != copy.claudePath {
                 claude.settingsPath = copy.claudePath
+                supervisor?.runner = supervisorRunner()
                 Task { await claude.check() }
             }
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Toezicht's own `claude`, in a folder of its own in the data folder; nil without a `claude`.
+    func supervisorRunner() -> (any SupervisorRunning)? {
+        ClaudeCLI.locate(override: settings.claudePath).map {
+            ClaudeSupervisorRunner(claude: $0, folder: paths.supportDirectory.appendingPathComponent("toezicht", isDirectory: true))
         }
     }
 
