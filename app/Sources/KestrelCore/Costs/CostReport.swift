@@ -157,12 +157,31 @@ public struct CostReport: Sendable {
         return data.areas.first { $0.projectId == project && $0.isCross }?.id
     }
 
-    public func area(_ id: Int64) -> Double {
-        data.costs.reduce(0) { $0 + (place(ofSession: $1.sessionId).areaId == id ? $1.costUsd : 0) }
+    public func area(_ id: Int64, _ measure: Measure = .cost) -> Double {
+        data.costs.reduce(0) { $0 + (place(ofSession: $1.sessionId).areaId == id ? measure.value($1) : 0) }
     }
 
-    public func project(_ id: Int64) -> Double {
-        data.costs.reduce(0) { $0 + (place(ofSession: $1.sessionId).projectId == id ? $1.costUsd : 0) }
+    public func project(_ id: Int64, _ measure: Measure = .cost) -> Double {
+        data.costs.reduce(0) { $0 + (place(ofSession: $1.sessionId).projectId == id ? measure.value($1) : 0) }
+    }
+
+    /// Dollars (estimated), or tokens: Gebruik shows either.
+    public enum Measure: Sendable, Hashable {
+        case cost
+        case tokens
+
+        func value(_ cost: TurnCostRecord) -> Double {
+            self == .cost ? cost.costUsd : Double(cost.tokens.total)
+        }
+    }
+
+    public func total(_ measure: Measure) -> Double {
+        measure == .cost ? total : data.costs.reduce(0) { $0 + Double($1.tokens.total) }
+    }
+
+    /// What has no project: sessions of repos that are no longer linked.
+    public func unplaced(_ measure: Measure = .cost) -> Double {
+        data.costs.reduce(0) { $0 + (place(ofSession: $1.sessionId).projectId == nil ? measure.value($1) : 0) }
     }
 
     // MARK: Budgets
@@ -204,12 +223,13 @@ public struct CostReport: Sendable {
     // MARK: Gebruik
 
     /// Cost per day (start of day) and model.
-    public func perDay(calendar: Calendar = .current) -> [Date: [ModelChoice: Double]] {
+    public func perDay(_ measure: Measure = .cost, calendar: Calendar = .current) -> [Date: [ModelChoice: Double]] {
         var result: [Date: [ModelChoice: Double]] = [:]
         for cost in data.costs {
             let day = calendar.startOfDay(for: cost.at)
-            result[day, default: [:]][cost.modelChoice ?? .sonnet, default: 0] += cost.costUsd
+            result[day, default: [:]][cost.modelChoice ?? .sonnet, default: 0] += measure.value(cost)
         }
+        guard measure == .cost else { return result }
         for message in data.supervisor where message.costUsd > 0 {
             let day = calendar.startOfDay(for: message.at)
             result[day, default: [:]][data.settings.supervision.model, default: 0] += message.costUsd
@@ -217,10 +237,10 @@ public struct CostReport: Sendable {
         return result
     }
 
-    public func perModel() -> [ModelChoice: Double] {
+    public func perModel(_ measure: Measure = .cost) -> [ModelChoice: Double] {
         var result: [ModelChoice: Double] = [:]
-        for cost in data.costs { result[cost.modelChoice ?? .sonnet, default: 0] += cost.costUsd }
-        if supervisorTotal > 0 { result[data.settings.supervision.model, default: 0] += supervisorTotal }
+        for cost in data.costs { result[cost.modelChoice ?? .sonnet, default: 0] += measure.value(cost) }
+        if measure == .cost, supervisorTotal > 0 { result[data.settings.supervision.model, default: 0] += supervisorTotal }
         return result
     }
 

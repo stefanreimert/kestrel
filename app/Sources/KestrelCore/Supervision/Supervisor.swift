@@ -30,7 +30,7 @@ public final class Supervisor {
     let sessions: SessionManager
     @ObservationIgnored weak var signalMonitor: SignalMonitor?
     @ObservationIgnored public weak var orchestrator: Orchestrator?
-    @ObservationIgnored var runner: (any SupervisorRunning)?
+    @ObservationIgnored public var runner: (any SupervisorRunning)?
     @ObservationIgnored private var detectors: [Int64: StuckDetector] = [:]
     /// A session's cost at its last change to the code, for "Dat kostte $5,70".
     @ObservationIgnored private var costAtProgress: [Int64: Double] = [:]
@@ -365,7 +365,8 @@ public final class Supervisor {
         sessions.pump()
     }
 
-    /// Near the limit: no new agents at 95% of the 5-hour limit; above 90% of the weekly limit only pinned goals.
+    /// Near the limit: no new agents from `limitHoldPercent` of the 5-hour limit; above `weekHoldPercent` of the weekly
+    /// limit only pinned goals.
     func mayLaunch(_ session: Session) -> Bool {
         guard let limit = sessions.rateLimit else { return true }
         let settings = settings

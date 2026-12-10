@@ -183,6 +183,23 @@ import Testing
         #expect(report.tightestBudget(ofSession: 1)?.goalId == 7)
     }
 
+    @Test func tokensInsteadOfCosts() {
+        let world = World()
+        let report = CostReport(world.data)
+        let tokens = world.data.costs.reduce(0) { $0 + $1.tokens.total }
+        #expect(report.total(.tokens) == Double(tokens))
+        // Toezicht's own messages have no tokens; their cost counts.
+        #expect(abs(report.total(.cost) - 18.50) < 1e-9)
+        #expect(report.perModel(.tokens)[.opus] == 10_000)
+        #expect(report.perModel(.tokens)[.sonnet] == Double(world.data.costs.filter { $0.modelChoice == .sonnet }.reduce(0) { $0 + $1.tokens.total }))
+        #expect(report.project(1, .tokens) == Double(tokens))
+        #expect(report.unplaced() == 0)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let second = calendar.startOfDay(for: world.day.addingTimeInterval(86_400))
+        #expect(report.perDay(.tokens, calendar: calendar)[second] == [.opus: 2_000])
+    }
+
     @Test func budgetLevels() {
         #expect(BudgetStatus(spentUsd: 7.9, budgetUsd: 10).level() == .ok)
         #expect(BudgetStatus(spentUsd: 8, budgetUsd: 10).level() == .warning)
@@ -202,7 +219,7 @@ import Testing
         #expect(abs((days[first]?[.opus] ?? 0) - 8.0) < 1e-9)
         #expect(abs((days[first]?[.sonnet] ?? 0) - 6.60) < 1e-9)
         #expect(abs((days[first]?[.haiku] ?? 0) - 1.90) < 1e-9)
-        #expect(abs(report.perModel()[.opus] ?? 0) - 10 < 1e-9)
+        #expect(abs((report.perModel()[.opus] ?? 0) - 10) < 1e-9)
 
         let heaviest = report.heaviestAgents(limit: 3)
         #expect(heaviest.map(\.name) == ["API", "Scherm", "OK-planning sneller"])
