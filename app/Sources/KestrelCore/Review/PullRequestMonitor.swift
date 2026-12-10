@@ -52,12 +52,15 @@ public final class PullRequestMonitor {
         loop = nil
     }
 
-    /// Commits, pushes and opens the PR, then remembers it on the worktree and starts following it.
+    /// Commits, pushes and opens the PR, then remembers it on the worktree and starts following it. A worktree whose
+    /// PR is open (one fetched from GitHub, or made earlier) gets its new commits in that PR.
     public func create(
         _ draft: PullRequestDraft, for worktree: Worktree, cleanupAfterMerge: Bool, archiveAfterMerge: Bool,
         progress: @escaping @Sendable (PullRequestStep, PullRequestStepState) -> Void
     ) async throws -> PullRequestInfo {
-        let info = try await service.create(draft, in: worktree.url, branch: worktree.branch, progress: progress)
+        let current = worktree.id.flatMap { try? database.worktree(id: $0) } ?? worktree
+        let existing = current.status == .prOpen ? current.prNumber : nil
+        let info = try await service.create(draft, in: worktree.url, branch: worktree.branch, existing: existing, progress: progress)
         guard let id = worktree.id, var record = try database.worktree(id: id) else { return info }
         record.prNumber = info.number
         record.prUrl = info.url

@@ -131,6 +131,8 @@ struct SearchTests {
         #expect(titles(index.search("pauz"), .actions) == ["Alle agents pauzeren"])
         #expect(index.search("pauz").first?.target == .action(.pauseAll))
         #expect(index.search("qqq").isEmpty)
+        #expect(index.search("github").first?.target == .action(.fetchFromGitHub))
+        #expect(titles(index.search("ophalen"), .actions) == ["Ophalen van GitHub…"])
     }
 
     /// The menu bar panel (PLAN, fase 10 task 1): agents per goal with their subagents, and the cost.

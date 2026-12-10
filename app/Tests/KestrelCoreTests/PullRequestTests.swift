@@ -27,6 +27,12 @@ struct FakeGh {
           "pr checks") cat "$dir/checks.out"; cat "$dir/checks.err" >&2 2>/dev/null; exit "$(cat "$dir/checks.exit" 2>/dev/null || echo 0)" ;;
           "api user") echo tester; exit 0 ;;
           "pr merge") cat "$dir/merge-$3.err" >&2 2>/dev/null; exit "$(cat "$dir/merge-$3.exit" 2>/dev/null || echo 0)" ;;
+          "pr list")
+            state=open; prev=''
+            for arg in "$@"; do [ "$prev" = "--state" ] && state="$arg"; prev="$arg"; done
+            cat "$dir/list-$state.err" >&2 2>/dev/null
+            cat "$dir/list-$state.json" 2>/dev/null || echo '[]'
+            exit "$(cat "$dir/list-$state.exit" 2>/dev/null || echo 0)" ;;
         esac
         echo "unknown command $1 $2" >&2
         exit 1
@@ -62,6 +68,18 @@ struct FakeGh {
             try? FileManager.default.removeItem(at: err)
             try? FileManager.default.removeItem(at: exit)
         }
+    }
+
+    /// What `gh pr list --state <state>` prints.
+    func pullRequests(_ json: String, state: String = "open") throws {
+        try json.write(to: dir.appendingPathComponent("list-\(state).json"), atomically: true, encoding: .utf8)
+    }
+
+    /// Makes `gh pr list --state <state>` fail with `message` on stderr.
+    func failList(_ message: String, state: String = "open") throws {
+        try message.write(to: dir.appendingPathComponent("list-\(state).err"), atomically: true, encoding: .utf8)
+        try "1".write(to: dir.appendingPathComponent("list-\(state).exit"), atomically: true, encoding: .utf8)
+        try "".write(to: dir.appendingPathComponent("list-\(state).json"), atomically: true, encoding: .utf8)
     }
 
     /// One entry per call: `gh [arg] [arg] …` (arguments may span lines).
@@ -191,6 +209,41 @@ final class StepLog: @unchecked Sendable {
         ) { steps.record($0, $1) }
         #expect(info.number == 3)
         #expect(steps.final[.create] == .done("Bestond al: #3"))
+    }
+
+    /// A worktree fetched from GitHub (or one whose PR is open): commit and push go into that PR, and
+    /// `gh pr create` is not run, since with another base it would open a second PR (NOTES, *Ophalen van GitHub*).
+    @Test func anOpenPullRequestGetsTheNewCommits() async throws {
+        let dir = try TempDir()
+        let f = try await fixture(dir)
+        let steps = StepLog()
+        let info = try await f.service.create(
+            PullRequestDraft(commitMessage: "More login", title: "Not used", body: "", base: "develop"), in: f.checkout,
+            branch: "feat/login", existing: 7
+        ) { steps.record($0, $1) }
+        #expect(info.number == 7)
+        #expect(info.title == "Add login")
+        #expect(steps.final[.create] == .done("#7 bijgewerkt"))
+        if case .done = steps.final[.commit] {} else { Issue.record("expected a commit") }
+        #expect(steps.final[.push] == .done("origin/feat/login"))
+        #expect(!f.gh.calls.contains { $0.hasPrefix("gh [pr] [create]") })
+        #expect(f.gh.calls.contains { $0.hasPrefix("gh [pr] [view] [7]") })
+        let pushed = try await TestTools.git(["log", "-1", "--format=%s", "feat/login"], in: f.origin)
+        #expect(pushed.trimmingCharacters(in: .whitespacesAndNewlines) == "More login")
+    }
+
+    @Test func aClosedPullRequestGetsANewOne() async throws {
+        let dir = try TempDir()
+        let f = try await fixture(dir, create: "https://github.com/example/demo/pull/8")
+        try f.gh.view(state: "CLOSED")
+        let steps = StepLog()
+        let info = try await f.service.create(
+            PullRequestDraft(commitMessage: "x", title: "Again", body: "", base: "main"), in: f.checkout, branch: "feat/login",
+            existing: 7
+        ) { steps.record($0, $1) }
+        #expect(info.number == 8)
+        #expect(steps.final[.create] == .done("#8"))
+        #expect(f.gh.calls.contains { $0.hasPrefix("gh [pr] [create]") })
     }
 
     @Test func viewAndChecks() async throws {
@@ -398,6 +451,30 @@ final class StepLog: @unchecked Sendable {
         #expect(!stored.cleanupAfterMerge)
         #expect(stored.archiveAfterMerge)
         #expect(s.monitor.statuses[worktree.id!]?.info.number == 7)
+    }
+}
+
+@MainActor extension PullRequestMonitorTests {
+    @Test func createUpdatesTheOpenPullRequestOfTheWorktree() async throws {
+        let dir = try TempDir()
+        let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir)
+        try await TestTools.git(["checkout", "-q", "-b", "feat/login"], in: checkout)
+        try await TestTools.git(["config", "user.name", "Test"], in: checkout)
+        try await TestTools.git(["config", "user.email", "test@example.invalid"], in: checkout)
+        try "x\n".write(to: checkout.appendingPathComponent("x.txt"), atomically: true, encoding: .utf8)
+        let s = try await setup(dir)
+        var worktree = s.worktree
+        worktree.path = checkout.path
+        try s.db.update(worktree)
+
+        let info = try await s.monitor.create(
+            PullRequestDraft(commitMessage: "Add x", title: "Add x", body: "", base: "main"), for: worktree,
+            cleanupAfterMerge: true, archiveAfterMerge: true, progress: { _, _ in })
+        #expect(info.number == 7)
+        #expect(!s.gh.calls.contains { $0.hasPrefix("gh [pr] [create]") })
+        let stored = try #require(try s.db.worktree(id: worktree.id!))
+        #expect(stored.status == .prOpen)
+        #expect(stored.prNumber == 7)
     }
 }
 
