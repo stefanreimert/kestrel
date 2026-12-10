@@ -60,6 +60,14 @@ extension AppDatabase {
         }
     }
 
+    /// Done goals whose pull requests wait to be merged, or are being merged (*Klaar om te mergen*).
+    public func goalsToMerge() throws -> [OrchestratorGoal] {
+        try writer.read { db in
+            try OrchestratorGoal.filter(Column("status") == GoalStatus.done.rawValue && Column("mergePlan") != nil)
+                .order(Column("endedAt")).fetchAll(db)
+        }.filter { $0.mergePlan.map { $0.waitsForUser || $0.state == .merging } ?? false }
+    }
+
     public func allTasks() throws -> [OrchestratorTask] {
         try writer.read { db in try OrchestratorTask.fetchAll(db) }
     }

@@ -140,3 +140,77 @@ import Testing
         await h.manager.shutdown()
     }
 }
+
+/// *Klaar om te mergen* (PLAN, fase 9 task 7): the order from `finish_goal`, merged one after the other.
+@MainActor
+@Suite struct GoalMergeTests {
+    @Test func theGoalsPullRequestsAreMergedInTheProposedOrder() async throws {
+        let h = try await OrchestratorHarness()
+        let gh = try FakeGh(in: h.dir)
+        h.orchestrator.pullRequests = PullRequestMonitor(database: h.database,
+                                                         service: PullRequestService(git: TestTools.gitService, gh: gh.service))
+        let (goal, sessionId) = try await h.planned(["API", "Scherm", "Teksten"])
+        let goalId = try #require(goal.id)
+        for (index, var task) in h.orchestrator.tasks(goalId: goalId).enumerated() {
+            task.worktreeId = try await h.addWorktree("feat/t\(index + 1)", pr: 71 + index).id
+            task.status = .done
+            h.orchestrator.saveTask(task)
+        }
+        let list = h.orchestrator.tasks(goalId: goalId)
+
+        let done = await h.call("finish_goal", [
+            "summary": "Klaar.", "merge_note": "2 krijgt zo de types van 1.",
+            "merge_order": [["task": 1, "note": "klaar om te mergen"], ["task": "2", "note": "deelt types.ts met 1"],
+                            ["task": 9]],
+        ], sessionId: sessionId)
+        #expect(!done.isError)
+        let plan = try #require(try h.database.goal(id: goalId)?.mergePlan)
+        // The order it named, then the rest with a pull request.
+        #expect(plan.steps.map(\.taskId) == list.map(\.id!))
+        #expect(plan.steps.map(\.note) == ["klaar om te mergen", "deelt types.ts met 1", nil])
+        #expect(plan.note == "2 krijgt zo de types van 1.")
+        #expect(plan.state == .proposed)
+        #expect(h.orchestrator.goalsToMerge.map(\.id) == [goalId])
+
+        // The second merge fails: the rest waits, and the plan says why.
+        try gh.failMerge(72, "Pull request is not mergeable: the merge commit cannot be cleanly created.")
+        await h.orchestrator.merge(goalId: goalId, method: .squash, cleanUp: true)
+        var stored = try #require(try h.database.goal(id: goalId)?.mergePlan)
+        #expect(stored.state == .stopped)
+        #expect(stored.steps.map { $0.mergedAt != nil } == [true, false, false])
+        #expect(stored.problem == "Pull request #72 (2) is niet gemerged: Pull request is not mergeable: the merge commit cannot be cleanly created.")
+        #expect(gh.calls.filter { $0.contains("[merge]") } == ["gh [pr] [merge] [71] [--squash]", "gh [pr] [merge] [72] [--squash]"])
+        #expect(try h.database.worktree(id: list[2].worktreeId!)?.cleanupAfterMerge == true)
+        #expect(h.orchestrator.goalsToMerge.map(\.id) == [goalId])
+
+        // Fixed: it goes on from 2.
+        try gh.failMerge(72, nil)
+        await h.orchestrator.merge(goalId: goalId, method: .mergeCommit, cleanUp: false)
+        stored = try #require(try h.database.goal(id: goalId)?.mergePlan)
+        #expect(stored.state == .merged)
+        #expect(stored.method == .mergeCommit)
+        #expect(gh.calls.filter { $0.contains("[merge]") }.suffix(2) == ["gh [pr] [merge] [72] [--merge]", "gh [pr] [merge] [73] [--merge]"])
+        #expect(h.orchestrator.goalsToMerge.isEmpty)
+        await h.manager.shutdown()
+    }
+
+    @Test func mergingOnGitHubLeavesItToTheUser() async throws {
+        let h = try await OrchestratorHarness()
+        let gh = try FakeGh(in: h.dir)
+        h.orchestrator.pullRequests = PullRequestMonitor(database: h.database,
+                                                         service: PullRequestService(git: TestTools.gitService, gh: gh.service))
+        let (goal, sessionId) = try await h.planned(["API"])
+        let goalId = try #require(goal.id)
+        var task = try #require(h.orchestrator.tasks(goalId: goalId).first)
+        task.worktreeId = try await h.addWorktree("feat/api", pr: 5).id
+        task.status = .done
+        h.orchestrator.saveTask(task)
+        #expect(!(await h.call("finish_goal", ["summary": "Klaar."], sessionId: sessionId)).isError)
+        await h.orchestrator.merge(goalId: goalId, method: .github, cleanUp: true)
+        #expect(try h.database.goal(id: goalId)?.mergePlan?.state == .byUser)
+        #expect(try h.database.worktree(id: task.worktreeId!)?.cleanupAfterMerge == true)
+        #expect(gh.calls.isEmpty)
+        #expect(h.orchestrator.goalsToMerge.isEmpty)
+        await h.manager.shutdown()
+    }
+}

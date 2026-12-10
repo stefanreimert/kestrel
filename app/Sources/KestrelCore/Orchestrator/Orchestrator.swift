@@ -64,6 +64,8 @@ public final class Orchestrator: SessionHost {
 
     /// The goals that run now, by goal id.
     public internal(set) var goals: [Int64: OrchestratorGoal] = [:]
+    /// Done goals whose pull requests wait to be merged in the orchestrator's order (*Doel klaar*).
+    public internal(set) var goalsToMerge: [OrchestratorGoal] = []
     /// Subtasks by goal id, by number.
     public internal(set) var tasks: [Int64: [OrchestratorTask]] = [:]
     public internal(set) var cards: [MessageCard] = []
@@ -170,6 +172,7 @@ public final class Orchestrator: SessionHost {
                 }
                 tasks[goalId] = list
             }
+            goalsToMerge = try database.goalsToMerge()
         } catch {
             problem = error.localizedDescription
         }
@@ -286,6 +289,7 @@ public final class Orchestrator: SessionHost {
         do { try database.update(goal) } catch { problem = error.localizedDescription }
         goals[goalId] = nil
         tasks[goalId] = nil
+        goalsToMerge = (try? database.goalsToMerge()) ?? goalsToMerge
         onChange?()
     }
 

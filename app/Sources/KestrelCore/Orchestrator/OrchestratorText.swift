@@ -243,7 +243,19 @@ public enum OrchestratorText {
                   description: localized("Meld het doel klaar als alle deeltaken af zijn. De gebruiker krijgt een melding met je samenvatting."),
                   inputSchema: [
                     "type": "object",
-                    "properties": ["summary": ["type": "string", "description": .string(localized("Wat er gedaan is en wat de gebruiker nog moet doen (reviewen, mergen)."))]],
+                    "properties": [
+                        "summary": ["type": "string", "description": .string(localized("Wat er gedaan is en wat de gebruiker nog moet doen (reviewen, mergen)."))],
+                        "merge_order": [
+                            "type": "array",
+                            "description": .string(localized("De volgorde om de pull requests te mergen, met per deeltaak een korte opmerking (zoals: deelt types.ts met 1).")),
+                            "items": [
+                                "type": "object",
+                                "properties": ["task": task, "note": ["type": "string"]],
+                                "required": ["task"],
+                            ],
+                        ],
+                        "merge_note": ["type": "string", "description": .string(localized("Waarom deze volgorde, in een zin."))],
+                    ],
                     "required": ["summary"],
                   ]),
         ]

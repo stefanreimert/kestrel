@@ -26,6 +26,7 @@ struct FakeGh {
           "pr view") cat "$dir/view.json"; exit 0 ;;
           "pr checks") cat "$dir/checks.out"; cat "$dir/checks.err" >&2 2>/dev/null; exit "$(cat "$dir/checks.exit" 2>/dev/null || echo 0)" ;;
           "api user") echo tester; exit 0 ;;
+          "pr merge") cat "$dir/merge-$3.err" >&2 2>/dev/null; exit "$(cat "$dir/merge-$3.exit" 2>/dev/null || echo 0)" ;;
         esac
         echo "unknown command $1 $2" >&2
         exit 1
@@ -49,6 +50,18 @@ struct FakeGh {
         try out.write(to: dir.appendingPathComponent("checks.out"), atomically: true, encoding: .utf8)
         try err.write(to: dir.appendingPathComponent("checks.err"), atomically: true, encoding: .utf8)
         try String(exit).write(to: dir.appendingPathComponent("checks.exit"), atomically: true, encoding: .utf8)
+    }
+
+    /// Makes `gh pr merge <number>` fail with `message`; nil lets it succeed again.
+    func failMerge(_ number: Int, _ message: String?) throws {
+        let err = dir.appendingPathComponent("merge-\(number).err"), exit = dir.appendingPathComponent("merge-\(number).exit")
+        if let message {
+            try message.write(to: err, atomically: true, encoding: .utf8)
+            try "1".write(to: exit, atomically: true, encoding: .utf8)
+        } else {
+            try? FileManager.default.removeItem(at: err)
+            try? FileManager.default.removeItem(at: exit)
+        }
     }
 
     /// One entry per call: `gh [arg] [arg] …` (arguments may span lines).

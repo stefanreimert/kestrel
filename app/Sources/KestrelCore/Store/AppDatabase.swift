@@ -383,6 +383,7 @@ public final class AppDatabase: Sendable {
                 t.add(column: "modelReason", .text)
                 t.add(column: "planQuestion", .text)
                 t.add(column: "budgetRequest", .text)
+                t.add(column: "mergePlan", .text)
                 t.add(column: "pinned", .boolean).notNull().defaults(to: false)
             }
             try db.alter(table: "orchestratorTask") { t in

@@ -278,6 +278,7 @@ final class AppModel {
         }
         if let orchestrator {
             snapshot.goals = orchestrator.activeGoals
+            snapshot.goalsToMerge = orchestrator.goalsToMerge
             snapshot.tasks = orchestrator.tasks
             snapshot.cards = orchestrator.cards
         }

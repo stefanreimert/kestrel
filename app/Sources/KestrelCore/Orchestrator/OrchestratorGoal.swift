@@ -49,6 +49,8 @@ public struct OrchestratorGoal: Codable, Hashable, Sendable, Identifiable, Fetch
     public var planQuestion: PlanQuestion?
     /// The orchestrator asks for more budget (the *Budget* card), until the user answers.
     public var budgetRequest: BudgetRequest?
+    /// *Klaar om te mergen*: the order the orchestrator proposed when the goal was done, and how merging went.
+    public var mergePlan: MergePlan?
     /// Keeps running when the weekly limit is almost used up (Gebruik › Bij het limiet).
     public var pinned: Bool = false
 

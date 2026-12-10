@@ -21,7 +21,7 @@ extension Orchestrator {
         case "finish_task":
             return finishTask(goalId, label: Self.taskLabel(arguments["task"]),
                               pullRequest: arguments["pull_request"]?.bool ?? false, reason: reason)
-        case "finish_goal": return finishGoal(goal, summary: arguments["summary"]?.string ?? "")
+        case "finish_goal": return finishGoal(goal, summary: arguments["summary"]?.string ?? "", arguments)
         case "request_budget": return requestBudget(goal, amount: arguments["amount_usd"]?.double, reason: reason)
         case "split_task": return splitTask(goal, label: Self.taskLabel(arguments["task"]), arguments["parts"], reason: reason)
         default: return .error(localized("Onbekende tool: \(tool)"))
@@ -327,7 +327,7 @@ extension Orchestrator {
 
     // MARK: finish_goal
 
-    func finishGoal(_ goal: OrchestratorGoal, summary: String) -> ToolResult {
+    func finishGoal(_ goal: OrchestratorGoal, summary: String, _ arguments: JSONValue = [:]) -> ToolResult {
         guard let goalId = goal.id else { return .error(localized("Dit doel bestaat niet meer.")) }
         let open = tasks(goalId: goalId).filter { $0.status == .started }
         guard open.isEmpty else {
@@ -338,6 +338,7 @@ extension Orchestrator {
         done.status = .done
         done.endedAt = Date()
         done.summary = summary.trimmingCharacters(in: .whitespacesAndNewlines)
+        done.mergePlan = mergePlan(goalId, arguments)
         end(done, note: localized("Doel klaar"))
         onAttention?(.goalDone(goalId: goalId, repoId: goal.repoId, summary: done.summary ?? ""))
         return ToolResult(localized("Het doel is klaar. De gebruiker krijgt je samenvatting. Sluit je beurt af."))

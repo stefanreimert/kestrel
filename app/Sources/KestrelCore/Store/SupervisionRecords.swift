@@ -236,3 +236,53 @@ public struct BudgetRequest: Codable, Hashable, Sendable {
         self.at = at
     }
 }
+
+/// How Kestrel merges the pull requests of a goal (*Hoe mergen*).
+public enum MergeMethod: String, Codable, CaseIterable, Sendable {
+    case squash
+    case mergeCommit
+    /// The user merges on GitHub; Kestrel cleans up when it sees the merge.
+    case github
+}
+
+/// *Klaar om te mergen* (PLAN, fase 9 task 7): the order of a goal's pull requests, with a note per feature.
+public struct MergePlan: Codable, Hashable, Sendable {
+    public enum State: String, Codable, Sendable {
+        /// Waits for the user (*Doel klaar*).
+        case proposed
+        case merging
+        /// Every pull request is merged.
+        case merged
+        /// The user merges on GitHub.
+        case byUser
+        /// A merge failed; `problem` says why. The rest waits.
+        case stopped
+    }
+
+    public struct Step: Codable, Hashable, Sendable {
+        public var taskId: Int64
+        public var note: String?
+        public var mergedAt: Date?
+
+        public init(taskId: Int64, note: String? = nil, mergedAt: Date? = nil) {
+            self.taskId = taskId
+            self.note = note
+            self.mergedAt = mergedAt
+        }
+    }
+
+    /// The orchestrator's explanation of the order.
+    public var note: String?
+    public var steps: [Step]
+    public var state: State = .proposed
+    public var method: MergeMethod?
+    public var problem: String?
+
+    public init(note: String? = nil, steps: [Step]) {
+        self.note = note
+        self.steps = steps
+    }
+
+    /// Waits for the user: proposed, or stopped by a failing merge.
+    public var waitsForUser: Bool { state == .proposed || state == .stopped }
+}

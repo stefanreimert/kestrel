@@ -255,6 +255,7 @@ extension WaitingItem.Kind {
     var tint: Color {
         switch self {
         case .approval, .question, .plan, .goalPlan, .message, .model, .paused, .budget: .signalOrange
+        case .goalDone: .signalGreen
         case .review: .signalPurple
         case .failed: .signalRed
         }

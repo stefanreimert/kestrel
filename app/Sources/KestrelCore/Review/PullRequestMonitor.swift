@@ -27,7 +27,7 @@ public final class PullRequestMonitor {
     @ObservationIgnored public var interval: Duration = .seconds(60)
 
     private let database: AppDatabase
-    private let service: PullRequestService
+    public let service: PullRequestService
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var refreshing: Set<Int64> = []
 
