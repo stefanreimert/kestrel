@@ -68,7 +68,7 @@ public struct RepoService: Sendable {
             name: inspection.name, path: inspection.root.path, remote: inspection.remote,
             defaultBranch: inspection.defaultBranch, worktreeRoot: "\(base)/\(folder)",
             portRangeStart: ports.lowerBound, portRangeEnd: ports.upperBound,
-            defaultModel: .opus, createdAt: now())
+            defaultModel: settings.preferences.featureModel, createdAt: now())
     }
 
     /// Saves the repo. When `trusted`, records the trust moment and the fingerprint of its main checkout. The repo goes

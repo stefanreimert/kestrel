@@ -195,3 +195,51 @@ import Testing
         #expect(try db.settings().maxParallel == 5)
     }
 }
+
+/// Instellingen of fase 10: one JSON column that survives missing and unknown fields.
+@Suite struct PreferencesTests {
+    @Test func defaultsAndRoundTrip() throws {
+        let dir = try TempDir()
+        let db = try AppDatabase.open(paths: AppPaths(supportDirectory: dir.url))
+        var settings = try db.settings()
+        #expect(settings.preferences == AppPreferences())
+        #expect(settings.preferences.orchestratorModel == .sonnet)
+        #expect(settings.preferences.featureModel == .sonnet)
+        #expect(settings.preferences.autoAllowSafe)
+        #expect(settings.preferences.notifies(.review))
+
+        settings.preferences.featureModel = .opus
+        settings.preferences.escalation = .alwaysAsk
+        settings.preferences.set(.review, on: false)
+        settings.preferences.set(.limit, on: false)
+        settings.preferences.set(.limit, on: false)
+        settings.preferences.welcomedClaudeVersion = "2.1.332"
+        try db.save(settings)
+        let again = try db.settings().preferences
+        #expect(again.featureModel == .opus)
+        #expect(again.escalation == .alwaysAsk)
+        #expect(again.mutedNotifications == [.limit, .review])
+        #expect(!again.notifies(.review))
+        #expect(again.welcomedClaudeVersion == "2.1.332")
+    }
+
+    @Test func toleratesMissingAndUnknownValues() throws {
+        let json = #"{"featureModel":"haiku","escalation":"someday","mutedNotifications":["review","telepathy"],"stayInMenuBar":false}"#
+        let preferences = try JSONDecoder().decode(AppPreferences.self, from: Data(json.utf8))
+        #expect(preferences.featureModel == .haiku)
+        #expect(preferences.escalation == .agentDecides)
+        #expect(preferences.mutedNotifications == [.review])
+        #expect(!preferences.stayInMenuBar)
+        #expect(preferences.orchestratorModel == .sonnet)
+        #expect(try JSONDecoder().decode(AppPreferences.self, from: Data("{}".utf8)) == AppPreferences())
+    }
+
+    @Test func welcomeShowsOncePerClaudeVersion() {
+        var preferences = AppPreferences()
+        #expect(preferences.needsWelcome(claudeVersion: "2.1.311"))
+        preferences.welcomedClaudeVersion = "2.1.311"
+        #expect(!preferences.needsWelcome(claudeVersion: "2.1.311"))
+        #expect(preferences.needsWelcome(claudeVersion: "2.1.332"))
+        #expect(preferences.needsWelcome(claudeVersion: nil))
+    }
+}

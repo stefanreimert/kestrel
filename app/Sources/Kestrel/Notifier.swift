@@ -61,9 +61,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         default:
             break
         }
-        guard model.settings.notificationsEnabled else { return }
+        guard allows(Self.kind(of: attention)) else { return }
         let content = UNMutableNotificationContent()
-        content.sound = .default
+        content.sound = sound
         content.categoryIdentifier = Category.plain
         let identifier: String
         switch attention {
@@ -79,7 +79,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                 let safety = model.sessions?.safety(of: record) ?? .unsafe(SafeCommandClassifier.unknown)
                 content.body = model.displayPath(request.summary, sessionId: sessionId)
                 if let reason = safety.reason { content.body += "\n" + String(localized: "\(reason): goedkeuren kan alleen in de app.") }
-                content.categoryIdentifier = safety.isSafe ? Category.safeRequest : Category.request
+                // *Goedkeuren vanuit een melding* (Instellingen › Agents): only safe commands, and only when it is on.
+                let fromNotification = safety.isSafe && model.settings.preferences.approveFromNotification
+                content.categoryIdentifier = fromNotification ? Category.safeRequest : Category.request
             case .question:
                 content.body = request.questions.map(\.question).joined(separator: "\n")
                 content.categoryIdentifier = Category.question
@@ -125,7 +127,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// A newer Kestrel: once per version, not again after a restart.
     func post(update: AvailableUpdate) {
-        guard let center, model?.settings.notificationsEnabled == true else { return }
+        guard let center, allows(.update) else { return }
         let key = "notifiedUpdateCommit"
         guard UserDefaults.standard.string(forKey: key) != update.commit else { return }
         UserDefaults.standard.set(update.commit, forKey: key)
@@ -139,12 +141,12 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// The CI of a pull request turned red.
     func post(checksFailed checks: [CheckRun], worktree: Worktree) {
-        guard let center, let model, model.settings.notificationsEnabled, let id = worktree.id else { return }
+        guard let center, let model, allows(.failures), let id = worktree.id else { return }
         let content = UNMutableNotificationContent()
         content.title = String(localized: "CI rood · \(worktree.branch)")
         let failed = checks.filter { $0.bucket == .fail || $0.bucket == .cancel }.map(\.name)
         content.body = (worktree.prNumber.map { "#\($0): " } ?? "") + (failed.isEmpty ? String(localized: "Een controle is mislukt.") : String(localized: "\(failed.joined(separator: ", ")) mislukt."))
-        content.sound = .default
+        content.sound = sound
         content.categoryIdentifier = Category.plain
         if let session = model.sessions?.sessions(worktreeId: id).last?.id { content.userInfo = ["sessionId": session] }
         center.add(UNNotificationRequest(identifier: "ci-\(id)", content: content, trigger: nil))
@@ -152,7 +154,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// A pull request was merged, with what was cleaned up.
     func post(merged info: PullRequestInfo, worktree: Worktree, note: String?, sessionId: Int64?) {
-        guard let center, model?.settings.notificationsEnabled == true else { return }
+        guard let center, allows(.merged) else { return }
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Pull request #\(info.number) gemerged")
         content.body = [worktree.branch, note].compactMap { $0 }.joined(separator: " · ")
@@ -163,7 +165,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// A new conflict the orchestrator screen shows: once per conflict (PLAN, besluit H).
     func post(conflict key: ConflictKey, repo: Repo, signals: RepoSignals) {
-        guard let center, let model, model.settings.notificationsEnabled, let repoId = repo.id else { return }
+        guard let center, allows(.conflict), let repoId = repo.id else { return }
         let content = UNMutableNotificationContent()
         content.title = String(localized: "\(repo.name): nieuw conflict")
         let identifier: String
@@ -180,7 +182,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             content.body = String(localized: "\(first) botst met \(second) in \(files).")
             identifier = "conflict-\(a)-\(b)"
         }
-        content.sound = .default
+        content.sound = sound
         content.categoryIdentifier = Category.plain
         content.userInfo = ["kind": "orchestrator", "repoId": repoId]
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
@@ -188,9 +190,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// The orchestrator waits for you (a plan, a message card) or finished its goal (PLAN, fase 6 task 7).
     func post(orchestrator attention: OrchestratorAttention) {
-        guard let center, let model, model.settings.notificationsEnabled else { return }
+        guard let center, let model, allows(.goals) else { return }
         let content = UNMutableNotificationContent()
-        content.sound = .default
+        content.sound = sound
         content.categoryIdentifier = Category.plain
         let identifier: String
         let repoId: Int64
@@ -229,11 +231,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// A signal of Toezicht that needs you: a stuck agent, a budget (decision X).
     func post(signal: SignalRecord) {
-        guard let center, let model, model.settings.notificationsEnabled, let id = signal.id else { return }
+        guard let center, allows(.toezicht), let id = signal.id else { return }
         let content = UNMutableNotificationContent()
         content.title = signal.title
         content.body = signal.text
-        content.sound = .default
+        content.sound = sound
         content.categoryIdentifier = Category.plain
         content.threadIdentifier = "toezicht"
         content.userInfo = ["kind": "toezicht"]
@@ -242,7 +244,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// Toezicht's daily report.
     func post(report: SupervisorMessage) {
-        guard let center, let model, model.settings.notificationsEnabled else { return }
+        guard let center, allows(.report) else { return }
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Dagrapport van Toezicht")
         content.body = Self.firstLine(of: report.text)
@@ -254,16 +256,38 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// 80% of the 5-hour limit (Gebruik › Bij het limiet): with the heaviest agents of today.
     func post(limitWarning percent: Int, heaviest: [String]) {
-        guard let center, let model, model.settings.notificationsEnabled else { return }
+        guard let center, let model, allows(.limit) else { return }
         let content = UNMutableNotificationContent()
         content.title = String(localized: "5-uurslimiet op \(percent)%")
         let hold = model.settings.supervision.limitHoldPercent
         content.body = heaviest.isEmpty ? String(localized: "Bij \(hold)% start Kestrel geen nieuwe agents meer.")
             : String(localized: "Zwaarste agents: \(heaviest.joined(separator: ", ")). Bij \(hold)% start Kestrel geen nieuwe agents meer.")
-        content.sound = .default
+        content.sound = sound
         content.categoryIdentifier = Category.plain
         content.userInfo = ["kind": "usage"]
         center.add(UNNotificationRequest(identifier: "limit-warning", content: content, trigger: nil))
+    }
+
+    /// Notifications are on, and this kind is not switched off (Instellingen › Meldingen).
+    private func allows(_ kind: NotificationKind) -> Bool {
+        guard let settings = model?.settings else { return false }
+        return settings.notificationsEnabled && settings.preferences.notifies(kind)
+    }
+
+    /// *Geluid* (Instellingen › Meldingen).
+    private var sound: UNNotificationSound? {
+        model?.settings.preferences.notificationSound == false ? nil : .default
+    }
+
+    static func kind(of attention: Attention) -> NotificationKind {
+        switch attention {
+        case .request: .waiting
+        case .review: .review
+        case .failed: .failures
+        case .limitReached: .limit
+        case .paused: .toezicht
+        case .requestClosed: .waiting
+        }
     }
 
     /// "a.swift, b.swift en 3 meer".
@@ -332,7 +356,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         switch action {
         case Action.allow:
             // Check again: only safe requests get this button, but the request may have changed since.
-            guard let requestId, let record = model.sessions?.request(requestId),
+            guard let requestId, let record = model.sessions?.request(requestId), model.settings.preferences.approveFromNotification,
                   model.sessions?.safety(of: record).isSafe == true else {
                 open(sessionId)
                 return
@@ -356,9 +380,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     private func open(_ sessionId: Int64?) {
         if let sessionId { model?.selection = .session(sessionId) }
-        NSApp.activate()
-        if let window = NSApp.windows.first(where: { $0.canBecomeMain }) {
-            window.makeKeyAndOrderFront(nil)
-        }
+        // Also when the window was closed and Kestrel stayed in the menu bar.
+        model?.bringMainWindowForward()
     }
 }

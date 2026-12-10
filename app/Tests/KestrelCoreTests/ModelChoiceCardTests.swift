@@ -63,6 +63,25 @@ import Testing
         await h.manager.shutdown()
     }
 
+    /// *Altijd aan jou vragen* (Instellingen › Agents, fase 10): a card even with budget left.
+    @Test func alwaysAskMakesACardWithBudgetLeft() async throws {
+        let h = try await harness(featureBudget: 10)
+        var settings = try h.database.settings()
+        settings.preferences.escalation = .alwaysAsk
+        try h.database.save(settings)
+        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo", model: .haiku, mode: .acceptEdits)
+        let id = try #require(session.id)
+        try await h.wait("first turn") { h.status(id) == .idle && h.manager.runtime(id)?.turnActive == false }
+        h.manager.send("Bouw de reconnect", to: id)
+        try await h.wait("model card") { !h.manager.openRequests.isEmpty }
+        let record = try #require(h.manager.openRequests.first)
+        #expect(record.kind == .model)
+        #expect(record.details?.hasPrefix("Budget 0%: ") == true, "\(record.details ?? "nil")")
+        #expect(h.manager.chooseModel(record.id!, .opus))
+        try await h.wait("idle") { h.status(id) == .idle && h.manager.runtime(id)?.turnActive == false }
+        await h.manager.shutdown()
+    }
+
     @Test func withBudgetLeftTheCallGoesThrough() async throws {
         let h = try await harness(featureBudget: 10)
         let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo", model: .haiku, mode: .acceptEdits)

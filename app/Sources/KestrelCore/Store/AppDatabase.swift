@@ -421,6 +421,12 @@ public final class AppDatabase: Sendable {
                 t.column("costUsd", .double).notNull().defaults(to: 0)
             }
         }
+        migrator.registerMigration("v11") { db in
+            // Phase 10: Instellingen › Algemeen, Agents and Meldingen, and the first start, as one JSON column.
+            try db.alter(table: "settings") { t in
+                t.add(column: "preferences", .text).notNull().defaults(to: "{}")
+            }
+        }
         return migrator
     }
 }
@@ -631,8 +637,11 @@ extension AppDatabase {
     // MARK: Orchestrator settings
 
     /// The orchestrator options of a repo; the defaults when none were saved.
+    /// The repo's orchestrator options; a repo that never saved its own gets the standard model of Instellingen ›
+    /// Agents.
     public func orchestratorSettings(repoId: Int64) throws -> OrchestratorSettings {
-        try writer.read { db in try OrchestratorSettings.fetchOne(db, key: repoId) } ?? OrchestratorSettings(repoId: repoId)
+        if let stored = try writer.read({ db in try OrchestratorSettings.fetchOne(db, key: repoId) }) { return stored }
+        return OrchestratorSettings(repoId: repoId, orchestratorModel: try settings().preferences.orchestratorModel)
     }
 
     public func save(_ settings: OrchestratorSettings) throws {

@@ -37,31 +37,41 @@
         }
       }
     },
-    "%@ en %@ wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen." : {
+    "%@ bijwerken vanaf main" : {
       "localizations" : {
-        "nl" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ en %2$@ wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen."
+            "value" : "Update %@ from main"
           }
-        },
+        }
+      }
+    },
+    "%@ en %@ wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen." : {
+      "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ and %2$@ change the same files. Agree on an order, or resolve it when merging."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ en %2$@ wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen."
           }
         }
       }
     },
     "%@ in %@" : {
       "localizations" : {
-        "nl" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ in %2$@"
           }
         },
-        "en" : {
+        "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ in %2$@"
@@ -87,32 +97,32 @@
     },
     "%@ is deeltaak %@ van een ander doel (‘%@’); die orchestrator stuurt hem. Kies een volgorde voor je eigen deeltaken die er niet mee botst." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ is deeltaak %2$@ van een ander doel (‘%3$@’); die orchestrator stuurt hem. Kies een volgorde voor je eigen deeltaken die er niet mee botst."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ is subtask %2$@ of another goal (‘%3$@’); that orchestrator directs it. Choose an order for your own subtasks that doesn't clash with it."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is deeltaak %2$@ van een ander doel (‘%3$@’); die orchestrator stuurt hem. Kies een volgorde voor je eigen deeltaken die er niet mee botst."
           }
         }
       }
     },
     "%@ is deeltaak %@; gebruik task: %@." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ is deeltaak %2$@; gebruik task: %3$@."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ is subtask %2$@; use task: %3$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is deeltaak %2$@; gebruik task: %3$@."
           }
         }
       }
@@ -177,61 +187,61 @@
     },
     "%@ van %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ van %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ of %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ van %2$@"
           }
         }
       }
     },
     "%@ van %@ (geschat). Bij %lld%% pauzeert Toezicht." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ van %2$@ (geschat). Bij %3$lld%% pauzeert Toezicht."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ of %2$@ (estimated). At %3$lld%%, Oversight pauses."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ van %2$@ (geschat). Bij %3$lld%% pauzeert Toezicht."
           }
         }
       }
     },
     "%@ van %@ (geschat). Verhoog het budget of laat het afronden." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ van %2$@ (geschat). Verhoog het budget of laat het afronden."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ of %2$@ (estimated). Raise the budget or let it wrap up."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ van %2$@ (geschat). Verhoog het budget of laat het afronden."
           }
         }
       }
     },
     "%@ · %@: %@, %@" : {
       "localizations" : {
-        "nl" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@: %3$@, %4$@"
           }
         },
-        "en" : {
+        "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@: %3$@, %4$@"
@@ -239,15 +249,35 @@
         }
       }
     },
+    "%@, ingelogd bij GitHub." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, logged in to GitHub."
+          }
+        }
+      }
+    },
+    "%@, niet ingelogd bij GitHub." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, not logged in to GitHub."
+          }
+        }
+      }
+    },
     "%@: %@, %@" : {
       "localizations" : {
-        "nl" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@: %2$@, %3$@"
           }
         },
-        "en" : {
+        "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@: %2$@, %3$@"
@@ -395,32 +425,32 @@
     },
     "%lld keer dezelfde fout zonder wijziging (%@)" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld keer dezelfde fout zonder wijziging (%2$@)"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The same error %1$lld times without a change (%2$@)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld keer dezelfde fout zonder wijziging (%2$@)"
           }
         }
       }
     },
     "%lld keer dezelfde fout, zonder de code ertussen te veranderen: %@ · %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld keer dezelfde fout, zonder de code ertussen te veranderen: %2$@ · %3$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The same error %1$lld times, without changing the code in between: %2$@ · %3$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld keer dezelfde fout, zonder de code ertussen te veranderen: %2$@ · %3$@"
           }
         }
       }
@@ -485,6 +515,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld stappen"
+          }
+        }
+      }
+    },
+    "%lld%% budget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% budget"
           }
         }
       }
@@ -691,6 +731,16 @@
         }
       }
     },
+    "Abonnementslimiet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscription limit"
+          }
+        }
+      }
+    },
     "Abonnementslimiet bereikt; de sessie gaat verder zodra de limiet vrij is." : {
       "localizations" : {
         "en" : {
@@ -723,6 +773,16 @@
         }
       }
     },
+    "Acties" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions"
+          }
+        }
+      }
+    },
     "Afgerond zonder pull request" : {
       "localizations" : {
         "en" : {
@@ -749,6 +809,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No sign of life for %lld minutes in this turn. Check whether it is waiting for something."
+          }
+        }
+      }
+    },
+    "Alle agents pauzeren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause All Agents"
           }
         }
       }
@@ -813,6 +883,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alles"
+          }
+        }
+      }
+    },
+    "Altijd aan jou vragen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always ask you"
           }
         }
       }
@@ -1089,6 +1169,26 @@
         }
       }
     },
+    "Boom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tree"
+          }
+        }
+      }
+    },
+    "Bord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Board"
+          }
+        }
+      }
+    },
     "Brengt niets mee" : {
       "localizations" : {
         "en" : {
@@ -1133,13 +1233,13 @@
     },
     "Budget %lld%%: %@" : {
       "localizations" : {
-        "nl" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Budget %1$lld%%: %2$@"
           }
         },
-        "en" : {
+        "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Budget %1$lld%%: %2$@"
@@ -1149,16 +1249,16 @@
     },
     "Budget %lld%%: %@ van %@ (geschat)" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget %1$lld%%: %2$@ van %3$@ (geschat)"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Budget %1$lld%%: %2$@ of %3$@ (estimated)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget %1$lld%%: %2$@ van %3$@ (geschat)"
           }
         }
       }
@@ -1195,16 +1295,16 @@
     },
     "Budget op: %@ van %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget op: %1$@ van %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Budget used up: %1$@ of %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget op: %1$@ van %2$@"
           }
         }
       }
@@ -1231,16 +1331,16 @@
     },
     "Budget: %@ van %@ gebruikt (%lld%%, geschat); jij zelf %@." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Budget: %1$@ van %2$@ gebruikt (%3$lld%%, geschat); jij zelf %4$@."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Budget: %1$@ of %2$@ used (%3$lld%%, estimated); your own share %4$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget: %1$@ van %2$@ gebruikt (%3$lld%%, geschat); jij zelf %4$@."
           }
         }
       }
@@ -1321,13 +1421,13 @@
     },
     "Context %lld%%: %@" : {
       "localizations" : {
-        "nl" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Context %1$lld%%: %2$@"
           }
         },
-        "en" : {
+        "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Context %1$lld%%: %2$@"
@@ -1363,6 +1463,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Controles bezig (%lld van %lld)"
+          }
+        }
+      }
+    },
+    "Dagrapport van Toezicht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversight Daily Report"
           }
         }
       }
@@ -1469,48 +1579,48 @@
     },
     "De deeltaken samen (%@) kosten meer dan het budget van het doel (%@). Pas het plan aan, of vraag meer met request_budget." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De deeltaken samen (%1$@) kosten meer dan het budget van het doel (%2$@). Pas het plan aan, of vraag meer met request_budget."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The subtasks together (%1$@) cost more than the goal's budget (%2$@). Adjust the plan, or ask for more with request_budget."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De deeltaken samen (%1$@) kosten meer dan het budget van het doel (%2$@). Pas het plan aan, of vraag meer met request_budget."
           }
         }
       }
     },
     "De delen samen (%@) kosten meer dan deeltaak %@ (%@). Verdeel haar budget, of vraag meer met request_budget." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De delen samen (%1$@) kosten meer dan deeltaak %2$@ (%3$@). Verdeel haar budget, of vraag meer met request_budget."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The parts together (%1$@) cost more than subtask %2$@ (%3$@). Divide its budget, or ask for more with request_budget."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De delen samen (%1$@) kosten meer dan deeltaak %2$@ (%3$@). Verdeel haar budget, of vraag meer met request_budget."
           }
         }
       }
     },
     "De gebruiker beantwoordde je vraag “%@”: %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De gebruiker beantwoordde je vraag “%1$@”: %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The user answered your question “%1$@”: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gebruiker beantwoordde je vraag “%1$@”: %2$@"
           }
         }
       }
@@ -1777,160 +1887,160 @@
     },
     "Deeltaak %@ (%@): de CI van pull request #%lld is rood (%@)." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@ (%2$@): de CI van pull request #%3$lld is rood (%4$@)."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@ (%2$@): the CI of pull request #%3$lld is red (%4$@)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@ (%2$@): de CI van pull request #%3$lld is rood (%4$@)."
           }
         }
       }
     },
     "Deeltaak %@ (%@): de beurt is klaar en de worktree heeft wijzigingen." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@ (%2$@): de beurt is klaar en de worktree heeft wijzigingen."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@ (%2$@): the turn is done and the worktree has changes."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@ (%2$@): de beurt is klaar en de worktree heeft wijzigingen."
           }
         }
       }
     },
     "Deeltaak %@ (%@): de beurt is klaar, zonder wijzigingen in de worktree." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@ (%2$@): de beurt is klaar, zonder wijzigingen in de worktree."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@ (%2$@): the turn is done, with no changes in the worktree."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@ (%2$@): de beurt is klaar, zonder wijzigingen in de worktree."
           }
         }
       }
     },
     "Deeltaak %@ (%@): de pull request is mislukt: %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@ (%2$@): de pull request is mislukt: %3$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@ (%2$@): the pull request failed: %3$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@ (%2$@): de pull request is mislukt: %3$@"
           }
         }
       }
     },
     "Deeltaak %@ (%@): de sessie gaf geen bruikbare commit- en PR-tekst, dus er is geen pull request. Probeer finish_task later opnieuw." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@ (%2$@): de sessie gaf geen bruikbare commit- en PR-tekst, dus er is geen pull request. Probeer finish_task later opnieuw."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@ (%2$@): the session gave no usable commit and PR text, so there is no pull request. Try finish_task again later."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@ (%2$@): de sessie gaf geen bruikbare commit- en PR-tekst, dus er is geen pull request. Probeer finish_task later opnieuw."
           }
         }
       }
     },
     "Deeltaak %@ (%@): de sessie staat op Fout: %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@ (%2$@): de sessie staat op Fout: %3$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@ (%2$@): the session is in Error: %3$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@ (%2$@): de sessie staat op Fout: %3$@"
           }
         }
       }
     },
     "Deeltaak %@ (%@): het setup-script is mislukt, dus er is geen sessie gestart. Rond de deeltaak af of vraag de gebruiker om hulp." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@ (%2$@): het setup-script is mislukt, dus er is geen sessie gestart. Rond de deeltaak af of vraag de gebruiker om hulp."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@ (%2$@): the setup script failed, so no session was started. Wrap up the subtask or ask the user for help."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@ (%2$@): het setup-script is mislukt, dus er is geen sessie gestart. Rond de deeltaak af of vraag de gebruiker om hulp."
           }
         }
       }
     },
     "Deeltaak %@ (%@): nieuw conflict met %@ in %@." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@ (%2$@): nieuw conflict met %3$@ in %4$@."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@ (%2$@): new conflict with %3$@ in %4$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@ (%2$@): nieuw conflict met %3$@ in %4$@."
           }
         }
       }
     },
     "Deeltaak %@ (%@): pull request #%lld is gemaakt: %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@ (%2$@): pull request #%3$lld is gemaakt: %4$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@ (%2$@): pull request #%3$lld was created: %4$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@ (%2$@): pull request #%3$lld is gemaakt: %4$@"
           }
         }
       }
     },
     "Deeltaak %@ (%@): pull request #%lld is gemerged." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@ (%2$@): pull request #%3$lld is gemerged."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@ (%2$@): pull request #%3$lld is merged."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@ (%2$@): pull request #%3$lld is gemerged."
           }
         }
       }
@@ -1957,16 +2067,16 @@
     },
     "Deeltaak %@ heeft al pull request #%lld; afgerond." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@ heeft al pull request #%2$lld; afgerond."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@ already has pull request #%2$lld; finished."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@ heeft al pull request #%2$lld; afgerond."
           }
         }
       }
@@ -2053,64 +2163,64 @@
     },
     "Deeltaak %@: %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@: %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@: %2$@"
           }
         }
       }
     },
     "Deeltaak %@: %@ · %@; nog geen worktree." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@: %2$@ · %3$@; nog geen worktree."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@: %2$@ · %3$@; no worktree yet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@: %2$@ · %3$@; nog geen worktree."
           }
         }
       }
     },
     "Deeltaak %@: starten is mislukt: %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$@: starten is mislukt: %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$@: starting failed: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$@: starten is mislukt: %2$@"
           }
         }
       }
     },
     "Deeltaak %lld is nu %@. Start de geplande delen met start_task als ze aan de beurt zijn." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deeltaak %1$lld is nu %2$@. Start de geplande delen met start_task als ze aan de beurt zijn."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask %1$lld is now %2$@. Start the planned parts with start_task when it's their turn."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld is nu %2$@. Start de geplande delen met start_task als ze aan de beurt zijn."
           }
         }
       }
@@ -2271,16 +2381,16 @@
     },
     "Doel “%@” (%@): %@ van %@ (%lld%%)." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doel “%1$@” (%2$@): %3$@ van %4$@ (%5$lld%%)."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Goal “%1$@” (%2$@): %3$@ of %4$@ (%5$lld%%)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doel “%1$@” (%2$@): %3$@ van %4$@ (%5$lld%%)."
           }
         }
       }
@@ -2307,6 +2417,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Doel: %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Doelen en features" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goals and features"
+          }
+        }
+      }
+    },
+    "Doelen: plan, bericht, budget, klaar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goals: plan, message, budget, done"
           }
         }
       }
@@ -2601,6 +2731,16 @@
         }
       }
     },
+    "Fouten en rode CI" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Errors and red CI"
+          }
+        }
+      }
+    },
     "Fris begonnen in een nieuwe sessie (de vorige liep vast)" : {
       "localizations" : {
         "en" : {
@@ -2627,6 +2767,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Events in your subtasks:"
+          }
+        }
+      }
+    },
+    "Gebruik" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage"
           }
         }
       }
@@ -2801,6 +2951,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paused by you"
+          }
+        }
+      }
+    },
+    "Gepauzeerd door jou (alle agents)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused by you (all agents)"
           }
         }
       }
@@ -3241,6 +3401,26 @@
         }
       }
     },
+    "Homebrew gaf geen antwoord over %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew gave no answer about %@."
+          }
+        }
+      }
+    },
+    "Hoofdagent beslist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main agent decides"
+          }
+        }
+      }
+    },
     "Hooguit %lld afbeeldingen per bericht." : {
       "localizations" : {
         "en" : {
@@ -3253,16 +3433,16 @@
     },
     "Hulpagent wil %@ · %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hulpagent wil %1$@ · %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subagent wants %1$@ · %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagent wil %1$@ · %2$@"
           }
         }
       }
@@ -3357,6 +3537,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You are the orchestrator in Kestrel, an app that manages Claude Code sessions in git worktrees. The user gives you a goal for this repo. You divide it into subtasks, have Kestrel start a worktree and a session per subtask, follow those sessions and steer them. You never write code yourself and change no files: you only have reading tools and Kestrel's tools.\n\nHow you work:\n1. Read the repo (Read, Grep, Glob) and the overview (status). Make a plan with subtasks that one session each can do. Subtasks with the same step run at the same time and must then not touch the same files. Propose the plan with propose_plan and then end your turn; Kestrel sends you the user's decision.\n2. After approval you start subtasks with start_task. Write each prompt so that a session without your context knows what to do, which files are involved and how to test it.\n3. Between events you do nothing: end your turn. Kestrel wakes you with a message when a turn in a subtask is done, a session shows Error, there is a new conflict, CI turns red or a pull request is merged.\n4. At an event you look at the result (read_session, the diff with `git -C <worktree> diff <base>`, files with Read) and choose: a follow-up prompt (send_to_session), updating with main (update_with_main), starting the next subtask, or finishing the subtask (finish_task). Only finish a subtask after you have reviewed the diff; with pull_request: true Kestrel creates the pull request.\n5. Also look for clashes git does not see: subtasks that use the same number, the same migration or the same name for something else.\n6. When all subtasks are done, report the goal done with finish_goal and a short summary.\n\nLimits: you do not merge, approve approvals or clean up worktrees; the user does that. Questions and approvals from the sessions go to the user, not to you. A message to a session the user started becomes a card the user approves first. You use Bash only for reading git commands, one at a time, such as `git -C <folder> diff`, `log` or `show`; Kestrel refuses the rest. Ask the user something with AskUserQuestion if you really cannot go on. Keep your answers short."
+          }
+        }
+      }
+    },
+    "Je kiest zelf als een hulpagent zwaarder wil (Instellingen › Agents)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You choose when a subagent wants a heavier model (Settings › Agents)."
           }
         }
       }
@@ -3515,16 +3705,16 @@
     },
     "Kestrel kon niet zelf bijwerken (%@) en heeft de sessie van deeltaak %@ gevraagd het te doen." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel kon niet zelf bijwerken (%1$@) en heeft de sessie van deeltaak %2$@ gevraagd het te doen."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel couldn't update by itself (%1$@) and asked the session of subtask %2$@ to do it."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel kon niet zelf bijwerken (%1$@) en heeft de sessie van deeltaak %2$@ gevraagd het te doen."
           }
         }
       }
@@ -3613,6 +3803,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klaar"
+          }
+        }
+      }
+    },
+    "Klaar voor review" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready for review"
           }
         }
       }
@@ -3787,16 +3987,16 @@
     },
     "Naar %@: %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Naar %1$@: %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "To %1$@: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naar %1$@: %2$@"
           }
         }
       }
@@ -3843,6 +4043,36 @@
         }
       }
     },
+    "Nieuw conflict tussen worktrees" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New conflict between worktrees"
+          }
+        }
+      }
+    },
+    "Nieuw doel in %@…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New goal in %@…"
+          }
+        }
+      }
+    },
+    "Nieuw project…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Project…"
+          }
+        }
+      }
+    },
     "Nieuwe sessie" : {
       "localizations" : {
         "en" : {
@@ -3855,6 +4085,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nieuwe sessie"
+          }
+        }
+      }
+    },
+    "Nieuwe versie van Kestrel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New version of Kestrel"
           }
         }
       }
@@ -3903,16 +4143,16 @@
     },
     "Nu %@. Toezicht meldt zich weer bij %lld%%." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nu %1$@. Toezicht meldt zich weer bij %2$lld%%."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Now %1$@. Oversight speaks up again at %2$lld%%."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu %1$@. Toezicht meldt zich weer bij %2$lld%%."
           }
         }
       }
@@ -3991,6 +4231,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Area: %@"
+          }
+        }
+      }
+    },
+    "Onderdelen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Areas"
           }
         }
       }
@@ -4207,6 +4457,26 @@
         }
       }
     },
+    "Project · %lld onderdelen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project · %lld areas"
+          }
+        }
+      }
+    },
+    "Project · 1 onderdeel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project · 1 area"
+          }
+        }
+      }
+    },
     "Pull request #%lld" : {
       "localizations" : {
         "en" : {
@@ -4219,16 +4489,16 @@
     },
     "Pull request #%lld (%@) is niet gemerged: %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pull request #%1$lld (%2$@) is niet gemerged: %3$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pull request #%1$lld (%2$@) was not merged: %3$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request #%1$lld (%2$@) is niet gemerged: %3$@"
           }
         }
       }
@@ -4249,6 +4519,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pull request #%lld merged"
+          }
+        }
+      }
+    },
+    "Pull request gemerged" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request merged"
           }
         }
       }
@@ -4431,16 +4711,16 @@
     },
     "Signaal: %@. %@ Leg in twee zinnen uit wat er waarschijnlijk aan de hand is en wat de gebruiker het best kan doen." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signaal: %1$@. %2$@ Leg in twee zinnen uit wat er waarschijnlijk aan de hand is en wat de gebruiker het best kan doen."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Signal: %1$@. %2$@ Explain in two sentences what is probably going on and what the user can best do."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaal: %1$@. %2$@ Leg in twee zinnen uit wat er waarschijnlijk aan de hand is en wat de gebruiker het best kan doen."
           }
         }
       }
@@ -4537,6 +4817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stel een commit-bericht en een pull request voor de wijzigingen in deze worktree voor (naar %@). Volg de stijl van eerdere commits in deze repo, maar schrijf in het Nederlands. Verander niets aan de bestanden en antwoord alleen in dit formaat:"
+          }
+        }
+      }
+    },
+    "Stoppen en later verder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop and Continue Later"
           }
         }
       }
@@ -4665,6 +4955,26 @@
         }
       }
     },
+    "Toezicht: waarschuwingen en pauzes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversight: warnings and pauses"
+          }
+        }
+      }
+    },
+    "Toezicht: wat kost %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversight: what does %@ cost?"
+          }
+        }
+      }
+    },
     "Tools" : {
       "localizations" : {
         "en" : {
@@ -4693,16 +5003,16 @@
     },
     "Vandaag geschat %@, waarvan Toezicht %@." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vandaag geschat %1$@, waarvan Toezicht %2$@."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estimated today %1$@, of which Oversight %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vandaag geschat %1$@, waarvan Toezicht %2$@."
           }
         }
       }
@@ -4793,6 +5103,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voer `git merge %@` uit."
+          }
+        }
+      }
+    },
+    "Voor jou" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For You"
           }
         }
       }
@@ -4891,6 +5211,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vraagt beheerdersrechten"
+          }
+        }
+      }
+    },
+    "Vragen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask"
           }
         }
       }
@@ -5259,6 +5589,16 @@
         }
       }
     },
+    "automatisch toegestaan (veilig commando)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allowed automatically (safe command)"
+          }
+        }
+      }
+    },
     "beperkt (repo niet vertrouwd)" : {
       "localizations" : {
         "en" : {
@@ -5333,6 +5673,16 @@
         }
       }
     },
+    "brew upgrade is mislukt (exit %d)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "brew upgrade failed (exit %d)."
+          }
+        }
+      }
+    },
     "deeltaak %@" : {
       "localizations" : {
         "en" : {
@@ -5345,16 +5695,16 @@
     },
     "deeltaak %@ van het doel ‘%@’" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "deeltaak %1$@ van het doel ‘%2$@’"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "subtask %1$@ of the goal ‘%2$@’"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "deeltaak %1$@ van het doel ‘%2$@’"
           }
         }
       }
@@ -5513,6 +5863,16 @@
         }
       }
     },
+    "gh ontbreekt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh is missing"
+          }
+        }
+      }
+    },
     "gh pr checks is mislukt." : {
       "localizations" : {
         "en" : {
@@ -5587,6 +5947,16 @@
         }
       }
     },
+    "git ontbreekt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git is missing"
+          }
+        }
+      }
+    },
     "heeft een plan klaar" : {
       "localizations" : {
         "en" : {
@@ -5641,6 +6011,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "subagent on %@"
+          }
+        }
+      }
+    },
+    "in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@"
           }
         }
       }
@@ -5731,6 +6111,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nieuw"
+          }
+        }
+      }
+    },
+    "nieuwste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "latest"
           }
         }
       }
@@ -5967,6 +6357,16 @@
         }
       }
     },
+    "stabiel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stable"
+          }
+        }
+      }
+    },
     "stap %lld" : {
       "localizations" : {
         "en" : {
@@ -6151,6 +6551,16 @@
         }
       }
     },
+    "wil %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wants %@"
+          }
+        }
+      }
+    },
     "wil %@ gebruiken" : {
       "localizations" : {
         "en" : {
@@ -6185,16 +6595,16 @@
     },
     "wil %@; budget %lld%%" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "wil %1$@; budget %2$lld%%"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "wants %1$@; budget %2$lld%%"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wil %1$@; budget %2$lld%%"
           }
         }
       }

@@ -66,6 +66,7 @@ scripts/dev.sh                                 # debug-bundel bouwen en openen
 scripts/dev.sh --temp-data                     # idem, met een lege database in /tmp
 scripts/install.sh                             # release bouwen, naar /Applications, openen
 scripts/sync-strings.sh                        # nieuwe teksten in de String Catalogs zetten en vertalingen controleren
+scripts/release.sh 0.10.0                      # tag v0.10.0 maken en pushen (op main, na de merge)
 KESTREL_INSTALL_DIR=/tmp/x scripts/install.sh --no-open   # installatiescript proberen zonder /Applications
 ```
 
@@ -83,4 +84,6 @@ KESTREL_INSTALL_DIR=/tmp/x scripts/install.sh --no-open   # installatiescript pr
   `~/Library/Application Support/Kestrel`.
 - `KESTREL_GH` laat de app een andere `gh` gebruiken, bijv. een nep-`gh` die uit bestanden antwoordt, om
   commit, PR, CI en opruimen na merge te proberen zonder GitHub (`open --env KESTREL_GH=… <app>`).
-- Release (`scripts/release.sh`) komt in fase 7; tot dan: mergen en taggen met de hand.
+- Release: na het mergen van een fase op `main` `scripts/release.sh <versie>`. Heeft `CHANGELOG.md` de sectie al
+  (de PR zet `VERSION` en schrijft die), dan maakt het alleen de tag en pusht die; anders maakt het met
+  `--title "…"` van `[Unreleased]` de sectie. `--no-push` en `--skip-tests` om te proberen.

@@ -245,6 +245,33 @@ public final class Supervisor {
         sessions.pauseSession(sessionId, SessionPause(reason: .user, text: localized("Gepauzeerd door jou"), at: now()))
     }
 
+    /// *Alle agents pauzeren* (menu bar): every session whose turn runs or waits in the queue, orchestrators too.
+    /// Without a notification per agent; the number paused comes back.
+    @discardableResult
+    public func pauseAll() -> Int {
+        let pause = SessionPause(reason: .user, text: localized("Gepauzeerd door jou (alle agents)"), at: now())
+        var count = 0
+        for session in sessions.sessions where session.pause == nil && session.status != .done {
+            guard let id = session.id else { continue }
+            let busy = sessions.runtime(id)?.turnActive == true || session.status == .running || session.status == .queued
+            guard busy else { continue }
+            sessions.pauseSession(id, pause, notify: false)
+            count += 1
+        }
+        return count
+    }
+
+    /// *Alles hervatten*: every session you paused; what Toezicht paused stays, it needs a choice.
+    @discardableResult
+    public func resumeAllPausedByUser() -> Int {
+        let paused = sessions.sessions.filter { $0.pause?.reason == .user }.compactMap(\.id)
+        for id in paused { sessions.resumeSession(id) }
+        return paused.count
+    }
+
+    /// How many sessions you paused, for *Alles hervatten*.
+    public var pausedByUserCount: Int { sessions.sessions.filter { $0.pause?.reason == .user }.count }
+
     /// *Hervatten*, or *Verder met een hint…* with `message`.
     public func resume(sessionId id: Int64, with message: String? = nil) {
         guard let session = sessions.session(id), session.pause != nil else { return }

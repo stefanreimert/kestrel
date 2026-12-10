@@ -139,6 +139,11 @@ struct ClaudeSetupView: View {
     }
 
     private func choosePath() {
+        Self.chooseClaude(model)
+    }
+
+    /// *Ander pad…*: an open panel for the `claude` program; it goes into the settings.
+    static func chooseClaude(_ model: AppModel) {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
