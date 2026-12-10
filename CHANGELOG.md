@@ -4,6 +4,18 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- *Ophalen van GitHub…* (in het project-overzicht bij Worktrees, en met ⌘K): de open pull requests van een repo
+  en de branches op origin die hier nog geen worktree hebben, met een vinkje per stuk en het onderdeel waar ze
+  heen gaan. Zo ga je in Kestrel verder met werk van een andere Mac of een gepushte branch. Kestrel maakt er een
+  worktree van (met het setup-script); een pull request blijft eraan gekoppeld, zodat CI, mergen en opruimen na de
+  merge werken zoals bij een PR die Kestrel zelf maakte. Branches die al in `main` zitten of waarvan de PR al
+  gemerged is, staan er niet bij; een PR uit een fork kan nog niet.
+- Heeft een worktree al een open pull request, dan doet *Commit en push* alleen dat: de nieuwe commits komen in die
+  PR, zonder titel en tekst opnieuw in te vullen. Een PR naar een andere branch dan `main` vergelijkt Kestrel met
+  die branch.
+- Een gesprek met Claude gaat niet mee naar een andere Mac: Claude Code bewaart het op de Mac waar de sessie liep.
+  In een opgehaalde worktree start je een nieuwe sessie.
+
 ## [0.10.0] - Menubalk, zoeken en eerste start
 
 - Kestrel staat in de menubalk, met een valk en het aantal dat op je wacht. Het paneel toont het 5-uurslimiet, wat
