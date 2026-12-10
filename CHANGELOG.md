@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.10.1] - Ophalen van GitHub
+
 - *Ophalen van GitHub…* (in het project-overzicht bij Worktrees, en met ⌘K): de open pull requests van een repo
   en de branches op origin die hier nog geen worktree hebben, met een vinkje per stuk en het onderdeel waar ze
   heen gaan. Zo ga je in Kestrel verder met werk van een andere Mac of een gepushte branch. Kestrel maakt er een
