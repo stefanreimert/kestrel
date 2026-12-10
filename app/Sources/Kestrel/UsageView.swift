@@ -32,6 +32,7 @@ struct UsageView: View {
     @State private var report: CostReport?
     @State private var today: CostReport?
     @State private var selectedDay: Date?
+    @State private var loadError: String?
 
     var body: some View {
         ScrollView {
@@ -48,6 +49,10 @@ struct UsageView: View {
                         heaviest(report)
                     }
                     limits
+                } else if let loadError {
+                    Label(loadError, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
                 } else {
                     ProgressView().frame(maxWidth: .infinity)
                 }
@@ -68,8 +73,14 @@ struct UsageView: View {
         guard let database = model.database else { return }
         let calendar = Calendar.current
         let start = range.days.flatMap { calendar.date(byAdding: .day, value: -($0 - 1), to: calendar.startOfDay(for: Date())) }
-        report = (try? database.costData(since: start)).map(CostReport.init)
-        today = (try? database.costData(since: calendar.startOfDay(for: Date()))).map(CostReport.init)
+        do {
+            report = CostReport(try database.costData(since: start))
+            today = CostReport(try database.costData(since: calendar.startOfDay(for: Date())))
+            loadError = nil
+        } catch {
+            report = nil
+            loadError = String(localized: "Kestrel kon de kosten niet lezen: \(error.localizedDescription)")
+        }
     }
 
     private var header: some View {

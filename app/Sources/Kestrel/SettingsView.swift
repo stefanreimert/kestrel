@@ -52,6 +52,20 @@ private struct SupervisionSettingsView: View {
                 set: { value in if value > 0 { model.update { $0[keyPath: path] = value } } })
     }
 
+    /// A value and its stepper together on the right, the label (and its explanation) on the left.
+    private func stepperRow<Value: View, Label: View>(_ value: Binding<Int>, in range: ClosedRange<Int>, step: Int = 1,
+                                                      @ViewBuilder value shown: () -> Value,
+                                                      @ViewBuilder label: () -> Label) -> some View {
+        LabeledContent {
+            HStack(spacing: 6) {
+                shown().monospacedDigit()
+                Stepper("", value: value, in: range, step: step).labelsHidden()
+            }
+        } label: {
+            label()
+        }
+    }
+
     var body: some View {
         let settings = model.settings.supervision
         ScrollView {
@@ -74,41 +88,33 @@ private struct SupervisionSettingsView: View {
                     Text("Wat Toezicht doet")
                 }
                 Section {
-                    Stepper(value: binding(\.stuckRepeats), in: 2...10) {
-                        LabeledContent {
-                            Text(verbatim: "\(settings.stuckRepeats)×")
-                        } label: {
-                            Text("Vastloper")
-                            Text("Dezelfde fout vaker dan dit, zonder dat de code verandert: pauzeren.")
-                        }
+                    stepperRow(binding(\.stuckRepeats), in: 2...10) {
+                        Text(verbatim: "\(settings.stuckRepeats)×")
+                    } label: {
+                        Text("Vastloper")
+                        Text("Dezelfde fout vaker dan dit, zonder dat de code verandert: pauzeren.")
                     }
-                    Stepper(value: binding(\.budgetWarnPercent), in: 50...95, step: 5) {
-                        LabeledContent {
-                            Text(verbatim: "\(settings.budgetWarnPercent)% · \(settings.budgetPausePercent)%")
-                        } label: {
-                            Text("Budget")
-                            Text("Bij \(settings.budgetWarnPercent)% melden, bij \(settings.budgetPausePercent)% pauzeren tot jij kiest.")
-                        }
+                    stepperRow(binding(\.budgetWarnPercent), in: 50...95, step: 5) {
+                        Text(verbatim: "\(settings.budgetWarnPercent)% · \(settings.budgetPausePercent)%")
+                    } label: {
+                        Text("Budget")
+                        Text("Bij \(settings.budgetWarnPercent)% melden, bij \(settings.budgetPausePercent)% pauzeren tot jij kiest.")
                     }
                     Toggle(isOn: binding(\.reportOverlap)) {
                         Text("Overlap tussen doelen")
                         Text("Twee doelen in dezelfde paden: melden en een volgorde voorstellen.")
                     }
-                    Stepper(value: binding(\.contextPercent), in: 50...99, step: 5) {
-                        LabeledContent {
-                            Text(verbatim: "\(settings.contextPercent)%")
-                        } label: {
-                            Text("Context bijna vol")
-                            Text("Een agent wiens context bijna vol is, laten samenvatten of fris beginnen.")
-                        }
+                    stepperRow(binding(\.contextPercent), in: 50...99, step: 5) {
+                        Text(verbatim: "\(settings.contextPercent)%")
+                    } label: {
+                        Text("Context bijna vol")
+                        Text("Een agent wiens context bijna vol is, laten samenvatten of fris beginnen.")
                     }
-                    Stepper(value: binding(\.quietMinutes), in: 5...120, step: 5) {
-                        LabeledContent {
-                            Text("\(settings.quietMinutes) min")
-                        } label: {
-                            Text("Lang stil")
-                            Text("Een agent die zo lang niets doet terwijl zijn beurt loopt.")
-                        }
+                    stepperRow(binding(\.quietMinutes), in: 5...120, step: 5) {
+                        Text("\(settings.quietMinutes) min")
+                    } label: {
+                        Text("Lang stil")
+                        Text("Een agent die zo lang niets doet terwijl zijn beurt loopt.")
                     }
                 } header: {
                     Text("Signalen")
@@ -118,8 +124,10 @@ private struct SupervisionSettingsView: View {
                         Text("Dagelijks overzicht")
                         Text("Om \(settings.dailyReportHour):00: wat klaar is, wat wacht, wat het kostte.")
                     }
-                    Stepper(value: binding(\.dailyReportHour), in: 6...23) {
-                        LabeledContent("Tijd", value: "\(settings.dailyReportHour):00")
+                    stepperRow(binding(\.dailyReportHour), in: 6...23) {
+                        Text(verbatim: "\(settings.dailyReportHour):00")
+                    } label: {
+                        Text("Tijd")
                     }
                     .disabled(!settings.dailyReport)
                 } header: {
@@ -141,14 +149,20 @@ private struct SupervisionSettingsView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Section {
-                    Stepper(value: binding(\.limitWarnPercent), in: 50...95, step: 5) {
-                        LabeledContent("Melden bij", value: "\(settings.limitWarnPercent)%")
+                    stepperRow(binding(\.limitWarnPercent), in: 50...95, step: 5) {
+                        Text(verbatim: "\(settings.limitWarnPercent)%")
+                    } label: {
+                        Text("Melden bij")
                     }
-                    Stepper(value: binding(\.limitHoldPercent), in: 60...100, step: 5) {
-                        LabeledContent("Geen nieuwe agents bij", value: "\(settings.limitHoldPercent)%")
+                    stepperRow(binding(\.limitHoldPercent), in: 60...100, step: 5) {
+                        Text(verbatim: "\(settings.limitHoldPercent)%")
+                    } label: {
+                        Text("Geen nieuwe agents bij")
                     }
-                    Stepper(value: binding(\.weekHoldPercent), in: 50...100, step: 5) {
-                        LabeledContent("Weeklimiet: alleen vastgezette doelen bij", value: "\(settings.weekHoldPercent)%")
+                    stepperRow(binding(\.weekHoldPercent), in: 50...100, step: 5) {
+                        Text(verbatim: "\(settings.weekHoldPercent)%")
+                    } label: {
+                        Text("Weeklimiet: alleen vastgezette doelen bij")
                     }
                 } header: {
                     Text("Limieten van je abonnement")

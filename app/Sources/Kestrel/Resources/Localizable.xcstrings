@@ -293,32 +293,32 @@
     },
     "%@ van %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ van %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ of %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ van %2$@"
           }
         }
       }
     },
     "%@ van %@ (geschat)" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ van %2$@ (geschat)"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ of %2$@ (estimated)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ van %2$@ (geschat)"
           }
         }
       }
@@ -396,16 +396,16 @@
     },
     "%@: een hulpagent wil naar %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: een hulpagent wil naar %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@: a subagent wants to switch to %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: een hulpagent wil naar %2$@"
           }
         }
       }
@@ -881,16 +881,16 @@
     },
     "%lld projecten · %lld doelen · %lld eigen features" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld projecten · %2$lld doelen · %3$lld eigen features"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld projects · %2$lld goals · %3$lld own features"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld projecten · %2$lld doelen · %3$lld eigen features"
           }
         }
       }
@@ -955,16 +955,16 @@
     },
     "%lld u %lld min" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld u %2$lld min"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld h %2$lld min"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld u %2$lld min"
           }
         }
       }
@@ -2678,16 +2678,16 @@
     },
     "Bij %lld%% melden, bij %lld%% pauzeren tot jij kiest." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bij %1$lld%% melden, bij %2$lld%% pauzeren tot jij kiest."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notify at %1$lld%%, pause at %2$lld%% until you choose."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bij %1$lld%% melden, bij %2$lld%% pauzeren tot jij kiest."
           }
         }
       }
@@ -6986,6 +6986,16 @@
         }
       }
     },
+    "Kestrel kon de kosten niet lezen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel couldn't read the costs: %@"
+          }
+        }
+      }
+    },
     "Kestrel kon je gegevens niet overnemen: %@" : {
       "localizations" : {
         "en" : {
@@ -8080,16 +8090,16 @@
     },
     "Naar %@: %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Naar %1$@: %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "To %1$@: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naar %1$@: %2$@"
           }
         }
       }
@@ -8872,16 +8882,16 @@
     },
     "Nu %@ van %@ (geschat)" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nu %1$@ van %2$@ (geschat)"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Now %1$@ of %2$@ (estimated)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu %1$@ van %2$@ (geschat)"
           }
         }
       }
@@ -10552,32 +10562,32 @@
     },
     "Samen %@ van %@. %@ blijft over voor de orchestrator, hulpagents en herkansingen." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Samen %1$@ van %2$@. %3$@ blijft over voor de orchestrator, hulpagents en herkansingen."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Total %1$@ of %2$@. %3$@ remains for the orchestrator, subagents, and retries."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samen %1$@ van %2$@. %3$@ blijft over voor de orchestrator, hulpagents en herkansingen."
           }
         }
       }
     },
     "Samen %@, meer dan het budget van %@." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Samen %1$@, meer dan het budget van %2$@."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Total %1$@, more than the budget of %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samen %1$@, meer dan het budget van %2$@."
           }
         }
       }
@@ -13614,16 +13624,16 @@
     },
     "Zwaarste agents: %@. Bij %lld%% start Kestrel geen nieuwe agents meer." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zwaarste agents: %1$@. Bij %2$lld%% start Kestrel geen nieuwe agents meer."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heaviest agents: %1$@. At %2$lld%%, Kestrel stops starting new agents."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwaarste agents: %1$@. Bij %2$lld%% start Kestrel geen nieuwe agents meer."
           }
         }
       }
@@ -14820,16 +14830,16 @@
     },
     "reset over %@ · om %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "reset over %1$@ · om %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "resets in %1$@ · at %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reset over %1$@ · om %2$@"
           }
         }
       }
@@ -15112,16 +15122,16 @@
     },
     "· %@ wil naar %@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "· %1$@ wil naar %2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "· %1$@ wants to switch to %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· %1$@ wil naar %2$@"
           }
         }
       }
