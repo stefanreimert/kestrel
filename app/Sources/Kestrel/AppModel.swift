@@ -90,6 +90,15 @@ final class AppModel {
     var showLinkRepo = false
     var newSession: NewSessionRequest?
     var showClaudeSetup = false
+    /// ⌘K (PLAN, fase 10 task 2).
+    var showSearch = false
+    /// *Welkom bij Kestrel*: at the first start and after an update of Claude Code (PLAN, fase 10 task 3).
+    var showWelcome = false
+    /// git, gh and the GitHub login, for the welcome screen.
+    var tools: ToolReport?
+    var checkingTools = false
+    /// Set by a restart or an update: quitting then needs no question about running agents.
+    var quitWithoutAsking = false
     var newWorktreeRepo: Repo?
     var repoSettings: Repo?
     var trustReview: TrustReviewRequest?
@@ -123,12 +132,16 @@ final class AppModel {
     @ObservationIgnored private var watchers: [Int64: [DirectoryWatcher]] = [:]
     @ObservationIgnored private var changeTasks: [Int64: Task<Void, Never>] = [:]
     let claude = ClaudeSetup()
+    /// Updating Claude Code with Homebrew (Instellingen › Updates).
+    let claudeUpdates = ClaudeCodeUpdates()
     let notifier = Notifier()
     let terminals = TerminalStore()
     /// Updates of Kestrel itself (Instellingen › Updates).
     let updates: UpdateManager
     /// Opens the Settings window; set by the main window (SwiftUI's `openSettings`).
     var openSettingsAction: (() -> Void)?
+    /// Opens (or brings back) the main window; set by the menu bar icon (SwiftUI's `openWindow`).
+    var openMainWindow: (() -> Void)?
     private let keepAwake = KeepAwake()
     /// Plans whose own worktree is being made, so a second click does nothing.
     private(set) var buildingPlans: Set<Int64> = []
@@ -182,6 +195,8 @@ final class AppModel {
             paths: paths, database: opened)
         applyTheme()
         reload()
+        // *Boom of bord bij openen* (Instellingen › Algemeen).
+        layout = settings.preferences.startLayout == .board ? .board : .tree
         notifier.model = self
         notifier.start()
         sessions?.onAttention = { [weak self] attention in self?.notifier.post(attention) }
@@ -229,14 +244,17 @@ final class AppModel {
         }
         signalMonitor?.start()
         updates.activeAgents = { [weak self] in self?.sessions?.activeCount ?? 0 }
-        updates.quit = { NSApp.terminate(nil) }
+        updates.quit = { [weak self] in
+            self?.quitWithoutAsking = true
+            NSApp.terminate(nil)
+        }
         updates.onNewUpdate = { [weak self] update in self?.notifier.post(update: update) }
         updates.configure(sourcePath: settings.sourcePath, channel: settings.channel)
         updates.startAutomaticChecks()
         claude.settingsPath = settings.claudePath
         Task {
             await claude.check()
-            if claude.needsAttention { showClaudeSetup = true }
+            decideWelcome()
         }
     }
 
@@ -1116,6 +1134,7 @@ final class AppModel {
         do {
             try AppRelaunch(pid: ProcessInfo.processInfo.processIdentifier, app: Bundle.main.bundleURL,
                             supportDirectory: paths.supportOverride).launch()
+            quitWithoutAsking = true
             NSApp.terminate(nil)
         } catch {
             errorMessage = String(localized: "Herstarten lukte niet: \(error.localizedDescription)")

@@ -124,8 +124,7 @@ extension Orchestrator {
             }
             let settings = try database.settings()
             let session = try sessions.startSession(worktreeId: worktree.id ?? -1, prompt: "\(task.title)\n\n\(task.prompt)",
-                                                    model: task.model ?? settings.preferences.featureModel,
-                                                    mode: settings.defaultPermissionMode)
+                                                    model: task.model ?? repo.defaultModel, mode: settings.defaultPermissionMode)
             task = current(task)
             task.sessionId = session.id
             task.record(session.status == .queued ? localized("Sessie in de wachtrij") : localized("Sessie gestart"))

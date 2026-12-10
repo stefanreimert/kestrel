@@ -15,6 +15,8 @@ final class ClaudeSetup {
     private(set) var checking = false
     private(set) var problem: String?
     private(set) var test: ClaudeCLI.TestRun?
+    /// The version the test session ran with: after an update it says nothing about the new one.
+    private(set) var testedVersion: ClaudeVersion?
     private(set) var testing = false
 
     /// Something needs the user: not found, not logged in, or older than tested.
@@ -61,6 +63,7 @@ final class ClaudeSetup {
         guard let executable, !testing else { return }
         testing = true
         defer { testing = false }
+        testedVersion = version
         do {
             test = try await ClaudeCLI(executable: executable).testSession()
         } catch {
