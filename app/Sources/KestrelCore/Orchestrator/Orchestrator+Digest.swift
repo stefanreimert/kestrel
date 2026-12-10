@@ -12,14 +12,24 @@ extension Orchestrator {
         let signals = signalMonitor.signals[repoId]
         var lines: [String] = []
         lines.append(localized("Doel: \(goal.title) · \(goal.status.displayName)"))
+        let report = (try? database.costData()).map(CostReport.init)
+        if let report {
+            let status = report.budgetStatus(goal: goal)
+            lines.append(localized("Budget: \(Money.format(status.spentUsd)) van \(Money.format(status.budgetUsd)) gebruikt (\(status.percent)%, geschat); jij zelf \(Money.format(report.orchestrator(goal: goal)))."))
+        }
         let list = tasks(goalId: goalId)
         if !list.isEmpty {
             lines.append("")
             lines.append(localized("Deeltaken:"))
             for task in list {
                 let session = task.sessionId.flatMap { sessions.session($0) }
-                var line = "\(task.number). \(task.title) · \(task.displayStatus(session: session))"
+                var line = "\(task.label). \(task.title) · \(task.displayStatus(session: session))"
                 line += " · " + localized("stap \(task.step)")
+                if let model = task.model { line += " · " + model.shortName }
+                if let report {
+                    let spent = Money.format(report.task(task))
+                    line += " · " + (task.budgetUsd.map { localized("\(spent) van \(Money.format($0))") } ?? spent)
+                }
                 if let id = task.worktreeId { line += " · " + branch(worktreeId: id) }
                 lines.append(line)
             }
@@ -66,9 +76,9 @@ extension Orchestrator {
     /// Whose a worktree is, seen from the orchestrator of `goalId`: its own subtask, another goal's, or the user's.
     func owner(of worktree: Worktree, goalId: Int64) -> String {
         guard let id = worktree.id, let task = task(worktreeId: id) else { return localized("van de gebruiker") }
-        if task.goalId == goalId { return localized("deeltaak \(task.number)") }
+        if task.goalId == goalId { return localized("deeltaak \(task.label)") }
         let title = activeGoal(task.goalId)?.title ?? "#\(task.goalId)"
-        return localized("deeltaak \(task.number) van het doel ‘\(title)’")
+        return localized("deeltaak \(task.label) van het doel ‘\(title)’")
     }
 
     /// Files, behind, conflicts and pull request of one worktree.

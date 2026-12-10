@@ -17,7 +17,9 @@ public struct AppPaths: Sendable {
     /// `~/Library/Application Support/Kestrel`, or `KESTREL_SUPPORT_DIR` when set (for trying out a build
     /// without touching your own data).
     public static var standard: AppPaths {
-        if let custom = ProcessInfo.processInfo.environment["KESTREL_SUPPORT_DIR"], !custom.isEmpty {
+        let environment = ProcessInfo.processInfo.environment
+        // An older version that updated a trial install reopens it with its own variable.
+        if let custom = environment["KESTREL_SUPPORT_DIR"] ?? environment[NameMigration.oldSupportEnvironment], !custom.isEmpty {
             return AppPaths(supportDirectory: PathFormatting.url(custom), supportOverride: custom)
         }
         let fm = FileManager.default

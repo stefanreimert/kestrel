@@ -22,7 +22,10 @@ log="${FAKE_CLAUDE_LOG:-}"
 delay="${FAKE_CLAUDE_DELAY:-}"
 
 if [ -n "$log" ]; then
-  { printf 'ARGS'; printf ' %s' "$@"; printf '\n'; } >> "$log"
+  # One write, so a line of another fake process that logs to the same file cannot land in the middle.
+  line="ARGS"
+  for arg in "$@"; do line="$line $arg"; done
+  printf '%s\n' "$line" >> "$log"
 fi
 if [ -n "${FAKE_CLAUDE_STDERR:-}" ]; then
   echo "$FAKE_CLAUDE_STDERR" >&2

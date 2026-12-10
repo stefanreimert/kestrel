@@ -264,7 +264,8 @@ final class SessionHarness {
         let fixture = try h.fixture("background-quiet.jsonl", [
             #"{"type":"system","subtype":"init","session_id":"x","model":"claude-haiku-5-5"}"#,
             #"{"type":"system","subtype":"background_tasks_changed","tasks":[{"task_id":"t1","task_type":"local_agent","subagent_type":"zoeker"}]}"#,
-            #"{"fake_continue_after":0.3,"type":"result","subtype":"success","is_error":false,"result":"gestart","usage":{"input_tokens":1,"output_tokens":1},"total_cost_usd":0}"#,
+            // A window wide enough that a busy test run still sees the agent in the background.
+            #"{"fake_continue_after":1.0,"type":"result","subtype":"success","is_error":false,"result":"gestart","usage":{"input_tokens":1,"output_tokens":1},"total_cost_usd":0}"#,
             #"{"type":"system","subtype":"background_tasks_changed","tasks":[]}"#,
             #"{"type":"system","subtype":"task_notification","task_id":"t1","status":"completed"}"#,
         ])

@@ -45,6 +45,8 @@ public struct SubagentNode: Sendable, Equatable, Identifiable {
     public var outputFile: String?
     /// Kestrel asked the CLI to stop it and waits for the answer.
     public var stopRequested: Bool
+    /// Its estimated share of the cost of the turns it ran in (decision V, `CostLedger`).
+    public var costUsd: Double = 0
 
     public init(id: String, kind: Kind, toolUseId: String? = nil, parentId: String? = nil, depth: Int, name: String,
                 subject: String, prompt: String? = nil, model: String? = nil, report: String? = nil,
@@ -85,10 +87,7 @@ public struct SubagentNode: Sendable, Equatable, Identifiable {
     }
 
     /// The model as one of Kestrel's choices: `claude-haiku-5-5` and `haiku` are both Haiku.
-    public var modelChoice: ModelChoice? {
-        guard let model = model?.lowercased() else { return nil }
-        return ModelChoice.allCases.first { model.contains($0.rawValue) }
-    }
+    public var modelChoice: ModelChoice? { ModelChoice(cliModel: model) }
 
     /// Its colour in the tree; `waiting` when one of its requests waits for the user.
     public func state(waiting: Bool) -> AgentState {
@@ -253,6 +252,12 @@ public struct AgentTree: Sendable, Equatable {
     }
 
     /// Kestrel sent `stop_task`; the node stops when the CLI says so.
+    /// Adds a subagent's share of a turn's cost.
+    public mutating func addCost(_ amount: Double, to taskId: String) {
+        guard amount > 0, let index = nodes.firstIndex(where: { $0.id == taskId }) else { return }
+        nodes[index].costUsd += amount
+    }
+
     public mutating func markStopRequested(_ id: String) {
         update(id) { $0.stopRequested = true }
     }

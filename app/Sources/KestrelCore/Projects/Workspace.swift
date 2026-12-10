@@ -18,6 +18,8 @@ public struct WorkspaceSnapshot: Sendable {
     public var goals: [OrchestratorGoal] = []
     /// Subtasks per goal id.
     public var tasks: [Int64: [OrchestratorTask]] = [:]
+    /// Done goals whose pull requests wait to be merged.
+    public var goalsToMerge: [OrchestratorGoal] = []
     /// Open permission requests, questions and plans.
     public var requests: [PendingRequest] = []
     /// Messages of an orchestrator to a session the user started, waiting for approval.
@@ -181,10 +183,22 @@ public struct WaitingItem: Identifiable, Sendable, Hashable {
         /// An own feature whose agent is done and has changes to look at.
         case review
         case failed
+        /// A subagent wants a heavier model while the budget runs low (*Ander model*).
+        case model
+        /// Toezicht or the user paused a session (decision Y).
+        case paused
+        /// The orchestrator asks for more budget.
+        case budget
+        /// A goal is done; its pull requests wait to be merged in the proposed order.
+        case goalDone
 
         public var displayName: String {
             switch self {
             case .approval: localized("Toestemming")
+            case .model: localized("Model")
+            case .paused: localized("Gepauzeerd")
+            case .budget: localized("Budget")
+            case .goalDone: localized("Doel klaar")
             case .question: localized("Vraag")
             case .plan, .goalPlan: localized("Plan")
             case .message: localized("Bericht")
@@ -219,7 +233,7 @@ public struct WaitingItem: Identifiable, Sendable, Hashable {
     public var id: String {
         switch reference {
         case .request(let id): "request-\(id)"
-        case .goal(let id): "goal-plan-\(id)"
+        case .goal(let id): "goal-\(kind.rawValue)-\(id)"
         case .card(let id): "card-\(id.uuidString)"
         case .session(let id): "session-\(kind.rawValue)-\(id)"
         }
@@ -491,11 +505,13 @@ private struct Builder {
             case .tool: .approval
             case .question: .question
             case .plan: .plan
+            case .model: .model
             }
             let detail: String = switch record.kind {
             case .tool: request.summary
             case .question: request.questions.first?.question ?? request.wantsTo
             case .plan: Self.firstLine(request.plan) ?? request.wantsTo
+            case .model: localized("Hulpagent wil \(ModelChoice(cliModel: request.input["model"]?.string)?.shortName ?? "?") · \(record.details ?? "")")
             }
             items.append(item(kind, .request(id), owner, detail: detail, since: record.createdAt, sessionId: record.sessionId))
         }
@@ -504,6 +520,25 @@ private struct Builder {
             let since = goal.sessionId.flatMap { sessionById[$0]?.lastActivityAt } ?? goal.createdAt
             items.append(item(.goalPlan, .goal(id), owner, detail: Self.firstLine(goal.planSummary) ?? goal.title,
                               since: since, sessionId: goal.sessionId))
+        }
+        for goal in snapshot.goals where goal.status.isActive {
+            guard let id = goal.id, let request = goal.budgetRequest,
+                  let owner = nodes.first(where: { $0.kind == .goal(id) }) else { continue }
+            items.append(item(.budget, .goal(id), owner, detail: localized("Naar \(Money.format(request.amountUsd)): \(request.reason)"),
+                              since: request.at, sessionId: goal.sessionId))
+        }
+        for goal in snapshot.goalsToMerge {
+            guard let id = goal.id, let plan = goal.mergePlan, let place = place(repoId: goal.repoId, areaId: goal.areaId) else { continue }
+            let detail = plan.state == .stopped ? (plan.problem ?? "")
+                : plan.state == .merging ? localized("Wordt gemerged…")
+                : localized("De orchestrator stelt een mergevolgorde voor (\(plan.steps.count) pull requests).")
+            items.append(WaitingItem(kind: .goalDone, reference: .goal(id), title: goal.title, detail: detail,
+                                     since: goal.endedAt ?? goal.createdAt, projectId: place.project, areaId: place.area,
+                                     nodeId: "goal-\(id)", sessionId: nil, goalId: id, worktreeId: nil))
+        }
+        for session in snapshot.sessions where session.status != .done {
+            guard let id = session.id, let pause = session.pause, let owner = node(session: id) else { continue }
+            items.append(item(.paused, .session(id), owner, detail: pause.text, since: pause.at, sessionId: id))
         }
         for card in snapshot.cards {
             guard let owner = nodes.first(where: { $0.kind == .goal(card.goalId) }) else { continue }

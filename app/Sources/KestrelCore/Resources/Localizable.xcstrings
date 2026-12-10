@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "nl",
   "strings" : {
+    " van %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " of %@"
+          }
+        }
+      }
+    },
     "%@ bestaat al en is geen worktree van deze repo." : {
       "localizations" : {
         "en" : {
@@ -27,6 +37,38 @@
         }
       }
     },
+    "%@ en %@ wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ en %2$@ wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %2$@ change the same files. Agree on an order, or resolve it when merging."
+          }
+        }
+      }
+    },
+    "%@ in %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ in %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ in %2$@"
+          }
+        }
+      }
+    },
     "%@ is al uitgecheckt in %@." : {
       "localizations" : {
         "en" : {
@@ -43,34 +85,34 @@
         }
       }
     },
-    "%@ is deeltaak %lld van een ander doel (‘%@’); die orchestrator stuurt hem. Kies een volgorde voor je eigen deeltaken die er niet mee botst." : {
+    "%@ is deeltaak %@ van een ander doel (‘%@’); die orchestrator stuurt hem. Kies een volgorde voor je eigen deeltaken die er niet mee botst." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ is subtask %2$lld of another goal (‘%3$@’); that orchestrator steers it. Choose an order for your own subtasks that does not clash with it."
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ is deeltaak %2$lld van een ander doel (‘%3$@’); die orchestrator stuurt hem. Kies een volgorde voor je eigen deeltaken die er niet mee botst."
+            "value" : "%1$@ is deeltaak %2$@ van een ander doel (‘%3$@’); die orchestrator stuurt hem. Kies een volgorde voor je eigen deeltaken die er niet mee botst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is subtask %2$@ of another goal (‘%3$@’); that orchestrator directs it. Choose an order for your own subtasks that doesn't clash with it."
           }
         }
       }
     },
-    "%@ is deeltaak %lld; gebruik task: %lld." : {
+    "%@ is deeltaak %@; gebruik task: %@." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ is subtask %2$lld; use task: %3$lld."
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ is deeltaak %2$lld; gebruik task: %3$lld."
+            "value" : "%1$@ is deeltaak %2$@; gebruik task: %3$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is subtask %2$@; use task: %3$@."
           }
         }
       }
@@ -129,6 +171,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ mislukt"
+          }
+        }
+      }
+    },
+    "%@ van %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ van %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "%@ van %@ (geschat). Bij %lld%% pauzeert Toezicht." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ van %2$@ (geschat). Bij %3$lld%% pauzeert Toezicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@ (estimated). At %3$lld%%, Oversight pauses."
+          }
+        }
+      }
+    },
+    "%@ van %@ (geschat). Verhoog het budget of laat het afronden." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ van %2$@ (geschat). Verhoog het budget of laat het afronden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@ (estimated). Raise the budget or let it wrap up."
+          }
+        }
+      }
+    },
+    "%@ · %@: %@, %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@: %3$@, %4$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@: %3$@, %4$@"
+          }
+        }
+      }
+    },
+    "%@: %@, %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@, %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@, %3$@"
           }
         }
       }
@@ -267,6 +389,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld hulpcommando's"
+          }
+        }
+      }
+    },
+    "%lld keer dezelfde fout zonder wijziging (%@)" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld keer dezelfde fout zonder wijziging (%2$@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The same error %1$lld times without a change (%2$@)"
+          }
+        }
+      }
+    },
+    "%lld keer dezelfde fout, zonder de code ertussen te veranderen: %@ · %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld keer dezelfde fout, zonder de code ertussen te veranderen: %2$@ · %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The same error %1$lld times, without changing the code in between: %2$@ · %3$@"
           }
         }
       }
@@ -589,6 +743,16 @@
         }
       }
     },
+    "Al %lld minuten geen teken van leven in deze beurt. Kijk of hij op iets wacht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sign of life for %lld minutes in this turn. Check whether it is waiting for something."
+          }
+        }
+      }
+    },
     "Alleen instructies" : {
       "localizations" : {
         "en" : {
@@ -863,6 +1027,26 @@
         }
       }
     },
+    "Bij signalen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On signals"
+          }
+        }
+      }
+    },
+    "Bijna vol. Laat de agent samenvatten (/compact) of begin fris; anders vat Claude Code het zelf samen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almost full. Have the agent summarize (/compact) or start fresh; otherwise Claude Code summarizes it itself."
+          }
+        }
+      }
+    },
     "Bijwerken met %@ botste toch in %@; de merge is afgebroken." : {
       "localizations" : {
         "en" : {
@@ -933,6 +1117,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bron %@, versie %@ (%@)"
+          }
+        }
+      }
+    },
+    "Budget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget"
+          }
+        }
+      }
+    },
+    "Budget %lld%%: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget %1$lld%%: %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget %1$lld%%: %2$@"
+          }
+        }
+      }
+    },
+    "Budget %lld%%: %@ van %@ (geschat)" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget %1$lld%%: %2$@ van %3$@ (geschat)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget %1$lld%%: %2$@ of %3$@ (estimated)"
+          }
+        }
+      }
+    },
+    "Budget en modellen: het doel heeft een budget in geschatte dollars (API-prijzen; de gebruiker heeft een abonnement). Verdeel het in je plan: geef elke deeltaak een budget_usd, samen minder dan het budget, en houd wat over voor jezelf. Kies per deeltaak een model: haiku voor eenvoudig of mechanisch werk, sonnet voor gewoon werk, opus alleen voor lastig ontwerp- of zoekwerk; zeg in model_reason kort waarom. Past het werk niet in het budget, vraag dan meer met request_budget, of splits een deeltaak met split_task. Heb je voor het plan een keuze van de gebruiker nodig, stel die vraag dan in propose_plan (question) met opties. Kestrel pauzeert een deeltaak waarvan het budget op is, en het hele doel als het doelbudget op is; de gebruiker kiest dan hoe het verdergaat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget and models: the goal has a budget in estimated dollars (API prices; the user has a subscription). Divide it in your plan: give each subtask a budget_usd, together less than the budget, and keep some back for yourself. Pick a model per subtask: haiku for simple or mechanical work, sonnet for ordinary work, opus only for hard design or research work; briefly say why in model_reason. If the work doesn't fit the budget, ask for more with request_budget, or split a subtask with split_task. If you need a choice from the user for the plan, ask that question in propose_plan (question) with options. Kestrel pauses a subtask whose budget is used up, and the whole goal when the goal budget is used up; the user then chooses how to continue."
+          }
+        }
+      }
+    },
+    "Budget op: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget used up: %@"
+          }
+        }
+      }
+    },
+    "Budget op: %@ is gepauzeerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget used up: %@ is paused"
+          }
+        }
+      }
+    },
+    "Budget op: %@ van %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget op: %1$@ van %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget used up: %1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "Budget verhoogd: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget raised: %@"
+          }
+        }
+      }
+    },
+    "Budget: %@ (geschat), voor jou en alle deeltaken samen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget: %@ (estimated), for you and all subtasks combined."
+          }
+        }
+      }
+    },
+    "Budget: %@ van %@ gebruikt (%lld%%, geschat); jij zelf %@." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget: %1$@ van %2$@ gebruikt (%3$lld%%, geschat); jij zelf %4$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget: %1$@ of %2$@ used (%3$lld%%, estimated); your own share %4$@."
           }
         }
       }
@@ -1011,6 +1319,22 @@
         }
       }
     },
+    "Context %lld%%: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context %1$lld%%: %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context %1$lld%%: %2$@"
+          }
+        }
+      }
+    },
     "Controle geslaagd" : {
       "localizations" : {
         "en" : {
@@ -1039,6 +1363,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Controles bezig (%lld van %lld)"
+          }
+        }
+      }
+    },
+    "Dat kostte %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That cost %@."
           }
         }
       }
@@ -1133,12 +1467,80 @@
         }
       }
     },
+    "De deeltaken samen (%@) kosten meer dan het budget van het doel (%@). Pas het plan aan, of vraag meer met request_budget." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De deeltaken samen (%1$@) kosten meer dan het budget van het doel (%2$@). Pas het plan aan, of vraag meer met request_budget."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The subtasks together (%1$@) cost more than the goal's budget (%2$@). Adjust the plan, or ask for more with request_budget."
+          }
+        }
+      }
+    },
+    "De delen samen (%@) kosten meer dan deeltaak %@ (%@). Verdeel haar budget, of vraag meer met request_budget." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De delen samen (%1$@) kosten meer dan deeltaak %2$@ (%3$@). Verdeel haar budget, of vraag meer met request_budget."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The parts together (%1$@) cost more than subtask %2$@ (%3$@). Divide its budget, or ask for more with request_budget."
+          }
+        }
+      }
+    },
+    "De gebruiker beantwoordde je vraag “%@”: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De gebruiker beantwoordde je vraag “%1$@”: %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user answered your question “%1$@”: %2$@"
+          }
+        }
+      }
+    },
     "De gebruiker geeft je er een taak bij:" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The user gives you another task:"
+          }
+        }
+      }
+    },
+    "De gebruiker heeft het budget van dit doel op %@ gezet (geschat)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user set this goal's budget to %@ (estimated)."
+          }
+        }
+      }
+    },
+    "De gebruiker heeft het budget van dit doel verhoogd naar %@ (geschat). Ga verder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user raised this goal's budget to %@ (estimated). Continue."
           }
         }
       }
@@ -1179,6 +1581,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The user sent images along. Only you see them; the sessions of your subtasks do not. Put what a subtask needs to know about them in its instructions."
+          }
+        }
+      }
+    },
+    "De gebruiker verhoogt het budget niet. Rond het doel af binnen %@ (geschat): kies wat nog moet en wat kan vervallen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user is not raising the budget. Wrap up the goal within %@ (estimated): choose what still has to be done and what can be dropped."
           }
         }
       }
@@ -1229,6 +1641,26 @@
         }
       }
     },
+    "De orchestrator stelt een mergevolgorde voor (%lld pull requests)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orchestrator proposes a merge order (%lld pull requests)."
+          }
+        }
+      }
+    },
+    "De rest doet een andere sessie. Laat wat daarbij hoort liggen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another session does the rest. Leave what belongs to it alone."
+          }
+        }
+      }
+    },
     "De sessie stopte met een fout." : {
       "localizations" : {
         "en" : {
@@ -1255,6 +1687,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Where a session stands: status, changed files, how far behind, conflicts, pull request and its last answer."
+          }
+        }
+      }
+    },
+    "De volgorde om de pull requests te mergen, met per deeltaak een korte opmerking (zoals: deelt types.ts met 1)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The order in which to merge the pull requests, with a short note per subtask (such as: shares types.ts with 1)."
           }
         }
       }
@@ -1333,296 +1775,342 @@
         }
       }
     },
-    "Deeltaak %lld (%@): de CI van pull request #%lld is rood (%@)." : {
+    "Deeltaak %@ (%@): de CI van pull request #%lld is rood (%@)." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld (%2$@): the CI of pull request #%3$lld is red (%4$@)."
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld (%2$@): de CI van pull request #%3$lld is rood (%4$@)."
+            "value" : "Deeltaak %1$@ (%2$@): de CI van pull request #%3$lld is rood (%4$@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@ (%2$@): the CI of pull request #%3$lld is red (%4$@)."
           }
         }
       }
     },
-    "Deeltaak %lld (%@): de beurt is klaar en de worktree heeft wijzigingen." : {
+    "Deeltaak %@ (%@): de beurt is klaar en de worktree heeft wijzigingen." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld (%2$@): the turn is done and the worktree has changes."
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld (%2$@): de beurt is klaar en de worktree heeft wijzigingen."
+            "value" : "Deeltaak %1$@ (%2$@): de beurt is klaar en de worktree heeft wijzigingen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@ (%2$@): the turn is done and the worktree has changes."
           }
         }
       }
     },
-    "Deeltaak %lld (%@): de beurt is klaar, zonder wijzigingen in de worktree." : {
+    "Deeltaak %@ (%@): de beurt is klaar, zonder wijzigingen in de worktree." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld (%2$@): the turn is done, with no changes in the worktree."
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld (%2$@): de beurt is klaar, zonder wijzigingen in de worktree."
+            "value" : "Deeltaak %1$@ (%2$@): de beurt is klaar, zonder wijzigingen in de worktree."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@ (%2$@): the turn is done, with no changes in the worktree."
           }
         }
       }
     },
-    "Deeltaak %lld (%@): de pull request is mislukt: %@" : {
+    "Deeltaak %@ (%@): de pull request is mislukt: %@" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld (%2$@): the pull request failed: %3$@"
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld (%2$@): de pull request is mislukt: %3$@"
+            "value" : "Deeltaak %1$@ (%2$@): de pull request is mislukt: %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@ (%2$@): the pull request failed: %3$@"
           }
         }
       }
     },
-    "Deeltaak %lld (%@): de sessie gaf geen bruikbare commit- en PR-tekst, dus er is geen pull request. Probeer finish_task later opnieuw." : {
+    "Deeltaak %@ (%@): de sessie gaf geen bruikbare commit- en PR-tekst, dus er is geen pull request. Probeer finish_task later opnieuw." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld (%2$@): the session gave no usable commit and PR text, so there is no pull request. Try finish_task again later."
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld (%2$@): de sessie gaf geen bruikbare commit- en PR-tekst, dus er is geen pull request. Probeer finish_task later opnieuw."
+            "value" : "Deeltaak %1$@ (%2$@): de sessie gaf geen bruikbare commit- en PR-tekst, dus er is geen pull request. Probeer finish_task later opnieuw."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@ (%2$@): the session gave no usable commit and PR text, so there is no pull request. Try finish_task again later."
           }
         }
       }
     },
-    "Deeltaak %lld (%@): de sessie staat op Fout: %@" : {
+    "Deeltaak %@ (%@): de sessie staat op Fout: %@" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld (%2$@): the session shows Error: %3$@"
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld (%2$@): de sessie staat op Fout: %3$@"
+            "value" : "Deeltaak %1$@ (%2$@): de sessie staat op Fout: %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@ (%2$@): the session is in Error: %3$@"
           }
         }
       }
     },
-    "Deeltaak %lld (%@): het setup-script is mislukt, dus er is geen sessie gestart. Rond de deeltaak af of vraag de gebruiker om hulp." : {
+    "Deeltaak %@ (%@): het setup-script is mislukt, dus er is geen sessie gestart. Rond de deeltaak af of vraag de gebruiker om hulp." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld (%2$@): the setup script failed, so no session was started. Finish the subtask or ask the user for help."
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld (%2$@): het setup-script is mislukt, dus er is geen sessie gestart. Rond de deeltaak af of vraag de gebruiker om hulp."
+            "value" : "Deeltaak %1$@ (%2$@): het setup-script is mislukt, dus er is geen sessie gestart. Rond de deeltaak af of vraag de gebruiker om hulp."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@ (%2$@): the setup script failed, so no session was started. Wrap up the subtask or ask the user for help."
           }
         }
       }
     },
-    "Deeltaak %lld (%@): nieuw conflict met %@ in %@." : {
+    "Deeltaak %@ (%@): nieuw conflict met %@ in %@." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld (%2$@): new conflict with %3$@ in %4$@."
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld (%2$@): nieuw conflict met %3$@ in %4$@."
+            "value" : "Deeltaak %1$@ (%2$@): nieuw conflict met %3$@ in %4$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@ (%2$@): new conflict with %3$@ in %4$@."
           }
         }
       }
     },
-    "Deeltaak %lld (%@): pull request #%lld is gemaakt: %@" : {
+    "Deeltaak %@ (%@): pull request #%lld is gemaakt: %@" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld (%2$@): pull request #%3$lld was created: %4$@"
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld (%2$@): pull request #%3$lld is gemaakt: %4$@"
+            "value" : "Deeltaak %1$@ (%2$@): pull request #%3$lld is gemaakt: %4$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@ (%2$@): pull request #%3$lld was created: %4$@"
           }
         }
       }
     },
-    "Deeltaak %lld (%@): pull request #%lld is gemerged." : {
+    "Deeltaak %@ (%@): pull request #%lld is gemerged." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld (%2$@): pull request #%3$lld was merged."
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld (%2$@): pull request #%3$lld is gemerged."
-          }
-        }
-      }
-    },
-    "Deeltaak %lld heeft (nog) geen sessie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %lld has no session (yet)."
-          }
-        }
-      }
-    },
-    "Deeltaak %lld heeft (nog) geen worktree." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %lld has no worktree (yet)."
-          }
-        }
-      }
-    },
-    "Deeltaak %lld heeft al pull request #%lld; afgerond." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld already has pull request #%2$lld; finished."
+            "value" : "Deeltaak %1$@ (%2$@): pull request #%3$lld is gemerged."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@ (%2$@): pull request #%3$lld is merged."
+          }
+        }
+      }
+    },
+    "Deeltaak %@ heeft (nog) geen sessie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %@ has no session (yet)."
+          }
+        }
+      }
+    },
+    "Deeltaak %@ heeft (nog) geen worktree." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %@ has no worktree (yet)."
+          }
+        }
+      }
+    },
+    "Deeltaak %@ heeft al pull request #%lld; afgerond." : {
+      "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld heeft al pull request #%2$lld; afgerond."
-          }
-        }
-      }
-    },
-    "Deeltaak %lld heeft geen worktree met een sessie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %lld has no worktree with a session."
-          }
-        }
-      }
-    },
-    "Deeltaak %lld is afgerond." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %lld is finished."
-          }
-        }
-      }
-    },
-    "Deeltaak %lld is al afgerond." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %lld is already finished."
-          }
-        }
-      }
-    },
-    "Deeltaak %lld is al gestart of afgerond." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %lld has already started or finished."
-          }
-        }
-      }
-    },
-    "Deeltaak %lld wordt gestart: Kestrel maakt een worktree (met het setup-script) en start daar een sessie, of zet die in de wachtrij. Je krijgt bericht als de eerste beurt klaar is of als het misgaat." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %lld is starting: Kestrel makes a worktree (with the setup script) and starts a session there, or queues it. You will hear when the first turn is done or if something goes wrong."
-          }
-        }
-      }
-    },
-    "Deeltaak %lld: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld: %2$@"
+            "value" : "Deeltaak %1$@ heeft al pull request #%2$lld; afgerond."
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@ already has pull request #%2$lld; finished."
+          }
+        }
+      }
+    },
+    "Deeltaak %@ heeft geen pull request." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %@ has no pull request."
+          }
+        }
+      }
+    },
+    "Deeltaak %@ heeft geen worktree met een sessie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %@ has no worktree with a session."
+          }
+        }
+      }
+    },
+    "Deeltaak %@ is afgerond." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %@ is finished."
+          }
+        }
+      }
+    },
+    "Deeltaak %@ is al afgerond." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %@ is already finished."
+          }
+        }
+      }
+    },
+    "Deeltaak %@ is al een deel; splits haar niet verder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %@ is already a part; don't split it further."
+          }
+        }
+      }
+    },
+    "Deeltaak %@ is al gestart of afgerond." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %@ is already started or finished."
+          }
+        }
+      }
+    },
+    "Deeltaak %@ is fris begonnen: de vorige sessie liep vast. De nieuwe sessie gaat verder met dezelfde opdracht en de wijzigingen in de worktree." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %@ was started fresh: the previous session got stuck. The new session continues with the same assignment and the changes in the worktree."
+          }
+        }
+      }
+    },
+    "Deeltaak %@ wordt gestart: Kestrel maakt een worktree (met het setup-script) en start daar een sessie, of zet die in de wachtrij. Je krijgt bericht als de eerste beurt klaar is of als het misgaat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %@ is being started: Kestrel creates a worktree (with the setup script) and starts a session there, or queues it. You'll be notified when the first turn is done or if it goes wrong."
+          }
+        }
+      }
+    },
+    "Deeltaak %@: %@" : {
+      "localizations" : {
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld: %2$@"
+            "value" : "Deeltaak %1$@: %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@: %2$@"
           }
         }
       }
     },
-    "Deeltaak %lld: %@ · %@; nog geen worktree." : {
+    "Deeltaak %@: %@ · %@; nog geen worktree." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld: %2$@ · %3$@; no worktree yet."
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld: %2$@ · %3$@; nog geen worktree."
+            "value" : "Deeltaak %1$@: %2$@ · %3$@; nog geen worktree."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@: %2$@ · %3$@; no worktree yet."
           }
         }
       }
     },
-    "Deeltaak %lld: starten is mislukt: %@" : {
+    "Deeltaak %@: starten is mislukt: %@" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtask %1$lld: starting failed: %2$@"
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deeltaak %1$lld: starten is mislukt: %2$@"
+            "value" : "Deeltaak %1$@: starten is mislukt: %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$@: starting failed: %2$@"
+          }
+        }
+      }
+    },
+    "Deeltaak %lld is nu %@. Start de geplande delen met start_task als ze aan de beurt zijn." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deeltaak %1$lld is nu %2$@. Start de geplande delen met start_task als ze aan de beurt zijn."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %1$lld is now %2$@. Start the planned parts with start_task when it's their turn."
           }
         }
       }
@@ -1781,6 +2269,22 @@
         }
       }
     },
+    "Doel “%@” (%@): %@ van %@ (%lld%%)." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doel “%1$@” (%2$@): %3$@ van %4$@ (%5$lld%%)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal “%1$@” (%2$@): %3$@ of %4$@ (%5$lld%%)."
+          }
+        }
+      }
+    },
     "Doel: %@" : {
       "localizations" : {
         "en" : {
@@ -1871,6 +2375,26 @@
         }
       }
     },
+    "Een eerdere sessie in deze worktree liep vast (%@). Haar wijzigingen staan al in de worktree: bekijk ze met git status en git diff voordat je verdergaat, en probeer een andere aanpak." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An earlier session in this worktree got stuck (%@). Its changes are already in the worktree: review them with git status and git diff before continuing, and try a different approach."
+          }
+        }
+      }
+    },
+    "Een nieuwe sessie gaat verder met hetzelfde werk; de wijzigingen staan nog in de worktree." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new session continues the same work; the changes are still in the worktree."
+          }
+        }
+      }
+    },
     "Een opmerking bij de review van je wijzigingen:" : {
       "localizations" : {
         "en" : {
@@ -1907,6 +2431,36 @@
         }
       }
     },
+    "Een vraag aan de gebruiker in de plankaart, als je een keuze nodig hebt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A question for the user in the plan card, if you need a choice."
+          }
+        }
+      }
+    },
+    "Eigen features:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Own features:"
+          }
+        }
+      }
+    },
+    "Elke 10 minuten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every 10 minutes"
+          }
+        }
+      }
+    },
     "Er is 1 niet-gecommitte wijziging. Commit of verwijder die eerst; Kestrel gooit geen werk weg." : {
       "localizations" : {
         "en" : {
@@ -1923,12 +2477,12 @@
         }
       }
     },
-    "Er is geen deeltaak %lld." : {
+    "Er is geen deeltaak %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There is no subtask %lld."
+            "value" : "There is no subtask %@."
           }
         }
       }
@@ -1979,12 +2533,12 @@
         }
       }
     },
-    "Er loopt nog een beurt in deeltaak %lld. Rond hem af als die klaar is." : {
+    "Er loopt nog een beurt in deeltaak %@. Rond hem af als die klaar is." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A turn is still running in subtask %lld. Finish it when that is done."
+            "value" : "A turn is still running in subtask %@. Finish it up once that's done."
           }
         }
       }
@@ -2043,6 +2597,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fouten"
+          }
+        }
+      }
+    },
+    "Fris begonnen in een nieuwe sessie (de vorige liep vast)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Started fresh in a new session (the previous one got stuck)"
+          }
+        }
+      }
+    },
+    "Fris begonnen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Started fresh: %@"
           }
         }
       }
@@ -2109,6 +2683,16 @@
         }
       }
     },
+    "Geef minstens twee delen, elk met een titel en een opdracht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give at least two parts, each with a title and an assignment."
+          }
+        }
+      }
+    },
     "Geef task of branch op." : {
       "localizations" : {
         "en" : {
@@ -2161,6 +2745,16 @@
         }
       }
     },
+    "Geen lopende doelen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No running goals."
+          }
+        }
+      }
+    },
     "Geen sessie." : {
       "localizations" : {
         "en" : {
@@ -2191,6 +2785,36 @@
         }
       }
     },
+    "Gepauzeerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused"
+          }
+        }
+      }
+    },
+    "Gepauzeerd door jou" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused by you"
+          }
+        }
+      }
+    },
+    "Gepauzeerd: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused: %@"
+          }
+        }
+      }
+    },
     "Gepland" : {
       "localizations" : {
         "en" : {
@@ -2213,6 +2837,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gereed"
+          }
+        }
+      }
+    },
+    "Gesplitst: verder als deel %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split: continues as part %@"
           }
         }
       }
@@ -2305,12 +2939,32 @@
         }
       }
     },
-    "Het bericht gaat naar deeltaak %lld zodra de lopende beurt klaar is." : {
+    "Hervat door jou: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The message goes to subtask %lld as soon as the current turn is done."
+            "value" : "Resumed by you: %@"
+          }
+        }
+      }
+    },
+    "Hervat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumed."
+          }
+        }
+      }
+    },
+    "Het bericht gaat naar deeltaak %@ zodra de lopende beurt klaar is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message goes to subtask %@ once the running turn is done."
           }
         }
       }
@@ -2325,12 +2979,12 @@
         }
       }
     },
-    "Het bericht is naar deeltaak %lld gestuurd." : {
+    "Het bericht is naar deeltaak %@ gestuurd." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The message was sent to subtask %lld."
+            "value" : "The message was sent to subtask %@."
           }
         }
       }
@@ -2379,6 +3033,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het bouwen is mislukt."
+          }
+        }
+      }
+    },
+    "Het budget in geschatte dollars." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The budget in estimated dollars."
           }
         }
       }
@@ -2461,12 +3125,42 @@
         }
       }
     },
-    "Het nummer van de deeltaak in het plan." : {
+    "Het model van de sessie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The number of the subtask in the plan."
+            "value" : "The session's model."
+          }
+        }
+      }
+    },
+    "Het nieuwe totale budget van het doel in geschatte dollars." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The goal's new total budget in estimated dollars."
+          }
+        }
+      }
+    },
+    "Het nummer van de deeltaak in het plan, zoals 2, of 2a na splitsen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The number of the subtask in the plan, such as 2, or 2a after splitting."
+          }
+        }
+      }
+    },
+    "Het nummer van de optie die jij aanraadt, vanaf 0." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The number of the option you recommend, starting at 0."
           }
         }
       }
@@ -2537,12 +3231,38 @@
         }
       }
     },
+    "Hint van de gebruiker: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hint from the user: %@"
+          }
+        }
+      }
+    },
     "Hooguit %lld afbeeldingen per bericht." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "At most %lld images per message."
+          }
+        }
+      }
+    },
+    "Hulpagent wil %@ · %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagent wil %1$@ · %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagent wants %1$@ · %2$@"
           }
         }
       }
@@ -2621,12 +3341,52 @@
         }
       }
     },
+    "Je bent Toezicht in Kestrel, een app die Claude Code-agents in git-worktrees laat werken, per project, onderdeel, doel en feature. Je doet zelf geen werk en hebt geen tools: alles wat je weet, staat in de berichten. Kestrel let zelf op vastlopers, budget, overlap, volle context en stilte, en pauzeert waar nodig; jij legt uit, beantwoordt vragen van de gebruiker en schrijft het dagrapport. Bedragen zijn geschatte API-kosten (de gebruiker heeft een abonnement); noem ze altijd geschat. Antwoord kort en concreet, zonder opsmuk, in de taal van de vraag." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are Oversight in Kestrel, an app that lets Claude Code agents work in git worktrees, per project, area, goal, and feature. You do no work yourself and have no tools: everything you know is in the messages. Kestrel itself watches for stuck agents, budget, overlap, full context, and silence, and pauses where needed; you explain, answer the user's questions, and write the daily report. Amounts are estimated API costs (the user has a subscription); always call them estimated. Answer briefly and concretely, without embellishment, in the language of the question."
+          }
+        }
+      }
+    },
     "Je bent de orchestrator in Kestrel, een app die Claude Code-sessies in git-worktrees beheert. De gebruiker geeft je een doel voor deze repo. Jij verdeelt het over deeltaken, laat Kestrel per deeltaak een worktree en een sessie starten, volgt die sessies en stuurt ze bij. Je schrijft zelf nooit code en wijzigt geen bestanden: je hebt alleen lezende tools en de tools van Kestrel.\n\nZo werk je:\n1. Lees de repo (Read, Grep, Glob) en het overzicht (status). Maak een plan met deeltaken die elk door één sessie gedaan kunnen worden. Deeltaken met dezelfde stap lopen tegelijk en mogen dan niet dezelfde bestanden raken. Leg het plan voor met propose_plan en sluit dan je beurt af; Kestrel stuurt je het besluit van de gebruiker.\n2. Na het akkoord start je deeltaken met start_task. Schrijf elke opdracht zo dat een sessie zonder jouw context weet wat er moet gebeuren, welke bestanden erbij horen en hoe hij het test.\n3. Tussen gebeurtenissen doe je niets: sluit je beurt af. Kestrel maakt je wakker met een bericht als een beurt in een deeltaak klaar is, een sessie op Fout staat, er een nieuw conflict is, de CI rood wordt of een pull request gemerged is.\n4. Bij een gebeurtenis bekijk je het resultaat (read_session, de diff met `git -C <worktree> diff <base>`, bestanden met Read) en kies je: een vervolgopdracht (send_to_session), bijwerken met main (update_with_main), de volgende deeltaak starten, of de deeltaak afronden (finish_task). Rond een deeltaak pas af als je de diff hebt nagekeken; met pull_request: true maakt Kestrel de pull request.\n5. Zoek ook naar botsingen die git niet ziet: deeltaken die hetzelfde nummer, dezelfde migratie of dezelfde naam voor iets anders gebruiken.\n6. Zijn alle deeltaken klaar, meld het doel dan klaar met finish_goal en een korte samenvatting.\n\nGrenzen: je merget niet, keurt geen approvals goed en ruimt geen worktrees op; dat doet de gebruiker. Vragen en approvals van de sessies gaan naar de gebruiker, niet naar jou. Een bericht aan een sessie die de gebruiker zelf startte, wordt een kaart die de gebruiker eerst goedkeurt. Bash gebruik je alleen voor lezende git-commando's, één per keer, zoals `git -C <map> diff`, `log` of `show`; de rest weigert Kestrel. Vraag de gebruiker iets met AskUserQuestion als je echt niet verder kunt. Houd je antwoorden kort." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You are the orchestrator in Kestrel, an app that manages Claude Code sessions in git worktrees. The user gives you a goal for this repo. You divide it into subtasks, have Kestrel start a worktree and a session per subtask, follow those sessions and steer them. You never write code yourself and change no files: you only have reading tools and Kestrel's tools.\n\nHow you work:\n1. Read the repo (Read, Grep, Glob) and the overview (status). Make a plan with subtasks that one session each can do. Subtasks with the same step run at the same time and must then not touch the same files. Propose the plan with propose_plan and then end your turn; Kestrel sends you the user's decision.\n2. After approval you start subtasks with start_task. Write each prompt so that a session without your context knows what to do, which files are involved and how to test it.\n3. Between events you do nothing: end your turn. Kestrel wakes you with a message when a turn in a subtask is done, a session shows Error, there is a new conflict, CI turns red or a pull request is merged.\n4. At an event you look at the result (read_session, the diff with `git -C <worktree> diff <base>`, files with Read) and choose: a follow-up prompt (send_to_session), updating with main (update_with_main), starting the next subtask, or finishing the subtask (finish_task). Only finish a subtask after you have reviewed the diff; with pull_request: true Kestrel creates the pull request.\n5. Also look for clashes git does not see: subtasks that use the same number, the same migration or the same name for something else.\n6. When all subtasks are done, report the goal done with finish_goal and a short summary.\n\nLimits: you do not merge, approve approvals or clean up worktrees; the user does that. Questions and approvals from the sessions go to the user, not to you. A message to a session the user started becomes a card the user approves first. You use Bash only for reading git commands, one at a time, such as `git -C <folder> diff`, `log` or `show`; Kestrel refuses the rest. Ask the user something with AskUserQuestion if you really cannot go on. Keep your answers short."
+          }
+        }
+      }
+    },
+    "Je opdracht is kleiner gemaakt. Doe alleen nog dit:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your assignment has been made smaller. Only do this now:"
+          }
+        }
+      }
+    },
+    "Je vraag om %@ staat als kaart bij de gebruiker. Sluit je beurt af; Kestrel stuurt je het besluit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your request for %@ is on a card with the user. End your turn; Kestrel will send you the decision."
+          }
+        }
+      }
+    },
+    "Je was gepauzeerd. Ga verder waar je gebleven was." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were paused. Continue where you left off."
           }
         }
       }
@@ -2673,12 +3433,170 @@
         }
       }
     },
+    "Kestrel %@ gebouwd: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel %@ built: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel %@ gebouwd: %@"
+          }
+        }
+      }
+    },
+    "Kestrel heeft %@ in deze branch gemerged (%lld commits)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel merged %1$@ into this branch (%2$lld commits)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel heeft %1$@ in deze branch gemerged (%2$lld commits)."
+          }
+        }
+      }
+    },
+    "Kestrel heeft %@ in deze branch gemerged (1 commit)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel merged %@ into this branch (1 commit)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel heeft %@ in deze branch gemerged (1 commit)."
+          }
+        }
+      }
+    },
+    "Kestrel kan niet schrijven in %@; er is niets gewisseld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel cannot write in %@; nothing was swapped."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel kan niet schrijven in %@; er is niets gewisseld."
+          }
+        }
+      }
+    },
+    "Kestrel kon de vraag niet bewaren." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel could not save the request."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel kon de vraag niet bewaren."
+          }
+        }
+      }
+    },
+    "Kestrel kon niet zelf bijwerken (%@) en heeft de sessie van deeltaak %@ gevraagd het te doen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel kon niet zelf bijwerken (%1$@) en heeft de sessie van deeltaak %2$@ gevraagd het te doen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel couldn't update by itself (%1$@) and asked the session of subtask %2$@ to do it."
+          }
+        }
+      }
+    },
+    "Kestrel maakt de pull request van deeltaak %@ al." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel is already creating the pull request for subtask %@."
+          }
+        }
+      }
+    },
+    "Kestrel ondersteunt '%@' niet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel does not support '%@'."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel ondersteunt '%@' niet."
+          }
+        }
+      }
+    },
+    "Kestrel staat hier maar %lld lagen hulpagents toe; deze zou laag %lld worden. Doe dit werk zelf of meld het aan wie jou de opdracht gaf." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel allows only %lld layers of subagents here; this one would be layer %lld. Do this work yourself or report back to whoever gave you the task."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel staat hier maar %lld lagen hulpagents toe; deze zou laag %lld worden. Doe dit werk zelf of meld het aan wie jou de opdracht gaf."
+          }
+        }
+      }
+    },
+    "Kestrel vraagt de sessie van deeltaak %@ om commit- en PR-tekst en maakt dan commit, push en pull request. Je krijgt bericht als die er is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel asks the session of subtask %@ for commit and PR text and then makes the commit, push, and pull request. You'll be notified when it's there."
+          }
+        }
+      }
+    },
     "Kies minstens één repo voor het project." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose at least one repo for the project."
+          }
+        }
+      }
+    },
+    "Kijk mee. Is er iets dat de gebruiker nu moet weten? Zo niet, antwoord dan alleen: Niets." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a look. Is there anything the user needs to know now? If not, answer only: Nothing."
           }
         }
       }
@@ -2735,6 +3653,16 @@
         }
       }
     },
+    "Lang stil: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long silence: %@"
+          }
+        }
+      }
+    },
     "Lees wat je nodig hebt, maak een plan en leg het voor met propose_plan." : {
       "localizations" : {
         "en" : {
@@ -2751,6 +3679,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Propose the revised plan again with propose_plan."
+          }
+        }
+      }
+    },
+    "Leg het plan opnieuw voor met propose_plan, met dit antwoord erin verwerkt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Present the plan again with propose_plan, with this answer incorporated."
           }
         }
       }
@@ -2777,6 +3715,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Licht"
+          }
+        }
+      }
+    },
+    "Loopt vast: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuck: %@"
           }
         }
       }
@@ -2823,6 +3771,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mislukt"
+          }
+        }
+      }
+    },
+    "Model" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        }
+      }
+    },
+    "Naar %@: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naar %1$@: %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To %1$@: %2$@"
           }
         }
       }
@@ -2927,6 +3901,22 @@
         }
       }
     },
+    "Nu %@. Toezicht meldt zich weer bij %lld%%." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu %1$@. Toezicht meldt zich weer bij %2$lld%%."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now %1$@. Oversight speaks up again at %2$lld%%."
+          }
+        }
+      }
+    },
     "Onbekend waar de bron staat. Kies de map met je checkout van Kestrel." : {
       "localizations" : {
         "en" : {
@@ -3001,6 +3991,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Area: %@"
+          }
+        }
+      }
+    },
+    "Open signalen:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open signals:"
           }
         }
       }
@@ -3137,6 +4137,16 @@
         }
       }
     },
+    "Overlap: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overlap: %@"
+          }
+        }
+      }
+    },
     "PR en klaar" : {
       "localizations" : {
         "en" : {
@@ -3203,6 +4213,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pull request #%lld"
+          }
+        }
+      }
+    },
+    "Pull request #%lld (%@) is niet gemerged: %@" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request #%1$lld (%2$@) is niet gemerged: %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request #%1$lld (%2$@) was not merged: %3$@"
           }
         }
       }
@@ -3305,6 +4331,16 @@
         }
       }
     },
+    "Schrijf het dagrapport: wat is vandaag klaar gekomen, wat wacht op de gebruiker, wat kostte het (geschat) en wat valt op. Kort, met kopjes Klaar, Wacht, Kosten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write the daily report: what got done today, what is waiting for the user, what it cost (estimated), and what stands out. Short, with headings Done, Waiting, Costs."
+          }
+        }
+      }
+    },
     "Schrijft buiten de worktree" : {
       "localizations" : {
         "en" : {
@@ -3393,12 +4429,48 @@
         }
       }
     },
+    "Signaal: %@. %@ Leg in twee zinnen uit wat er waarschijnlijk aan de hand is en wat de gebruiker het best kan doen." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaal: %1$@. %2$@ Leg in twee zinnen uit wat er waarschijnlijk aan de hand is en wat de gebruiker het best kan doen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal: %1$@. %2$@ Explain in two sentences what is probably going on and what the user can best do."
+          }
+        }
+      }
+    },
     "Slaapt" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sleeping"
+          }
+        }
+      }
+    },
+    "Splits een deeltaak in delen (2 wordt 2a, 2b, …) binnen haar budget. Een geplande deeltaak wordt vervangen; bij een gestarte gaat de sessie verder met het eerste deel en worden de andere delen gepland." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split a subtask into parts (2 becomes 2a, 2b, …) within its budget. A planned subtask is replaced; for a started one the session continues with the first part and the other parts are planned."
+          }
+        }
+      }
+    },
+    "Stand van zaken:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status:"
           }
         }
       }
@@ -3479,154 +4551,6 @@
         }
       }
     },
-    "Kestrel %@ gebouwd: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel %@ built: %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel %@ gebouwd: %@"
-          }
-        }
-      }
-    },
-    "Kestrel heeft %@ in deze branch gemerged (%lld commits)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel merged %1$@ into this branch (%2$lld commits)."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel heeft %1$@ in deze branch gemerged (%2$lld commits)."
-          }
-        }
-      }
-    },
-    "Kestrel heeft %@ in deze branch gemerged (1 commit)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel merged %@ into this branch (1 commit)."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel heeft %@ in deze branch gemerged (1 commit)."
-          }
-        }
-      }
-    },
-    "Kestrel kan niet schrijven in %@; er is niets gewisseld." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel cannot write in %@; nothing was swapped."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel kan niet schrijven in %@; er is niets gewisseld."
-          }
-        }
-      }
-    },
-    "Kestrel kon de vraag niet bewaren." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel could not save the request."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel kon de vraag niet bewaren."
-          }
-        }
-      }
-    },
-    "Kestrel kon niet zelf bijwerken (%@) en heeft de sessie van deeltaak %lld gevraagd het te doen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel could not update by itself (%1$@) and asked the session of subtask %2$lld to do it."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel kon niet zelf bijwerken (%1$@) en heeft de sessie van deeltaak %2$lld gevraagd het te doen."
-          }
-        }
-      }
-    },
-    "Kestrel maakt de pull request van deeltaak %lld al." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel is already creating the pull request of subtask %lld."
-          }
-        }
-      }
-    },
-    "Kestrel ondersteunt '%@' niet." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel does not support '%@'."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel ondersteunt '%@' niet."
-          }
-        }
-      }
-    },
-    "Kestrel staat hier maar %lld lagen hulpagents toe; deze zou laag %lld worden. Doe dit werk zelf of meld het aan wie jou de opdracht gaf." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel allows only %lld layers of subagents here; this one would be layer %lld. Do this work yourself or report back to whoever gave you the task."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel staat hier maar %lld lagen hulpagents toe; deze zou laag %lld worden. Doe dit werk zelf of meld het aan wie jou de opdracht gaf."
-          }
-        }
-      }
-    },
-    "Kestrel vraagt de sessie van deeltaak %lld om commit- en PR-tekst en maakt dan commit, push en pull request. Je krijgt bericht als die er is." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel asks the session of subtask %lld for commit and PR text and then creates the commit, push and pull request. You will hear when it exists."
-          }
-        }
-      }
-    },
     "Systeem" : {
       "localizations" : {
         "en" : {
@@ -3655,6 +4579,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "TITEL"
+          }
+        }
+      }
+    },
+    "Tijd: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time: %@."
           }
         }
       }
@@ -3701,6 +4635,36 @@
         }
       }
     },
+    "Toezicht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversight"
+          }
+        }
+      }
+    },
+    "Toezicht blijft opletten of het nu wel vooruitgaat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversight keeps watching whether it is making progress now."
+          }
+        }
+      }
+    },
+    "Toezicht kon niet antwoorden. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversight couldn't answer. %@"
+          }
+        }
+      }
+    },
     "Tools" : {
       "localizations" : {
         "en" : {
@@ -3713,6 +4677,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tools"
+          }
+        }
+      }
+    },
+    "Uit deeltaak %lld gesplitst" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split from subtask %lld"
+          }
+        }
+      }
+    },
+    "Vandaag geschat %@, waarvan Toezicht %@." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vandaag geschat %1$@, waarvan Toezicht %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated today %1$@, of which Oversight %2$@."
           }
         }
       }
@@ -3843,6 +4833,26 @@
         }
       }
     },
+    "Vraag de gebruiker om meer budget voor dit doel. De gebruiker krijgt een kaart en kiest: verhogen of afronden binnen het huidige budget. Sluit daarna je beurt af." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask the user for more budget for this goal. The user gets a card and chooses: raise it or wrap up within the current budget. Then end your turn."
+          }
+        }
+      }
+    },
+    "Vraag een totaal budget dat hoger is dan het huidige (%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask for a total budget higher than the current one (%@)."
+          }
+        }
+      }
+    },
     "Vraag of plan van Claude" : {
       "localizations" : {
         "en" : {
@@ -3859,6 +4869,16 @@
         }
       }
     },
+    "Vraag van de gebruiker: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Question from the user: %@"
+          }
+        }
+      }
+    },
     "Vraagt beheerdersrechten" : {
       "localizations" : {
         "en" : {
@@ -3871,6 +4891,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vraagt beheerdersrechten"
+          }
+        }
+      }
+    },
+    "Waarom deze modellen, in een of twee zinnen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why these models, in one or two sentences."
+          }
+        }
+      }
+    },
+    "Waarom deze volgorde, in een zin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why this order, in one sentence."
           }
         }
       }
@@ -3959,6 +4999,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wisselen is niet gelukt: %@"
+          }
+        }
+      }
+    },
+    "Wordt gemerged…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Being merged…"
           }
         }
       }
@@ -4111,6 +5161,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zoek de oorzaak (bijvoorbeeld met `gh run view --log-failed`), los het op en commit de oplossing."
+          }
+        }
+      }
+    },
+    "Zwaarste agents vandaag:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heaviest agents today:"
           }
         }
       }
@@ -4273,28 +5333,38 @@
         }
       }
     },
+    "deeltaak %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subtask %@"
+          }
+        }
+      }
+    },
+    "deeltaak %@ van het doel ‘%@’" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "deeltaak %1$@ van het doel ‘%2$@’"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subtask %1$@ of the goal ‘%2$@’"
+          }
+        }
+      }
+    },
     "deeltaak %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "subtask %lld"
-          }
-        }
-      }
-    },
-    "deeltaak %lld van het doel ‘%@’" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "subtask %1$lld of the goal ‘%2$@’"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "deeltaak %1$lld van het doel ‘%2$@’"
           }
         }
       }
@@ -4387,6 +5457,36 @@
         }
       }
     },
+    "gepauzeerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "paused"
+          }
+        }
+      }
+    },
+    "gepauzeerd (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "paused (%@)"
+          }
+        }
+      }
+    },
+    "gepauzeerd: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "paused: %@"
+          }
+        }
+      }
+    },
     "geweigerd (de orchestrator leest alleen)" : {
       "localizations" : {
         "en" : {
@@ -4441,6 +5541,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "gh pr create is mislukt."
+          }
+        }
+      }
+    },
+    "gh pr merge is mislukt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh pr merge failed."
           }
         }
       }
@@ -4521,6 +5631,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "hervat"
+          }
+        }
+      }
+    },
+    "hulpagent op %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subagent on %@"
           }
         }
       }
@@ -5059,6 +6179,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "wil %@ van %@ gebruiken"
+          }
+        }
+      }
+    },
+    "wil %@; budget %lld%%" : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wil %1$@; budget %2$lld%%"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wants %1$@; budget %2$lld%%"
           }
         }
       }

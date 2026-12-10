@@ -225,6 +225,19 @@ struct WaitingFocusView: View {
                     .frame(maxWidth: 860, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+        } else if let goal = model.orchestrator?.goalsToMerge.first(where: { $0.id == goalId }) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(goal.title).font(.title2.weight(.semibold))
+                    if let summary = goal.summary, !summary.isEmpty {
+                        Card { MarkdownText(text: summary).textSelection(.enabled).padding(12) }
+                    }
+                    GoalMergeView(goal: goal)
+                }
+                .padding(24)
+                .frame(maxWidth: 860, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         } else {
             missing
         }
@@ -254,7 +267,8 @@ struct WaitingFocusView: View {
 extension WaitingItem.Kind {
     var tint: Color {
         switch self {
-        case .approval, .question, .plan, .goalPlan, .message: .signalOrange
+        case .approval, .question, .plan, .goalPlan, .message, .model, .paused, .budget: .signalOrange
+        case .goalDone: .signalGreen
         case .review: .signalPurple
         case .failed: .signalRed
         }

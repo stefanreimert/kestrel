@@ -67,7 +67,7 @@ struct AgentTreeView: View {
 
     private var title: String {
         switch model.scope {
-        case .toezicht, .inbox: String(localized: "Toezicht")
+        case .toezicht, .inbox, .usage: String(localized: "Toezicht")
         case .project(let id): workspace.project(id)?.project.name ?? ""
         case .area(let id): workspace.area(id)?.area.displayName ?? ""
         }
@@ -75,7 +75,7 @@ struct AgentTreeView: View {
 
     private var scopeNodes: [AgentNode] {
         switch model.scope {
-        case .toezicht, .inbox: workspace.projects.flatMap(\.nodes)
+        case .toezicht, .inbox, .usage: workspace.projects.flatMap(\.nodes)
         case .project(let id): workspace.project(id)?.nodes ?? []
         case .area(let id): workspace.area(id)?.nodes ?? []
         }
@@ -88,7 +88,7 @@ struct AgentTreeView: View {
         let busy = workspace.busyCount(nodes)
         var parts: [String] = []
         switch model.scope {
-        case .toezicht, .inbox:
+        case .toezicht, .inbox, .usage:
             let count = workspace.projects.count
             parts.append(count == 1 ? String(localized: "1 project") : String(localized: "\(count) projecten"))
         case .area(let id):
@@ -105,7 +105,7 @@ struct AgentTreeView: View {
 
     private var waiting: [WaitingItem] {
         switch model.scope {
-        case .toezicht, .inbox: workspace.waiting
+        case .toezicht, .inbox, .usage: workspace.waiting
         case .project(let id): workspace.waiting(projectId: id)
         case .area(let id): workspace.waiting(areaId: id)
         }
@@ -137,7 +137,7 @@ struct AgentTreeView: View {
 
     private var rows: [Row] {
         switch model.scope {
-        case .toezicht, .inbox:
+        case .toezicht, .inbox, .usage:
             return workspace.projects.flatMap { project -> [Row] in
                 // The overview: goals and own features, without their subtasks.
                 let nodes = visible(project.nodes).map { Row.node($0, depth: 0) }
@@ -372,6 +372,7 @@ private struct NodeRow: View {
                     .truncationMode(.middle)
             }
             Spacer(minLength: 4)
+            NodeCost(node: node)
             if waiting {
                 Image(systemName: "hand.raised.fill")
                     .font(.caption)
@@ -443,6 +444,43 @@ private struct SubagentRow: View {
             parts.append("◌ " + activity)
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// "$6,10 / $10": what a goal or feature cost so far and its budget, both estimated (decision V).
+struct NodeCost: View {
+    var node: AgentNode
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let (spent, budget) = figures, spent >= 0.01 {
+            let hot = budget.map { $0 > 0 && spent / $0 * 100 >= Double(model.settings.supervision.budgetWarnPercent) } ?? false
+            HStack(spacing: 0) {
+                Text(Money.format(spent)).foregroundStyle(hot ? Color.signalOrange : Color.secondary)
+                if let budget { Text(verbatim: " / \(Money.format(budget))").foregroundStyle(.tertiary) }
+            }
+            .font(.caption.monospacedDigit())
+            .fixedSize()
+            .padding(.top, 1)
+            .help(budget == nil ? String(localized: "Geschatte kosten") : String(localized: "Geschatte kosten van het budget"))
+        }
+    }
+
+    private var figures: (Double, Double?)? {
+        let costs = model.costs
+        switch node.kind {
+        case .goal(let id):
+            guard let goal = model.orchestrator?.goals[id] else { return nil }
+            let status = costs.budgetStatus(goal: goal)
+            return (status.spentUsd, status.budgetUsd)
+        case .task(let goalId, let taskId):
+            guard let task = model.orchestrator?.tasks(goalId: goalId).first(where: { $0.id == taskId }) else { return nil }
+            return (costs.task(task), task.budgetUsd)
+        case .feature(let worktreeId):
+            let worktree = model.worktree(id: worktreeId)
+            return (costs.worktree(worktreeId), worktree.flatMap { costs.budget(ofWorktree: $0) })
+        }
     }
 }
 

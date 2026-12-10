@@ -78,3 +78,10 @@ tools `Agent` en `Bash`, `inner` met `Bash`). Elke `can_use_tool` is toegestaan,
 | `agent-tree-deny-depth.jsonl` (+ `.stdin.jsonl`) | `--agents`, `--settings '{"permissions":{"ask":["Agent"]}}'`, `--forward-subagent-text` | 1 bericht; de `Agent`-aanroep uit `outer` geweigerd | `outer` op de achtergrond; zijn `Agent`-aanroep geweigerd met een reden; hij gaat door |
 | `agent-tree-async.jsonl` (+ `.stdin.jsonl`) | `--agents` (`inner` op Sonnet) | 1 bericht | `outer` op de achtergrond (`result` vóór hij klaar is); van `inner` alleen `task_*`-events en zijn vraag (`agent_id`); de CLI begint zelf een tweede beurt |
 
+
+Fase 9 (10 december 2026, Claude Code 2.1.311), met `--model haiku --permission-mode acceptEdits
+--setting-sources user --strict-mcp-config`, in een tijdelijke map (paden vervangen door `/tmp/kestrel-probe/stuck`).
+
+| Bestand | Extra flags | Stdin | Wat het laat zien |
+| --- | --- | --- | --- |
+| `stuck-repeat.jsonl` | – | 1 bericht: draai een commando dat steeds met dezelfde fout faalt, vier keer, zonder iets te veranderen | Vier keer dezelfde `Bash`-aanroep met `is_error` en dezelfde uitvoer, zonder bewerking ertussen: de vastloper van Toezicht |

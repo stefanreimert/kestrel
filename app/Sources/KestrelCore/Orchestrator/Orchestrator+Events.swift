@@ -18,12 +18,12 @@ extension Orchestrator {
         let wasWorking = previous == .running || previous == .waiting
         switch session.status {
         case .review where wasWorking:
-            queueEvent(localized("Deeltaak \(task.number) (\(branch(of: task))): de beurt is klaar en de worktree heeft wijzigingen."), goalId: task.goalId)
+            queueEvent(localized("Deeltaak \(task.label) (\(branch(of: task))): de beurt is klaar en de worktree heeft wijzigingen."), goalId: task.goalId)
         case .idle where wasWorking:
-            queueEvent(localized("Deeltaak \(task.number) (\(branch(of: task))): de beurt is klaar, zonder wijzigingen in de worktree."), goalId: task.goalId)
+            queueEvent(localized("Deeltaak \(task.label) (\(branch(of: task))): de beurt is klaar, zonder wijzigingen in de worktree."), goalId: task.goalId)
         case .failed:
             let error = session.lastError ?? localized("onbekende fout")
-            queueEvent(localized("Deeltaak \(task.number) (\(branch(of: task))): de sessie staat op Fout: \(error)"), goalId: task.goalId)
+            queueEvent(localized("Deeltaak \(task.label) (\(branch(of: task))): de sessie staat op Fout: \(error)"), goalId: task.goalId)
         default:
             break
         }
@@ -35,7 +35,7 @@ extension Orchestrator {
         case .base(let worktreeId):
             guard let task = task(worktreeId: worktreeId), task.status == .started else { return }
             let files = signals.worktree(worktreeId)?.baseConflicts.joined(separator: ", ") ?? ""
-            queueEvent(localized("Deeltaak \(task.number) (\(branch(of: task))): nieuw conflict met \(signals.baseName) in \(files)."), goalId: task.goalId)
+            queueEvent(localized("Deeltaak \(task.label) (\(branch(of: task))): nieuw conflict met \(signals.baseName) in \(files)."), goalId: task.goalId)
         case .pair(let first, let second):
             let files = signals.overlaps.first { $0.first == first && $0.second == second }?.conflicts.joined(separator: ", ") ?? ""
             for (id, other) in [(first, second), (second, first)] {
@@ -46,7 +46,7 @@ extension Orchestrator {
                 if self.task(worktreeId: other)?.goalId != task.goalId, let worktree = try? database.worktree(id: other) {
                     otherName += " (\(owner(of: worktree, goalId: task.goalId)))"
                 }
-                queueEvent(localized("Deeltaak \(task.number) (\(branch(of: task))): nieuw conflict met \(otherName) in \(files)."), goalId: task.goalId)
+                queueEvent(localized("Deeltaak \(task.label) (\(branch(of: task))): nieuw conflict met \(otherName) in \(files)."), goalId: task.goalId)
                 // One line per pair is enough when both are subtasks of this goal.
                 if self.task(worktreeId: other)?.goalId == task.goalId { break }
             }
@@ -57,7 +57,7 @@ extension Orchestrator {
     public func checksFailed(_ worktree: Worktree, checks: [CheckRun]) {
         guard let id = worktree.id, let task = task(worktreeId: id) else { return }
         let failed = checks.filter { $0.bucket == .fail || $0.bucket == .cancel }.map(\.name).joined(separator: ", ")
-        queueEvent(localized("Deeltaak \(task.number) (\(worktree.branch)): de CI van pull request #\(worktree.prNumber ?? 0) is rood (\(failed))."), goalId: task.goalId)
+        queueEvent(localized("Deeltaak \(task.label) (\(worktree.branch)): de CI van pull request #\(worktree.prNumber ?? 0) is rood (\(failed))."), goalId: task.goalId)
     }
 
     /// A subtask's pull request was merged.
@@ -69,7 +69,7 @@ extension Orchestrator {
             var copy = task
             copy.record(localized("Pull request #\(info.number) gemerged"))
             saveTask(copy)
-            queueEvent(localized("Deeltaak \(task.number) (\(worktree.branch)): pull request #\(info.number) is gemerged."), goalId: goalId)
+            queueEvent(localized("Deeltaak \(task.label) (\(worktree.branch)): pull request #\(info.number) is gemerged."), goalId: goalId)
         }
     }
 

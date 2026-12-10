@@ -56,6 +56,7 @@ public struct AgentRunRecord: Codable, Hashable, Sendable, Identifiable, Fetchab
         startedAt = node.startedAt
         endedAt = node.endedAt
         outputFile = node.outputFile
+        estimatedCostUsd = node.costUsd
     }
 
     public mutating func didInsert(_ inserted: InsertionSuccess) {
@@ -63,12 +64,14 @@ public struct AgentRunRecord: Codable, Hashable, Sendable, Identifiable, Fetchab
     }
 
     public var node: SubagentNode {
-        SubagentNode(id: taskId, kind: kind, toolUseId: toolUseId, parentId: parentTaskId, depth: depth, name: name,
+        var node = SubagentNode(id: taskId, kind: kind, toolUseId: toolUseId, parentId: parentTaskId, depth: depth, name: name,
                      subject: subject, prompt: prompt, model: model, report: report, status: status,
                      isBackground: isBackground,
                      usage: TokenUsage(input: inputTokens, output: outputTokens, cacheRead: cacheReadTokens,
                                        cacheCreation: cacheCreationTokens),
                      toolUses: toolUses, startedAt: startedAt, endedAt: endedAt, outputFile: outputFile)
+        node.costUsd = estimatedCostUsd ?? 0
+        return node
     }
 }
 

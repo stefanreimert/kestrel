@@ -86,6 +86,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             case .plan:
                 content.body = Self.firstLine(of: request.plan ?? "")
                 content.categoryIdentifier = Category.question
+            case .model:
+                let wanted = ModelChoice(cliModel: request.input["model"]?.string)?.shortName ?? "?"
+                content.title = String(localized: "\(session.title): een hulpagent wil naar \(wanted)")
+                content.body = record.details ?? ""
+                content.categoryIdentifier = Category.question
             }
         case .review(let sessionId):
             guard let session = model.session(id: sessionId) else { return }
@@ -105,6 +110,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             content.body = until.map {
                 String(localized: "Sessies wachten tot \($0.formatted(date: .omitted, time: .shortened)). Lopende beurten maken hun werk af.")
             } ?? String(localized: "Sessies wachten. Lopende beurten maken hun werk af.")
+        case .paused(let sessionId):
+            guard let session = model.session(id: sessionId) else { return }
+            identifier = "paused-\(sessionId)"
+            content.title = String(localized: "\(session.title) is gepauzeerd")
+            content.body = session.pause?.text ?? ""
+            content.threadIdentifier = "session-\(sessionId)"
+            content.userInfo = ["sessionId": sessionId]
         case .requestClosed:
             return
         }
@@ -202,9 +214,56 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             identifier = "goal-done-\(goalId)"
             content.title = String(localized: "\(model.repo(id: id)?.name ?? ""): het doel is klaar")
             content.body = summary.isEmpty ? String(localized: "De orchestrator heeft het doel afgerond.") : Self.firstLine(of: summary)
+        case .budgetRequested(let goalId, let id):
+            repoId = id
+            identifier = "goal-budget-\(goalId)"
+            let goal = model.orchestrator?.goals[goalId]
+            content.title = String(localized: "\(goal?.title ?? "") vraagt meer budget")
+            content.body = goal?.budgetRequest.map {
+                String(localized: "Naar \(Money.format($0.amountUsd)): \($0.reason)")
+            } ?? ""
         }
         content.userInfo = ["kind": "orchestrator", "repoId": repoId]
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+    }
+
+    /// A signal of Toezicht that needs you: a stuck agent, a budget (decision X).
+    func post(signal: SignalRecord) {
+        guard let center, let model, model.settings.notificationsEnabled, let id = signal.id else { return }
+        let content = UNMutableNotificationContent()
+        content.title = signal.title
+        content.body = signal.text
+        content.sound = .default
+        content.categoryIdentifier = Category.plain
+        content.threadIdentifier = "toezicht"
+        content.userInfo = ["kind": "toezicht"]
+        center.add(UNNotificationRequest(identifier: "signal-\(id)", content: content, trigger: nil))
+    }
+
+    /// Toezicht's daily report.
+    func post(report: SupervisorMessage) {
+        guard let center, let model, model.settings.notificationsEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Dagrapport van Toezicht")
+        content.body = Self.firstLine(of: report.text)
+        content.categoryIdentifier = Category.plain
+        content.threadIdentifier = "toezicht"
+        content.userInfo = ["kind": "toezicht"]
+        center.add(UNNotificationRequest(identifier: "report-\(Int(report.at.timeIntervalSince1970))", content: content, trigger: nil))
+    }
+
+    /// 80% of the 5-hour limit (Gebruik › Bij het limiet): with the heaviest agents of today.
+    func post(limitWarning percent: Int, heaviest: [String]) {
+        guard let center, let model, model.settings.notificationsEnabled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "5-uurslimiet op \(percent)%")
+        let hold = model.settings.supervision.limitHoldPercent
+        content.body = heaviest.isEmpty ? String(localized: "Bij \(hold)% start Kestrel geen nieuwe agents meer.")
+            : String(localized: "Zwaarste agents: \(heaviest.joined(separator: ", ")). Bij \(hold)% start Kestrel geen nieuwe agents meer.")
+        content.sound = .default
+        content.categoryIdentifier = Category.plain
+        content.userInfo = ["kind": "usage"]
+        center.add(UNNotificationRequest(identifier: "limit-warning", content: content, trigger: nil))
     }
 
     /// "a.swift, b.swift en 3 meer".
@@ -253,6 +312,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         guard let model else { return }
         if kind == "update" {
             if action != UNNotificationDismissActionIdentifier { model.showUpdates() }
+            return
+        }
+        if kind == "toezicht" || kind == "usage" {
+            if action != UNNotificationDismissActionIdentifier {
+                model.show(kind == "usage" ? .usage : .toezicht)
+                open(nil)
+            }
             return
         }
         // "conflictOverview": a notification from before v0.6.0, when the screen had that name.

@@ -24,6 +24,8 @@ struct FocusView: View {
         switch model.selection {
         case .toezicht, nil:
             ToezichtView(workspace: workspace)
+        case .usage:
+            UsageView()
         case .project(let id):
             if let project = model.project(id: id) { ProjectOverviewView(project: project, workspace: workspace).id(id) } else { gone }
         case .area(let id):
@@ -61,93 +63,6 @@ struct Crumb: View {
             .foregroundStyle(.secondary)
             .lineLimit(1)
             .truncationMode(.middle)
-    }
-}
-
-// MARK: - Toezicht
-
-/// Toezicht's overview: for now what runs per project and where worktrees collide (fase 5); signals about budget
-/// and agents that are stuck follow in fase 9.
-struct ToezichtView: View {
-    var workspace: Workspace
-
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Toezicht").font(.title2.weight(.semibold))
-                    Text("Toezicht doet zelf geen werk en verdeelt niets. Het kijkt over alle projecten mee: hier zie je wat er loopt, wat op je wacht en waar worktrees met elkaar botsen.")
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if workspace.projects.isEmpty {
-                    ContentUnavailableView {
-                        Label("Nog geen projecten", systemImage: "square.stack.3d.up")
-                    } description: {
-                        Text("Een project is één klant of product, met één of meer repo’s en vaste onderdelen.")
-                    } actions: {
-                        Button("Nieuw project…") { model.showNewProject = true }
-                    }
-                }
-                ForEach(workspace.projects) { project in
-                    projectCard(project)
-                }
-            }
-            .padding(24)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private func projectCard(_ branch: ProjectBranch) -> some View {
-        let nodes = branch.nodes
-        let goals = nodes.filter(\.isGoal).count
-        let busy = workspace.busyCount(nodes)
-        let waiting = workspace.waiting(projectId: branch.id).count
-        return Card {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    RoundedRectangle(cornerRadius: 3).fill(branch.project.color.tint).frame(width: 10, height: 10)
-                    Button(branch.project.name) { model.show(.project(branch.id)) }
-                        .buttonStyle(.link)
-                        .font(.headline)
-                    Spacer()
-                    if waiting > 0 {
-                        Button(waiting == 1 ? String(localized: "1 wacht op jou") : String(localized: "\(waiting) wachten op jou")) {
-                            model.openInbox(workspace.waiting(projectId: branch.id).first?.id)
-                        }
-                        .controlSize(.small)
-                    }
-                }
-                Text([goals == 1 ? String(localized: "1 doel") : String(localized: "\(goals) doelen"),
-                      busy == 1 ? String(localized: "1 agent bezig") : String(localized: "\(busy) agents bezig")]
-                    .joined(separator: " · "))
-                    .font(.callout).foregroundStyle(.secondary)
-                ForEach(branch.repoIds, id: \.self) { repoId in
-                    if let repo = model.repo(id: repoId) { repoSignals(repo) }
-                }
-            }
-            .padding(12)
-        }
-    }
-
-    /// "kasboek: 2 conflicten · Bekijken", from the signals of fase 5.
-    @ViewBuilder private func repoSignals(_ repo: Repo) -> some View {
-        let count = model.signalMonitor?.signals[repo.id ?? -1]?.attentionCount ?? 0
-        HStack(spacing: 6) {
-            Image(systemName: count > 0 ? "exclamationmark.triangle.fill" : "checkmark.circle")
-                .foregroundStyle(count > 0 ? Color.signalOrange : Color.secondary)
-            Text(repo.name)
-            Text(count == 0 ? String(localized: "geen botsingen") : count == 1 ? String(localized: "1 punt vraagt aandacht")
-                 : String(localized: "\(count) punten vragen aandacht"))
-                .foregroundStyle(.secondary)
-            Spacer()
-            Button("Botsingen en mergevolgorde") { model.selection = .orchestrator(repo.id ?? -1) }
-                .controlSize(.small)
-        }
-        .font(.callout)
     }
 }
 
@@ -329,6 +244,9 @@ struct GoalFocusView: View {
                     Text(goal.text).textSelection(.enabled)
                     if let summary = goal.summary, !summary.isEmpty {
                         Card { MarkdownText(text: summary).textSelection(.enabled).padding(12) }
+                    }
+                    if goal.mergePlan != nil {
+                        GoalMergeView(goal: model.orchestrator?.goalsToMerge.first { $0.id == goalId } ?? goal)
                     }
                     if let sessionId = goal.sessionId {
                         Button("Gesprek van de orchestrator") { model.selection = .session(sessionId) }

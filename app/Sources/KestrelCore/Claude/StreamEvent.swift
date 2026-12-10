@@ -1,7 +1,7 @@
 import Foundation
 
 /// Token counts of one API turn (`result.usage`) or one message (`assistant.message.usage`).
-public struct TokenUsage: Sendable, Equatable, Codable {
+public struct TokenUsage: Sendable, Hashable, Codable {
     public var input: Int
     public var output: Int
     public var cacheRead: Int
@@ -202,6 +202,8 @@ public struct ResultInfo: Sendable, Equatable {
     public var resultText: String?
     /// Largest context window among the models used, from `modelUsage`.
     public var contextWindow: Int?
+    /// Per model since the session began, also across `--resume` (NOTES, "Tokens en limieten").
+    public var modelUsage: [String: ModelTotals] = [:]
 
     /// The turn was cut short by an interrupt or SIGINT.
     public var wasInterrupted: Bool {
@@ -353,7 +355,8 @@ public enum StreamEvent: Sendable, Equatable {
             totalCostUsd: json["total_cost_usd"]?.double,
             permissionDenials: json["permission_denials"]?.array?.count ?? 0,
             resultText: json["result"]?.string,
-            contextWindow: windows.max())
+            contextWindow: windows.max(),
+            modelUsage: (json["modelUsage"]?.object ?? [:]).compactMapValues(ModelTotals.init(modelUsage:)))
     }
 }
 

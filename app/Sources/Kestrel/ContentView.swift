@@ -15,7 +15,14 @@ struct ContentView: View {
                 ContentUnavailableView("Kestrel kan niet starten", systemImage: "exclamationmark.triangle", description: Text(error))
             } else {
                 let workspace = model.workspace
-                if model.layout == .board {
+                if model.scope == .usage {
+                    NavigationSplitView {
+                        WorkspaceSidebar(workspace: workspace)
+                            .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
+                    } detail: {
+                        UsageView()
+                    }
+                } else if model.layout == .board {
                     NavigationSplitView {
                         WorkspaceSidebar(workspace: workspace)
                             .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
@@ -123,7 +130,8 @@ private struct StatusLine: View {
         } label: {
             HStack(spacing: 6) {
                 Circle().fill(busy > 0 ? Color.signalGreen : Color.secondary).frame(width: 7, height: 7)
-                Text(Self.text(busy: busy, waiting: waiting, queued: model.sessions?.queue.count ?? 0))
+                Text(Self.text(busy: busy, waiting: waiting, queued: model.sessions?.queue.count ?? 0,
+                               fiveHour: model.sessions?.rateLimit?.fiveHourUtilization))
                     .monospacedDigit()
             }
             .font(.callout)
@@ -133,10 +141,11 @@ private struct StatusLine: View {
         .help("Voor jou openen")
     }
 
-    static func text(busy: Int, waiting: Int, queued: Int) -> String {
+    static func text(busy: Int, waiting: Int, queued: Int, fiveHour: Double? = nil) -> String {
         var parts = [busy == 1 ? String(localized: "1 agent bezig") : String(localized: "\(busy) agents bezig")]
         if queued > 0 { parts.append(String(localized: "\(queued) in wachtrij")) }
         parts.append(waiting == 1 ? String(localized: "1 wacht op jou") : String(localized: "\(waiting) wachten op jou"))
+        if let fiveHour { parts.append(String(localized: "5 uur \(Int((fiveHour * 100).rounded()))%")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -171,6 +180,7 @@ struct WorkspaceSidebar: View {
             Section {
                 toezichtRow.tag(AppModel.Scope.toezicht)
                 inboxRow.tag(AppModel.Scope.inbox)
+                Label("Gebruik", systemImage: "chart.bar").tag(AppModel.Scope.usage)
             }
             Section("Projecten") {
                 // One flat list: project and area ids overlap, and nested ForEach in a List mixes up rows with the
@@ -212,7 +222,8 @@ struct WorkspaceSidebar: View {
     }
 
     private var toezichtRow: some View {
-        let attention = model.repos.compactMap { $0.id.flatMap { model.signalMonitor?.signals[$0]?.attentionCount } }.reduce(0, +)
+        let attention = (model.supervisor?.attentionCount ?? 0)
+            + model.repos.compactMap { $0.id.flatMap { model.signalMonitor?.signals[$0]?.attentionCount } }.reduce(0, +)
         return HStack {
             Label("Toezicht", systemImage: "eye")
             Spacer()

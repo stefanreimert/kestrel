@@ -41,6 +41,18 @@ public struct OrchestratorGoal: Codable, Hashable, Sendable, Identifiable, Fetch
     public var endedAt: Date?
     /// The area the goal was started in (PLAN, fase 7); nil = *Meerdere onderdelen* of the repo's project.
     public var areaId: Int64?
+    /// Budget of the whole goal in estimated dollars (decision W); set when the goal starts.
+    public var budgetUsd: Double?
+    /// *Waarom deze modellen*: the orchestrator's reason for the models in its plan.
+    public var modelReason: String?
+    /// A question of the orchestrator in its plan card, answered with the decision.
+    public var planQuestion: PlanQuestion?
+    /// The orchestrator asks for more budget (the *Budget* card), until the user answers.
+    public var budgetRequest: BudgetRequest?
+    /// *Klaar om te mergen*: the order the orchestrator proposed when the goal was done, and how merging went.
+    public var mergePlan: MergePlan?
+    /// Keeps running when the weekly limit is almost used up (Gebruik › Bij het limiet).
+    public var pinned: Bool = false
 
     public static let databaseTableName = "orchestratorGoal"
 
@@ -110,6 +122,12 @@ public struct OrchestratorTask: Codable, Hashable, Sendable, Identifiable, Fetch
     public var status: TaskStatus
     public var log: [TaskLogEntry]
     public var createdAt: Date
+    /// The model the orchestrator chose for this feature; nil = the repo's default.
+    public var model: ModelChoice?
+    /// This feature's part of the goal's budget, in estimated dollars.
+    public var budgetUsd: Double?
+    /// "a" or "b" after a split (1 → 1a and 1b).
+    public var part: String?
 
     public static let databaseTableName = "orchestratorTask"
 
