@@ -382,6 +382,7 @@ public final class AppDatabase: Sendable {
                 t.add(column: "budgetUsd", .double)
                 t.add(column: "modelReason", .text)
                 t.add(column: "planQuestion", .text)
+                t.add(column: "budgetRequest", .text)
                 t.add(column: "pinned", .boolean).notNull().defaults(to: false)
             }
             try db.alter(table: "orchestratorTask") { t in
@@ -694,7 +695,7 @@ extension AppDatabase {
     /// Subtasks of a goal by number.
     public func tasks(goalId: Int64) throws -> [OrchestratorTask] {
         try writer.read { db in
-            try OrchestratorTask.filter(Column("goalId") == goalId).order(Column("number"), Column("id")).fetchAll(db)
+            try OrchestratorTask.filter(Column("goalId") == goalId).order(Column("number"), Column("part"), Column("id")).fetchAll(db)
         }
     }
 }

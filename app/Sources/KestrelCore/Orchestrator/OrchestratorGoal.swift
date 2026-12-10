@@ -47,6 +47,8 @@ public struct OrchestratorGoal: Codable, Hashable, Sendable, Identifiable, Fetch
     public var modelReason: String?
     /// A question of the orchestrator in its plan card, answered with the decision.
     public var planQuestion: PlanQuestion?
+    /// The orchestrator asks for more budget (the *Budget* card), until the user answers.
+    public var budgetRequest: BudgetRequest?
     /// Keeps running when the weekly limit is almost used up (Gebruik › Bij het limiet).
     public var pinned: Bool = false
 

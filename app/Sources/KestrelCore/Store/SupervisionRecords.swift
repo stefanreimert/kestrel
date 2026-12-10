@@ -223,3 +223,16 @@ public struct SupervisorMessage: Codable, Hashable, Sendable, Identifiable, Fetc
         id = inserted.rowID
     }
 }
+
+/// The orchestrator asks for more budget (`request_budget`): the *Budget* card.
+public struct BudgetRequest: Codable, Hashable, Sendable {
+    public var amountUsd: Double
+    public var reason: String
+    public var at: Date
+
+    public init(amountUsd: Double, reason: String, at: Date = Date()) {
+        self.amountUsd = amountUsd
+        self.reason = reason
+        self.at = at
+    }
+}

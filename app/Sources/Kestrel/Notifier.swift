@@ -209,6 +209,14 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             identifier = "goal-done-\(goalId)"
             content.title = String(localized: "\(model.repo(id: id)?.name ?? ""): het doel is klaar")
             content.body = summary.isEmpty ? String(localized: "De orchestrator heeft het doel afgerond.") : Self.firstLine(of: summary)
+        case .budgetRequested(let goalId, let id):
+            repoId = id
+            identifier = "goal-budget-\(goalId)"
+            let goal = model.orchestrator?.goals[goalId]
+            content.title = String(localized: "\(goal?.title ?? "") vraagt meer budget")
+            content.body = goal?.budgetRequest.map {
+                String(localized: "Naar \(Money.format($0.amountUsd)): \($0.reason)")
+            } ?? ""
         }
         content.userInfo = ["kind": "orchestrator", "repoId": repoId]
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))

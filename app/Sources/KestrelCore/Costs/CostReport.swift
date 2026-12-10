@@ -313,7 +313,8 @@ public enum Money {
         let formatter = NumberFormatter()
         formatter.locale = locale
         formatter.numberStyle = .decimal
-        let whole = abs(usd) >= 20 && usd.rounded() == usd || abs(usd) >= 100
+        // "$12", "$5,70", "$0,04", "$1.240": whole amounts and large ones without cents.
+        let whole = usd.rounded() == usd || abs(usd) >= 100
         formatter.minimumFractionDigits = whole ? 0 : 2
         formatter.maximumFractionDigits = whole ? 0 : 2
         return "$" + (formatter.string(from: NSNumber(value: usd)) ?? String(format: "%.2f", usd))

@@ -199,8 +199,8 @@ final class OrchestratorHarness {
         let list = await server.reply(to: ["jsonrpc": "2.0", "id": 1, "method": "tools/list"]) { _, _ in .init("") }
         let tools = try #require(list?["result"]?["tools"]?.array)
         let names = tools.compactMap { $0["name"]?.string }
-        #expect(names == ["propose_plan", "status", "start_task", "send_to_session", "update_with_main", "read_session",
-                          "finish_task", "finish_goal"])
+        #expect(names == ["propose_plan", "request_budget", "split_task", "status", "start_task", "send_to_session",
+                          "update_with_main", "read_session", "finish_task", "finish_goal"])
         // Merging and approving stay with the user (SPEC, "Orchestrator": grenzen).
         #expect(!names.contains { $0.contains("merge") || $0.contains("approve") || $0.contains("remove") })
         for tool in tools {

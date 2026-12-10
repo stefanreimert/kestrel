@@ -17,9 +17,15 @@ extension Orchestrator {
     /// The user gave the goal another budget.
     public func budgetChanged(goalId: Int64, to amount: Double) {
         guard var goal = activeGoal(goalId) else { return }
+        let asked = goal.budgetRequest != nil
         goal.budgetUsd = amount
-        goals[goalId] = goal
-        queueEvent(localized("De gebruiker heeft het budget van dit doel op \(Money.format(amount)) gezet (geschat)."), goalId: goalId)
+        goal.budgetRequest = nil
+        save(goal)
+        if asked {
+            send(OrchestratorText.budgetGranted(amount), to: goal)
+        } else {
+            queueEvent(localized("De gebruiker heeft het budget van dit doel op \(Money.format(amount)) gezet (geschat)."), goalId: goalId)
+        }
         onChange?()
     }
 

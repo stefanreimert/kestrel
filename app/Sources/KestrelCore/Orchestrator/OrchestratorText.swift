@@ -42,9 +42,23 @@ public enum OrchestratorText {
         localized("Er kunnen in deze repo meer doelen tegelijk lopen, elk met een eigen orchestrator. Het overzicht (status) zegt bij elke worktree van wie hij is. Worktrees van een ander doel zijn niet van jou: je stuurt ze geen berichten. Raken ze dezelfde bestanden als jouw deeltaken, kies dan een volgorde die botsingen voorkomt; Kestrel meldt je nieuwe conflicten met die worktrees.")
     }
 
+    /// Budget and models (decision W, PLAN fase 9 task 2 and 3); added to the role.
+    public static var budgetAndModels: String {
+        localized("""
+            Budget en modellen: het doel heeft een budget in geschatte dollars (API-prijzen; de gebruiker heeft een \
+            abonnement). Verdeel het in je plan: geef elke deeltaak een budget_usd, samen minder dan het budget, en \
+            houd wat over voor jezelf. Kies per deeltaak een model: haiku voor eenvoudig of mechanisch werk, sonnet \
+            voor gewoon werk, opus alleen voor lastig ontwerp- of zoekwerk; zeg in model_reason kort waarom. Past het \
+            werk niet in het budget, vraag dan meer met request_budget, of splits een deeltaak met split_task. Heb je \
+            voor het plan een keuze van de gebruiker nodig, stel die vraag dan in propose_plan (question) met opties. \
+            Kestrel pauzeert een deeltaak waarvan het budget op is, en het hele doel als het doelbudget op is; de \
+            gebruiker kiest dan hoe het verdergaat.
+            """)
+    }
+
     /// The system prompt of a goal's orchestrator: the role, other goals, and the notes of its area.
     public static func systemPrompt(notes: String?) -> String {
-        var parts = [role, otherGoals]
+        var parts = [role, otherGoals, budgetAndModels]
         if let notes = notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
             // The sessions of its subtasks get the same notes (their worktrees are in the goal's area).
             parts.append(notes)
@@ -53,10 +67,12 @@ public enum OrchestratorText {
     }
 
     /// The first message of a goal: the goal, its area and the overview. The first line is the session's title.
-    public static func firstMessage(goal: String, area: String? = nil, digest: String, images: Int = 0) -> String {
+    public static func firstMessage(goal: String, area: String? = nil, budget: Double? = nil, digest: String,
+                                    images: Int = 0) -> String {
         localized("Doel: \(Session.title(for: goal))") + "\n\n"
             + localized("Het doel van de gebruiker:") + "\n\n" + goal + "\n\n"
             + (area.map { localized("Onderdeel: \($0)") + "\n\n" } ?? "")
+            + (budget.map { localized("Budget: \(Money.format($0)) (geschat), voor jou en alle deeltaken samen.") + "\n\n" } ?? "")
             + (images > 0 ? imagesNote + "\n\n" : "")
             + localized("Het overzicht:") + "\n\n" + digest + "\n\n"
             + localized("Lees wat je nodig hebt, maak een plan en leg het voor met propose_plan.")
@@ -66,6 +82,21 @@ public enum OrchestratorText {
     /// "Afbeeldingen en bestanden in een opdracht").
     static var imagesNote: String {
         localized("De gebruiker stuurde afbeeldingen mee. Alleen jij ziet ze; de sessies van je deeltaken niet. Zet wat een deeltaak ervan moet weten in zijn opdracht.")
+    }
+
+    /// The user answered the question in the plan card.
+    public static func planAnswer(question: String, answer: String) -> String {
+        localized("De gebruiker beantwoordde je vraag “\(question)”: \(answer)") + "\n\n"
+            + localized("Leg het plan opnieuw voor met propose_plan, met dit antwoord erin verwerkt.")
+    }
+
+    /// The *Budget* card: granted or not.
+    public static func budgetGranted(_ amount: Double) -> String {
+        localized("De gebruiker heeft het budget van dit doel verhoogd naar \(Money.format(amount)) (geschat). Ga verder.")
+    }
+
+    public static func budgetDeclined(_ amount: Double) -> String {
+        localized("De gebruiker verhoogt het budget niet. Rond het doel af binnen \(Money.format(amount)) (geschat): kies wat nog moet en wat kan vervallen.")
     }
 
     public static var planApproved: String {
@@ -95,7 +126,10 @@ public enum OrchestratorText {
 
     public static var tools: [MCPToolServer.Tool] {
         let reason: JSONValue = ["type": "string", "description": .string(localized("Waarom je dit doet, in één zin (komt in het logboek)."))]
-        let task: JSONValue = ["type": "integer", "description": .string(localized("Het nummer van de deeltaak in het plan."))]
+        let task: JSONValue = ["type": ["integer", "string"], "description": .string(localized("Het nummer van de deeltaak in het plan, zoals 2, of 2a na splitsen."))]
+        let model: JSONValue = ["type": "string", "enum": ["haiku", "sonnet", "opus"],
+                                "description": .string(localized("Het model van de sessie."))]
+        let budget: JSONValue = ["type": "number", "minimum": 0, "description": .string(localized("Het budget in geschatte dollars."))]
         return [
             .init(name: "propose_plan",
                   description: localized("Leg je plan voor aan de gebruiker als plankaart. Vervangt de deeltaken die nog niet gestart zijn. Sluit daarna je beurt af en wacht op het besluit."),
@@ -111,12 +145,58 @@ public enum OrchestratorText {
                                     "title": ["type": "string", "description": .string(localized("Korte titel, wordt ook de branchnaam."))],
                                     "prompt": ["type": "string", "description": .string(localized("De volledige opdracht voor de sessie."))],
                                     "step": ["type": "integer", "minimum": 1, "description": .string(localized("Stap 1 kan meteen; dezelfde stap mag tegelijk lopen; een hogere stap komt daarna."))],
+                                    "model": model,
+                                    "budget_usd": budget,
                                 ],
-                                "required": ["title", "prompt"],
+                                "required": ["title", "prompt", "model", "budget_usd"],
                             ],
                         ],
+                        "model_reason": ["type": "string", "description": .string(localized("Waarom deze modellen, in een of twee zinnen."))],
+                        "question": [
+                            "type": "object",
+                            "description": .string(localized("Een vraag aan de gebruiker in de plankaart, als je een keuze nodig hebt.")),
+                            "properties": [
+                                "question": ["type": "string"],
+                                "options": ["type": "array", "minItems": 2, "items": ["type": "string"]],
+                                "recommended": ["type": "integer", "minimum": 0, "description": .string(localized("Het nummer van de optie die jij aanraadt, vanaf 0."))],
+                            ],
+                            "required": ["question", "options"],
+                        ],
                     ],
-                    "required": ["summary", "tasks"],
+                    "required": ["summary", "tasks", "model_reason"],
+                  ]),
+            .init(name: "request_budget",
+                  description: localized("Vraag de gebruiker om meer budget voor dit doel. De gebruiker krijgt een kaart en kiest: verhogen of afronden binnen het huidige budget. Sluit daarna je beurt af."),
+                  inputSchema: [
+                    "type": "object",
+                    "properties": [
+                        "amount_usd": ["type": "number", "description": .string(localized("Het nieuwe totale budget van het doel in geschatte dollars."))],
+                        "reason": reason,
+                    ],
+                    "required": ["amount_usd", "reason"],
+                  ]),
+            .init(name: "split_task",
+                  description: localized("Splits een deeltaak in delen (2 wordt 2a, 2b, …) binnen haar budget. Een geplande deeltaak wordt vervangen; bij een gestarte gaat de sessie verder met het eerste deel en worden de andere delen gepland."),
+                  inputSchema: [
+                    "type": "object",
+                    "properties": [
+                        "task": task,
+                        "parts": [
+                            "type": "array", "minItems": 2,
+                            "items": [
+                                "type": "object",
+                                "properties": [
+                                    "title": ["type": "string"],
+                                    "prompt": ["type": "string"],
+                                    "model": model,
+                                    "budget_usd": budget,
+                                ],
+                                "required": ["title", "prompt", "model", "budget_usd"],
+                            ],
+                        ],
+                        "reason": reason,
+                    ],
+                    "required": ["task", "parts", "reason"],
                   ]),
             .init(name: "status",
                   description: localized("Het overzicht: het doel, de deeltaken en per worktree de branch, gewijzigde bestanden, achterstand, conflicten en pull request."),

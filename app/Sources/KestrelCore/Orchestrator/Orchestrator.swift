@@ -25,6 +25,8 @@ public enum OrchestratorAttention: Sendable, Equatable {
     /// The orchestrator wants to send a message to a session the user started.
     case messageCard(id: UUID, repoId: Int64)
     case goalDone(goalId: Int64, repoId: Int64, summary: String)
+    /// The orchestrator asks for more budget (the *Budget* card).
+    case budgetRequested(goalId: Int64, repoId: Int64)
 }
 
 /// A message from the orchestrator to a session the user started: it goes only after the user approves it
@@ -192,7 +194,11 @@ public final class Orchestrator: SessionHost {
         } else if let projectId {
             area = try database.crossArea(projectId: projectId)
         }
-        var goal = try database.insert(OrchestratorGoal(repoId: repoId, areaId: area?.id, text: text))
+        var goal = OrchestratorGoal(repoId: repoId, areaId: area?.id, text: text)
+        // The budget is fixed when the goal starts (decision W): a later change to the defaults does not move it.
+        let defaultBudget = try database.settings().goalBudgetUsd
+        goal.budgetUsd = area?.goalBudgetUsd ?? defaultBudget
+        goal = try database.insert(goal)
         guard let goalId = goal.id else { throw OrchestratorError.goalMissing }
         goals[goalId] = goal
         tasks[goalId] = []
@@ -202,7 +208,7 @@ public final class Orchestrator: SessionHost {
             let worktree = try await ensureWorktree(repo)
             let settings = try database.orchestratorSettings(repoId: repoId)
             let message = OrchestratorText.firstMessage(goal: text, area: try database.areaSummary(for: goal),
-                                                        digest: digest(goalId: goalId), images: images.count)
+                                                        budget: goal.budgetUsd, digest: digest(goalId: goalId), images: images.count)
             launchingGoal = goalId
             defer { launchingGoal = nil }
             let session = try sessions.startSession(worktreeId: worktree.id ?? -1, prompt: message, images: images,
