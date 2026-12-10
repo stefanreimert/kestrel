@@ -135,12 +135,18 @@ private struct SupervisionSettingsView: View {
                 }
                 Section {
                     LabeledContent("Per doel") {
-                        TextField("Per doel", value: money(\.goalBudgetUsd), format: .currency(code: "USD").precision(.fractionLength(0...2)))
-                            .labelsHidden().frame(width: 90).multilineTextAlignment(.trailing)
+                        HStack(spacing: 4) {
+                            Text(verbatim: "$").foregroundStyle(.secondary)
+                            TextField("Per doel", value: money(\.goalBudgetUsd), format: .number.precision(.fractionLength(0...2)))
+                                .labelsHidden().frame(width: 70).multilineTextAlignment(.trailing)
+                        }
                     }
                     LabeledContent("Per eigen feature") {
-                        TextField("Per eigen feature", value: money(\.featureBudgetUsd), format: .currency(code: "USD").precision(.fractionLength(0...2)))
-                            .labelsHidden().frame(width: 90).multilineTextAlignment(.trailing)
+                        HStack(spacing: 4) {
+                            Text(verbatim: "$").foregroundStyle(.secondary)
+                            TextField("Per eigen feature", value: money(\.featureBudgetUsd), format: .number.precision(.fractionLength(0...2)))
+                                .labelsHidden().frame(width: 70).multilineTextAlignment(.trailing)
+                        }
                     }
                 } header: {
                     Text("Budget")
