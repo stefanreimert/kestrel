@@ -50,11 +50,15 @@ struct ContentView: View {
         }
         .frame(minWidth: 1100, minHeight: 660)
         .overlay(alignment: .bottom) { noticeBar }
+        .overlay {
+            if model.showSearch { SearchPanel() }
+        }
         .sheet(isPresented: $model.showLinkRepo, onDismiss: { model.linkRepoProject = nil }) { LinkRepoSheet() }
         .sheet(item: $model.newWorktreeRepo) { NewWorktreeSheet(repo: $0) }
         .sheet(item: $model.repoSettings) { RepoSettingsSheet(repo: $0) }
         .sheet(item: $model.trustReview) { TrustReviewSheet(request: $0) }
         .sheet(isPresented: $model.showClaudeSetup) { ClaudeSetupSheet() }
+        .sheet(isPresented: $model.showWelcome, onDismiss: { model.closeWelcome() }) { WelcomeSheet() }
         .sheet(item: $model.newSession) { NewSessionSheet(request: $0) }
         .sheet(item: $model.newWork) { NewWorkSheet(request: $0) }
         .sheet(isPresented: $model.showNewProject) { NewProjectSheet() }
