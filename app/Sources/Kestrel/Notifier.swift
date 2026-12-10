@@ -86,6 +86,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             case .plan:
                 content.body = Self.firstLine(of: request.plan ?? "")
                 content.categoryIdentifier = Category.question
+            case .model:
+                let wanted = ModelChoice(cliModel: request.input["model"]?.string)?.shortName ?? "?"
+                content.title = String(localized: "\(session.title): een hulpagent wil naar \(wanted)")
+                content.body = record.details ?? ""
+                content.categoryIdentifier = Category.question
             }
         case .review(let sessionId):
             guard let session = model.session(id: sessionId) else { return }

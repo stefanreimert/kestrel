@@ -698,6 +698,40 @@ public final class SessionManager {
 
     /// Every `Agent` call comes here through the ask rule (decision AA). Kestrel answers it without a card:
     /// allowed up to *Hulpagents diep*, refused deeper with a reason Claude reads.
+    /// An `Agent` call that asks a heavier model than the agent that makes it, while the tightest budget of the work is
+    /// at or above the warning level.
+    private func heavierModel(_ permission: PermissionRequest, runtime: SessionRuntime)
+        -> (requested: ModelChoice, current: ModelChoice, percent: Int, note: String)? {
+        guard let requested = ModelChoice(cliModel: permission.input["model"]?.string),
+              let session = session(runtime.sessionId) else { return nil }
+        let current = permission.agentId.flatMap { runtime.agentTree.node($0)?.modelChoice } ?? session.model
+        guard requested.weight > current.weight, let data = try? database.costData(),
+              let budget = CostReport(data).tightestBudget(ofSession: runtime.sessionId) else { return nil }
+        let percent = budget.status.percent
+        guard percent >= data.settings.supervision.budgetWarnPercent else { return nil }
+        let note = localized("Budget \(percent)%: \(Money.format(budget.status.spentUsd)) van \(Money.format(budget.status.budgetUsd)) (geschat)")
+        return (requested, current, percent, note)
+    }
+
+    /// The models the *Ander model* card offers: from the one asked for down to the agent's own.
+    public func modelOptions(_ record: PendingRequest) -> (requested: ModelChoice, current: ModelChoice, options: [ModelChoice])? {
+        guard record.kind == .model, let requested = ModelChoice(cliModel: record.request.input["model"]?.string),
+              let session = session(record.sessionId) else { return nil }
+        let current = record.agentId.flatMap { runtimes[record.sessionId]?.agentTree.node($0)?.modelChoice } ?? session.model
+        let options = ModelChoice.allCases.filter { $0.weight <= requested.weight && $0.weight >= current.weight }
+            .sorted { $0.weight > $1.weight }
+        return (requested, current, options)
+    }
+
+    /// *Naar Opus*, *Naar Sonnet*, *Bij Haiku houden*: the subagent starts with this model.
+    @discardableResult
+    public func chooseModel(_ requestId: Int64, _ model: ModelChoice) -> Bool {
+        guard let record = request(requestId), record.kind == .model else { return false }
+        guard case .object(var fields) = record.request.input else { return false }
+        fields["model"] = .string(model.rawValue)
+        return answer(requestId, .allow(updatedInput: .object(fields)), summary: localized("hulpagent op \(model.shortName)"))
+    }
+
     private func answerAgentCall(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
         let limit = max(1, ((try? database.settings()) ?? AppSettings()).maxSubagentDepth)
         let depth = runtime.agentTree.depthOfNewAgent(startedBy: permission.agentId)
@@ -706,6 +740,26 @@ public final class SessionManager {
         if depth > limit {
             decision = .deny(message: localized("Kestrel staat hier maar \(limit) lagen hulpagents toe; deze zou laag \(depth) worden. Doe dit werk zelf of meld het aan wie jou de opdracht gaf."))
             summary = localized("geweigerd: laag \(depth), het maximum is \(limit)")
+        } else if let heavier = heavierModel(permission, runtime: runtime) {
+            // *Ander model*: the user picks the model (PLAN, fase 9 task 9).
+            do {
+                var record = PendingRequest(sessionId: runtime.sessionId, request: permission)
+                record.kind = .model
+                record.details = heavier.note
+                record = try database.insert(record)
+                runtime.pending.append(record)
+                update(runtime.sessionId) { s in
+                    s.status = .waiting
+                    s.lastActivityAt = Date()
+                }
+                runtime.log.add(.permission, "\(permission.toolName) · " + localized("wil \(heavier.requested.shortName); budget \(heavier.percent)%"), isSubagent: true)
+                onAttention?(.request(sessionId: runtime.sessionId, requestId: record.id!))
+                return
+            } catch {
+                report(error)
+            }
+            decision = .allow()
+            summary = localized("toegestaan: laag \(depth)")
         } else {
             decision = .allow()
             summary = localized("toegestaan: laag \(depth)")

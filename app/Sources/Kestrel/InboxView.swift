@@ -254,7 +254,7 @@ struct WaitingFocusView: View {
 extension WaitingItem.Kind {
     var tint: Color {
         switch self {
-        case .approval, .question, .plan, .goalPlan, .message: .signalOrange
+        case .approval, .question, .plan, .goalPlan, .message, .model, .paused, .budget: .signalOrange
         case .review: .signalPurple
         case .failed: .signalRed
         }

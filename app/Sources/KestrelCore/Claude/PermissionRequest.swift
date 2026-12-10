@@ -10,6 +10,9 @@ public struct PermissionRequest: Sendable, Equatable {
         case question
         /// `ExitPlanMode`: a plan waiting for approval.
         case plan
+        /// An `Agent` call that wants a heavier model while the budget is above the warning level (*Ander model*,
+        /// PLAN fase 9 task 9). Kestrel makes this kind itself; the CLI does not.
+        case model
     }
 
     public var requestId: String
