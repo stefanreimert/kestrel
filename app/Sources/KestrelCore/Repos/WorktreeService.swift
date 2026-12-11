@@ -5,6 +5,7 @@ public enum WorktreeError: Error, LocalizedError, Equatable {
     case branchCheckedOut(String, path: String)
     case folderExists(String)
     case uncommittedChanges(Int)
+    case unknownBase(String)
 
     public var errorDescription: String? {
         switch self {
@@ -18,6 +19,8 @@ public enum WorktreeError: Error, LocalizedError, Equatable {
             count == 1
                 ? localized("Er is 1 niet-gecommitte wijziging. Commit of verwijder die eerst; Kestrel gooit geen werk weg.")
                 : localized("Er zijn \(count) niet-gecommitte wijzigingen. Commit of verwijder die eerst; Kestrel gooit geen werk weg.")
+        case .unknownBase(let ref):
+            localized("\(ref) bestaat niet in deze repo. Kies een andere basis.")
         }
     }
 }
@@ -110,8 +113,25 @@ public struct WorktreeService: Sendable {
         return repo.defaultBranch
     }
 
+    /// What a new agent can start from (Nieuw.html, *vanaf main*): the default start point first, then the branches
+    /// on origin as `origin/<name>`, then local branches that origin does not have; newest commit first.
+    public func bases(for repo: Repo) async -> [String] {
+        let start = await defaultStartPoint(for: repo)
+        var result = [start]
+        let remote = ((try? await git.remoteBranches(repo.url)) ?? []).map(\.name)
+        for name in remote where name != repo.defaultBranch {
+            result.append("origin/" + name)
+        }
+        let onOrigin = Set(remote)
+        for name in (try? await git.localBranches(repo.url)) ?? [] where name != repo.defaultBranch && !onOrigin.contains(name) {
+            result.append(name)
+        }
+        return result
+    }
+
     /// Validates the branch and works out folder, start point and port. Changes nothing.
-    public func plan(repo: Repo, branch rawBranch: String) async throws -> WorktreePlan {
+    /// `startPoint`: where a new branch starts and what it is compared with; nil for the default start point.
+    public func plan(repo: Repo, branch rawBranch: String, startPoint: String? = nil) async throws -> WorktreePlan {
         let branch = rawBranch.trimmingCharacters(in: .whitespacesAndNewlines)
         guard try await git.isValidBranchName(branch, in: repo.url) else {
             throw WorktreeError.invalidBranchName(branch)
@@ -120,7 +140,13 @@ public struct WorktreeService: Sendable {
         if FileManager.default.fileExists(atPath: path.path) {
             throw WorktreeError.folderExists(path.path)
         }
-        let compareRef = await defaultStartPoint(for: repo)
+        let compareRef: String
+        if let startPoint {
+            guard try await git.refExists(startPoint, in: repo.url) else { throw WorktreeError.unknownBase(startPoint) }
+            compareRef = startPoint
+        } else {
+            compareRef = await defaultStartPoint(for: repo)
+        }
         let source: WorktreePlan.Source
         if try await git.branchExists(branch, in: repo.url) {
             if let holder = try await git.listWorktrees(repo.url).first(where: { $0.branch == branch }) {
@@ -136,10 +162,11 @@ public struct WorktreeService: Sendable {
         return WorktreePlan(branch: branch, path: path, source: source, compareRef: compareRef, port: port)
     }
 
-    /// A new branch for `title`: the suggestion from it, with -2, -3, … when that one is taken.
-    public func freeBranch(for title: String, in repo: Repo, prefix: String = "feat/") async throws -> String {
+    /// A new branch for `title`, e.g. `kestrel/valuta-omrekening` (spec, *Hoofdagent en uitbestede agents*): the
+    /// suggestion from it, with -2, -3, … when a branch or folder of that name exists.
+    public func freeBranch(for title: String, in repo: Repo, prefix: String = "kestrel/") async throws -> String {
         let suggested = BranchName.suggest(from: title, prefix: prefix)
-        let base = suggested.isEmpty ? prefix + "plan" : suggested
+        let base = suggested.isEmpty ? prefix + "agent" : suggested
         for attempt in 1...20 {
             let branch = attempt == 1 ? base : "\(base)-\(attempt)"
             do {
@@ -158,7 +185,7 @@ public struct WorktreeService: Sendable {
     }
 
     /// Fetches, adds the worktree and records it. The setup script runs separately with `runSetup`.
-    public func create(repo: Repo, branch: String, fetch: Bool = true) async throws -> Created {
+    public func create(repo: Repo, branch: String, startPoint: String? = nil, fetch: Bool = true) async throws -> Created {
         guard let repoId = repo.id else { throw RepoError.notARepository(repo.path) }
         var warning: String?
         if fetch, repo.remote != nil {
@@ -168,7 +195,7 @@ public struct WorktreeService: Sendable {
                 warning = localized("Ophalen van origin is mislukt; de worktree start vanaf de laatst opgehaalde stand. (\(String(describing: error)))")
             }
         }
-        let plan = try await plan(repo: repo, branch: branch)
+        let plan = try await plan(repo: repo, branch: branch, startPoint: startPoint)
         try FileManager.default.createDirectory(at: repo.worktreeRootURL, withIntermediateDirectories: true)
         switch plan.source {
         case .newBranch(let startPoint):

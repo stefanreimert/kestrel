@@ -1,0 +1,310 @@
+import Foundation
+
+/// Drives every agent's launch and gives a main agent Kestrel's tools (spec, *Hoofdagent en uitbestede agents*):
+/// `delegate`, `agents`, `send_to_agent`, `stop_agent` and `finish_agent`, as the SDK-MCP server `kestrel` over its
+/// own stdin/stdout. A main agent starts with `--allowedTools mcp__kestrel`; a delegated agent gets no tools. Both
+/// get their role with `--append-system-prompt`.
+@MainActor
+public final class AgentHost: SessionHost {
+    public static let serverName = "kestrel"
+
+    public let database: AppDatabase
+    public let git: GitService
+    public var worktrees: WorktreeService
+    public weak var sessions: SessionManager?
+    /// Runs the setup script of a new worktree; the app shows its output while it runs.
+    public var runSetup: @MainActor (Worktree) async -> Void
+    /// A delegated agent was made or finished: the app reloads its worktrees.
+    public var onChange: (@MainActor () -> Void)?
+
+    public init(database: AppDatabase, git: GitService, worktrees: WorktreeService, sessions: SessionManager) {
+        self.database = database
+        self.git = git
+        self.worktrees = worktrees
+        self.sessions = sessions
+        let service = worktrees
+        runSetup = { worktree in
+            guard let repo = try? service.database.repo(id: worktree.repoId) else { return }
+            _ = try? await service.runSetup(worktree, repo: repo)
+        }
+    }
+
+    // MARK: SessionHost
+
+    public func launch(for session: Session, worktree: Worktree, repo: Repo) -> HostedLaunch? {
+        if let parentId = worktree.parentWorktreeId {
+            let parent = try? database.worktree(id: parentId)
+            return HostedLaunch(systemPrompt: Self.delegatedRole(worktree: worktree, parentBranch: parent?.branch),
+                                tools: nil, allowedTools: [], additionalDirectories: [], mcpServers: [])
+        }
+        return HostedLaunch(systemPrompt: Self.mainRole(worktree: worktree), tools: nil,
+                            allowedTools: ["mcp__\(Self.serverName)"], additionalDirectories: [],
+                            mcpServers: [Self.serverName])
+    }
+
+    public func decide(_ request: PermissionRequest, sessionId: Int64) -> HostDecision {
+        .ask
+    }
+
+    public func handleMCP(server: String, message: JSONValue, sessionId: Int64) async -> JSONValue? {
+        await Self.server.reply(to: message) { name, arguments in
+            await self.call(name, arguments, sessionId: sessionId)
+        }
+    }
+
+    // MARK: Roles
+
+    static func mainRole(worktree: Worktree) -> String {
+        localized("""
+            Je bent een hoofdagent in Kestrel. Je werkt in je eigen git-worktree op branch \(worktree.branch). Commit je \
+            werk regelmatig op die branch.
+            Is het werk groot, dan kun je delen uitbesteden met de tool delegate. Een uitbestede agent krijgt een eigen \
+            worktree met een branch vanaf je laatste commit; commit dus eerst. Volg je agents met agents, stuur ze een \
+            bericht met send_to_agent en stop ze met stop_agent. Kestrel laat je weten als er bij een agent iets gebeurt.
+            Is een agent klaar, voeg zijn branch dan samen in de jouwe met git merge in je eigen worktree (die moet \
+            daarvoor schoon zijn; conflicten los je zelf op) en meld hem dan klaar met finish_agent; Kestrel ruimt zijn \
+            worktree en branch op.
+            Hulpagents (de tool Agent) mag je ook gebruiken; die werken in jouw worktree. Aan het eind komt er één pull \
+            request van jouw branch; die maakt de gebruiker in Kestrel.
+            """)
+    }
+
+    static func delegatedRole(worktree: Worktree, parentBranch: String?) -> String {
+        localized("""
+            Je bent een uitbestede agent in Kestrel: een hoofdagent gaf je een deel van zijn werk. Je werkt in je eigen \
+            git-worktree op branch \(worktree.branch), afgesplitst van \(parentBranch ?? worktree.baseBranch). Doe de \
+            opdracht die je kreeg en commit je werk op je eigen branch; de hoofdagent voegt het daarna samen in de zijne.
+            Besteed zelf niets uit en maak geen pull request. Hulpagents (de tool Agent) mag je gebruiken; die werken in \
+            jouw worktree.
+            """)
+    }
+
+    // MARK: Tools
+
+    static let server = MCPToolServer(name: serverName, version: "1", tools: [
+        .init(name: "delegate", description: localized("""
+            Besteed een deel van het werk uit aan een nieuwe agent met een eigen worktree en branch, die afsplitst van \
+            je laatste commit. Commit eerst: met niet-gecommit werk weigert dit. De agent start meteen, of wacht in de \
+            wachtrij als er al genoeg agents lopen.
+            """),
+              inputSchema: [
+                "type": "object",
+                "properties": [
+                    "name": ["type": "string", "description": .string(localized("Korte naam, uniek onder je agents, bijv. tests"))],
+                    "prompt": ["type": "string", "description": .string(localized("De opdracht, volledig: de agent weet verder niets van jouw gesprek"))],
+                    "model": ["type": "string", "enum": ["opus", "sonnet", "haiku"],
+                              "description": .string(localized("Optioneel; anders het model voor uitbestede agents uit Instellingen"))],
+                    "effort": ["type": "string", "enum": .array(EffortLevel.allCases.map { .string($0.rawValue) }),
+                               "description": .string(localized("Optioneel; anders dezelfde effort als jij"))],
+                ],
+                "required": ["name", "prompt"],
+              ]),
+        .init(name: "agents", description: localized("""
+            Je agents: per agent naam, branch, status, het laatste antwoord, het aantal gewijzigde bestanden, en hoeveel \
+            commits hij voor en achter loopt op jouw branch.
+            """), inputSchema: ["type": "object", "properties": [:]]),
+        .init(name: "send_to_agent", description: localized("Stuur een bericht naar een van je agents."),
+              inputSchema: [
+                "type": "object",
+                "properties": ["name": ["type": "string"], "message": ["type": "string"]],
+                "required": ["name", "message"],
+              ]),
+        .init(name: "stop_agent", description: localized("Stop een van je agents. Zijn worktree en branch blijven staan."),
+              inputSchema: ["type": "object", "properties": ["name": ["type": "string"]], "required": ["name"]]),
+        .init(name: "finish_agent", description: localized("""
+            Meld een agent klaar nadat je zijn branch in de jouwe hebt samengevoegd. Kestrel controleert dat zijn branch \
+            in de jouwe zit en zijn worktree schoon is, en ruimt dan worktree en branch op.
+            """), inputSchema: ["type": "object", "properties": ["name": ["type": "string"]], "required": ["name"]]),
+    ])
+
+    func call(_ name: String, _ arguments: JSONValue, sessionId: Int64) async -> MCPToolServer.ToolResult {
+        guard let sessions, let session = sessions.session(sessionId),
+              let main = try? database.worktree(id: session.worktreeId),
+              let repo = try? database.repo(id: main.repoId) else {
+            return .error(localized("Kestrel kent deze sessie niet meer."))
+        }
+        guard main.parentWorktreeId == nil else {
+            return .error(localized("Alleen een hoofdagent kan uitbesteden."))
+        }
+        switch name {
+        case "delegate":
+            return await delegate(arguments, main: main, repo: repo, sessions: sessions, effort: session.effort)
+        case "agents":
+            return await list(main: main, repo: repo, sessions: sessions)
+        case "send_to_agent", "stop_agent", "finish_agent":
+            let wanted = arguments["name"]?.string ?? ""
+            guard let agent = child(named: wanted, of: main) else {
+                return .error(unknownAgent(wanted, main: main))
+            }
+            switch name {
+            case "send_to_agent":
+                let text = (arguments["message"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !text.isEmpty else { return .error(localized("Het bericht is leeg.")) }
+                guard let target = mainSession(of: agent, in: sessions)?.id else {
+                    return .error(localized("\(agent.name) heeft geen sessie meer."))
+                }
+                sessions.send(text, to: target)
+                return MCPToolServer.ToolResult(localized("Verstuurd naar \(agent.name)."))
+            case "stop_agent":
+                for running in sessions.sessions(worktreeId: agent.id!) where running.status != .done {
+                    sessions.stop(running.id!)
+                }
+                return MCPToolServer.ToolResult(localized("\(agent.name) is gestopt. Worktree en branch \(agent.branch) blijven staan."))
+            default:
+                return await finish(agent, main: main, repo: repo, sessions: sessions)
+            }
+        default:
+            return .error(localized("Onbekende tool: \(name)"))
+        }
+    }
+
+    // MARK: delegate
+
+    /// `effort`: the main agent's, for when the call names none (spec, Besluiten *Effort*).
+    private func delegate(_ arguments: JSONValue, main: Worktree, repo: Repo, sessions: SessionManager,
+                          effort mainEffort: EffortLevel?) async -> MCPToolServer.ToolResult {
+        let name = (arguments["name"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let prompt = (arguments["prompt"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !prompt.isEmpty else {
+            return .error(localized("Geef een naam en een opdracht."))
+        }
+        if child(named: name, of: main) != nil {
+            return .error(localized("Je hebt al een agent \(name). Kies een andere naam, of stuur hem een bericht."))
+        }
+        let model: ModelChoice
+        if let raw = arguments["model"]?.string {
+            guard let chosen = ModelChoice(rawValue: raw.lowercased()) else {
+                return .error(localized("Onbekend model \(raw); kies opus, sonnet of haiku."))
+            }
+            model = chosen
+        } else {
+            model = ((try? database.settings()) ?? AppSettings()).preferences.delegateModel
+        }
+        var effort = mainEffort
+        if let raw = arguments["effort"]?.string {
+            guard let chosen = EffortLevel(rawValue: raw.lowercased()) else {
+                return .error(localized("Onbekende effort \(raw); kies low, medium, high, xhigh of max."))
+            }
+            effort = chosen
+        }
+        // Only committed work goes along (spec, *Afsplitsen met niet-gecommit werk*).
+        do {
+            let status = try await git.status(main.url, compareRef: nil)
+            guard status.isClean else {
+                return .error(status.changedFiles == 1
+                    ? localized("Je hebt 1 niet-gecommit bestand. Commit eerst: een uitbestede agent begint bij je laatste commit.")
+                    : localized("Je hebt \(status.changedFiles) niet-gecommitte bestanden. Commit eerst: een uitbestede agent begint bij je laatste commit."))
+            }
+            let branch = try await worktrees.freeBranch(for: name, in: repo, prefix: main.branch + "-")
+            var worktree = try await worktrees.create(repo: repo, branch: branch, startPoint: main.branch, fetch: false).worktree
+            worktree.parentWorktreeId = main.id
+            worktree.name = name
+            try database.update(worktree)
+            let needsSetup = worktree.setupState == .pending
+            let session = try sessions.startSession(worktreeId: worktree.id!, prompt: prompt, model: model, effort: effort,
+                                                    held: needsSetup)
+            onChange?()
+            if needsSetup {
+                let setup = runSetup
+                Task { @MainActor in
+                    await setup(worktree)
+                    sessions.release(session.id!)
+                    self.onChange?()
+                }
+            }
+            let port = worktree.port.map { localized(", poort \($0)") } ?? ""
+            let state = sessions.session(session.id!)?.status == .running && !needsSetup
+                ? localized("Hij is begonnen.")
+                : needsSetup ? localized("Hij begint na het setup-script.") : localized("Hij wacht in de wachtrij tot er plek is.")
+            let level = effort.map { localized(", effort \($0.rawValue)") } ?? ""
+            return MCPToolServer.ToolResult(localized("Agent \(name) gemaakt op branch \(branch)\(port), model \(model.shortName)\(level). \(state)"))
+        } catch {
+            return .error(localized("Uitbesteden lukte niet: \(error.localizedDescription)"))
+        }
+    }
+
+    // MARK: agents
+
+    private func list(main: Worktree, repo: Repo, sessions: SessionManager) async -> MCPToolServer.ToolResult {
+        let children = self.children(of: main)
+        guard !children.isEmpty else { return MCPToolServer.ToolResult(localized("Je hebt nog geen agents.")) }
+        var rows: [JSONValue] = []
+        for agent in children {
+            let session = mainSession(of: agent, in: sessions)
+            var row: [String: JSONValue] = [
+                "name": .string(agent.name), "branch": .string(agent.branch),
+                "status": .string(session?.status.rawValue ?? "none"),
+            ]
+            if let id = session?.id, let text = sessions.runtime(id)?.conversation.lastAssistantText {
+                row["last_answer"] = .string(Self.clip(text, 1200))
+            }
+            if let error = session?.lastError { row["error"] = .string(Self.clip(error, 400)) }
+            if let status = try? await git.status(agent.url, compareRef: main.branch) {
+                row["changed_files"] = .number(Double(status.changedFiles))
+                row["commits_ahead"] = .number(Double(status.ahead))
+                row["commits_behind"] = .number(Double(status.behind))
+            }
+            rows.append(.object(row))
+        }
+        return MCPToolServer.ToolResult(JSONValue.array(rows).prettyText)
+    }
+
+    // MARK: finish_agent
+
+    private func finish(_ agent: Worktree, main: Worktree, repo: Repo, sessions: SessionManager) async -> MCPToolServer.ToolResult {
+        let cleanup = AgentCleanup(database: database, sessions: sessions, worktrees: worktrees, git: git)
+        let refusal: String
+        do {
+            switch try await cleanup.retire(agent, into: main.branch, repo: repo) {
+            case .removed:
+                onChange?()
+                return MCPToolServer.ToolResult(localized("\(agent.name) is klaar; worktree en branch \(agent.branch) zijn opgeruimd."))
+            case .notMerged:
+                refusal = localized("\(agent.branch) zit nog niet in jouw branch. Voeg hem eerst samen met git merge \(agent.branch) in je eigen worktree.")
+            case .uncommitted(let count):
+                refusal = count == 1
+                    ? localized("De worktree van \(agent.name) heeft 1 niet-gecommitte wijziging. Laat hem die committen (send_to_agent), voeg zijn branch opnieuw samen en meld hem dan klaar.")
+                    : localized("De worktree van \(agent.name) heeft \(count) niet-gecommitte wijzigingen. Laat hem die committen (send_to_agent), voeg zijn branch opnieuw samen en meld hem dan klaar.")
+            }
+        } catch {
+            refusal = localized("\(agent.name) klaarmelden lukte niet: \(error.localizedDescription)")
+        }
+        // He stays, with a notice for the user in both conversations (spec, step 4).
+        let notice = localized("Kestrel ruimt \(agent.name) nog niet op: \(refusal)")
+        sessions.addNotice(notice, worktreeId: main.id!)
+        sessions.addNotice(notice, worktreeId: agent.id!)
+        onChange?()
+        return .error(refusal)
+    }
+
+    // MARK: Helpers
+
+    /// The agents of a main agent that are still there, oldest first.
+    func children(of main: Worktree) -> [Worktree] {
+        ((try? database.worktrees(repoId: main.repoId)) ?? [])
+            .filter { $0.parentWorktreeId == main.id && $0.status != .removed }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+
+    func child(named name: String, of main: Worktree) -> Worktree? {
+        let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return children(of: main).first { $0.name.compare(wanted, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
+    }
+
+    private func unknownAgent(_ name: String, main: Worktree) -> String {
+        let names = children(of: main).map(\.name)
+        return names.isEmpty
+            ? localized("Je hebt geen agent \(name); je hebt nog geen agents.")
+            : localized("Je hebt geen agent \(name). Je agents: \(names.joined(separator: ", ")).")
+    }
+
+    /// The session that is the agent: the open one, else the latest.
+    private func mainSession(of worktree: Worktree, in sessions: SessionManager) -> Session? {
+        let all = sessions.sessions(worktreeId: worktree.id ?? -1).sorted { $0.startedAt < $1.startedAt }
+        return all.last { $0.status != .done } ?? all.last
+    }
+
+    static func clip(_ text: String, _ limit: Int) -> String {
+        text.count <= limit ? text : String(text.prefix(limit)) + "…"
+    }
+}

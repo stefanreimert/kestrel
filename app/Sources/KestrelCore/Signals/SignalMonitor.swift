@@ -71,6 +71,8 @@ public final class SignalMonitor {
 
     /// A conflict that was not there at the previous scan (not at the first scan after launch).
     @ObservationIgnored public var onNewConflict: (@MainActor (Repo, ConflictKey, RepoSignals) -> Void)?
+    /// The base branch moved on since the previous scan (not at the first scan after launch): from, to.
+    @ObservationIgnored public var onBaseMoved: (@MainActor (Repo, _ from: String, _ to: String, RepoSignals) -> Void)?
     /// Kestrel merged the base branch into a worktree by itself (automatic updating).
     @ObservationIgnored public var onAutoUpdated: (@MainActor (Worktree, UpdateResult) -> Void)?
 
@@ -80,6 +82,7 @@ public final class SignalMonitor {
     private let scanner: SignalScanner
     @ObservationIgnored private weak var sessions: SessionManager?
     @ObservationIgnored private var known: [Int64: Set<ConflictKey>] = [:]
+    @ObservationIgnored private var knownBase: [Int64: String] = [:]
     @ObservationIgnored private var rescan: Set<Int64> = []
     @ObservationIgnored private var scheduled: [Int64: Task<Void, Never>] = [:]
     @ObservationIgnored private var loop: Task<Void, Never>?
@@ -174,7 +177,7 @@ public final class SignalMonitor {
         signals[repoId] = result
         scanning.remove(repoId)
         report(result, repo: repo)
-        if (try? database.orchestratorSettings(repoId: repoId))?.autoUpdate == true {
+        if repo.autoUpdate {
             await autoUpdate(result)
         }
         if rescan.remove(repoId) != nil {
@@ -185,6 +188,12 @@ public final class SignalMonitor {
     /// One notification per conflict that is new since the last scan (PLAN, besluit H). The first scan of a repo
     /// after launch only takes stock.
     private func report(_ result: RepoSignals, repo: Repo) {
+        if let commit = result.baseCommit {
+            if let before = knownBase[result.repoId], before != commit {
+                onBaseMoved?(repo, before, commit, result)
+            }
+            knownBase[result.repoId] = commit
+        }
         let keys = result.conflictKeys
         defer { known[result.repoId] = keys }
         guard let before = known[result.repoId] else { return }
@@ -296,6 +305,6 @@ public final class SignalMonitor {
             sessions.send(text, to: id)
             return sessions.session(id)
         }
-        return try sessions.startSession(worktreeId: worktreeId, prompt: text, model: repo.defaultModel, mode: .standard)
+        return try sessions.startSession(worktreeId: worktreeId, prompt: text, model: repo.defaultModel)
     }
 }

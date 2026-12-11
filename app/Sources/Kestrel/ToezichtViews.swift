@@ -298,7 +298,7 @@ struct PausedCard: View {
 
     private var explanation: String {
         switch pause.reason {
-        case .stuck, .budget: // .budget: old data only
+        case .stuck:
             let cost = pause.costUsd.map { " " + String(localized: "Dat kostte \(Money.format($0)).") } ?? ""
             return String(localized: "Toezicht pauzeerde de agent: \(pause.text).") + cost
         case .user:

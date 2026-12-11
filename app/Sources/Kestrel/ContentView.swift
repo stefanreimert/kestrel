@@ -205,8 +205,18 @@ struct WorkspaceSidebar: View {
             }
             Spacer(minLength: 4)
             busyText(busy)
+            Button {
+                model.newAgent(projectId: branch.id)
+            } label: {
+                Image(systemName: "plus").imageScale(.small)
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
+            .help("Nieuwe agent in \(branch.project.name)")
+            .accessibilityLabel("Nieuwe agent")
         }
         .contextMenu {
+            Button("Nieuwe agent") { model.newAgent(projectId: branch.id) }
             Button("Project-overzicht") { model.show(.project(branch.id)) }
             Button("Repo toevoegen…") {
                 model.linkRepoProject = branch.id

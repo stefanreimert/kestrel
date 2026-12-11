@@ -9,8 +9,7 @@ import Testing
     @Test func migrationTurnsReposIntoProjects() throws {
         let dir = try TempDir()
         let paths = AppPaths(supportDirectory: dir.url)
-        let old = try DatabaseQueue(path: paths.databaseFile.path)
-        try AppDatabase.migrator.migrate(old, upTo: "v7")
+        let old = try LegacyDatabase.make(at: paths.databaseFile.path, upTo: "v7")
         let created = Date(timeIntervalSince1970: 1_000_000)
         try old.write { db in
             for name in ["rides", "Admin", "users"] {

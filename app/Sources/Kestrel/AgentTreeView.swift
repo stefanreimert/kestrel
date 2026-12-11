@@ -58,6 +58,16 @@ struct AgentTreeView: View {
                 Text(meta).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)
+            if case .project(let id) = model.scope {
+                Button {
+                    model.newAgent(projectId: id)
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .controlSize(.small)
+                .help("Nieuwe agent (⌘N)")
+                .accessibilityLabel("Nieuwe agent")
+            }
             Toggle("Alleen wat loopt", isOn: $model.onlyRunning)
                 .toggleStyle(.button)
                 .controlSize(.small)
@@ -140,7 +150,11 @@ struct AgentTreeView: View {
             let text = project.nodes.isEmpty ? String(localized: "Geen lopend werk") : String(localized: "Niets dat loopt")
             return [.empty(id: "p\(project.id)", text: text)]
         }
-        return nodes.flatMap { [Row.node($0, depth: 0)] + subagentRows($0, depth: 1) }
+        let shown = Set(nodes.compactMap(\.worktreeId))
+        return nodes.flatMap { node -> [Row] in
+            let depth = node.parentWorktreeId.map(shown.contains) == true ? 1 : 0
+            return [Row.node(node, depth: depth)] + subagentRows(node, depth: depth + 1)
+        }
     }
 
     private func agentTree(_ node: AgentNode) -> AgentTree? {
@@ -200,6 +214,11 @@ struct AgentTreeView: View {
                 toggle(node.id)
             }
             .tag(model.selection(for: node))
+            .contextMenu {
+                if case .draft(let id) = node.kind, let draft = model.draft(id: id), !draft.isStarting {
+                    Button("Weggooien") { model.discard(draft) }
+                }
+            }
         }
     }
 
@@ -214,6 +233,7 @@ struct AgentTreeView: View {
         switch model.selection {
         case .session(let id), .subagent(let id, _): workspace.node(sessionId: id)
         case .worktree(let id): workspace.node(worktreeId: id)
+        case .draft(let id): workspace.node(id: AgentNode.Kind.draft(id).nodeId)
         default: nil
         }
     }
@@ -464,6 +484,7 @@ struct WaitingStrip: View {
 extension AgentState {
     var tint: Color {
         switch self {
+        case .new: .secondary
         case .idle, .done, .merged: .gray
         case .queued: .gray
         case .running: .signalGreen

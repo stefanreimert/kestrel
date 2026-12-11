@@ -78,13 +78,14 @@ import Testing
         // The backup is taken before migrating, so it has no repo table.
         let hasRepo = try copy.read { db in try db.tableExists("repo") }
         #expect(!hasRepo)
+        // A table Kestrel does not know stays.
+        #expect(try db.writer.read { db in try String.fetchOne(db, sql: "SELECT value FROM legacy") } == "keep me")
     }
 
     @Test func upgradingFromV1KeepsSettingsAndAddsSessions() throws {
         let dir = try TempDir()
         let paths = AppPaths(supportDirectory: dir.url)
-        let old = try DatabaseQueue(path: paths.databaseFile.path)
-        try AppDatabase.migrator.migrate(old, upTo: "v1")
+        let old = try LegacyDatabase.make(at: paths.databaseFile.path, upTo: "v1")
         try old.write { db in try db.execute(sql: "UPDATE settings SET maxParallel = 5") }
         try old.close()
 

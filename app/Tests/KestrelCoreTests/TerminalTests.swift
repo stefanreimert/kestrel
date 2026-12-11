@@ -164,7 +164,7 @@ import Testing
         #expect(store.comments.map(\.text) == ["Waarom b hier?"])
 
         // Sending needs a session that is not archived.
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
         try await h.wait("idle") { h.manager.runtime(id)?.turnActive == false && h.status(id) != .running }
         #expect(store.send(to: id, sessions: h.manager))
         #expect(store.comments.isEmpty)

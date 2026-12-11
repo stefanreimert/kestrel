@@ -481,7 +481,7 @@ final class StepLog: @unchecked Sendable {
 @MainActor @Suite struct AskClaudeTests {
     @Test func askReturnsTheAnswerOfTheTurn() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo", model: .haiku).id!
         // Busy with the first turn: no question in between.
         #expect(await h.manager.ask("Voorstel?", sessionId: id) == nil)
         try await h.wait("first turn") { h.status(id) == .idle && h.manager.runtime(id)?.turnActive == false }
@@ -501,7 +501,7 @@ final class StepLog: @unchecked Sendable {
         h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = oneTurn.path
         h.restart()
         h.manager.reload()
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo", model: .haiku).id!
         try await h.wait("first turn") { h.manager.runtime(id)?.turnActive == false && h.status(id) != .running }
         let answer = await h.manager.ask("Voorstel?", sessionId: id, timeout: .seconds(20))
         #expect(answer == nil)
@@ -525,7 +525,7 @@ final class StepLog: @unchecked Sendable {
 
     @Test func archivesSessionsAndRemovesACleanWorktree() async throws {
         let h = try await SessionHarness(fixture: basic)
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
         try await h.wait("idle") { h.status(id) == .idle && h.manager.runtime(id)?.hasProcess == true }
 
         let note = await cleanup(h).run(h.worktrees[0], mergedHead: nil)
@@ -540,7 +540,7 @@ final class StepLog: @unchecked Sendable {
 
     @Test func neverRemovesUncommittedWork() async throws {
         let h = try await SessionHarness(fixture: basic)
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
         try await h.wait("idle") { h.status(id) == .idle }
         try "werk\n".write(to: h.worktrees[0].url.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
         var worktree = h.worktrees[0]

@@ -36,6 +36,8 @@ struct FocusView: View {
             if let session = model.session(id: id) { SessionView(session: session).id(id) } else { gone }
         case .subagent(let sessionId, let taskId):
             SubagentFocusView(sessionId: sessionId, taskId: taskId, workspace: workspace).id("\(sessionId)-\(taskId)")
+        case .draft(let id):
+            if let draft = model.draft(id: id) { NewAgentView(draft: draft).id(id) } else { gone }
         }
     }
 

@@ -326,6 +326,24 @@ final class SignalRepo {
         #expect(seen.count == 1)
     }
 
+    @Test func tellsWhenTheBaseMovesButNotAtTheFirstScan() async throws {
+        let r = try await SignalRepo()
+        try await r.add("feat-a")
+        let signalMonitor = monitor(r)
+        var moves: [(String, String)] = []
+        signalMonitor.onBaseMoved = { _, from, to, _ in moves.append((from, to)) }
+        await signalMonitor.scan(repoId: r.repoId)
+        let first = try #require(signalMonitor.signals[r.repoId]?.baseCommit)
+        await signalMonitor.scan(repoId: r.repoId)
+        #expect(moves.isEmpty)
+
+        try await r.advanceMain { try r.edit(nil, "c.txt", line: 1, to: "main") }
+        await signalMonitor.scan(repoId: r.repoId)
+        let second = try #require(signalMonitor.signals[r.repoId]?.baseCommit)
+        #expect(second != first)
+        #expect(moves.count == 1 && moves.first?.0 == first && moves.first?.1 == second)
+    }
+
     @Test func scansAgainAfterAMergeOnMain() async throws {
         let r = try await SignalRepo()
         try await r.add("feat-a")
@@ -349,7 +367,9 @@ final class SignalRepo {
         try await r.add("feat-b")
         try r.edit("feat-b", "b.txt", line: 1, to: "nog niet gecommit")
         try await r.advanceMain { try r.edit(nil, "a.txt", line: 2, to: "main") }
-        try r.database.save(OrchestratorSettings(repoId: r.repoId, autoUpdate: true))
+        var repo = try #require(try r.database.repo(id: r.repoId))
+        repo.autoUpdate = true
+        try r.database.update(repo)
         let signalMonitor = monitor(r)
         var updated: [Int64] = []
         signalMonitor.onAutoUpdated = { worktree, _ in updated.append(worktree.id!) }
@@ -384,8 +404,10 @@ final class SignalRepo {
 
     @Test func sessionsGetNoSystemPromptFromKestrel() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
-        try h.database.save(OrchestratorSettings(repoId: h.worktrees[0].repoId, autoUpdate: true))
-        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits)
+        var repo = try #require(try h.database.repo(id: h.worktrees[0].repoId))
+        repo.autoUpdate = true
+        try h.database.update(repo)
+        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku)
         try await h.wait("launch") { !h.launches.isEmpty }
         #expect(!h.launches[0].contains("--append-system-prompt"))
         h.manager.stop(session.id!)
@@ -403,34 +425,13 @@ final class SignalRepo {
         #expect(!none.contains("--append-system-prompt"))
     }
 
-    @Test func settingsAreStored() throws {
+    @Test func autoUpdateIsStoredOnTheRepo() throws {
         let database = try AppDatabase.inMemory()
-        let repo = try database.insert(Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main",
+        var repo = try database.insert(Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main",
                                             worktreeRoot: "/tmp/wt", portRangeStart: 1, portRangeEnd: 2))
-        #expect(try database.orchestratorSettings(repoId: repo.id!) == OrchestratorSettings(repoId: repo.id!))
-        try database.save(OrchestratorSettings(repoId: repo.id!, autoUpdate: true))
-        #expect(try database.orchestratorSettings(repoId: repo.id!).autoUpdate)
-    }
-
-    @Test func settingsFromVersion050StillLoadAndSave() throws {
-        // v0.5.0 stored a numbering rule and numbered lists; v0.5.1 leaves them unused (spec, Besluiten).
-        let database = try AppDatabase.inMemory()
-        let repo = try database.insert(Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main",
-                                            worktreeRoot: "/tmp/wt", portRangeStart: 1, portRangeEnd: 2))
-        let id = repo.id!
-        try database.writer.write { db in
-            try db.execute(sql: "INSERT INTO seinhuisSettings (repoId, autoUpdate, numberingRule) VALUES (?, 1, 'Gebruik issues.')",
-                           arguments: [id])
-            try db.execute(sql: "INSERT INTO numberSeries (repoId, name, path, pattern) VALUES (?, 'Bugs', 'BUGS.md', 'B-(\\d+)')",
-                           arguments: [id])
-        }
-        #expect(try database.orchestratorSettings(repoId: id).autoUpdate)
-        try database.save(OrchestratorSettings(repoId: id, autoUpdate: false))
-        #expect(try !database.orchestratorSettings(repoId: id).autoUpdate)
-        let rule = try database.writer.read { db in
-            try String.fetchOne(db, sql: "SELECT numberingRule FROM seinhuisSettings WHERE repoId = ?", arguments: [id])
-        }
-        #expect(rule == "Gebruik issues.")
-        try database.deleteRepo(id: id)
+        #expect(try database.repo(id: repo.id!)?.autoUpdate == false)
+        repo.autoUpdate = true
+        try database.update(repo)
+        #expect(try database.repo(id: repo.id!)?.autoUpdate == true)
     }
 }

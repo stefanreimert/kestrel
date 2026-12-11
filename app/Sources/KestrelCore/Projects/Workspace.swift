@@ -17,12 +17,18 @@ public struct WorkspaceSnapshot: Sendable {
     public var activity: [Int64: String] = [:]
     /// Sessions at work: a turn runs, or subagents do after it.
     public var working: Set<Int64> = []
+    /// New agents before their first message.
+    public var drafts: [AgentDraft] = []
+    /// Worktrees whose setup script runs now.
+    public var settingUp: Set<Int64> = []
 
     public init() {}
 }
 
 /// Where an agent stands, for the tree.
 public enum AgentState: String, Sendable, CaseIterable {
+    /// A new agent that waits for its first message.
+    case new
     case queued
     case running
     case waiting
@@ -37,6 +43,7 @@ public enum AgentState: String, Sendable, CaseIterable {
 
     public var displayName: String {
         switch self {
+        case .new: localized("Nieuw")
         case .queued: localized("In wachtrij")
         case .running: localized("Bezig")
         case .waiting: localized("Wacht op jou")
@@ -64,6 +71,16 @@ public struct AgentNode: Identifiable, Sendable, Hashable {
     public enum Kind: Hashable, Sendable {
         /// A worktree with its agent.
         case feature(worktreeId: Int64)
+        /// A new agent before its first message.
+        case draft(UUID)
+
+        /// The id of the node of this kind.
+        public var nodeId: String {
+            switch self {
+            case .feature(let worktreeId): "feature-\(worktreeId)"
+            case .draft(let id): "draft-\(id.uuidString)"
+            }
+        }
     }
 
     public var kind: Kind
@@ -78,19 +95,17 @@ public struct AgentNode: Identifiable, Sendable, Hashable {
     public var sessionId: Int64?
     public var branch: String?
     public var createdAt: Date
+    /// The main agent's worktree, for a delegated agent; it comes right under it in the tree.
+    public var parentWorktreeId: Int64? = nil
 
-    public var id: String {
-        switch kind {
-        case .feature(let worktreeId): "feature-\(worktreeId)"
-        }
-    }
+    public var id: String { kind.nodeId }
 }
 
 /// A project with its agents.
 public struct ProjectBranch: Identifiable, Sendable {
     public var project: Project
     public var repoIds: [Int64]
-    /// Oldest first.
+    /// New agents first (newest on top), then the agents oldest first.
     public var nodes: [AgentNode]
 
     public var id: Int64 { project.id ?? -1 }
@@ -216,9 +231,20 @@ private struct Builder {
 
     func projects() -> [ProjectBranch] {
         var nodesByProject: [Int64: [AgentNode]] = [:]
+        for draft in snapshot.drafts.sorted(by: { $0.createdAt > $1.createdAt }) {
+            nodesByProject[draft.projectId, default: []].append(draftNode(draft))
+        }
+        var agents: [AgentNode] = []
         for worktree in snapshot.worktrees.sorted(by: { $0.createdAt < $1.createdAt }) where worktree.status != .removed {
-            guard let node = featureNode(worktree) else { continue }
+            if let node = featureNode(worktree) { agents.append(node) }
+        }
+        // A delegated agent right under its main agent; without one in view it stands on its own.
+        let present = Set(agents.compactMap(\.worktreeId))
+        let children = Dictionary(grouping: agents.filter { $0.parentWorktreeId.map(present.contains) == true },
+                                  by: { $0.parentWorktreeId! })
+        for node in agents where node.parentWorktreeId.map(present.contains) != true {
             nodesByProject[node.projectId, default: []].append(node)
+            nodesByProject[node.projectId, default: []].append(contentsOf: children[node.worktreeId ?? -1] ?? [])
         }
         let reposByProject = Dictionary(grouping: snapshot.projectOfRepo, by: \.value).mapValues { $0.map(\.key).sorted() }
         return snapshot.projects
@@ -230,13 +256,23 @@ private struct Builder {
             }
     }
 
+    func draftNode(_ draft: AgentDraft) -> AgentNode {
+        AgentNode(kind: .draft(draft.id), title: draft.title, model: draft.model, state: .new,
+                  now: draft.isStarting ? localized("maakt de worktree…") : localized("wacht op je eerste bericht"),
+                  projectId: draft.projectId, repoId: draft.repoId, worktreeId: nil, sessionId: nil, branch: nil,
+                  createdAt: draft.createdAt)
+    }
+
     func featureNode(_ worktree: Worktree) -> AgentNode? {
         guard let id = worktree.id, let project = snapshot.projectOfRepo[worktree.repoId] else { return nil }
         let session = mainSession(worktree)
-        return AgentNode(kind: .feature(worktreeId: id), title: session?.title ?? worktree.branch, model: session?.model,
-                         state: featureState(worktree: worktree, session: session), now: now(session),
+        let title = worktree.name.isEmpty ? session?.title ?? worktree.branch : worktree.name
+        let now = snapshot.settingUp.contains(id) ? localized("setup-script loopt") : now(session)
+        return AgentNode(kind: .feature(worktreeId: id), title: title, model: session?.model,
+                         state: featureState(worktree: worktree, session: session), now: now,
                          projectId: project, repoId: worktree.repoId, worktreeId: id, sessionId: session?.id,
-                         branch: worktree.branch, createdAt: worktree.createdAt)
+                         branch: worktree.branch, createdAt: worktree.createdAt,
+                         parentWorktreeId: worktree.parentWorktreeId)
     }
 
     func mainSession(_ worktree: Worktree) -> Session? {
@@ -284,12 +320,12 @@ private struct Builder {
             guard let id = record.id, let owner = node(session: record.sessionId) else { continue }
             let request = record.request
             let kind: WaitingItem.Kind = switch record.kind {
-            case .tool, .model: .approval
+            case .tool: .approval
             case .question: .question
             case .plan: .plan
             }
             let detail: String = switch record.kind {
-            case .tool, .model: request.summary
+            case .tool: request.summary
             case .question: request.questions.first?.question ?? request.wantsTo
             case .plan: Self.firstLine(request.plan) ?? request.wantsTo
             }

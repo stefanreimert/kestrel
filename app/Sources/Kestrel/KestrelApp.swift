@@ -46,6 +46,13 @@ struct KestrelCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
+            Button("Nieuwe agent") {
+                openWindow(id: "main")
+                NSApp.activate()
+                if let id = model.projectForNewAgent { model.newAgent(projectId: id) }
+            }
+            .keyboardShortcut("n")
+            .disabled(model.projects.isEmpty)
             Button("Repo koppelen…") { model.showLinkRepo = true }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
         }

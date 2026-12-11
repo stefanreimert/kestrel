@@ -32,6 +32,11 @@ struct PullRequestSheet: View {
     @State private var isDraft = false
     @State private var cleanupAfterMerge = true
     @State private var archiveAfterMerge = true
+    /// *Code opruimen* as the first step (spec, Besluiten, *Code opruimen vóór de PR*).
+    @State private var cleanCode = true
+    /// Whether this sheet started a *Code opruimen*: only then its state shows in the steps.
+    @State private var cleaning = false
+    @State private var delegated: [DelegatedWork] = []
 
     @State private var proposing = false
     @State private var proposalNote: String?
@@ -42,6 +47,9 @@ struct PullRequestSheet: View {
     @State private var error: String?
 
     private var repo: Repo? { model.repo(id: worktree.repoId) }
+    /// One pull request per main agent; a delegated agent's work goes into his.
+    private var isMainAgent: Bool { worktree.parentWorktreeId == nil }
+    private var codeCleanup: CodeCleanup? { cleaning ? model.codeCleanups[worktree.id ?? -1] : nil }
     private var changes: WorktreeChanges? { model.reviewStore(for: worktree.id ?? -1)?.changes }
     /// The pull request that was already open when the sheet appeared; new commits go into it.
     @State private var existingPR: Int?
@@ -65,6 +73,7 @@ struct PullRequestSheet: View {
             if let existingPR, created == nil {
                 Banner(style: .info, text: "Er is al een pull request (#\(existingPR)); nieuwe commits komen daarin.")
             }
+            if !delegated.isEmpty { delegatedWork }
             form.disabled(running || created != nil)
             steps
             options.disabled(running || created != nil)
@@ -135,21 +144,91 @@ struct PullRequestSheet: View {
     private var steps: some View {
         VStack(alignment: .leading, spacing: 8) {
             PanelHeading(title: "Wat er gebeurt")
-            stepRow(1, .commit, "Commit", "git add -A · git commit" + (changes.map { " — " + ($0.files.count == 1 ? String(localized: "1 bestand") : String(localized: "\($0.files.count) bestanden")) + ", +\($0.additions) −\($0.deletions)" } ?? ""))
-            stepRow(2, .push, "Push", "git push -u origin \(worktree.branch)")
+            let first = isMainAgent ? 2 : 1
+            if isMainAgent { cleanupRow }
+            stepRow(first, .commit, "Commit", "git add -A · git commit" + (changes.map { " — " + ($0.files.count == 1 ? String(localized: "1 bestand") : String(localized: "\($0.files.count) bestanden")) + ", +\($0.additions) −\($0.deletions)" } ?? ""))
+            stepRow(first + 1, .push, "Push", "git push -u origin \(worktree.branch)")
             if let existingPR {
-                stepRow(3, .create, "Pull request", "gh pr view \(existingPR) — " + String(localized: "bestaat al, geen gh pr create"))
+                stepRow(first + 2, .create, "Pull request", "gh pr view \(existingPR) — " + String(localized: "bestaat al, geen gh pr create"))
             } else {
-                stepRow(3, .create, "Pull request", "gh pr create --base \(base.isEmpty ? "…" : base)")
+                stepRow(first + 2, .create, "Pull request", "gh pr create --base \(base.isEmpty ? "…" : base)")
             }
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                stepNumber(4, state: created == nil ? nil : .running)
+                stepNumber(first + 3, state: created == nil ? nil : .running)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("CI volgen").font(.callout.weight(.medium))
                     Text("Status verschijnt in de sidebar en inspector; bij een rode build kun je de fout met één klik naar Claude sturen.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
+        }
+    }
+
+    /// Step 1 of a main agent: `/simplify`, `/code-review` and fixing what they found, with a checkbox.
+    private var cleanupRow: some View {
+        let state = Self.state(of: codeCleanup)
+        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+            stepNumber(1, state: state)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Toggle("Code opruimen", isOn: $cleanCode)
+                        .toggleStyle(.checkbox).font(.callout.weight(.medium))
+                        .disabled(running || created != nil)
+                    if let codeCleanup, codeCleanup.isRunning,
+                       let step = CodeCleanup.Step.allCases.first(where: { codeCleanup.states[$0] == .running }) {
+                        Text(step.title).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Text("De agent draait /simplify en /code-review over de hele branch, ook het werk van zijn agents, en lost op wat eruit komt.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if case .failed(let message) = state {
+                    Text(message).font(.caption).foregroundStyle(.signalRed).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    /// The state of *Code opruimen* as a step: the first failure, running, or done.
+    static func state(of cleanup: CodeCleanup?) -> PullRequestStepState? {
+        guard let cleanup, cleanup.startedAt != nil else { return nil }
+        for step in CodeCleanup.Step.allCases {
+            if case .failed(let message) = cleanup.states[step] { return .failed("\(step.title): \(message)") }
+        }
+        if cleanup.isRunning { return .running }
+        return cleanup.succeeded ? .done(String(localized: "Klaar")) : nil
+    }
+
+    // MARK: Work of his agents
+
+    /// What is merged into this branch, and a warning for agents that still run or are not merged.
+    private var delegatedWork: some View {
+        let warnings = delegated.filter(\.state.isWarning)
+        return VStack(alignment: .leading, spacing: 6) {
+            PanelHeading(title: "Werk van zijn agents")
+            ForEach(delegated) { agent in
+                HStack(spacing: 8) {
+                    Image(systemName: agent.state.isWarning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                        .foregroundStyle(agent.state.isWarning ? Color.signalOrange : Color.signalGreen)
+                    Text(agent.name).font(.callout)
+                    Text(agent.branch).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(Self.label(agent.state)).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if !warnings.isEmpty {
+                Banner(style: .warning, text: warnings.count == 1
+                       ? "1 agent is nog niet samengevoegd; zijn werk komt niet in deze PR."
+                       : "\(warnings.count) agents zijn nog niet samengevoegd; hun werk komt niet in deze PR.")
+            }
+        }
+    }
+
+    static func label(_ state: DelegatedWork.State) -> String {
+        switch state {
+        case .finished: String(localized: "samengevoegd en opgeruimd")
+        case .merged: String(localized: "samengevoegd")
+        case .running: String(localized: "loopt nog")
+        case .notMerged: String(localized: "niet samengevoegd")
         }
     }
 
@@ -235,6 +314,10 @@ struct PullRequestSheet: View {
         base = Self.branchName(worktree.baseBranch).isEmpty ? (repo?.defaultBranch ?? "main") : Self.branchName(worktree.baseBranch)
         cleanupAfterMerge = worktree.cleanupAfterMerge
         archiveAfterMerge = worktree.archiveAfterMerge
+        cleanCode = isMainAgent
+        if isMainAgent, let database = model.database, let git = model.git {
+            delegated = await DelegatedWork.of(worktree, database: database, sessions: model.sessions, git: git)
+        }
         commitMessage = session.title
         title = session.title
         if model.pullRequests != nil, let gh = model.gh, let git = model.git {
@@ -277,8 +360,16 @@ struct PullRequestSheet: View {
             body: prBody, base: base.trimmingCharacters(in: .whitespacesAndNewlines),
             reviewers: PullRequestDraft.names(reviewers), labels: PullRequestDraft.names(labels), isDraft: isDraft)
         let progress = progress
+        let cleanFirst = cleanCode && isMainAgent
         Task {
             defer { running = false }
+            if cleanFirst {
+                cleaning = true
+                guard await model.cleanUpCode(session: session, worktree: worktree) else {
+                    error = String(localized: "Code opruimen is niet afgerond. Probeer het opnieuw, of zet het vinkje uit.")
+                    return
+                }
+            }
             do {
                 let info = try await monitor.create(
                     draft, for: worktree, cleanupAfterMerge: cleanupAfterMerge, archiveAfterMerge: archiveAfterMerge

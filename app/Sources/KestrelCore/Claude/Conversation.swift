@@ -73,6 +73,8 @@ public struct ConversationItem: Identifiable, Sendable, Equatable {
         case resumed
         case error(String)
         case info(String)
+        /// Auto mode's classifier blocked a tool call: what it was (`Bash(rm -rf build)`) and why.
+        case blocked(action: String, reason: String?)
     }
 
     public enum Kind: Sendable, Equatable {
@@ -171,6 +173,12 @@ public struct Conversation: Sendable, Equatable {
                     break
                 }
             }
+        case .permissionDenied(let denial):
+            let call = denial.toolUseId.flatMap { toolIndex[$0] }.flatMap { index -> ToolCall? in
+                if case .tool(let call) = items[index].kind { return call }
+                return nil
+            }
+            append(.notice(.blocked(action: call?.activity ?? denial.toolName, reason: denial.reason)))
         case .result(let info):
             if info.wasInterrupted {
                 addInterrupted()

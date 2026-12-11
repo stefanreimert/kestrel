@@ -30,7 +30,8 @@ public struct SignalScanner: Sendable {
 
     public func scan(repo: Repo, worktrees: [Worktree], now: Date = Date()) async -> RepoSignals {
         let base = await baseRef(for: repo)
-        var signals = RepoSignals(repoId: repo.id ?? -1, base: base, scannedAt: now)
+        let baseCommit = try? await git.commit(base, in: repo.url)
+        var signals = RepoSignals(repoId: repo.id ?? -1, base: base, baseCommit: baseCommit, scannedAt: now)
         var snapshots: [Int64: String] = [:]
         let watched = Self.watched(worktrees)
 

@@ -41,6 +41,13 @@ public enum ModelChoice: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 }
 
+/// How hard an agent thinks (`--effort`; spec, Besluiten *Effort*). Nil on a session = the default of Claude Code.
+public enum EffortLevel: String, Codable, CaseIterable, Sendable, Identifiable {
+    case low, medium, high, xhigh, max
+
+    public var id: String { rawValue }
+}
+
 public enum ThemeChoice: String, Codable, CaseIterable, Sendable, Identifiable {
     case system, light, dark
 
@@ -79,6 +86,8 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
     public var createdAt: Date
     /// Command for the dev server tab in the terminal, e.g. `npm run dev`; gets `PORT`. Empty: no such tab.
     public var devCommand: String = ""
+    /// Merge the base branch into worktrees by itself when that goes without a conflict (phase 5). Off by default.
+    public var autoUpdate: Bool = false
 
     public static let databaseTableName = "repo"
 
@@ -122,7 +131,7 @@ public enum SetupState: String, Codable, Sendable {
     case pending, running, succeeded, failed, skipped
 }
 
-/// A git worktree that Kestrel created for a repo.
+/// A git worktree that Kestrel created for a repo: the worktree of a main agent, or of an agent it delegated to.
 public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public var id: Int64?
     public var repoId: Int64
@@ -145,6 +154,12 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
     public var cleanupAfterMerge: Bool = true
     /// After the PR is merged: archive its sessions.
     public var archiveAfterMerge: Bool = true
+    /// The main agent's worktree this one split off from; nil = the worktree of a main agent.
+    public var parentWorktreeId: Int64?
+    /// Name of the agent; empty until it has one (then the branch names it).
+    public var name: String = ""
+    /// When the main agent merged this branch into its own and reported it done (`finish_agent`).
+    public var mergedIntoParentAt: Date?
 
     public static let databaseTableName = "worktree"
 

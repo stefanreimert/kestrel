@@ -5,8 +5,8 @@ import Testing
 /// Approvals, questions and plans through SessionManager, with the fake `claude` replaying stdio recordings.
 @MainActor
 @Suite struct ApprovalFlowTests {
-    func start(_ h: SessionHarness, mode: PermissionMode = .default, worktree: Int = 0) throws -> Int64 {
-        try h.manager.startSession(worktreeId: h.worktrees[worktree].id!, prompt: "Doe iets", model: .haiku, mode: mode).id!
+    func start(_ h: SessionHarness, worktree: Int = 0) throws -> Int64 {
+        try h.manager.startSession(worktreeId: h.worktrees[worktree].id!, prompt: "Doe iets", model: .haiku).id!
     }
 
     func firstRequest(_ h: SessionHarness, _ id: Int64) async throws -> PendingRequest {
@@ -14,7 +14,7 @@ import Testing
         return try #require(h.manager.runtime(id)?.pending.first)
     }
 
-    /// *Veilige commando's vanzelf toestaan* (fase 10): `echo hallo > a.txt` in the worktree needs no card…
+    /// *Veilige commando's vanzelf toestaan* (fase 10): `echo hallo > a.txt` in the worktree needs no card.
     @Test func safeCommandsAreAllowedWithoutACard() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("stdio-deny.jsonl"))
         var settings = try h.database.settings()
@@ -22,25 +22,13 @@ import Testing
         try h.database.save(settings)
         var events: [Attention] = []
         h.manager.onAttention = { events.append($0) }
-        let id = try start(h, mode: .acceptEdits)
+        let id = try start(h)
         try await h.wait("allowed") { h.sentLines.contains { $0.contains("control_response") } }
         let answer = try #require(h.sentLines.first { $0.contains("control_response") })
         #expect(answer.contains(#""behavior":"allow""#))
         #expect(events.isEmpty)
         #expect(try h.database.pendingRequests(sessionId: id).isEmpty)
         #expect(h.manager.runtime(id)?.log.entries.contains { $0.summary.contains("automatisch toegestaan (veilig commando)") } == true)
-        await h.manager.shutdown()
-    }
-
-    /// …but *Handmatig* keeps asking.
-    @Test func manualModeStillAsksForSafeCommands() async throws {
-        let h = try await SessionHarness(fixture: Fixtures.cli("stdio-deny.jsonl"))
-        var settings = try h.database.settings()
-        settings.preferences.autoAllowSafe = true
-        try h.database.save(settings)
-        let id = try start(h, mode: .default)
-        let record = try await firstRequest(h, id)
-        #expect(record.request.command == "echo hallo > a.txt")
         await h.manager.shutdown()
     }
 
@@ -92,18 +80,81 @@ import Testing
         await h.manager.shutdown()
     }
 
-    @Test func planApprovalSwitchesTheMode() async throws {
+    /// A plan approval sends no mode: the CLI goes back to auto mode itself and says so in `system/status` (spec,
+    /// *Plan-akkoord in auto mode*). The recording is from before auto mode; its status line says `auto` here.
+    @Test func planApprovalLeavesTheModeToTheCLI() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("stdio-plan-setmode.jsonl"))
-        let id = try start(h, mode: .plan)
+        // Claude goes into plan mode itself (`EnterPlanMode`); the CLI says so in a `system/status`.
+        var lines = try Fixtures.lines("stdio-plan-setmode.jsonl").map {
+            $0.replacingOccurrences(of: #""permissionMode":"acceptEdits""#, with: #""permissionMode":"auto""#)
+        }
+        lines.insert(#"{"type":"system","subtype":"status","status":null,"permissionMode":"plan"}"#, at: 1)
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = try h.fixture("plan-auto.jsonl", lines).path
+        h.restart()
+        let id = try start(h)
         let record = try await firstRequest(h, id)
         #expect(record.kind == .plan)
+        #expect(h.manager.session(id)?.permissionMode == .plan)
         #expect(record.request.plan?.contains("plan.txt") == true)
-        #expect(h.manager.answer(record.id!, record.request.approvingPlan(mode: .acceptEdits), summary: "Plan akkoord"))
-        #expect(h.manager.session(id)?.permissionMode == .acceptEdits)
+        #expect(h.manager.answer(record.id!, record.request.approvingPlan(), summary: "Plan akkoord"))
         try await h.wait("turn ends") { h.status(id) == .idle }
-        #expect(h.launches.first?.contains("--permission-mode plan --permission-prompt-tool stdio") == true)
-        #expect(h.sentLines.contains { $0.contains(#""mode":"acceptEdits","type":"setMode""#) })
-        #expect(h.manager.session(id)?.permissionMode == .acceptEdits)
+        #expect(h.launches.first?.contains("--permission-mode auto --permission-prompt-tool stdio") == true)
+        let answer = try #require(h.sentLines.first { $0.contains("control_response") })
+        #expect(answer.contains(#""behavior":"allow""#) && answer.contains("updatedInput"))
+        #expect(!answer.contains("setMode") && !answer.contains("updatedPermissions"))
+        #expect(h.manager.session(id)?.permissionMode == .auto)
+        await h.manager.shutdown()
+    }
+
+    /// Auto mode blocks a call: a notice in the chat and a line in Logs, no card. After 3 blocks in a row the CLI
+    /// asks; that is a card with the reason, even for a command Kestrel would allow by itself (NOTES, *Tools van
+    /// Kestrel in auto mode*).
+    @Test func autoModeBlocksAreANoticeAndThenACard() async throws {
+        let session = #""session_id":"s1""#
+        let reason = #"3 consecutive actions were blocked. Please review the transcript before continuing.\n\nLatest blocked action: [Undermining Oversight]"#
+        let lines = [
+            #"{"type":"system","subtype":"init","cwd":"/tmp/ws","model":"claude-haiku-5-5","permissionMode":"auto","tools":["Bash"],"#
+                + session + "}",
+            #"{"type":"assistant","message":{"model":"claude-haiku-5-5","id":"m1","role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"rm -rf build"}}]},"parent_tool_use_id":null,"#
+                + session + "}",
+            #"{"type":"system","subtype":"permission_denied","tool_name":"Bash","tool_use_id":"t1","decision_reason_type":"classifier","decision_reason":"[Undermining Oversight]","message":"Permission for this action has been denied.","#
+                + session + "}",
+            #"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"Permission for this action has been denied.","is_error":true}]},"parent_tool_use_id":null,"#
+                + session + "}",
+            #"{"type":"assistant","message":{"model":"claude-haiku-5-5","id":"m2","role":"assistant","content":[{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"ls"}}]},"parent_tool_use_id":null,"#
+                + session + "}",
+            #"{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"Bash","input":{"command":"ls"},"tool_use_id":"t2","decision_reason_type":"classifier","decision_reason":""#
+                + reason + #"","permission_suggestions":[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"ls"}],"behavior":"allow","destination":"session"}]}}"#,
+            #"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t2","content":"a.txt"}]},"parent_tool_use_id":null,"#
+                + session + "}",
+            #"{"type":"assistant","message":{"model":"claude-haiku-5-5","id":"m3","role":"assistant","content":[{"type":"text","text":"klaar"}]},"parent_tool_use_id":null,"#
+                + session + "}",
+            #"{"type":"result","subtype":"success","is_error":false,"result":"klaar","num_turns":3,"total_cost_usd":0.001,"#
+                + session + "}",
+        ]
+        let h = try await SessionHarness(fixture: Fixtures.cli("stdio-deny.jsonl"))
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = try h.fixture("blocked.jsonl", lines).path
+        h.restart()
+        var settings = try h.database.settings()
+        settings.preferences.autoAllowSafe = true
+        try h.database.save(settings)
+        var repo = try #require(try h.database.repos().first)
+        repo.allowRules = ["Bash(ls)"]
+        try h.database.update(repo)
+
+        let id = try start(h)
+        let record = try await firstRequest(h, id)
+        let runtime = try #require(h.manager.runtime(id))
+        #expect(runtime.conversation.items.contains { $0.kind == .notice(.blocked(action: "Bash(rm -rf build)", reason: "[Undermining Oversight]")) })
+        #expect(runtime.log.entries.contains { $0.kind == .permission && $0.summary.contains("auto mode blokkeerde") && $0.summary.contains("[Undermining Oversight]") })
+
+        #expect(record.request.isClassifierBlock)
+        #expect(record.reason?.hasSuffix("[Undermining Oversight]") == true)
+        let stored = try #require(try h.database.pendingRequests(sessionId: id).first)
+        #expect(stored.request.isClassifierBlock && stored.request.decisionReason == record.reason)
+
+        #expect(h.manager.answer(record.id!, .allow(), summary: "Toegestaan"))
+        try await h.wait("turn ends") { h.status(id) == .idle }
         await h.manager.shutdown()
     }
 

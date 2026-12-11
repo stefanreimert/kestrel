@@ -4,14 +4,57 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.11.0] - Hoofdagents en uitbesteden
+
 - Opgeruimd voor het herziene ontwerp: doelen, de orchestrator, onderdelen, budgetten, het bord, *+ Nieuw* en
-  *Nieuwe sessie…* (⌥⌘N) zijn weg. De boom is per project een lijst agents, één per worktree. Een nieuwe agent
-  start met *Edits automatisch*; de keuze van de modus per sessie en de standaardmodus in Instellingen zijn weg.
+  *Nieuwe sessie…* (⌥⌘N) zijn weg. De boom is per project een lijst agents, één per worktree. De keuze van de modus
+  per sessie en de standaardmodus in Instellingen zijn weg.
 - *Nieuw project* heeft twee stappen: naam en repo's, dan vertrouwen en worktrees.
 - Het scherm met botsingen en mergevolgorde per repo is weg. De signalen per worktree (achterstand, conflicten,
   bijwerken) staan nog in de inspector; Toezicht telt per repo wat aandacht vraagt.
 - Hulpagents kiezen zelf hun model en mogen zo diep als Claude wil; Kestrel vraagt niets meer bij een `Agent`-aanroep.
 - De overstap van de oude app-naam is weg uit de app en de scripts.
+- Nieuwe opslag voor het herziene ontwerp. Bij de eerste start na de update maakt Kestrel eerst een back-up van de
+  database (in `backups/`). Repo's, projecten en instellingen blijven, net als de worktrees die er nog zijn: die
+  staan in hun project als agent zonder gesprek. Doelen, onderdelen, budgetten, gesprekken, kosten, signalen en het
+  gesprek met Toezicht beginnen opnieuw; de back-up heeft ze nog. *Vorige versie terugzetten* opent deze database
+  niet meer: zet dan ook de back-up terug.
+- *Worktrees automatisch bijwerken* hoort nu bij de repo zelf.
+- **Nieuwe agent** (⌘N, of het plusje achter een project): een lege chat bovenaan het project, zonder keuzevenster.
+  Geef hem een naam als je wilt; onder het veld kies je de basis (*vanaf main* of een andere branch), het model en,
+  bij een project met meer repo's, de repo. Bij je eerste bericht maakt Kestrel de worktree met een branch
+  `kestrel/<naam>` (uit de naam, of anders uit het bericht; bestaat die al, dan `-2`, `-3`, …), een vrije poort, draait
+  het setup-script en start dan de agent in auto mode. *Weggooien* haalt een lege agent weg; er is dan nog niets
+  gemaakt.
+- **Auto mode** voor elke agent: Claude Code beoordeelt zelf wat veilig is en vraagt minder. Vragen van Claude en
+  plannen komen nog als kaart; na je akkoord op een plan gaat Claude verder in auto mode (de keuze *Daarna:* en de
+  knop *Edits automatisch* zijn weg). Houdt auto mode iets tegen, dan zie je dat in het gesprek en in Logs, en Claude
+  gaat verder zonder. Gebeurt het 3 keer op rij, dan vraagt Claude het je, met de reden erbij.
+- **Uitbesteden**: een agent kan delen van zijn werk uitbesteden aan nieuwe agents, elk met een eigen worktree,
+  branch (`<zijn branch>-<naam>`) en poort, afgesplitst van zijn laatste commit. Met niet-gecommit werk weigert dat,
+  met de reden erbij. Uitbestede agents staan in de boom onder hun hoofdagent, tellen mee in *Agents tegelijk* (anders
+  wachten ze in de wachtrij), besteden zelf niets uit en maken geen PR. De hoofdagent volgt ze, stuurt ze berichten,
+  stopt ze, en meldt ze klaar nadat hij hun branch in de zijne heeft samengevoegd; Kestrel ruimt dan hun worktree en
+  branch op. Het standaardmodel staat in Instellingen › Agents (*Uitbestede agents*, Sonnet).
+- Een hoofdagent hoort het vanzelf als er iets gebeurt: een beurt van een van zijn agents is klaar, een agent staat
+  op *Fout*, er botst iets met zijn branch of die van zijn agents, main heeft nieuwe commits in bestanden waar zij aan
+  werken, de CI van zijn PR is rood, of zijn PR is gemerged. Wat binnen 10 seconden gebeurt, komt in één bericht;
+  tijdens het limiet wacht het, en na een herstart van Kestrel gaat het alsnog. Een vraag van een agent aan jou
+  blijft bij jou.
+- Is de PR van een hoofdagent gemerged, dan ruimt Kestrel ook de worktrees en branches op van zijn agents die in die
+  PR zitten en geen niet-gecommit werk hebben. Een agent die niet is samengevoegd of nog werk heeft, blijft staan;
+  de melding van de merge zegt welke en waarom. Weigert Kestrel een agent op te ruimen als de hoofdagent hem klaar
+  meldt, dan zie je de reden in het gesprek van allebei.
+- **Code opruimen**: *Commit en PR…* van een hoofdagent begint met `/simplify` en `/code-review` over zijn hele
+  branch, ook het werk van zijn agents, en laat hem oplossen wat eruit komt; daarna pas de commit. Het vinkje staat
+  standaard aan. In de Review staat een knop *Code opruimen*, en bij *Controles* wat elke stap opleverde (klik voor
+  het hele antwoord). *Commit en PR…* toont ook welke agents al zijn samengevoegd, en waarschuwt als er nog een loopt
+  of niet is samengevoegd: dat werk komt niet in de PR.
+- *Veilige commando's vanzelf toestaan* noemt *Handmatig* niet meer: die modus is er niet meer.
+- **Effort per agent**: in hetzelfde menu als het model (*Sonnet · high*), bij een nieuwe agent en in de chat.
+  *Standaard* laat Claude Code kiezen; low tot en met max kies je zelf. Wisselen kan tijdens het werk, zonder
+  herstart, en de keuze blijft na een herstart van Kestrel. Een uitbestede agent krijgt de effort van zijn
+  hoofdagent, tenzij die een andere kiest.
 
 ## [0.10.1] - Ophalen van GitHub
 

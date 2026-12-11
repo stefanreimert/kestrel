@@ -59,9 +59,6 @@ public struct SessionPause: Codable, Hashable, Sendable {
     public enum Reason: String, Codable, Sendable {
         /// The same error again and again without a change.
         case stuck
-        /// The budget of its feature or goal was spent. Only in data from before the revised design; it goes with the
-        /// new schema.
-        case budget
         /// The user paused it.
         case user
     }
@@ -127,9 +124,6 @@ public struct SignalRecord: Codable, Hashable, Sendable, Identifiable, Fetchable
         case stuck, overlap, contextFull, quiet
         /// The user let a paused agent go on.
         case resumed
-        /// Only in data from before the revised design (budgets, models and splits of the orchestrator); they go with
-        /// the new schema.
-        case budgetWarning, budgetSpent, modelChange, split
     }
 
     /// How it shows: orange needs you, blue is information, grey a note, green is settled.

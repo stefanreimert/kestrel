@@ -131,6 +131,8 @@ public final class SessionManager {
     @ObservationIgnored public var onStatusChanged: (@MainActor (Session, _ previous: SessionStatus) -> Void)?
     /// Drives the sessions it hosts: their launch, tools and permission requests.
     @ObservationIgnored public weak var host: (any SessionHost)?
+    /// Queued sessions that may not start yet: a new agent waits for its setup script (`release`).
+    public private(set) var held: Set<Int64> = []
     /// Callers of `ask` waiting for the end of a turn, by session.
     @ObservationIgnored private var turnWaiters: [Int64: [UUID: CheckedContinuation<String?, Never>]] = [:]
 
@@ -282,17 +284,17 @@ public final class SessionManager {
 
     // MARK: Actions
 
-    /// Creates a session with `prompt` as its first message. It starts at once when a slot is free (or
-    /// `waitForSlot` is false), otherwise it waits in the queue.
+    /// Creates a session with `prompt` as its first message, in auto mode like every agent (spec, *Toestemming*). It
+    /// starts at once when a slot is free (or `waitForSlot` is false), otherwise it waits in the queue.
     @discardableResult
     public func startSession(
-        worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode,
-        waitForSlot: Bool = true
+        worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice, effort: EffortLevel? = nil,
+        waitForSlot: Bool = true, held: Bool = false
     ) throws -> Session {
         let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let now = Date()
         var session = Session(
-            worktreeId: worktreeId, title: Session.title(for: text), model: model, permissionMode: mode,
+            worktreeId: worktreeId, title: Session.title(for: text), model: model, effort: effort, permissionMode: .standard,
             status: .queued, startedAt: now,
             pendingMessage: text.isEmpty ? nil : text, queuedAt: now)
         session = try database.insert(session)
@@ -301,12 +303,20 @@ public final class SessionManager {
         sessions.append(session)
         let runtime = runtimeFor(session.id!)
         runtime.loaded = true
-        if !waitForSlot, pausedUntil == nil {
+        if held {
+            self.held.insert(session.id!)
+        } else if !waitForSlot, pausedUntil == nil {
             launch(session.id!)
         } else {
             pump()
         }
         return self.session(session.id!) ?? session
+    }
+
+    /// Lets a held session start: it takes its place in the queue.
+    public func release(_ id: Int64) {
+        guard held.remove(id) != nil else { return }
+        pump()
     }
 
     /// Sends a follow-up. During a turn it waits for the `result`; without a process the session is resumed.
@@ -549,17 +559,14 @@ public final class SessionManager {
         }
     }
 
-    /// Changes the permission mode.
-    @discardableResult
-    public func setMode(_ mode: PermissionMode, for id: Int64) -> Bool {
-        guard session(id) != nil else { return false }
-        update(id) { $0.permissionMode = mode }
-        guard let runtime = runtimes[id], let process = runtime.process else { return true }
-        let line = StdinMessage.setPermissionMode("mode-\(UUID().uuidString.prefix(8))", mode)
+    /// Stores the effort for the next start and resume, and applies it to a running process without a restart.
+    public func setEffort(_ effort: EffortLevel?, for id: Int64) {
+        update(id) { $0.effort = effort }
+        guard let runtime = runtimes[id], let process = runtime.process else { return }
+        let line = StdinMessage.setEffort("effort-\(UUID().uuidString.prefix(8))", effort)
         if (try? process.write(line)) != nil {
-            runtime.log.add(.control, localized("modus → \(mode.rawValue)"), json: JSONValue.parse(line))
+            runtime.log.add(.control, "effort → \(effort?.rawValue ?? "standaard")", json: JSONValue.parse(line))
         }
-        return true
     }
 
     /// Re-reads the worktree after a turn or outside changes: *Review* with changes, otherwise *Gereed*.
@@ -612,12 +619,6 @@ public final class SessionManager {
         let text = summary ?? Self.describe(decision)
         runtime.log.add(.permission, "\(record.tool) · \(text)", json: JSONValue.parse(line), isSubagent: record.agentId != nil)
         close(record, runtime: runtime, state: state, answer: text)
-        // A plan approved with a mode, or "Edits automatisch" for the rest of the session.
-        if case .allow(_, let updates) = decision {
-            for case .setMode(let mode) in updates {
-                update(record.sessionId) { $0.permissionMode = mode }
-            }
-        }
         return true
     }
 
@@ -653,7 +654,9 @@ public final class SessionManager {
             runtime.log.add(.permission, "\(permission.toolName) · \(summary)", json: JSONValue.parse(line))
             return
         }
-        if !runtime.hosted, let repo = repo(of: id), covered(permission, by: repo) {
+        // What auto mode blocked 3 times in a row goes to the user, whatever the rules say (spec, *Blokkades van de
+        // classifier*).
+        if !permission.isClassifierBlock, let repo = repo(of: id), covered(permission, by: repo) {
             // The CLI still asks for some commands it was given with --allowedTools, e.g. with `>` (NOTES).
             let line = StdinMessage.permission(permission.requestId, .allow())
             try? process.write(line)
@@ -661,7 +664,7 @@ public final class SessionManager {
                             json: JSONValue.parse(line))
             return
         }
-        if isSafeCommandToAllow(permission, sessionId: id) {
+        if !permission.isClassifierBlock, isSafeCommandToAllow(permission, sessionId: id) {
             // *Veilige commando's vanzelf toestaan* (Instellingen › Agents): ls, cat, git status, tests and the like.
             let line = StdinMessage.permission(permission.requestId, .allow())
             try? process.write(line)
@@ -683,11 +686,11 @@ public final class SessionManager {
         }
     }
 
-    /// A Bash command SafeCommandClassifier calls safe, while *Veilige commando's vanzelf toestaan* is on. *Handmatig*
-    /// keeps asking for everything, as you chose; plan mode runs nothing.
+    /// A Bash command SafeCommandClassifier calls safe, while *Veilige commando's vanzelf toestaan* is on. Plan mode
+    /// runs nothing.
     private func isSafeCommandToAllow(_ permission: PermissionRequest, sessionId: Int64) -> Bool {
         guard permission.toolName == "Bash", let settings = try? database.settings(), settings.preferences.autoAllowSafe,
-              let session = session(sessionId), session.permissionMode != .default, session.permissionMode != .plan,
+              let session = session(sessionId), session.permissionMode != .plan,
               let worktree = try? database.worktree(id: session.worktreeId) else { return false }
         return SafeCommandClassifier.classify(permission, worktree: worktree.path).isSafe
     }
@@ -752,7 +755,7 @@ public final class SessionManager {
         var active = activeCount
         for session in queue {
             guard active < limit else { break }
-            guard let id = session.id, runtimes[id]?.process == nil else { continue }
+            guard let id = session.id, runtimes[id]?.process == nil, !held.contains(id) else { continue }
             // Near the subscription limit Toezicht holds new agents back (Gebruik › Bij het limiet).
             if let mayLaunch, !mayLaunch(session) { continue }
             launch(id)
@@ -798,11 +801,11 @@ public final class SessionManager {
         let trusted = scanner.trustState(of: repo, at: worktree.url) == .trusted
         let hosted = host?.launch(for: session, worktree: worktree, repo: repo)
         var options = LaunchConfig.Options(
-            sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model,
+            sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model, effort: session.effort,
             mode: session.permissionMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
             repoRoot: repo.url)
         if let hosted {
-            options.allowRules = hosted.allowedTools
+            options.allowRules = repo.allowRules + hosted.allowedTools.filter { !repo.allowRules.contains($0) }
             options.appendSystemPrompt = hosted.systemPrompt
             options.tools = hosted.tools
             options.additionalDirectories = hosted.additionalDirectories
@@ -981,8 +984,11 @@ public final class SessionManager {
         case .result(let info):
             runtime.conversation.apply(event)
             turnEnded(info, runtime: runtime)
+        case .permissionDenied:
+            // Auto mode blocked a call; Claude goes on. A notice in the chat, the event in Logs.
+            runtime.conversation.apply(event)
         case .systemStatus(let mode, _):
-            // After a plan approval with another mode, or a mode switch the CLI made itself.
+            // Into plan mode (`EnterPlanMode`) and back to auto mode after a plan approval.
             if let mode = PermissionMode(cli: mode), let session = session(id),
                session.permissionMode != mode {
                 update(id) { $0.permissionMode = mode }

@@ -197,7 +197,7 @@ enum TestImages {
         let images = try TestImages.recorded()
         let prompt = "In one short sentence: which shapes and colours are in the image?"
         let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: prompt, images: [images[0]],
-                                                 model: .haiku, mode: .acceptEdits)
+                                                 model: .haiku)
         let id = try #require(session.id)
         try await h.wait("first turn") { h.status(id) == .idle }
         // Delivered: nothing waits in the database any more.
@@ -226,9 +226,9 @@ enum TestImages {
     @Test func queuedImagesSurviveARestart() async throws {
         let h = try await SessionHarness(fixture: fixture, maxParallel: 1, worktreeCount: 2)
         let images = try TestImages.recorded()
-        let busy = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku, mode: .acceptEdits).id!
+        let busy = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku).id!
         let waiting = try h.manager.startSession(
-            worktreeId: h.worktrees[1].id!, prompt: "kijk", images: [images[0]], model: .haiku, mode: .acceptEdits).id!
+            worktreeId: h.worktrees[1].id!, prompt: "kijk", images: [images[0]], model: .haiku).id!
         #expect(h.status(waiting) == .queued)
         #expect(try h.database.pendingImages(sessionId: waiting) == [images[0]])
         await h.manager.shutdown()
@@ -246,7 +246,7 @@ enum TestImages {
     @Test func aFollowUpAfterTheIdleStopKeepsItsImages() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"), idleTimeout: .milliseconds(300))
         let images = try TestImages.recorded()
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
         try await h.wait("turn done") { h.status(id) == .idle }
         let runtime = try #require(h.manager.runtime(id))
         try await h.wait("idle process stopped") { !runtime.hasProcess }
@@ -264,11 +264,11 @@ enum TestImages {
     @Test func stoppingOrArchivingAQueuedSessionDropsItsImages() async throws {
         let h = try await SessionHarness(fixture: fixture, maxParallel: 1, worktreeCount: 3)
         let images = try TestImages.recorded()
-        _ = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku, mode: .acceptEdits)
+        _ = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku)
         let stopped = try h.manager.startSession(
-            worktreeId: h.worktrees[1].id!, prompt: "twee", images: images, model: .haiku, mode: .acceptEdits).id!
+            worktreeId: h.worktrees[1].id!, prompt: "twee", images: images, model: .haiku).id!
         let archived = try h.manager.startSession(
-            worktreeId: h.worktrees[2].id!, prompt: "drie", images: [images[0]], model: .haiku, mode: .acceptEdits).id!
+            worktreeId: h.worktrees[2].id!, prompt: "drie", images: [images[0]], model: .haiku).id!
         #expect(try h.database.pendingImages(sessionId: stopped).count == 2)
 
         h.manager.stop(stopped)

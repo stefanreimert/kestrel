@@ -190,8 +190,7 @@ public final class Supervisor {
             prompt += "\n\n" + localized("Hint van de gebruiker: \(hint)")
         }
         sessions.archive(id)
-        let fresh = try sessions.startSession(worktreeId: old.worktreeId, prompt: prompt, model: old.model,
-                                              mode: old.permissionMode)
+        let fresh = try sessions.startSession(worktreeId: old.worktreeId, prompt: prompt, model: old.model)
         detectors[id] = nil
         resolve("stuck:session:\(id)")
         raise(.resumed, .done, subject: "fresh:session:\(id)", title: localized("Fris begonnen: \(old.title)"),

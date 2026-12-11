@@ -178,8 +178,6 @@ import Testing
         #expect(interrupt["request_id"]?.string == "i1")
         #expect(interrupt["request"]?["subtype"]?.string == "interrupt")
 
-        let mode = try #require(JSONValue.parse(StdinMessage.setPermissionMode("m1", .acceptEdits)))
-        #expect(mode["request"]?["mode"]?.string == "acceptEdits")
         let model = try #require(JSONValue.parse(StdinMessage.setModel("m2", .sonnet)))
         #expect(model["request"]?["model"]?.string == "sonnet")
     }

@@ -200,34 +200,12 @@ import Testing
         #expect(Money.format(1240, locale: Locale(identifier: "nl")) == "$1.240")
     }
 
-    @Test func turnCostsAreSavedAndEarlierUsageIsCarriedOver() throws {
-        let dir = try TempDir()
-        let paths = AppPaths(supportDirectory: dir.url)
-        let old = try DatabaseQueue(path: paths.databaseFile.path)
-        try AppDatabase.migrator.migrate(old, upTo: "v9")
-        try old.write { db in
-            try db.execute(sql: """
-                INSERT INTO repo (id, name, path, defaultBranch, worktreeRoot, portRangeStart, portRangeEnd, createdAt)
-                VALUES (1, 'r', '/tmp/r', 'main', '/tmp/w', 3000, 3010, '2026-12-01 10:00:00');
-                INSERT INTO worktree (id, repoId, path, branch, baseBranch, createdAt, status, setupState, setupLog)
-                VALUES (1, 1, '/tmp/w/a', 'a', 'main', '2026-12-01 10:00:00', 'active', 'done', '');
-                INSERT INTO session (id, worktreeId, claudeSessionId, title, model, permissionMode, status, planOnly, startedAt, lastActivityAt)
-                VALUES (1, 1, 'abc', 't', 'opus', 'acceptEdits', 'idle', 0, '2026-12-01 10:00:00', '2026-12-01 10:00:00');
-                INSERT INTO usage (sessionId, at, inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens, estimatedCostUsd, rateLimited)
-                VALUES (1, '2026-12-01 11:00:00', 1, 2, 3, 4, 0.75, 0);
-                """)
-        }
-        try old.close()
-
-        let db = try AppDatabase.open(paths: paths)
-        let costs = try db.turnCosts()
-        #expect(costs.count == 1)
-        #expect(costs.first?.costUsd == 0.75)
-        #expect(costs.first?.modelChoice == .opus)
-        #expect(costs.first?.tokens == TokenUsage(input: 1, output: 2, cacheRead: 3, cacheCreation: 4))
-        let settings = try db.settings()
-        #expect(settings.supervision == SupervisionSettings())
-        var session = try #require(try db.sessions().first)
+    @Test func costBaselineAndPauseAreSaved() throws {
+        let db = try AppDatabase.inMemory()
+        let repo = try db.insert(Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main", worktreeRoot: "/tmp/w",
+                                      portRangeStart: 3000, portRangeEnd: 3010))
+        let worktree = try db.insert(Worktree(repoId: repo.id!, path: "/tmp/w/a", branch: "a", baseBranch: "main", port: nil))
+        var session = try db.insert(Session(worktreeId: worktree.id!, title: "t", model: .opus, permissionMode: .acceptEdits))
         #expect(session.costBaseline == nil)
         session.costBaseline = ["claude-opus-5-5": ModelTotals(costUsd: 1, tokens: TokenUsage(output: 3))]
         session.pause = SessionPause(reason: .stuck, text: "4 keer dezelfde fout", costUsd: 5.7)
@@ -235,5 +213,6 @@ import Testing
         let read = try #require(try db.sessions().first)
         #expect(read.costBaseline == session.costBaseline)
         #expect(read.pause?.reason == .stuck)
+        #expect(try db.settings().supervision == SupervisionSettings())
     }
 }

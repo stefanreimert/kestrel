@@ -4,16 +4,16 @@ import Foundation
 public struct HostedLaunch: Sendable, Equatable {
     /// The role, with `--append-system-prompt`; the same text at every start (NOTES, "Systeemprompt aanvullen").
     public var systemPrompt: String
-    /// The built-in tools (`--tools`).
-    public var tools: [String]
-    /// Rules that need no permission request (`--allowedTools`), e.g. `mcp__kestrel`.
+    /// The built-in tools (`--tools`); nil = the CLI's default set.
+    public var tools: [String]?
+    /// Rules that need no permission request (`--allowedTools`), e.g. `mcp__kestrel`; added to the repo's rules.
     public var allowedTools: [String]
     /// Folders the session may read besides its worktree (`--add-dir`).
     public var additionalDirectories: [URL]
     /// Kestrel's MCP servers, announced with `initialize` (NOTES, "Tools van Kestrel in een sessie").
     public var mcpServers: [String]
 
-    public init(systemPrompt: String, tools: [String], allowedTools: [String], additionalDirectories: [URL],
+    public init(systemPrompt: String, tools: [String]?, allowedTools: [String], additionalDirectories: [URL],
                 mcpServers: [String]) {
         self.systemPrompt = systemPrompt
         self.tools = tools

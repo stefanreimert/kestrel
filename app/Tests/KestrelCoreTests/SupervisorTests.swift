@@ -116,7 +116,7 @@ actor FakeSupervisorRunner: SupervisorRunning {
         defer { supervisor.stop() }
 
         let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Voer het commando vier keer uit",
-                                                 model: .haiku, mode: .acceptEdits)
+                                                 model: .haiku)
         let id = try #require(session.id)
         try await h.wait("first request") { !h.manager.openRequests.isEmpty }
         // The rule also answers the three calls that follow.
@@ -172,7 +172,7 @@ actor FakeSupervisorRunner: SupervisorRunning {
     @Test func contextAndQuietSignals() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"), environment: ["FAKE_CLAUDE_DELAY": "0.4"])
         let supervisor = Supervisor(database: h.database, sessions: h.manager)
-        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo", model: .haiku, mode: .acceptEdits)
+        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo", model: .haiku)
         let id = try #require(session.id)
 
         supervisor.observe(ContextUsage(totalTokens: 185_000, maxTokens: 200_000), sessionId: id)
@@ -283,8 +283,8 @@ actor FakeSupervisorRunner: SupervisorRunning {
         let supervisor = Supervisor(database: h.database, sessions: h.manager)
         var attention: [Attention] = []
         h.manager.onAttention = { attention.append($0) }
-        let first = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku, mode: .acceptEdits).id!
-        let second = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku, mode: .acceptEdits).id!
+        let first = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku).id!
+        let second = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku).id!
         #expect(h.status(second) == .queued)
 
         #expect(supervisor.pauseAll() == 2)

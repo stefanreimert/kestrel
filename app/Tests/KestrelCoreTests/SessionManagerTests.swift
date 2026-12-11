@@ -87,7 +87,7 @@ final class SessionHarness {
 
     @Test func turnsRunOnOneProcessAndSettle() async throws {
         let h = try await SessionHarness(fixture: basic)
-        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo\nmeer tekst", model: .haiku, mode: .acceptEdits)
+        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo\nmeer tekst", model: .haiku)
         let id = try #require(session.id)
         #expect(session.title == "Zeg hallo")
 
@@ -104,7 +104,7 @@ final class SessionHarness {
         try await h.wait("second turn") { h.status(id) == .idle && !runtime.turnActive }
         #expect(h.launches.count == 1)
         #expect(h.launches[0].contains("--session-id \(session.claudeSessionId)"))
-        #expect(h.launches[0].contains("--model haiku --permission-mode acceptEdits"))
+        #expect(h.launches[0].contains("--model haiku --permission-mode auto"))
         #expect(h.sentLines.count == 2)
 
         // Usage per turn, cost as the difference of the cumulative total.
@@ -121,15 +121,15 @@ final class SessionHarness {
     @Test func changesInTheWorktreeMeanReview() async throws {
         let h = try await SessionHarness(fixture: basic)
         try "nieuw\n".write(to: h.worktrees[0].url.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
         try await h.wait("review") { h.status(id) == .review }
         await h.manager.shutdown()
     }
 
     @Test func queueRespectsMaxParallel() async throws {
         let h = try await SessionHarness(fixture: basic, environment: ["FAKE_CLAUDE_DELAY": "0.15"], maxParallel: 1, worktreeCount: 2)
-        let first = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku, mode: .acceptEdits).id!
-        let second = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku, mode: .acceptEdits).id!
+        let first = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku).id!
+        let second = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku).id!
         #expect(h.status(first) == .running)
         #expect(h.status(second) == .queued)
         #expect(h.manager.queue.map(\.id) == [second])
@@ -141,25 +141,55 @@ final class SessionHarness {
 
         // Ignoring the limit starts at once.
         h.manager.send("nog een", to: first)
-        let third = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "drie", model: .haiku, mode: .plan, waitForSlot: false).id!
+        let third = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "drie", model: .haiku, waitForSlot: false).id!
         #expect(h.status(third) == .running)
         await h.manager.shutdown()
     }
 
-    @Test func changingTheModeReachesTheProcess() async throws {
+    /// Effort: stored, given at every start and resume, and changed in a running process without a restart
+    /// (spec, Besluiten *Effort*).
+    @Test func effortIsKeptAndChangedWithoutARestart() async throws {
         let h = try await SessionHarness(fixture: basic)
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "bouw", model: .haiku, mode: .plan).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "bouw", model: .haiku, effort: .low).id!
         try await h.wait("first turn") { h.status(id) == .idle }
-        #expect(h.launches.contains { $0.contains("--permission-mode plan") })
-        #expect(h.manager.setMode(.acceptEdits, for: id))
-        #expect(h.manager.session(id)?.permissionMode == .acceptEdits)
-        try await h.wait("mode change sent") { h.sentLines.contains { $0.contains("set_permission_mode") && $0.contains("acceptEdits") } }
+        #expect(h.launches.first?.contains("--model haiku --effort low") == true)
+
+        h.manager.setEffort(.max, for: id)
+        #expect(h.manager.session(id)?.effort == .max)
+        try await h.wait("effort sent") { h.sentLines.contains { $0.contains("apply_flag_settings") } }
+        let line = try #require(h.sentLines.first { $0.contains("apply_flag_settings") })
+        #expect(line.contains(#""effortLevel":"max""#))
+        #expect(h.launches.count == 1, "no restart")
+
+        h.manager.setEffort(nil, for: id)
+        try await h.wait("back to the default") { h.sentLines.contains { $0.contains(#""effortLevel":null"#) } }
+        #expect(h.manager.session(id)?.effort == nil)
+        #expect(try h.database.session(id: id)?.effort == nil)
+
+        // Resumed after a restart: the stored effort goes along again.
+        h.manager.setEffort(.high, for: id)
+        await h.manager.shutdown()
+        h.restart()
+        h.manager.reload()
+        h.manager.send("En nu?", to: id)
+        try await h.wait("resumed") { h.launches.count == 2 }
+        #expect(h.launches[1].contains("--resume") && h.launches[1].contains("--effort high"))
+        await h.manager.shutdown()
+    }
+
+    /// Every agent starts in auto mode (spec, *Toestemming*).
+    @Test func sessionsStartInAutoMode() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "bouw", model: .haiku).id!
+        #expect(h.manager.session(id)?.permissionMode == .auto)
+        try await h.wait("first turn") { h.status(id) == .idle }
+        #expect(h.launches.first?.contains("--permission-mode auto") == true)
         await h.manager.shutdown()
     }
 
     @Test func quittingMidTurnContinuesAfterRestart() async throws {
         let h = try await SessionHarness(fixture: basic, environment: ["FAKE_CLAUDE_DELAY": "0.4"])
-        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "lang werk", model: .haiku, mode: .acceptEdits)
+        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "lang werk", model: .haiku)
         let id = session.id!
         try await h.wait("session known to the CLI") { h.manager.session(id)?.cliStarted == true }
         #expect(h.manager.runtime(id)?.turnActive == true)
@@ -185,8 +215,8 @@ final class SessionHarness {
 
     @Test func queuedFirstMessageSurvivesARestart() async throws {
         let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)
-        let busy = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku, mode: .acceptEdits).id!
-        let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "wacht", model: .haiku, mode: .acceptEdits).id!
+        let busy = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku).id!
+        let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "wacht", model: .haiku).id!
         #expect(h.status(waiting) == .queued)
         await h.manager.shutdown()
         _ = busy
@@ -200,7 +230,7 @@ final class SessionHarness {
 
     @Test func idleProcessStopsAndTheNextMessageResumes() async throws {
         let h = try await SessionHarness(fixture: basic, idleTimeout: .milliseconds(300))
-        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits)
+        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku)
         let id = session.id!
         try await h.wait("turn done") { h.status(id) == .idle }
         let runtime = try #require(h.manager.runtime(id))
@@ -232,7 +262,7 @@ final class SessionHarness {
         h.configuration.extraEnvironment["FAKE_CLAUDE_CONTINUE_FILE"] = goOn.path
         h.restart()
         h.manager.reload()
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "zoek banaan", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "zoek banaan", model: .haiku).id!
         let runtime = try #require(h.manager.runtime(id))
 
         try await h.wait("turn ended, agent still at work") { !runtime.turnActive && !runtime.backgroundAgents.isEmpty }
@@ -272,7 +302,7 @@ final class SessionHarness {
         h.configuration.backgroundSettleDelay = .milliseconds(200)
         h.restart()
         h.manager.reload()
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "zoek", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "zoek", model: .haiku).id!
         let runtime = try #require(h.manager.runtime(id))
         try await h.wait("agent in the background") { !runtime.turnActive && !runtime.backgroundAgents.isEmpty }
         #expect(h.status(id) == .running)
@@ -283,7 +313,7 @@ final class SessionHarness {
 
     @Test func stopDuringATurnSettlesWithoutError() async throws {
         let h = try await SessionHarness(fixture: basic, environment: ["FAKE_CLAUDE_DELAY": "0.4"])
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "lang", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "lang", model: .haiku).id!
         try await h.wait("turn running") { h.manager.runtime(id)?.turnActive == true && h.manager.session(id)?.cliStarted == true }
         h.manager.stop(id)
         try await h.wait("stopped") { h.manager.runtime(id)?.hasProcess == false && h.status(id) == .idle }
@@ -292,7 +322,7 @@ final class SessionHarness {
 
     @Test func interruptIsWrittenAsControlRequest() async throws {
         let h = try await SessionHarness(fixture: basic, environment: ["FAKE_CLAUDE_DELAY": "0.2"])
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "lang", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "lang", model: .haiku).id!
         try await h.wait("turn running") { h.manager.runtime(id)?.turnActive == true }
         h.manager.interrupt(id)
         try await h.wait("control response") {
@@ -305,7 +335,7 @@ final class SessionHarness {
     @Test func unexpectedExitIsAFailureWithStderr() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("resume.jsonl"),
                                          environment: ["FAKE_CLAUDE_EXIT": "3", "FAKE_CLAUDE_STDERR": "Er ging iets mis"])
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "een", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "een", model: .haiku).id!
         try await h.wait("first turn") { h.status(id) == .idle }
         h.manager.send("twee", to: id)
         try await h.wait("failed") { h.status(id) == .failed }
@@ -327,7 +357,7 @@ final class SessionHarness {
         h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = fixture.path
         h.restart()
         h.manager.reload()
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
         try await h.wait("failed") { h.status(id) == .failed && h.manager.runtime(id)?.hasProcess == false }
         #expect(h.manager.session(id)?.lastError == "Not logged in · Please run /login")
     }
@@ -343,7 +373,7 @@ final class SessionHarness {
         h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = fixture.path
         h.restart()
         h.manager.reload()
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
         try await h.wait("back in the queue") { h.status(id) == .queued && h.manager.runtime(id)?.hasProcess == false }
         #expect(h.manager.session(id)?.resumeTurn == true)
         #expect(h.manager.pausedUntil == Date(timeIntervalSince1970: TimeInterval(reset)))
@@ -357,8 +387,8 @@ final class SessionHarness {
 
     @Test func stoppingAQueuedSessionThatNeverRanEndsIt() async throws {
         let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)
-        _ = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku, mode: .acceptEdits)
-        let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku, mode: .acceptEdits).id!
+        _ = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku)
+        let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku).id!
         h.manager.stop(waiting)
         #expect(h.status(waiting) == .done)
         #expect(h.manager.queue.isEmpty)
@@ -370,7 +400,7 @@ final class SessionHarness {
         var settings = try h.database.settings()
         settings.claudePath = h.dir.url.appendingPathComponent("geen-claude").path
         try h.database.save(settings)
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
         #expect(h.status(id) == .failed)
         #expect(h.manager.session(id)?.lastError?.contains("niet gevonden") == true)
     }

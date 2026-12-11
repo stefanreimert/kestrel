@@ -12,8 +12,7 @@ import Testing
 
     @Test func agentCallsAreOrdinaryCardsAndTheTreeSurvivesARestart() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("agent-tree-stop.jsonl"))
-        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Start outer", model: .haiku,
-                                                 mode: .acceptEdits)
+        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Start outer", model: .haiku)
         let id = try #require(session.id)
         let runtime = try #require(h.manager.runtime(id))
         // The fixture was recorded with an ask rule for `Agent` (layer 1 from the main agent, layer 2 from outer).
@@ -71,8 +70,7 @@ import Testing
 
     @Test func oneSubagentStopsWhileTheRestGoesOn() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("agent-tree-nested.jsonl"))
-        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Start outer", model: .haiku,
-                                                 mode: .default)
+        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Start outer", model: .haiku)
         let id = try #require(session.id)
         let runtime = try #require(h.manager.runtime(id))
         // The fake waits at inner's Bash request, so inner is running.

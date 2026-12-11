@@ -18,6 +18,8 @@ final class AppModel {
         case session(Int64)
         /// A subagent or background command of a session (PLAN, fase 8).
         case subagent(sessionId: Int64, taskId: String)
+        /// A new agent before its first message (Nieuw.html).
+        case draft(UUID)
     }
 
     /// What the middle column shows (PLAN, fase 7): Toezicht, *Voor jou* or a project.
@@ -47,6 +49,8 @@ final class AppModel {
     /// Output of setup scripts that are running now.
     private(set) var liveSetupLogs: [Int64: [String]] = [:]
     private(set) var runningSetups: Set<Int64> = []
+    /// New agents before their first message, newest last. Only in memory: they hold nothing but a name.
+    private(set) var drafts: [AgentDraft] = []
     private(set) var busyWorktrees: Set<Int64> = []
 
     var selection: Selection? = .toezicht
@@ -95,6 +99,9 @@ final class AppModel {
     private(set) var repoService: RepoService?
     private(set) var worktreeService: WorktreeService?
     private(set) var sessions: SessionManager?
+    /// The role of every agent and the tools of a main agent; the session manager only holds it weakly.
+    private(set) var agentHost: AgentHost?
+    private(set) var agentEvents: AgentEvents?
     /// Follows open pull requests: CI and merge (nil without gh).
     private(set) var pullRequests: PullRequestMonitor?
     /// Overlap and conflicts per repo, and updating worktrees with the base branch.
@@ -104,6 +111,8 @@ final class AppModel {
     /// Estimated costs of everything (decision V), refreshed after each turn and reload.
     private(set) var costs = CostReport(CostData())
     @ObservationIgnored private var reviewStores: [Int64: ReviewStore] = [:]
+    /// The last *Code opruimen* per worktree, in this run of the app.
+    private(set) var codeCleanups: [Int64: CodeCleanup] = [:]
     @ObservationIgnored private var watchers: [Int64: [DirectoryWatcher]] = [:]
     @ObservationIgnored private var changeTasks: [Int64: Task<Void, Never>] = [:]
     let claude = ClaudeSetup()
@@ -141,6 +150,10 @@ final class AppModel {
                 self.worktreeService = worktreeService
                 let sessions = SessionManager(database: database, git: git)
                 self.sessions = sessions
+                let agentHost = AgentHost(database: database, git: git, worktrees: worktreeService, sessions: sessions)
+                sessions.host = agentHost
+                self.agentHost = agentHost
+                agentEvents = AgentEvents(database: database, git: git, sessions: sessions)
                 let signalMonitor = SignalMonitor(database: database, git: git, sessions: sessions)
                 self.signalMonitor = signalMonitor
                 let pullRequests = gh.map { PullRequestMonitor(database: database, service: PullRequestService(git: git, gh: $0)) }
@@ -169,12 +182,23 @@ final class AppModel {
                 .map { CostReport($0).heaviestAgents(limit: 3).map(\.name) } ?? []
             self?.notifier.post(limitWarning: percent, heaviest: heaviest)
         }
+        agentHost?.runSetup = { [weak self] worktree in await self?.runSetup(worktree) }
+        agentHost?.onChange = { [weak self] in
+            self?.reload()
+            self?.closeRemovedWorktrees()
+        }
         // Before `restore`: Toezicht hears every session from its first event.
         supervisor?.start()
         sessions?.restore()
+        // After `restore`: what a main agent was not told yet before the app quit goes now.
+        sessions?.onStatusChanged = { [weak self] session, previous in
+            self?.agentEvents?.sessionChanged(session, previous: previous)
+        }
+        agentEvents?.start()
         pullRequests?.onMerged = { [weak self] worktree, info in await self?.afterMerge(worktree, info) }
         pullRequests?.onChecksFailed = { [weak self] worktree, checks in
             self?.notifier.post(checksFailed: checks, worktree: worktree)
+            self?.agentEvents?.checksFailed(worktree, checks: checks)
         }
         pullRequests?.start()
         sessions?.onTurnEnded = { [weak self] worktreeId in
@@ -184,6 +208,10 @@ final class AppModel {
         supervisor?.onChange = { [weak self] in self?.refreshCosts() }
         signalMonitor?.onNewConflict = { [weak self] repo, key, signals in
             self?.notifier.post(conflict: key, repo: repo, signals: signals)
+            self?.agentEvents?.conflict(key, signals: signals)
+        }
+        signalMonitor?.onBaseMoved = { [weak self] repo, from, to, signals in
+            Task { await self?.agentEvents?.baseMoved(repo: repo, from: from, to: to, signals: signals) }
         }
         signalMonitor?.onAutoUpdated = { [weak self] worktree, result in
             self?.show(String(localized: "\(worktree.branch) is bijgewerkt met \(result.base)."))
@@ -238,6 +266,8 @@ final class AppModel {
         snapshot.repos = repos
         snapshot.projectOfRepo = projectOfRepo
         snapshot.worktrees = worktrees.values.flatMap { $0 }
+        snapshot.drafts = drafts
+        snapshot.settingUp = runningSetups
         if let sessions {
             snapshot.sessions = sessions.sessions
             snapshot.requests = sessions.openRequests
@@ -269,6 +299,7 @@ final class AppModel {
     func selection(for node: AgentNode) -> Selection {
         switch node.kind {
         case .feature(let worktreeId): node.sessionId.map(Selection.session) ?? .worktree(worktreeId)
+        case .draft(let id): .draft(id)
         }
     }
 
@@ -361,6 +392,8 @@ final class AppModel {
         if case .session(let id) = selection, session(id: id) == nil { selection = nil }
         if case .repo(let id) = selection, repo(id: id) == nil { selection = nil }
         if case .project(let id) = selection, project(id: id) == nil { selection = .toezicht }
+        drafts.removeAll { draft in projectOfRepo[draft.repoId] != draft.projectId }
+        if case .draft(let id) = selection, draft(id: id) == nil { selection = nil }
         if case .project(let id) = scope, project(id: id) == nil { show(.toezicht) }
         updateWatchers()
         Task { await refreshStatus() }
@@ -428,6 +461,20 @@ final class AppModel {
 
     // MARK: Review and pull requests
 
+    /// Runs *Code opruimen* (`/simplify`, `/code-review`, fix) in the session of a main agent; the Review shows the
+    /// outcome with the checks. False when a step got no answer.
+    @discardableResult
+    func cleanUpCode(session: Session, worktree: Worktree) async -> Bool {
+        guard let sessions, let sessionId = session.id, let worktreeId = worktree.id,
+              codeCleanups[worktreeId]?.isRunning != true else { return false }
+        let cleanup = CodeCleanup(sessionId: sessionId)
+        codeCleanups[worktreeId] = cleanup
+        let base = repo(id: worktree.repoId).flatMap { CodeCleanup.base(of: worktree, defaultBranch: $0.defaultBranch) }
+        let succeeded = await cleanup.run(sessions: sessions, base: base)
+        worktreeChanged(worktreeId)
+        return succeeded
+    }
+
     /// The review of a worktree, made the first time it is needed.
     func reviewStore(for worktreeId: Int64) -> ReviewStore? {
         if let store = reviewStores[worktreeId] { return store }
@@ -437,16 +484,32 @@ final class AppModel {
         return store
     }
 
+    /// Terminals and review of worktrees that are gone, e.g. a delegated agent after `finish_agent`.
+    private func closeRemovedWorktrees() {
+        guard let database else { return }
+        for id in Array(terminals.tabs.keys) + Array(reviewStores.keys)
+        where (try? database.worktree(id: id))?.status ?? .removed == .removed {
+            terminals.closeAll(worktreeId: id)
+            reviewStores[id] = nil
+            if selection == .worktree(id), let repoId = try? database.worktree(id: id)?.repoId { selection = .repo(repoId) }
+        }
+    }
+
     /// After GitHub merged the PR: archive and clean up as the worktree asks, then tell the user.
     private func afterMerge(_ worktree: Worktree, _ info: PullRequestInfo) async -> String? {
         guard let database, let sessions, let worktreeService, let git, let id = worktree.id else { return nil }
         let latest = sessions.sessions(worktreeId: id).last?.id
+        // Before the cleanup: a main agent whose worktree stays (uncommitted work) hears it; one whose sessions
+        // are archived is not told.
+        agentEvents?.merged(worktree, info: info)
+        // His delegated agents may go too.
+        let agents = ((try? database.worktrees(repoId: worktree.repoId)) ?? []).filter { $0.parentWorktreeId == id }.compactMap(\.id)
         let note = await MergeCleanup(database: database, sessions: sessions, worktrees: worktreeService, git: git)
             .run(worktree, mergedHead: info.headRefOid)
-        if (try? database.worktree(id: id))?.status == .removed {
-            terminals.closeAll(worktreeId: id)
-            reviewStores[id] = nil
-            if selection == .worktree(id) { selection = .repo(worktree.repoId) }
+        for removed in [id] + agents where (try? database.worktree(id: removed))?.status == .removed {
+            terminals.closeAll(worktreeId: removed)
+            reviewStores[removed] = nil
+            if selection == .worktree(removed) { selection = .repo(worktree.repoId) }
         }
         reload()
         notifier.post(merged: info, worktree: worktree, note: note, sessionId: latest)
@@ -501,10 +564,12 @@ final class AppModel {
         show(String(localized: "Project \(project.name) is gemaakt."))
     }
 
+    /// Saves a repo's options and looks at its worktrees again (*Worktrees automatisch bijwerken* may have changed).
     func save(_ repo: Repo) {
         guard let database else { return }
         do {
             try database.update(repo)
+            if let id = repo.id { signalMonitor?.scheduleScan(repoId: id) }
             reload()
         } catch {
             errorMessage = error.localizedDescription
@@ -635,17 +700,96 @@ final class AppModel {
         NSWorkspace.shared.open(url)
     }
 
+    // MARK: New agents
+
+    func draft(id: UUID) -> AgentDraft? {
+        drafts.first { $0.id == id }
+    }
+
+    /// The project ⌘N makes a new agent in: the one in view, else the one of what is selected, else the first.
+    var projectForNewAgent: Int64? {
+        if case .project(let id) = scope { return id }
+        let workspace = workspace
+        let selected: Int64? = switch selection {
+        case .session(let id), .subagent(let id, _): workspace.node(sessionId: id)?.projectId
+        case .worktree(let id): workspace.node(worktreeId: id)?.projectId
+        case .draft(let id): draft(id: id)?.projectId
+        case .project(let id): id
+        default: nil
+        }
+        return selected ?? workspace.projects.first?.id
+    }
+
+    /// The plus behind a project and ⌘N: an empty chat in the project (spec, *Hoofdagent en uitbestede agents*).
+    /// An empty one that is already there is reused.
+    func newAgent(projectId: Int64) {
+        let repos = repos(projectId: projectId)
+        guard let repo = repos.first, let repoId = repo.id else {
+            errorMessage = String(localized: "Dit project heeft nog geen repo. Voeg er eerst een toe.")
+            return
+        }
+        showInTree(projectId: projectId)
+        if let unused = drafts.last(where: { $0.projectId == projectId && $0.trimmedName.isEmpty && !$0.isStarting }) {
+            selection = .draft(unused.id)
+            return
+        }
+        let draft = AgentDraft(projectId: projectId, repoId: repoId, model: settings.preferences.featureModel)
+        drafts.append(draft)
+        selection = .draft(draft.id)
+    }
+
+    func update(_ draft: AgentDraft) {
+        guard let index = drafts.firstIndex(where: { $0.id == draft.id }) else { return }
+        drafts[index] = draft
+    }
+
+    func discard(_ draft: AgentDraft) {
+        drafts.removeAll { $0.id == draft.id }
+        if selection == .draft(draft.id) { selection = .project(draft.projectId) }
+    }
+
+    /// The first message: worktree, branch and port, then the setup script, then the session in auto mode. False
+    /// when it did not work; the draft stays, with the message still in its field.
+    func start(_ draft: AgentDraft, message: UserMessage) async -> Bool {
+        guard let worktreeService, let sessions, let repo = repo(id: draft.repoId),
+              var current = self.draft(id: draft.id), !current.isStarting else { return false }
+        current = draft
+        current.isStarting = true
+        update(current)
+        do {
+            let prepared = try await AgentLauncher(worktrees: worktreeService, sessions: sessions)
+                .prepare(current, message: message, repo: repo)
+            let shown = selection == .draft(draft.id)
+            drafts.removeAll { $0.id == draft.id }
+            if shown, let id = prepared.session.id { selection = .session(id) }
+            reload()
+            signalMonitor?.scheduleScan(repoId: repo.id!)
+            if let warning = prepared.fetchWarning { show(warning) }
+            Task {
+                if prepared.worktree.setupState == .pending { await runSetup(prepared.worktree) }
+                if let id = prepared.session.id { sessions.release(id) }
+                updateKeepAwake()
+            }
+            return true
+        } catch {
+            current.isStarting = false
+            update(current)
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
     // MARK: Sessions
 
     /// Starts a session in an existing worktree and shows it.
     @discardableResult
     func startSession(
-        worktree: Worktree, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode, waitForSlot: Bool = true
+        worktree: Worktree, prompt: String, images: [PromptImage] = [], model: ModelChoice, waitForSlot: Bool = true
     ) -> Session? {
         guard let sessions, let id = worktree.id else { return nil }
         do {
             let session = try sessions.startSession(
-                worktreeId: id, prompt: prompt, images: images, model: model, mode: mode, waitForSlot: waitForSlot)
+                worktreeId: id, prompt: prompt, images: images, model: model, waitForSlot: waitForSlot)
             if let sid = session.id { selection = .session(sid) }
             if session.status == .queued {
                 show(sessions.pausedUntil != nil ? String(localized: "Je abonnementslimiet is bereikt; de sessie wacht in de wachtrij.") : String(localized: "Alle plekken zijn bezet; de sessie staat in de wachtrij."))
@@ -728,20 +872,6 @@ final class AppModel {
         }
     }
 
-    func orchestratorSettings(repoId: Int64) -> OrchestratorSettings {
-        (try? database?.orchestratorSettings(repoId: repoId)) ?? OrchestratorSettings(repoId: repoId)
-    }
-
-    /// Saves a repo's signal options and looks again.
-    func save(_ settings: OrchestratorSettings) {
-        guard let database else { return }
-        do {
-            try database.save(settings)
-            signalMonitor?.scheduleScan(repoId: settings.repoId)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
 
     // MARK: Requests (approvals, questions, plans)
 

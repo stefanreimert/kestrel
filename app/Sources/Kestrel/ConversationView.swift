@@ -359,6 +359,9 @@ private struct NoticeRow: View {
         case .resumed: String(localized: "Hervat na het afsluiten van Kestrel: Claude gaat verder waar het gebleven was.")
         case .error(let message): message
         case .info(let message): message
+        case .blocked(let action, let reason):
+            reason.map { String(localized: "Auto mode hield \(action) tegen: \($0). Claude gaat verder zonder.") }
+                ?? String(localized: "Auto mode hield \(action) tegen. Claude gaat verder zonder.")
         }
     }
 
@@ -368,12 +371,14 @@ private struct NoticeRow: View {
         case .resumed: "arrow.clockwise.circle"
         case .error: "exclamationmark.triangle.fill"
         case .info: "info.circle"
+        case .blocked: "hand.raised.slash"
         }
     }
 
     private var color: Color {
         switch notice {
         case .error: .signalRed
+        case .blocked: .signalOrange
         default: .secondary
         }
     }

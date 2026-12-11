@@ -13,8 +13,6 @@ struct RequestCard: View {
         case .tool: ApprovalCard(record: record, session: session, worktreePath: worktreePath)
         case .question: QuestionCard(record: record)
         case .plan: PlanCard(record: record, session: session)
-        // *Ander model* from before the revised design; such a request has expired.
-        case .model: EmptyView()
         }
     }
 }
@@ -95,7 +93,11 @@ private struct ApprovalCard: View {
     }
 
     var body: some View {
-        RequestFrame(title: "Toestemming nodig", subtitle: subagent.map { "· subagent \($0) \(request.wantsTo)" } ?? "· Claude \(request.wantsTo)") {
+        RequestFrame(title: request.isClassifierBlock ? "Auto mode vraagt het je" : "Toestemming nodig",
+                     subtitle: subagent.map { "· subagent \($0) \(request.wantsTo)" } ?? "· Claude \(request.wantsTo)") {
+            if request.isClassifierBlock {
+                ClassifierReason(reason: request.decisionReason)
+            }
             if let description = request.description, !description.isEmpty, description != request.summary,
                !(request.filePath.map { description.hasSuffix(($0 as NSString).lastPathComponent) } ?? false) {
                 Text(description).foregroundStyle(.secondary)
@@ -112,12 +114,6 @@ private struct ApprovalCard: View {
                 if !rules.isEmpty {
                     Button("Altijd toestaan in deze repo") { model.allowAlways(record) }
                         .help("Bewaart \(rules.joined(separator: ", ")) voor deze repo; nieuwe sessies krijgen dit mee.")
-                }
-                if request.suggestsAcceptEdits {
-                    Button("Edits automatisch") {
-                        model.answer(record, .allow(updates: [.setMode(.acceptEdits)]), summary: String(localized: "Toegestaan · Edits automatisch"))
-                    }
-                    .help("Sta dit toe en laat Claude in deze sessie voortaan zonder vragen bestanden bewerken")
                 }
                 Button("Weigeren…") { denying = true }
                     .popover(isPresented: $denying, arrowEdge: .bottom) { denyForm }
@@ -175,6 +171,26 @@ private struct ApprovalCard: View {
     private func relative(_ path: String) -> String {
         let prefix = worktreePath.hasSuffix("/") ? worktreePath : worktreePath + "/"
         return path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : path
+    }
+}
+
+/// Why auto mode asks after blocking a call 3 times in a row (spec, *Blokkades van de classifier*). The CLI writes
+/// the reason in English.
+private struct ClassifierReason: View {
+    var reason: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label("Auto mode hield dit een paar keer op rij tegen en laat jou nu kiezen.", systemImage: "hand.raised.slash")
+                .foregroundStyle(.signalOrange)
+            if let reason = reason?.trimmingCharacters(in: .whitespacesAndNewlines), !reason.isEmpty {
+                Text(reason)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 
@@ -295,7 +311,6 @@ private struct PlanCard: View {
 
     @Environment(\.isPrimaryRequest) private var isPrimary
     @Environment(AppModel.self) private var model
-    @State private var mode: PermissionMode = .acceptEdits
     @State private var revising = false
     @State private var feedback = ""
 
@@ -320,16 +335,9 @@ private struct PlanCard: View {
                     model.answer(record, .deny(message: String(localized: "Het plan is afgewezen. Maak geen nieuw plan en wacht op mijn volgende bericht.")),
                                  summary: String(localized: "Plan afgewezen"))
                 }
-                Picker("Daarna:", selection: $mode) {
-                    ForEach([PermissionMode.default, .acceptEdits, .auto]) { Text($0.displayName).tag($0) }
-                }
-                .fixedSize()
-                .help("De modus waarin Claude het plan uitvoert")
             }
-        }
-        .onAppear {
-            let preferred = session.permissionMode != .plan ? session.permissionMode : PermissionMode.standard
-            mode = preferred == .plan ? .acceptEdits : preferred
+            Text("Na je akkoord voert Claude het plan uit in auto mode.")
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -355,6 +363,6 @@ private struct PlanCard: View {
     }
 
     private func approve() {
-        model.answer(record, record.request.approvingPlan(mode: mode), summary: String(localized: "Plan akkoord · \(mode.displayName)"))
+        model.answer(record, record.request.approvingPlan(), summary: String(localized: "Plan akkoord"))
     }
 }

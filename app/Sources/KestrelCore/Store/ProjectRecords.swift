@@ -23,7 +23,7 @@ public enum ProjectColor: String, Codable, CaseIterable, Sendable, Identifiable 
     }
 }
 
-/// One client or product, with one or more repos (SPEC, "Projecten en onderdelen").
+/// One client or product, with one or more repos (spec, Besluiten, *Project en repo's*).
 public struct Project: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public var id: Int64?
     public var name: String

@@ -107,7 +107,7 @@ public struct SearchIndex: Sendable {
         var keys = [place, node.branch ?? ""]
         if let number = worktree?.prNumber { keys += ["#\(number)", "pr \(number)", "pr#\(number)"] }
         let active: Bool = switch node.state {
-        case .running, .queued, .waiting, .review, .failed: true
+        case .new, .running, .queued, .waiting, .review, .failed: true
         case .idle, .prOpen, .merged, .done, .stopped: false
         }
         return Entry(
