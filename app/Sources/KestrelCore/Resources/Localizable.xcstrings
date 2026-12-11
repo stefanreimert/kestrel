@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "nl",
   "strings" : {
+    " en nog %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " and %lld more"
+          }
+        }
+      }
+    },
     "#%lld bijgewerkt" : {
       "localizations" : {
         "en" : {
@@ -43,6 +53,38 @@
         }
       }
     },
+    "%@ botst met %@ in %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ conflicts with %2$@ in %3$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ botst met %2$@ in %3$@."
+          }
+        }
+      }
+    },
+    "%@ die bestanden raken waar aan gewerkt wordt. %@. Werk bij wanneer het jou uitkomt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ that touch files being worked on. %2$@. Update when it suits you."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ die bestanden raken waar aan gewerkt wordt. %2$@. Werk bij wanneer het jou uitkomt."
+          }
+        }
+      }
+    },
     "%@ en %@ wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen." : {
       "localizations" : {
         "en" : {
@@ -55,6 +97,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ en %2$@ wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen."
+          }
+        }
+      }
+    },
+    "%@ heeft %lld nieuwe commits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ has %2$lld new commits"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ heeft %2$lld nieuwe commits"
+          }
+        }
+      }
+    },
+    "%@ heeft 1 nieuwe commit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ has 1 new commit"
           }
         }
       }
@@ -743,6 +811,54 @@
         }
       }
     },
+    "Agent %@ (%@) staat op Fout: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ (%2$@) is on Error: %3$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ (%2$@) staat op Fout: %3$@"
+          }
+        }
+      }
+    },
+    "Agent %@ (%@): de beurt is klaar en zijn branch heeft wijzigingen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ (%2$@): the turn is done and its branch has changes."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ (%2$@): de beurt is klaar en zijn branch heeft wijzigingen."
+          }
+        }
+      }
+    },
+    "Agent %@ (%@): de beurt is klaar, zonder wijzigingen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ (%2$@): the turn is done, without changes."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ (%2$@): de beurt is klaar, zonder wijzigingen."
+          }
+        }
+      }
+    },
     "Agent %@ gemaakt op branch %@%@, model %@. %@" : {
       "localizations" : {
         "en" : {
@@ -949,6 +1065,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "BESCHRIJVING"
+          }
+        }
+      }
+    },
+    "Bekijk wat nodig is (de tool agents geeft de stand) en kies je volgende stap. Is er niets te doen, sluit je beurt dan af." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See what is needed (the agents tool gives the state) and choose your next step. If there is nothing to do, end your turn."
           }
         }
       }
@@ -1265,6 +1391,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That cost %@."
+          }
+        }
+      }
+    },
+    "De CI van je pull request #%lld is rood (%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The CI of your pull request #%1$lld is red (%2$@)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De CI van je pull request #%1$lld is rood (%2$@)."
           }
         }
       }
@@ -2493,6 +2635,16 @@
         }
       }
     },
+    "Je pull request #%lld is gemerged." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your pull request #%lld was merged."
+          }
+        }
+      }
+    },
     "Je was gepauzeerd. Ga verder waar je gebleven was." : {
       "localizations" : {
         "en" : {
@@ -2627,6 +2779,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel ondersteunt '%@' niet."
+          }
+        }
+      }
+    },
+    "Kestrel: er is iets gebeurd bij jou of je agents." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel: something happened to you or your agents."
           }
         }
       }
@@ -3949,6 +4111,22 @@
         }
       }
     },
+    "agent %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agent %1$@ (%2$@)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agent %1$@ (%2$@)"
+          }
+        }
+      }
+    },
     "antwoord %@" : {
       "localizations" : {
         "en" : {
@@ -4347,6 +4525,16 @@
         }
       }
     },
+    "jouw branch (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your branch (%@)"
+          }
+        }
+      }
+    },
     "limiet" : {
       "localizations" : {
         "en" : {
@@ -4449,6 +4637,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "onbekend event zonder type"
+          }
+        }
+      }
+    },
+    "onbekende fout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unknown error"
           }
         }
       }

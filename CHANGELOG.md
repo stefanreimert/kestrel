@@ -34,6 +34,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   wachten ze in de wachtrij), besteden zelf niets uit en maken geen PR. De hoofdagent volgt ze, stuurt ze berichten,
   stopt ze, en meldt ze klaar nadat hij hun branch in de zijne heeft samengevoegd; Kestrel ruimt dan hun worktree en
   branch op. Het standaardmodel staat in Instellingen › Agents (*Uitbestede agents*, Sonnet).
+- Een hoofdagent hoort het vanzelf als er iets gebeurt: een beurt van een van zijn agents is klaar, een agent staat
+  op *Fout*, er botst iets met zijn branch of die van zijn agents, main heeft nieuwe commits in bestanden waar zij aan
+  werken, de CI van zijn PR is rood, of zijn PR is gemerged. Wat binnen 10 seconden gebeurt, komt in één bericht;
+  tijdens het limiet wacht het, en na een herstart van Kestrel gaat het alsnog. Een vraag van een agent aan jou
+  blijft bij jou.
 
 ## [0.10.1] - Ophalen van GitHub
 

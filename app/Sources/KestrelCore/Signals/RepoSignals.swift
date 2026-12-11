@@ -62,15 +62,18 @@ public struct RepoSignals: Sendable, Equatable {
     public var repoId: Int64
     /// The ref everything is compared with, such as `origin/main`.
     public var base: String
+    /// The commit `base` pointed at during the scan; nil when it could not be read.
+    public var baseCommit: String?
     public var scannedAt: Date
     public var worktrees: [WorktreeSignals]
     /// Pairs of worktrees that change the same files.
     public var overlaps: [WorktreeOverlap]
 
-    public init(repoId: Int64, base: String, scannedAt: Date = Date(), worktrees: [WorktreeSignals] = [],
-                overlaps: [WorktreeOverlap] = []) {
+    public init(repoId: Int64, base: String, baseCommit: String? = nil, scannedAt: Date = Date(),
+                worktrees: [WorktreeSignals] = [], overlaps: [WorktreeOverlap] = []) {
         self.repoId = repoId
         self.base = base
+        self.baseCommit = baseCommit
         self.scannedAt = scannedAt
         self.worktrees = worktrees
         self.overlaps = overlaps

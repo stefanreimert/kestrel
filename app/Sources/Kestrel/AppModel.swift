@@ -101,6 +101,7 @@ final class AppModel {
     private(set) var sessions: SessionManager?
     /// The role of every agent and the tools of a main agent; the session manager only holds it weakly.
     private(set) var agentHost: AgentHost?
+    private(set) var agentEvents: AgentEvents?
     /// Follows open pull requests: CI and merge (nil without gh).
     private(set) var pullRequests: PullRequestMonitor?
     /// Overlap and conflicts per repo, and updating worktrees with the base branch.
@@ -150,6 +151,7 @@ final class AppModel {
                 let agentHost = AgentHost(database: database, git: git, worktrees: worktreeService, sessions: sessions)
                 sessions.host = agentHost
                 self.agentHost = agentHost
+                agentEvents = AgentEvents(database: database, git: git, sessions: sessions)
                 let signalMonitor = SignalMonitor(database: database, git: git, sessions: sessions)
                 self.signalMonitor = signalMonitor
                 let pullRequests = gh.map { PullRequestMonitor(database: database, service: PullRequestService(git: git, gh: $0)) }
@@ -183,9 +185,15 @@ final class AppModel {
         // Before `restore`: Toezicht hears every session from its first event.
         supervisor?.start()
         sessions?.restore()
+        // After `restore`: what a main agent was not told yet before the app quit goes now.
+        sessions?.onStatusChanged = { [weak self] session, previous in
+            self?.agentEvents?.sessionChanged(session, previous: previous)
+        }
+        agentEvents?.start()
         pullRequests?.onMerged = { [weak self] worktree, info in await self?.afterMerge(worktree, info) }
         pullRequests?.onChecksFailed = { [weak self] worktree, checks in
             self?.notifier.post(checksFailed: checks, worktree: worktree)
+            self?.agentEvents?.checksFailed(worktree, checks: checks)
         }
         pullRequests?.start()
         sessions?.onTurnEnded = { [weak self] worktreeId in
@@ -195,6 +203,10 @@ final class AppModel {
         supervisor?.onChange = { [weak self] in self?.refreshCosts() }
         signalMonitor?.onNewConflict = { [weak self] repo, key, signals in
             self?.notifier.post(conflict: key, repo: repo, signals: signals)
+            self?.agentEvents?.conflict(key, signals: signals)
+        }
+        signalMonitor?.onBaseMoved = { [weak self] repo, from, to, signals in
+            Task { await self?.agentEvents?.baseMoved(repo: repo, from: from, to: to, signals: signals) }
         }
         signalMonitor?.onAutoUpdated = { [weak self] worktree, result in
             self?.show(String(localized: "\(worktree.branch) is bijgewerkt met \(result.base)."))
@@ -457,6 +469,9 @@ final class AppModel {
     private func afterMerge(_ worktree: Worktree, _ info: PullRequestInfo) async -> String? {
         guard let database, let sessions, let worktreeService, let git, let id = worktree.id else { return nil }
         let latest = sessions.sessions(worktreeId: id).last?.id
+        // Before the cleanup: a main agent whose worktree stays (uncommitted work) hears it; one whose sessions
+        // are archived is not told.
+        agentEvents?.merged(worktree, info: info)
         let note = await MergeCleanup(database: database, sessions: sessions, worktrees: worktreeService, git: git)
             .run(worktree, mergedHead: info.headRefOid)
         if (try? database.worktree(id: id))?.status == .removed {

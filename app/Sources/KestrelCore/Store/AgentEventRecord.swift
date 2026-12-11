@@ -63,6 +63,16 @@ extension AppDatabase {
         }
     }
 
+    /// Every event not yet told, oldest first: what was waiting when the app quit.
+    public func undeliveredAgentEvents() throws -> [AgentEventRecord] {
+        try writer.read { db in
+            try AgentEventRecord
+                .filter(Column("deliveredAt") == nil)
+                .order(Column("createdAt"), Column("id"))
+                .fetchAll(db)
+        }
+    }
+
     /// Marks events as told to their main agent.
     public func markAgentEventsDelivered(ids: [Int64], at date: Date = Date()) throws {
         guard !ids.isEmpty else { return }

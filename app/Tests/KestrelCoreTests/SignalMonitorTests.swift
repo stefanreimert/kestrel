@@ -326,6 +326,24 @@ final class SignalRepo {
         #expect(seen.count == 1)
     }
 
+    @Test func tellsWhenTheBaseMovesButNotAtTheFirstScan() async throws {
+        let r = try await SignalRepo()
+        try await r.add("feat-a")
+        let signalMonitor = monitor(r)
+        var moves: [(String, String)] = []
+        signalMonitor.onBaseMoved = { _, from, to, _ in moves.append((from, to)) }
+        await signalMonitor.scan(repoId: r.repoId)
+        let first = try #require(signalMonitor.signals[r.repoId]?.baseCommit)
+        await signalMonitor.scan(repoId: r.repoId)
+        #expect(moves.isEmpty)
+
+        try await r.advanceMain { try r.edit(nil, "c.txt", line: 1, to: "main") }
+        await signalMonitor.scan(repoId: r.repoId)
+        let second = try #require(signalMonitor.signals[r.repoId]?.baseCommit)
+        #expect(second != first)
+        #expect(moves.count == 1 && moves.first?.0 == first && moves.first?.1 == second)
+    }
+
     @Test func scansAgainAfterAMergeOnMain() async throws {
         let r = try await SignalRepo()
         try await r.add("feat-a")
