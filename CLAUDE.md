@@ -1,7 +1,7 @@
 # Kestrel
 
 Native macOS-app (SwiftUI, macOS 14+) om meerdere Claude Code-sessies tegelijk te beheren: per repo, per git
-worktree en per sessie. Alleen voor persoonlijk gebruik.
+worktree en per sessie. Open source onder de MIT-licentie (`LICENSE`); ieder bouwt de app zelf.
 
 Lees eerst:
 

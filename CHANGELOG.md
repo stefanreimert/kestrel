@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- Kestrel is open source onder de MIT-licentie (`LICENSE`).
+
 ## [0.13.1] - Toestemming zonder schakelaars
 
 - Instellingen › Agents toont onder *Toestemming* alleen nog *Agents starten in auto mode*, zoals in het ontwerp.
