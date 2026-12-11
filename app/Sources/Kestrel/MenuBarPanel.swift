@@ -162,12 +162,6 @@ struct MenuBarPanel: View {
         }
         MenuRow(String(localized: "Kestrel openen"), shortcut: "⌘O") { model.bringMainWindowForward() }
             .keyboardShortcut("o")
-        MenuRow(String(localized: "Nieuw doel of feature…"), shortcut: "⌘N") {
-            model.bringMainWindowForward()
-            model.openNewWork()
-        }
-        .keyboardShortcut("n")
-        .disabled(model.projects.isEmpty)
         if model.pausedByUser > 0 {
             MenuRow(String(localized: "Alles hervatten (\(model.pausedByUser))")) { model.resumeAll() }
         }

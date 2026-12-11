@@ -3,8 +3,8 @@ import Charts
 import SwiftUI
 import KestrelCore
 
-/// Gebruik en limieten (Gebruik.html; PLAN fase 9 task 8): estimated costs or tokens per day and model, per project
-/// and area, the heaviest agents, the 5-hour and weekly limit and what Kestrel does near them. CSV export.
+/// Gebruik en limieten (Gebruik.html; PLAN fase 9 task 8): estimated costs or tokens per day and model, per project,
+/// the heaviest agents, the 5-hour and weekly limit and what Kestrel does near them. CSV export.
 struct UsageView: View {
     enum Range: Hashable, CaseIterable {
         case week, month, all
@@ -127,7 +127,7 @@ struct UsageView: View {
         let limit = model.sessions?.rateLimit
         return HStack(alignment: .top, spacing: 12) {
             Tile(title: Text(range.title), value: value(report.total(measure)),
-                 detail: String(localized: "\(counts.projects) projecten · \(counts.goals) doelen · \(counts.features) eigen features"))
+                 detail: String(localized: "\(counts.projects) projecten · \(counts.agents) agents"))
             Tile(title: Text("Vandaag"), value: value(today.total(measure)),
                  detail: [String(localized: "\(model.workspace.busyCount) agents bezig"),
                           String(localized: "Toezicht \(Money.format(today.supervisorTotal))")].joined(separator: " · "))
@@ -155,21 +155,15 @@ struct UsageView: View {
         return String(localized: "reset over \(wait) · om \(date.formatted(date: .omitted, time: .shortened))")
     }
 
-    /// Projects, goals and own features that cost something in this period.
-    static func counts(_ report: CostReport) -> (projects: Int, goals: Int, features: Int) {
-        var projects = Set<Int64>(), goals = Set<Int64>(), features = Set<Int64>()
+    /// Projects and agents (one per worktree) that cost something in this period.
+    static func counts(_ report: CostReport) -> (projects: Int, agents: Int) {
+        var projects = Set<Int64>(), agents = Set<Int64>()
         let sessions = Dictionary(report.data.sessions.compactMap { s in s.id.map { ($0, s) } }) { a, _ in a }
-        let goalWorktrees = Set(report.data.tasks.compactMap(\.worktreeId))
         for sessionId in Set(report.data.costs.map(\.sessionId)) {
-            let place = report.place(ofSession: sessionId)
-            if let project = place.projectId { projects.insert(project) }
-            if let goal = place.goalId {
-                goals.insert(goal)
-            } else if let worktree = sessions[sessionId]?.worktreeId, !goalWorktrees.contains(worktree) {
-                features.insert(worktree)
-            }
+            if let project = report.project(ofSession: sessionId) { projects.insert(project) }
+            if let worktree = sessions[sessionId]?.worktreeId { agents.insert(worktree) }
         }
-        return (projects.count, goals.count, features.count)
+        return (projects.count, agents.count)
     }
 
     // MARK: Chart
@@ -293,16 +287,10 @@ struct UsageView: View {
     private func places(_ report: CostReport) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Per project en onderdeel").fontWeight(.semibold).padding(.bottom, 4)
+                Text("Per project").fontWeight(.semibold).padding(.bottom, 4)
                 ForEach(model.projects) { project in
                     let total = project.id.map { report.project($0, measure) } ?? 0
-                    if total > 0 {
-                        row(project.name, total, bold: true)
-                        ForEach(model.areas.filter { $0.projectId == project.id }) { area in
-                            let amount = area.id.map { report.area($0, measure) } ?? 0
-                            if amount > 0 { row(area.displayName, amount).padding(.leading, 14) }
-                        }
-                    }
+                    if total > 0 { row(project.name, total, bold: true) }
                 }
                 if measure == .cost, report.supervisorTotal > 0 { row(String(localized: "Toezicht"), report.supervisorTotal, bold: true) }
                 let rest = report.unplaced(measure)
@@ -388,7 +376,7 @@ struct UsageView: View {
                     }
                     GridRow {
                         Text("Weeklimiet boven \(settings.weekHoldPercent)%").fontWeight(.medium)
-                        Text("alleen doelen die je vastzet laten doorgaan").foregroundStyle(.secondary)
+                        Text("geen nieuwe agents starten").foregroundStyle(.secondary)
                     }
                 }
                 .font(.callout)

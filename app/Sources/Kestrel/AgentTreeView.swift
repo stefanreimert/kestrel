@@ -1,9 +1,9 @@
 import SwiftUI
 import KestrelCore
 
-/// The tree (PLAN fase 7): per area the goals with their subtasks and the own features, with
-/// status, model and what the agent does now. In Toezicht the goals and own features of every project.
-/// ↑↓ choose, ←→ fold and unfold a goal, J goes to the next thing that waits for you.
+/// The tree (PLAN fase 7): per project the agents with their subagents, with status, model and what
+/// the agent does now. In Toezicht the agents of every project. ↑↓ choose, ←→ fold and unfold an agent, J goes to the
+/// next thing that waits for you.
 struct AgentTreeView: View {
     var workspace: Workspace
 
@@ -61,7 +61,7 @@ struct AgentTreeView: View {
             Toggle("Alleen wat loopt", isOn: $model.onlyRunning)
                 .toggleStyle(.button)
                 .controlSize(.small)
-                .help("Verberg wat klaar, gestopt of gepland is")
+                .help("Verberg wat klaar of gestopt is")
         }
     }
 
@@ -69,7 +69,6 @@ struct AgentTreeView: View {
         switch model.scope {
         case .toezicht, .inbox, .usage: String(localized: "Toezicht")
         case .project(let id): workspace.project(id)?.project.name ?? ""
-        case .area(let id): workspace.area(id)?.area.displayName ?? ""
         }
     }
 
@@ -77,28 +76,17 @@ struct AgentTreeView: View {
         switch model.scope {
         case .toezicht, .inbox, .usage: workspace.projects.flatMap(\.nodes)
         case .project(let id): workspace.project(id)?.nodes ?? []
-        case .area(let id): workspace.area(id)?.nodes ?? []
         }
     }
 
-    /// "Bus · 2 doelen · 3 agents bezig".
+    /// "2 projecten · 3 agents bezig".
     private var meta: String {
-        let nodes = scopeNodes
-        let goals = nodes.filter(\.isGoal).count
-        let busy = workspace.busyCount(nodes)
+        let busy = workspace.busyCount(scopeNodes)
         var parts: [String] = []
-        switch model.scope {
-        case .toezicht, .inbox, .usage:
+        if case .project = model.scope {} else {
             let count = workspace.projects.count
             parts.append(count == 1 ? String(localized: "1 project") : String(localized: "\(count) projecten"))
-        case .area(let id):
-            if let projectId = workspace.area(id)?.area.projectId, let name = workspace.project(projectId)?.project.name {
-                parts.append(name)
-            }
-        case .project:
-            break
         }
-        parts.append(goals == 1 ? String(localized: "1 doel") : String(localized: "\(goals) doelen"))
         parts.append(busy == 1 ? String(localized: "1 agent bezig") : String(localized: "\(busy) agents bezig"))
         return parts.joined(separator: " · ")
     }
@@ -107,7 +95,6 @@ struct AgentTreeView: View {
         switch model.scope {
         case .toezicht, .inbox, .usage: workspace.waiting
         case .project(let id): workspace.waiting(projectId: id)
-        case .area(let id): workspace.waiting(areaId: id)
         }
     }
 
@@ -115,7 +102,6 @@ struct AgentTreeView: View {
 
     private enum Row: Identifiable {
         case project(ProjectBranch)
-        case area(AreaBranch)
         case empty(id: String, text: String)
         case node(AgentNode, depth: Int)
         /// A subagent or background command under the session of a node.
@@ -126,7 +112,6 @@ struct AgentTreeView: View {
         var id: String {
             switch self {
             case .project(let project): "project-\(project.id)"
-            case .area(let area): "area-\(area.id)"
             case .empty(let id, _): "empty-\(id)"
             case .node(let node, _): node.id
             case .subagent(let node, let sessionId, _): "agent-\(sessionId)-\(node.id)"
@@ -139,33 +124,23 @@ struct AgentTreeView: View {
         switch model.scope {
         case .toezicht, .inbox, .usage:
             return workspace.projects.flatMap { project -> [Row] in
-                // The overview: goals and own features, without their subtasks.
+                // The overview: the agents, without their subagents.
                 let nodes = visible(project.nodes).map { Row.node($0, depth: 0) }
                 return [.project(project)] + (nodes.isEmpty ? [.empty(id: "p\(project.id)", text: String(localized: "Geen lopend werk"))] : nodes)
             }
         case .project(let id):
             guard let project = workspace.project(id) else { return [] }
-            return project.areas.flatMap { area in [Row.area(area)] + nodeRows(area) }
-        case .area(let id):
-            guard let area = workspace.area(id) else { return [] }
-            return nodeRows(area)
+            return nodeRows(project)
         }
     }
 
-    private func nodeRows(_ area: AreaBranch) -> [Row] {
-        let nodes = visible(area.nodes)
+    private func nodeRows(_ project: ProjectBranch) -> [Row] {
+        let nodes = visible(project.nodes)
         guard !nodes.isEmpty else {
-            let text = area.nodes.isEmpty ? String(localized: "Geen lopend werk") : String(localized: "Niets dat loopt")
-            return [.empty(id: "a\(area.id)", text: text)]
+            let text = project.nodes.isEmpty ? String(localized: "Geen lopend werk") : String(localized: "Niets dat loopt")
+            return [.empty(id: "p\(project.id)", text: text)]
         }
-        return nodes.flatMap { node -> [Row] in
-            var rows = [Row.node(node, depth: 0)]
-            if !model.collapsed.contains(node.id) {
-                rows += subagentRows(node, depth: 1)
-                rows += visible(node.children).flatMap { [Row.node($0, depth: 1)] + subagentRows($0, depth: 2) }
-            }
-            return rows
-        }
+        return nodes.flatMap { [Row.node($0, depth: 0)] + subagentRows($0, depth: 1) }
     }
 
     private func agentTree(_ node: AgentNode) -> AgentTree? {
@@ -185,10 +160,10 @@ struct AgentTreeView: View {
         return result
     }
 
-    /// With *Alleen wat loopt*: what runs or waits, and goals with a subtask that does.
+    /// With *Alleen wat loopt*: what runs or waits.
     private func visible(_ nodes: [AgentNode]) -> [AgentNode] {
         guard model.onlyRunning else { return nodes }
-        return nodes.filter { node in node.flattened.contains { !$0.state.isQuiet } }
+        return nodes.filter { !$0.state.isQuiet }
     }
 
     @ViewBuilder private func rowView(_ row: Row) -> some View {
@@ -202,15 +177,6 @@ struct AgentTreeView: View {
             }
             .padding(.top, 6)
             .tag(AppModel.Selection.project(project.id))
-        case .area(let area):
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(area.area.displayName).font(.callout.weight(.semibold))
-                Text(pathSummary(area)).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                Spacer(minLength: 4)
-                countText(workspace.busyCount(area.nodes))
-            }
-            .padding(.top, 6)
-            .tag(AppModel.Selection.area(area.id))
         case .empty(_, let text):
             Text(text)
                 .font(.caption)
@@ -229,9 +195,8 @@ struct AgentTreeView: View {
                 .selectionDisabled()
         case .node(let node, let depth):
             NodeRow(node: node, depth: depth,
-                    foldable: (depth == 0 && !node.children.isEmpty || agentTree(node) != nil) && model.scope != .toezicht,
-                    folded: model.collapsed.contains(node.id), waiting: workspace.waiting.contains { $0.nodeId == node.id },
-                    place: model.scope == .toezicht ? workspace.area(node.areaId)?.area.displayName : nil) {
+                    foldable: agentTree(node) != nil && model.scope != .toezicht,
+                    folded: model.collapsed.contains(node.id), waiting: workspace.waiting.contains { $0.nodeId == node.id }) {
                 toggle(node.id)
             }
             .tag(model.selection(for: node))
@@ -243,23 +208,10 @@ struct AgentTreeView: View {
             .font(.caption).foregroundStyle(.secondary).monospacedDigit()
     }
 
-    /// "src/users · api/users", with the repo when the project has more than one.
-    private func pathSummary(_ area: AreaBranch) -> String {
-        if area.area.isCross { return "" }
-        let manyRepos = (workspace.project(area.area.projectId)?.repoIds.count ?? 0) > 1
-        return area.paths.map { path in
-            guard manyRepos, let repo = model.repo(id: path.repoId) else { return path.path }
-            return "\(repo.name): \(path.path)"
-        }
-        .joined(separator: " · ")
-    }
-
     // MARK: Keys
 
     private var selectedNode: AgentNode? {
         switch model.selection {
-        case .goal(let id): workspace.node(id: "goal-\(id)")
-        case .task(let id): workspace.node(id: "task-\(id)")
         case .session(let id), .subagent(let id, _): workspace.node(sessionId: id)
         case .worktree(let id): workspace.node(worktreeId: id)
         default: nil
@@ -270,8 +222,7 @@ struct AgentTreeView: View {
         if model.collapsed.contains(id) { model.collapsed.remove(id) } else { model.collapsed.insert(id) }
     }
 
-    /// ← folds the selected goal or agent, or goes up: from a subagent to the agent that started it, from a subtask to
-    /// its goal; → unfolds.
+    /// ← folds the selected agent, or goes up from a subagent to the agent that started it; → unfolds.
     private func fold(_ fold: Bool) -> KeyPress.Result {
         guard model.scope != .toezicht, let node = selectedNode else { return .ignored }
         if case .subagent(let sessionId, let taskId) = model.selection {
@@ -283,17 +234,8 @@ struct AgentTreeView: View {
             }
             return .handled
         }
-        if !node.isGoal, agentTree(node) != nil, fold != model.collapsed.contains(node.id) {
+        if agentTree(node) != nil, fold != model.collapsed.contains(node.id) {
             if fold { model.collapsed.insert(node.id) } else { model.collapsed.remove(node.id) }
-            return .handled
-        }
-        if node.isGoal {
-            guard !node.children.isEmpty else { return .ignored }
-            if fold { model.collapsed.insert(node.id) } else { model.collapsed.remove(node.id) }
-            return .handled
-        }
-        if fold, let goalId = node.goalId {
-            model.selection = .goal(goalId)
             return .handled
         }
         return .ignored
@@ -308,24 +250,17 @@ struct AgentTreeView: View {
         // Skip more items of the same node: they are one row.
         let next = items[index...].first { $0.nodeId != current } ?? items[0]
         guard let node = workspace.node(id: next.nodeId) else { return }
-        if let goalId = node.goalId, !node.isGoal { model.collapsed.remove("goal-\(goalId)") }
-        if model.scope == .toezicht, !node.isGoal, node.goalId != nil {
-            model.reveal(node)
-        } else {
-            model.selection = model.selection(for: node)
-        }
+        model.selection = model.selection(for: node)
     }
 }
 
-/// One goal, subtask or own feature in the tree.
+/// One agent in the tree.
 private struct NodeRow: View {
     var node: AgentNode
     var depth: Int
     var foldable: Bool
     var folded: Bool
     var waiting: Bool
-    /// The area, in Toezicht.
-    var place: String?
     var toggle: () -> Void
 
     var body: some View {
@@ -351,12 +286,6 @@ private struct NodeRow: View {
                 .padding(.top, 4)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    if node.isGoal {
-                        Image(systemName: "point.3.connected.trianglepath.dotted")
-                            .font(.caption)
-                            .foregroundStyle(Color.accentColor)
-                            .help("Doel met een orchestrator")
-                    }
                     Text(node.title)
                         .fontWeight(depth == 0 ? .medium : .regular)
                         .lineLimit(1)
@@ -384,9 +313,9 @@ private struct NodeRow: View {
         .help(node.branch ?? "")
     }
 
-    /// "deeltaak 2 · Bezig · ◌ Bash(npm test)".
+    /// "Bezig · ◌ Bash(npm test)".
     private var subline: String {
-        var parts = [place, node.role, node.state.displayName].compactMap { $0 }
+        var parts = [node.state.displayName]
         if let now = node.now { parts.append("◌ " + now) }
         return parts.joined(separator: " · ")
     }
@@ -447,57 +376,33 @@ private struct SubagentRow: View {
     }
 }
 
-/// "$6,10 / $10": what a goal or feature cost so far and its budget, both estimated (decision V).
+/// "$6,10": what an agent cost so far, estimated (decision V).
 struct NodeCost: View {
     var node: AgentNode
 
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let (spent, budget) = figures, spent >= 0.01 {
-            let hot = budget.map { $0 > 0 && spent / $0 * 100 >= Double(model.settings.supervision.budgetWarnPercent) } ?? false
-            HStack(spacing: 0) {
-                Text(Money.format(spent)).foregroundStyle(hot ? Color.signalOrange : Color.secondary)
-                if let budget { Text(verbatim: " / \(Money.format(budget))").foregroundStyle(.tertiary) }
-            }
-            .font(.caption.monospacedDigit())
-            .fixedSize()
-            .padding(.top, 1)
-            .help(budget == nil ? String(localized: "Geschatte kosten") : String(localized: "Geschatte kosten van het budget"))
-        }
-    }
-
-    private var figures: (Double, Double?)? {
-        let costs = model.costs
-        switch node.kind {
-        case .goal(let id):
-            guard let goal = model.orchestrator?.goals[id] else { return nil }
-            let status = costs.budgetStatus(goal: goal)
-            return (status.spentUsd, status.budgetUsd)
-        case .task(let goalId, let taskId):
-            guard let task = model.orchestrator?.tasks(goalId: goalId).first(where: { $0.id == taskId }) else { return nil }
-            return (costs.task(task), task.budgetUsd)
-        case .feature(let worktreeId):
-            let worktree = model.worktree(id: worktreeId)
-            return (costs.worktree(worktreeId), worktree.flatMap { costs.budget(ofWorktree: $0) })
+        let spent = node.worktreeId.map(model.costs.worktree) ?? 0
+        if spent >= 0.01 {
+            Text(Money.format(spent))
+                .foregroundStyle(.secondary)
+                .font(.caption.monospacedDigit())
+                .fixedSize()
+                .padding(.top, 1)
+                .help(String(localized: "Geschatte kosten"))
         }
     }
 }
 
-/// The status colour of a goal or feature, as in the design: green busy, orange waits for you, purple review.
+/// The status colour of an agent, as in the design: green busy, orange waits for you, purple review.
 struct StateDot: View {
     var state: AgentState
 
     var body: some View {
-        Group {
-            if state == .planned {
-                Circle().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1.2, dash: [2, 2]))
-            } else {
-                Circle().fill(state.tint)
-            }
-        }
-        .frame(width: 8, height: 8)
-        .accessibilityHidden(true)
+        Circle().fill(state.tint)
+            .frame(width: 8, height: 8)
+            .accessibilityHidden(true)
     }
 }
 
@@ -559,7 +464,7 @@ struct WaitingStrip: View {
 extension AgentState {
     var tint: Color {
         switch self {
-        case .planned, .idle, .done, .merged, .sleeping: .gray
+        case .idle, .done, .merged: .gray
         case .queued: .gray
         case .running: .signalGreen
         case .waiting: .signalOrange

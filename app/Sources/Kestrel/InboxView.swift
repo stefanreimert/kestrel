@@ -71,11 +71,11 @@ struct InboxList: View {
         }
     }
 
-    /// "Project › Onderdeel" groups, in the order of their oldest item.
+    /// Groups per project, in the order of their oldest item.
     private func groups(_ items: [WaitingItem]) -> [(label: String, items: [WaitingItem])] {
         var result: [(label: String, items: [WaitingItem])] = []
         for item in items {
-            let label = workspace.place(projectId: item.projectId, areaId: item.areaId)
+            let label = workspace.project(item.projectId)?.project.name ?? ""
             if let index = result.firstIndex(where: { $0.label == label }) {
                 result[index].items.append(item)
             } else {
@@ -116,8 +116,8 @@ private struct WaitingRow: View {
     }
 }
 
-/// The item *Voor jou* shows big: a request with the conversation that led to it (⌘↩ answers it), the plan or a
-/// message of a goal, the changes of an own feature, or the agent that stopped with an error.
+/// The item *Voor jou* shows big: a request with the conversation that led to it (⌘↩ answers it), the changes of an
+/// agent, or the agent that stopped with an error.
 struct WaitingFocusView: View {
     var workspace: Workspace
 
@@ -148,14 +148,14 @@ struct WaitingFocusView: View {
     private func header(_ item: WaitingItem) -> some View {
         let next = nextItem(after: item)
         return VStack(alignment: .leading, spacing: 6) {
-            Crumb(parts: crumb(item))
+            Crumb(parts: [workspace.project(item.projectId)?.project.name ?? ""])
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 SignalChip(text: Text(item.kind.displayName), tint: item.kind.tint).fixedSize()
                 Text(item.title).font(.title2.weight(.semibold)).lineLimit(2)
                 Spacer(minLength: 8)
                 if let node = workspace.node(id: item.nodeId) {
                     Button("Toon in boom") { model.reveal(node) }
-                        .help("Open dit in de boom van zijn onderdeel")
+                        .help("Open dit in de boom van zijn project")
                 }
             }
             HStack(spacing: 8) {
@@ -182,15 +182,6 @@ struct WaitingFocusView: View {
         return items[(index + 1) % items.count]
     }
 
-    /// "Bus › Users › Inloggen met passkeys" for a subtask, "Bus › Users" otherwise.
-    private func crumb(_ item: WaitingItem) -> [String] {
-        var parts = [workspace.place(projectId: item.projectId, areaId: item.areaId)]
-        if let goalId = item.goalId, let goal = workspace.node(id: "goal-\(goalId)"), goal.id != item.nodeId {
-            parts.append(goal.title)
-        }
-        return parts
-    }
-
     // MARK: Content
 
     @ViewBuilder private func content(_ item: WaitingItem) -> some View {
@@ -203,10 +194,6 @@ struct WaitingFocusView: View {
             } else {
                 missing
             }
-        case .goal(let goalId):
-            goal(goalId)
-        case .card:
-            if let goalId = item.goalId { goal(goalId) } else { missing }
         case .session(let sessionId):
             if let session = model.session(id: sessionId) {
                 if item.kind == .review { review(session) } else { SessionView(session: session) }
@@ -216,34 +203,7 @@ struct WaitingFocusView: View {
         }
     }
 
-    @ViewBuilder private func goal(_ goalId: Int64) -> some View {
-        if let goal = model.orchestrator?.goals[goalId], let repo = model.repo(id: goal.repoId) {
-            ScrollView {
-                ActiveGoalView(repo: repo, goal: goal, goalId: goalId)
-                    .environment(\.approvesFromKeyboard, true)
-                    .padding(24)
-                    .frame(maxWidth: 860, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        } else if let goal = model.orchestrator?.goalsToMerge.first(where: { $0.id == goalId }) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(goal.title).font(.title2.weight(.semibold))
-                    if let summary = goal.summary, !summary.isEmpty {
-                        Card { MarkdownText(text: summary).textSelection(.enabled).padding(12) }
-                    }
-                    GoalMergeView(goal: goal)
-                }
-                .padding(24)
-                .frame(maxWidth: 860, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        } else {
-            missing
-        }
-    }
-
-    /// The changes of an own feature, to review and turn into a pull request.
+    /// The changes of an agent, to review and turn into a pull request.
     @ViewBuilder private func review(_ session: Session) -> some View {
         if let worktree = model.worktree(id: session.worktreeId), worktree.status != .removed,
            FileManager.default.fileExists(atPath: worktree.path), let store = model.reviewStore(for: session.worktreeId) {
@@ -267,8 +227,7 @@ struct WaitingFocusView: View {
 extension WaitingItem.Kind {
     var tint: Color {
         switch self {
-        case .approval, .question, .plan, .goalPlan, .message, .model, .paused, .budget: .signalOrange
-        case .goalDone: .signalGreen
+        case .approval, .question, .plan, .paused: .signalOrange
         case .review: .signalPurple
         case .failed: .signalRed
         }
@@ -280,17 +239,5 @@ extension Format {
     static func waiting(since date: Date, now: Date = Date()) -> String {
         now.timeIntervalSince(date) < 86_400 ? elapsed(since: date, now: now)
             : date.formatted(date: .abbreviated, time: .omitted)
-    }
-}
-
-private struct ApprovesFromKeyboardKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-extension EnvironmentValues {
-    /// In *Voor jou*: the main button of a plan or message of a goal answers with ⌘↩.
-    var approvesFromKeyboard: Bool {
-        get { self[ApprovesFromKeyboardKey.self] }
-        set { self[ApprovesFromKeyboardKey.self] = newValue }
     }
 }

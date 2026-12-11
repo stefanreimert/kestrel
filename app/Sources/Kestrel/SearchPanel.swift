@@ -10,8 +10,8 @@ private final class SearchState {
     var selected = 0
 }
 
-/// ⌘K (Zoeken.dc.html; PLAN, fase 10 task 2): finds projects, areas, goals, features, branches and pull requests,
-/// with actions for the best match. ↑↓ choose, ↩ opens, ⌘↩ shows it on the board, esc closes.
+/// ⌘K (Zoeken.dc.html; PLAN, fase 10 task 2): finds projects, agents, branches and pull requests, with actions.
+/// ↑↓ choose, ↩ opens, esc closes.
 struct SearchPanel: View {
     @Environment(AppModel.self) private var model
     @State private var state = SearchState()
@@ -54,7 +54,7 @@ struct SearchPanel: View {
     private var field: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("Zoeken", text: $state.query, prompt: Text("Zoek een doel, feature, onderdeel, branch of PR"))
+            TextField("Zoeken", text: $state.query, prompt: Text("Zoek een project, agent, branch of PR"))
                 .textFieldStyle(.plain)
                 .font(.title3)
                 .focused($focused)
@@ -125,12 +125,7 @@ struct SearchPanel: View {
     @ViewBuilder private func icon(_ result: SearchResult) -> some View {
         switch result.target {
         case .node:
-            if result.isGoal {
-                Image(systemName: "point.3.connected.trianglepath.dotted")
-            } else if let state = result.state {
-                StateDot(state: state)
-            }
-        case .area: Image(systemName: "square.split.2x2")
+            if let state = result.state { StateDot(state: state) }
         case .project: Image(systemName: "folder")
         case .action(let action): Image(systemName: Self.symbol(action))
         }
@@ -138,9 +133,7 @@ struct SearchPanel: View {
 
     private static func symbol(_ action: SearchAction) -> String {
         switch action {
-        case .newGoal: "plus"
-        case .updateArea: "arrow.triangle.2.circlepath"
-        case .askSupervisor, .showToezicht: "eye"
+        case .showToezicht: "eye"
         case .newProject: "folder.badge.plus"
         case .fetchFromGitHub: "arrow.down.circle"
         case .showInbox: "tray"
@@ -153,9 +146,8 @@ struct SearchPanel: View {
         HStack(spacing: 14) {
             Text("↑↓ kiezen")
             Text("↩ openen")
-            Text("⌘↩ in Bord tonen")
             Spacer()
-            Text("zoekt in projecten, doelen, features, branches en PR's")
+            Text("zoekt in projecten, agents, branches en PR's")
         }
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -182,7 +174,7 @@ struct SearchPanel: View {
                 return nil
             case 36, 76: // return, enter
                 if results.indices.contains(state.selected) {
-                    model.open(results[state.selected], onBoard: event.modifierFlags.contains(.command))
+                    model.open(results[state.selected])
                 }
                 return nil
             case 53: // esc

@@ -41,34 +41,20 @@ extension AppModel {
 
     // MARK: ⌘K
 
-    /// ⌘K over what the app knows now, with the budget of each running goal.
+    /// ⌘K over what the app knows now.
     func searchIndex(_ workspace: Workspace) -> SearchIndex {
-        var percents: [Int64: Int] = [:]
-        for goal in orchestrator?.activeGoals ?? [] {
-            if let id = goal.id { percents[id] = costs.budgetStatus(goal: goal).percent }
-        }
-        return SearchIndex(workspace, budgetPercent: percents)
+        SearchIndex(workspace)
     }
 
-    /// Opens a result of ⌘K: in the tree, or with ⌘↩ on the board.
-    func open(_ result: SearchResult, onBoard: Bool = false) {
+    /// Opens a result of ⌘K in the tree.
+    func open(_ result: SearchResult) {
         showSearch = false
         switch result.target {
         case .node(let id):
             guard let node = workspace.node(id: id) else { return }
-            if onBoard {
-                scope = .area(node.areaId)
-                layout = .board
-                selection = selection(for: node)
-            } else {
-                reveal(node)
-            }
-        case .area(let id):
-            show(.area(id))
-            layout = onBoard ? .board : .tree
+            reveal(node)
         case .project(let id):
             show(.project(id))
-            layout = onBoard ? .board : .tree
         case .action(let action):
             perform(action)
         }
@@ -77,10 +63,6 @@ extension AppModel {
     func perform(_ action: SearchAction) {
         showSearch = false
         switch action {
-        case .newGoal(let areaId):
-            if !projects.isEmpty { newWork = NewWorkRequest(areaId: areaId) }
-        case .updateArea(let areaId): updateArea(areaId)
-        case .askSupervisor(let goalId): askSupervisorAboutCost(goalId: goalId)
         case .newProject: showNewProject = true
         case .fetchFromGitHub: openFetchFromGitHub()
         case .showToezicht: show(.toezicht)
@@ -88,49 +70,6 @@ extension AppModel {
         case .showUsage: show(.usage)
         case .pauseAll: pauseAll()
         }
-    }
-
-    /// *Ritten bijwerken vanaf main*: every worktree of the area's goals and features that is not done merges its
-    /// base branch, as *Alles bijwerken* does; a conflict stays for you or Claude.
-    func updateArea(_ areaId: Int64) {
-        guard let signalMonitor, let branch = workspace.area(areaId) else { return }
-        let finished: Set<AgentState> = [.done, .merged]
-        let ids = Array(Set(branch.nodes.flatMap(\.flattened).filter { !finished.contains($0.state) }.compactMap(\.worktreeId)))
-        let name = branch.area.displayName
-        guard !ids.isEmpty else {
-            show(String(localized: "\(name) heeft geen worktrees om bij te werken."))
-            return
-        }
-        Task {
-            var merged = 0
-            var failed: [String] = []
-            for id in ids {
-                do {
-                    let result = try await signalMonitor.update(worktreeId: id)
-                    switch result.outcome {
-                    case .merged: merged += 1
-                    case .conflicted: failed.append(worktree(id: id)?.branch ?? "?")
-                    default: break
-                    }
-                } catch {
-                    failed.append(worktree(id: id)?.branch ?? "?")
-                }
-                worktreeChanged(id)
-            }
-            if failed.isEmpty {
-                show(merged == 1 ? String(localized: "\(name): 1 worktree bijgewerkt.") : String(localized: "\(name): \(merged) worktrees bijgewerkt."))
-            } else {
-                errorMessage = String(localized: "\(merged) bijgewerkt; niet gelukt: \(failed.sorted().joined(separator: ", ")). Bekijk ze in de orchestrator.")
-            }
-        }
-    }
-
-    /// *Toezicht: wat kost Vertraging live tonen?*: the question goes to Toezicht's conversation, which opens.
-    func askSupervisorAboutCost(goalId: Int64) {
-        guard let supervisor, let goal = orchestrator?.goals[goalId] else { return }
-        show(.toezicht)
-        layout = .tree
-        Task { await supervisor.ask(String(localized: "Wat kost \(goal.title) tot nu toe, en waar gaat het geld heen?")) }
     }
 
     // MARK: Pausing
@@ -167,12 +106,8 @@ extension AppModel {
             }
         }
         let costs = costs
-        return MenuBarSummary(workspace, cost: { node in
-            switch node.kind {
-            case .goal(let id): costs.goal(id)
-            case .task, .feature: node.worktreeId.map(costs.worktree) ?? 0
-            }
-        }, subagents: subagents)
+        return MenuBarSummary(workspace, cost: { node in node.worktreeId.map(costs.worktree) ?? 0 },
+                              subagents: subagents)
     }
 
     /// A safe command that may be allowed without opening Kestrel, as from a notification.

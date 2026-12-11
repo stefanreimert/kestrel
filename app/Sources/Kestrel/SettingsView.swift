@@ -42,19 +42,14 @@ struct SettingsView: View {
     }
 }
 
-/// Instellingen › Toezicht (InstellingenTz.html; decisions W and X): what Toezicht does, when it speaks up, the
-/// daily report, the default budgets and the limits.
+/// Instellingen › Toezicht (InstellingenTz.html; decision X): what Toezicht does, when it speaks up, the daily
+/// report and the limits.
 private struct SupervisionSettingsView: View {
     @Environment(AppModel.self) private var model
 
     private func binding<Value>(_ path: WritableKeyPath<SupervisionSettings, Value>) -> Binding<Value> {
         Binding(get: { model.settings.supervision[keyPath: path] },
                 set: { value in model.update { $0.supervision[keyPath: path] = value } })
-    }
-
-    private func money(_ path: WritableKeyPath<AppSettings, Double>) -> Binding<Double> {
-        Binding(get: { model.settings[keyPath: path] },
-                set: { value in if value > 0 { model.update { $0[keyPath: path] = value } } })
     }
 
     /// A value and its stepper together on the right, the label (and its explanation) on the left.
@@ -99,15 +94,9 @@ private struct SupervisionSettingsView: View {
                         Text("Vastloper")
                         Text("Dezelfde fout vaker dan dit, zonder dat de code verandert: pauzeren.")
                     }
-                    stepperRow(binding(\.budgetWarnPercent), in: 50...95, step: 5) {
-                        Text(verbatim: "\(settings.budgetWarnPercent)% · \(settings.budgetPausePercent)%")
-                    } label: {
-                        Text("Budget")
-                        Text("Bij \(settings.budgetWarnPercent)% melden, bij \(settings.budgetPausePercent)% pauzeren tot jij kiest.")
-                    }
                     Toggle(isOn: binding(\.reportOverlap)) {
-                        Text("Overlap tussen doelen")
-                        Text("Twee doelen in dezelfde paden: melden en een volgorde voorstellen.")
+                        Text("Overlap tussen worktrees")
+                        Text("Twee worktrees die dezelfde bestanden wijzigen: melden.")
                     }
                     stepperRow(binding(\.contextPercent), in: 50...99, step: 5) {
                         Text(verbatim: "\(settings.contextPercent)%")
@@ -139,27 +128,6 @@ private struct SupervisionSettingsView: View {
                     Text("Rapport")
                 }
                 Section {
-                    LabeledContent("Per doel") {
-                        HStack(spacing: 4) {
-                            Text(verbatim: "$").foregroundStyle(.secondary)
-                            TextField("Per doel", value: money(\.goalBudgetUsd), format: .number.precision(.fractionLength(0...2)))
-                                .labelsHidden().frame(width: 70).multilineTextAlignment(.trailing)
-                        }
-                    }
-                    LabeledContent("Per eigen feature") {
-                        HStack(spacing: 4) {
-                            Text(verbatim: "$").foregroundStyle(.secondary)
-                            TextField("Per eigen feature", value: money(\.featureBudgetUsd), format: .number.precision(.fractionLength(0...2)))
-                                .labelsHidden().frame(width: 70).multilineTextAlignment(.trailing)
-                        }
-                    }
-                } header: {
-                    Text("Budget")
-                } footer: {
-                    Text("Geschatte dollars: wat het werk via de API gekost zou hebben. Een onderdeel kan eigen bedragen hebben; een doel of feature kun je zelf verhogen.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Section {
                     stepperRow(binding(\.limitWarnPercent), in: 50...95, step: 5) {
                         Text(verbatim: "\(settings.limitWarnPercent)%")
                     } label: {
@@ -173,7 +141,7 @@ private struct SupervisionSettingsView: View {
                     stepperRow(binding(\.weekHoldPercent), in: 50...100, step: 5) {
                         Text(verbatim: "\(settings.weekHoldPercent)%")
                     } label: {
-                        Text("Weeklimiet: alleen vastgezette doelen bij")
+                        Text("Weeklimiet: geen nieuwe agents bij")
                     }
                 } header: {
                     Text("Limieten van je abonnement")

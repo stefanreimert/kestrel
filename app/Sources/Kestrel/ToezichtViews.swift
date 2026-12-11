@@ -3,8 +3,8 @@ import KestrelCore
 
 // MARK: - Toezicht
 
-/// Toezicht (Main.html, decision X): the signals, the budget per goal and the conversation with Toezicht's own
-/// session, then the projects with where their worktrees collide (fase 5).
+/// Toezicht (Main.html, decision X): the signals and the conversation with Toezicht's own session, then the projects
+/// with where their worktrees collide (fase 5).
 struct ToezichtView: View {
     var workspace: Workspace
 
@@ -15,7 +15,6 @@ struct ToezichtView: View {
             VStack(alignment: .leading, spacing: 22) {
                 header
                 signals
-                budgets
                 SupervisorChat()
                 projects
             }
@@ -38,7 +37,7 @@ struct ToezichtView: View {
                   settings.wake == .signals ? String(localized: "wordt wakker bij signalen") : String(localized: "kijkt elke 10 minuten")]
                 .joined(separator: " · "))
                 .font(.callout).foregroundStyle(.secondary)
-            Text("Toezicht doet zelf geen werk en verdeelt niets. Het let op budget, vastlopers en botsingen tussen doelen, zet een tak stil als het moet, en meldt het hier.")
+            Text("Toezicht doet zelf geen werk en verdeelt niets. Het let op vastlopers en botsingen tussen agents, zet een tak stil als het moet, en meldt het hier.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -51,7 +50,7 @@ struct ToezichtView: View {
         VStack(alignment: .leading, spacing: 8) {
             PanelHeading(title: "Signalen")
             if list.isEmpty {
-                Text("Geen signalen. Toezicht meldt zich als een agent vastloopt, een budget opraakt of twee doelen botsen.")
+                Text("Geen signalen. Toezicht meldt zich als een agent vastloopt of twee agents botsen.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -59,47 +58,6 @@ struct ToezichtView: View {
                 SignalRow(signal: signal, workspace: workspace)
             }
         }
-    }
-
-    // MARK: Budget per goal
-
-    @ViewBuilder private var budgets: some View {
-        let goals = model.orchestrator?.activeGoals ?? []
-        if !goals.isEmpty {
-            let report = model.costs
-            let warn = model.settings.supervision.budgetWarnPercent
-            VStack(alignment: .leading, spacing: 10) {
-                PanelHeading(title: "Budget per doel")
-                ForEach(goals) { goal in
-                    let status = report.budgetStatus(goal: goal)
-                    let hot = status.percent >= warn
-                    Button {
-                        if let id = goal.id { model.selection = .goal(id) }
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(goal.title).fontWeight(.medium).lineLimit(1)
-                                Text(place(goal)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                Spacer()
-                                Text("\(Money.format(status.spentUsd)) van \(Money.format(status.budgetUsd))")
-                                    .font(.callout).monospacedDigit()
-                                    .foregroundStyle(hot ? Color.signalOrange : Color.secondary)
-                            }
-                            BudgetBar(fraction: status.fraction, hot: hot)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                Text("Geschatte kosten: wat het werk via de API gekost zou hebben.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func place(_ goal: OrchestratorGoal) -> String {
-        guard let areaId = model.areaId(of: goal), let area = model.area(id: areaId) else { return "" }
-        return workspace.place(projectId: area.projectId, areaId: areaId)
     }
 
     // MARK: Projects
@@ -111,7 +69,7 @@ struct ToezichtView: View {
                 ContentUnavailableView {
                     Label("Nog geen projecten", systemImage: "square.stack.3d.up")
                 } description: {
-                    Text("Een project is één klant of product, met één of meer repo’s en vaste onderdelen.")
+                    Text("Een project is één klant of product. Het kan uit één of meer repo’s bestaan.")
                 } actions: {
                     Button("Nieuw project…") { model.showNewProject = true }
                 }
@@ -124,7 +82,6 @@ struct ToezichtView: View {
 
     private func projectCard(_ branch: ProjectBranch) -> some View {
         let nodes = branch.nodes
-        let goals = nodes.filter(\.isGoal).count
         let busy = workspace.busyCount(nodes)
         let waiting = workspace.waiting(projectId: branch.id).count
         return Card {
@@ -142,9 +99,7 @@ struct ToezichtView: View {
                         .controlSize(.small)
                     }
                 }
-                Text([goals == 1 ? String(localized: "1 doel") : String(localized: "\(goals) doelen"),
-                      busy == 1 ? String(localized: "1 agent bezig") : String(localized: "\(busy) agents bezig")]
-                    .joined(separator: " · "))
+                Text(busy == 1 ? String(localized: "1 agent bezig") : String(localized: "\(busy) agents bezig"))
                     .font(.callout).foregroundStyle(.secondary)
                 ForEach(branch.repoIds, id: \.self) { repoId in
                     if let repo = model.repo(id: repoId) { repoSignals(repo) }
@@ -164,30 +119,8 @@ struct ToezichtView: View {
             Text(count == 0 ? String(localized: "geen botsingen") : count == 1 ? String(localized: "1 punt vraagt aandacht")
                  : String(localized: "\(count) punten vragen aandacht"))
                 .foregroundStyle(.secondary)
-            Spacer()
-            Button("Botsingen en mergevolgorde") { model.selection = .orchestrator(repo.id ?? -1) }
-                .controlSize(.small)
         }
         .font(.callout)
-    }
-}
-
-/// A thin bar: blue, orange from the warning level.
-struct BudgetBar: View {
-    var fraction: Double
-    var hot: Bool
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.secondary.opacity(0.15))
-                Capsule().fill(hot ? Color.signalOrange : Color.signalBlue)
-                    .frame(width: proxy.size.width * min(1, max(0, fraction)))
-            }
-        }
-        .frame(height: 5)
-        .accessibilityElement()
-        .accessibilityValue(Text("\(Int((fraction * 100).rounded()))%"))
     }
 }
 
@@ -245,16 +178,15 @@ struct SignalRow: View {
         .opacity(signal.isOpen ? 1 : 0.75)
     }
 
-    /// The session, feature or goal it is about.
+    /// The agent it is about.
     private var node: AgentNode? {
         if let id = signal.sessionId, let node = workspace.node(sessionId: id) { return node }
         if let id = signal.worktreeId, let node = workspace.projects.flatMap(\.nodes).first(where: { $0.worktreeId == id }) { return node }
-        if let id = signal.goalId { return workspace.node(id: "goal-\(id)") }
         return nil
     }
 
     private var place: String? {
-        node.map { workspace.place(projectId: $0.projectId, areaId: $0.areaId) }
+        node.flatMap { workspace.project($0.projectId)?.project.name }
     }
 }
 
@@ -353,14 +285,8 @@ struct PausedCard: View {
                     .popover(isPresented: $hinting, arrowEdge: .bottom) { hintForm }
                 Button("Hervatten") { resume(nil) }
                     .help("Gaat verder zonder iets te veranderen; wat intussen binnenkwam gaat mee")
-                if pause.reason != .budget {
-                    Button("Fris beginnen") { freshStart() }
-                        .help("Een nieuwe sessie in dezelfde worktree, met dezelfde opdracht; de wijzigingen blijven staan")
-                }
-                if pause.reason == .budget, budgetTarget != nil {
-                    Button("Budget verhogen…") { raisingBudget = true }
-                        .popover(isPresented: $raisingBudget, arrowEdge: .bottom) { budgetForm }
-                }
+                Button("Fris beginnen") { freshStart() }
+                    .help("Een nieuwe sessie in dezelfde worktree, met dezelfde opdracht; de wijzigingen blijven staan")
             }
         }
         .padding(14)
@@ -370,16 +296,11 @@ struct PausedCard: View {
         .padding(.top, 4)
     }
 
-    @State private var raisingBudget = false
-    @State private var newBudget: Double = 0
-
     private var explanation: String {
         switch pause.reason {
-        case .stuck:
+        case .stuck, .budget: // .budget: old data only
             let cost = pause.costUsd.map { " " + String(localized: "Dat kostte \(Money.format($0)).") } ?? ""
             return String(localized: "Toezicht pauzeerde de agent: \(pause.text).") + cost
-        case .budget:
-            return String(localized: "Toezicht pauzeerde de agent: \(pause.text). Verhoog het budget, of laat hem afronden met een hint.")
         case .user:
             return String(localized: "Je hebt deze agent gepauzeerd. Berichten wachten tot je hem verder laat gaan.")
         }
@@ -403,64 +324,6 @@ struct PausedCard: View {
             }
         }
         .padding(16)
-    }
-
-    enum BudgetTarget {
-        case feature(Int64)
-        case goal(OrchestratorGoal)
-    }
-
-    /// The budget that paused it, from Toezicht's open signal: the feature's own, or its goal's.
-    private var budgetTarget: BudgetTarget? {
-        let spent = (model.supervisor?.openSignals ?? []).filter { $0.kind == .budgetSpent }
-        if spent.contains(where: { $0.worktreeId == session.worktreeId }) { return .feature(session.worktreeId) }
-        let orchestrator = model.orchestrator
-        let goalId = session.id.flatMap { orchestrator?.goal(sessionId: $0)?.id }
-            ?? orchestrator?.task(worktreeId: session.worktreeId)?.goalId
-        if let goalId, spent.contains(where: { $0.goalId == goalId && $0.worktreeId == nil }),
-           let goal = orchestrator?.goals[goalId] {
-            return .goal(goal)
-        }
-        return nil
-    }
-
-    private var budgetForm: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if case .goal = budgetTarget {
-                Text("Budget van dit doel").font(.headline)
-                Text("Voor de orchestrator en alle deeltaken samen.").font(.caption).foregroundStyle(.secondary)
-            } else {
-                Text("Budget van deze feature").font(.headline)
-            }
-            HStack {
-                Text(verbatim: "$")
-                TextField("Bedrag", value: $newBudget, format: .number.precision(.fractionLength(0...2)))
-                    .frame(width: 90)
-            }
-            HStack {
-                Spacer()
-                Button("Annuleren") { raisingBudget = false }
-                Button("Opslaan") {
-                    if newBudget > 0 {
-                        switch budgetTarget {
-                        case .feature(let id): model.supervisor?.setBudget(newBudget, worktreeId: id)
-                        case .goal(let goal): if let id = goal.id { model.supervisor?.setBudget(newBudget, goalId: id) }
-                        case nil: break
-                        }
-                    }
-                    raisingBudget = false
-                }
-                .keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(16)
-        .onAppear {
-            let budget: Double = switch budgetTarget {
-            case .goal(let goal): model.costs.budget(ofGoal: goal)
-            default: model.worktree(id: session.worktreeId).flatMap { model.costs.budget(ofWorktree: $0) } ?? model.settings.featureBudgetUsd
-            }
-            newBudget = (budget * 1.5).rounded()
-        }
     }
 
     private func resume(_ text: String?) {

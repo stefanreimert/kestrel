@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// *Nieuw project* (NieuwProject; SPEC *Projecten en onderdelen*): name and repos, then the areas
-/// suggested from their folders, then trust, worktree folder and setup script per new repo.
+/// *Nieuw project*: name and repos, then trust, worktree folder and setup script per
+/// new repo.
 struct NewProjectSheet: View {
     /// A repo of the project: one that is linked already (it moves in), or a new one with its draft options.
     struct RepoEntry: Identifiable {
@@ -12,16 +12,6 @@ struct NewProjectSheet: View {
         var draft: Repo?
         var id: String { inspection.root.path }
         var name: String { linked?.name ?? draft?.name ?? inspection.name }
-    }
-
-    /// An area as step 2 edits it.
-    struct AreaEntry: Identifiable {
-        var name: String
-        var folders: [AreaSuggestion.Folder]
-        var selected: Bool
-        /// Came from the suggester: replaced when the repos change. Areas the user added stay.
-        var suggested = false
-        let id = UUID()
     }
 
     @Environment(AppModel.self) private var model
@@ -35,10 +25,6 @@ struct NewProjectSheet: View {
     @State private var adding = false
     @State private var addError: String?
     @State private var showClone = false
-    @State private var areas: [AreaEntry] = []
-    @State private var suggestedFor: [String] = []
-    @State private var suggesting = false
-    @State private var editingPaths: UUID?
     @State private var creating = false
     @State private var createError: String?
     @State private var preview: FilePreview?
@@ -48,14 +34,13 @@ struct NewProjectSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Nieuw project · stap \(step) van 3")
+            Text("Nieuw project · stap \(step) van 2")
                 .font(.caption).foregroundStyle(.secondary)
                 .padding(.horizontal, 24).padding(.top, 18)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     switch step {
                     case 1: namesAndRepos
-                    case 2: areaStep
                     default: trustStep
                     }
                 }
@@ -172,7 +157,7 @@ struct NewProjectSheet: View {
         guard let id = repo.id, let projectId = model.projectOfRepo[id], let project = model.project(id: projectId) else {
             return String(localized: "Al gekoppeld; gaat naar dit project.")
         }
-        return String(localized: "Al gekoppeld in \(project.name); gaat naar dit project. Houdt \(project.name) dan geen repo en niets van jou over, dan verdwijnt het.")
+        return String(localized: "Al gekoppeld in \(project.name); gaat naar dit project. Houdt \(project.name) dan geen repo over, dan verdwijnt het.")
     }
 
     private func chooseFolder() {
@@ -219,79 +204,6 @@ struct NewProjectSheet: View {
     }
 
     // MARK: Step 2
-
-    private var areaStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            StepHeading(title: "Onderdelen", text: "Kestrel stelt onderdelen voor op basis van de mappen. Vink uit wat geen onderdeel is en pas namen aan.")
-            if suggesting {
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.small)
-                    Text("Mappen bekijken…").font(.callout).foregroundStyle(.secondary)
-                }
-            } else if areas.isEmpty {
-                Text("Geen mappen gevonden die op een onderdeel lijken. Voeg er zelf een toe, of ga verder: alles komt dan in Meerdere onderdelen.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            VStack(spacing: 6) {
-                ForEach($areas) { $area in areaRow($area) }
-            }
-            Button("Onderdeel toevoegen", systemImage: "plus") {
-                areas.append(AreaEntry(name: "", folders: [], selected: true))
-            }
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Meerdere onderdelen").fontWeight(.medium)
-                Text("Bestaat altijd. Doelen die meer dan één onderdeel raken komen hier, en krijgen de notities van elk onderdeel mee.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-        }
-        .task(id: repos.map(\.id)) { await suggest() }
-    }
-
-    private func areaRow(_ area: Binding<AreaEntry>) -> some View {
-        HStack(spacing: 10) {
-            Toggle("", isOn: area.selected).toggleStyle(.checkbox).labelsHidden()
-            TextField("Naam", text: area.name)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 170)
-            Text(folderLine(area.wrappedValue.folders))
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-            Spacer(minLength: 6)
-            Button("Paden") { editingPaths = area.wrappedValue.id }
-                .controlSize(.small)
-                .popover(isPresented: Binding(get: { editingPaths == area.wrappedValue.id },
-                                              set: { if !$0 { editingPaths = nil } })) {
-                    PathsEditor(folders: area.folders, repos: repos.map { ($0.inspection.root, $0.name) })
-                }
-        }
-        .opacity(area.wrappedValue.selected ? 1 : 0.6)
-    }
-
-    private func folderLine(_ folders: [AreaSuggestion.Folder]) -> String {
-        guard !folders.isEmpty else { return String(localized: "geen paden") }
-        let several = Set(folders.map(\.repo.path)).count > 1 || repos.count > 1
-        return folders.map { several ? "\($0.repo.lastPathComponent)/\($0.path)" : $0.path }.joined(separator: " · ")
-    }
-
-    private func suggest() async {
-        let roots = repos.map(\.inspection.root)
-        guard roots.map(\.path) != suggestedFor, let git = model.git else { return }
-        suggesting = true
-        let found = await AreaSuggester.suggest(repos: roots, git: git)
-        guard !Task.isCancelled else { return }
-        // The suggestions follow the repos; areas the user added stay.
-        areas = found.map { AreaEntry(name: $0.name, folders: $0.folders, selected: $0.selected, suggested: true) }
-            + areas.filter { !$0.suggested }
-        suggestedFor = roots.map(\.path)
-        suggesting = false
-    }
-
-    // MARK: Step 3
 
     private var trustStep: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -346,7 +258,7 @@ struct NewProjectSheet: View {
             } else {
                 Button("Terug") { step -= 1 }
             }
-            if step < 3 {
+            if step < 2 {
                 Button("Volgende") { step += 1 }
                     .keyboardShortcut(.defaultAction)
                     .disabled(step == 1 && !canContinue)
@@ -384,8 +296,7 @@ struct NewProjectSheet: View {
                     // A repo that brings no hooks or MCP servers has nothing to trust: it is simply trusted.
                     return .init(draft: copy, trusted: trust || !entry.inspection.trust.runsCode)
                 }
-            },
-            areas: areas.filter(\.selected).map { .init(name: $0.name, folders: $0.folders) })
+            })
         creating = true
         createError = nil
         do {
@@ -408,52 +319,5 @@ private struct StepHeading: View {
             Text(title).font(.title2.weight(.semibold))
             Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
-    }
-}
-
-/// The folders of an area: a repo and a path in it, per row.
-struct PathsEditor: View {
-    @Binding var folders: [AreaSuggestion.Folder]
-    /// The project's repos: their root and name.
-    var repos: [(root: URL, name: String)]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Paden").font(.headline)
-            Text("Mappen van dit onderdeel, vanaf de root van hun repo.")
-                .font(.caption).foregroundStyle(.secondary)
-            ForEach(folders.indices, id: \.self) { index in
-                HStack(spacing: 6) {
-                    if repos.count > 1 {
-                        Picker("Repo", selection: Binding(get: { folders.indices.contains(index) ? folders[index].repo.path : "" },
-                                                          set: { path in
-                                                              guard folders.indices.contains(index) else { return }
-                                                              folders[index].repo = URL(fileURLWithPath: path, isDirectory: true)
-                                                          })) {
-                            ForEach(repos, id: \.root.path) { Text($0.name).tag($0.root.path) }
-                        }
-                        .labelsHidden()
-                        .frame(width: 130)
-                    }
-                    TextField("src/naam", text: Binding(get: { folders.indices.contains(index) ? folders[index].path : "" },
-                                                        set: { if folders.indices.contains(index) { folders[index].path = $0 } }))
-                        .textFieldStyle(.roundedBorder)
-                        .font(.body.monospaced())
-                    Button {
-                        folders.remove(at: index)
-                    } label: {
-                        Image(systemName: "minus.circle")
-                    }
-                    .buttonStyle(.plain)
-                    .help("Haal dit pad weg")
-                }
-            }
-            Button("Pad toevoegen", systemImage: "plus") {
-                if let first = repos.first { folders.append(.init(repo: first.root, path: "")) }
-            }
-            .disabled(repos.isEmpty)
-        }
-        .padding(14)
-        .frame(width: 400)
     }
 }

@@ -101,7 +101,7 @@ struct NewWorktreeSheet: View {
     }
 }
 
-/// Edits a linked repo's options, with its orchestrator options.
+/// Edits a linked repo's options, with whether its worktrees update themselves.
 struct RepoSettingsSheet: View {
     @State var repo: Repo
 
@@ -117,7 +117,7 @@ struct RepoSettingsSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     repoFields
                     Divider()
-                    orchestratorFields
+                    updateFields
                 }
                 .padding(.trailing, 12)
             }
@@ -170,8 +170,8 @@ struct RepoSettingsSheet: View {
             }
     }
 
-    @ViewBuilder private var orchestratorFields: some View {
-        Text("Orchestrator").font(.headline)
+    @ViewBuilder private var updateFields: some View {
+        Text("Bijwerken").font(.headline)
         if let binding = Binding($settings) {
             Toggle(isOn: binding.autoUpdate) {
                 Text("Worktrees automatisch bijwerken met \(repo.defaultBranch)")
