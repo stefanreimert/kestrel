@@ -174,12 +174,13 @@ import Testing
         #expect(abs((days[first]?[.haiku] ?? 0) - 1.90) < 1e-9)
         #expect(abs((report.perModel()[.opus] ?? 0) - 10) < 1e-9)
 
+        // Per agent apart: a fresh start in the same worktree counts for the same agent; helper agents not.
         let heaviest = report.heaviestAgents(limit: 3)
-        #expect(heaviest.map(\.name) == ["API", "Scherm", "OK-planning sneller"])
-        #expect(heaviest[0].context == "Ziekenhuis")
-        let explore = report.heaviestAgents(limit: 10).first { $0.taskId == "task-e" }
+        #expect(heaviest.map(\.name) == ["Scherm", "API", "OK-planning sneller"])
+        #expect(heaviest[0].projectName == "Ziekenhuis")
+        #expect(heaviest[2].own.cost == 3.00)
+        let explore = report.thriftyHelper()
         #expect(explore?.name == "Explore")
-        #expect(explore?.context == "OK-planning sneller")
         #expect(explore?.models == [.haiku])
     }
 
@@ -214,5 +215,87 @@ import Testing
         #expect(read.costBaseline == session.costBaseline)
         #expect(read.pause?.reason == .stuck)
         #expect(try db.settings().supervision == SupervisionSettings())
+    }
+}
+
+/// Gebruik › Per agent: a main agent with its delegated agents and helper agents as one amount.
+@Suite struct AgentCostTests {
+    /// kasboek: main agent Valuta (201) with agents Koersen (202, two helpers) and Euro (203, one helper), and an
+    /// earlier main agent Export (204, merged). Dagboek: main agent iOS (301).
+    static var data: CostData {
+        var data = CostData()
+        let day = Date(timeIntervalSince1970: 1_796_000_000)
+        data.projects = [Project(id: 1, name: "kasboek"), Project(id: 2, name: "Dagboek")]
+        data.projectOfRepo = [5: 1, 6: 2]
+        func worktree(_ id: Int64, repo: Int64 = 5, parent: Int64? = nil, name: String, status: WorktreeState = .active) -> Worktree {
+            var worktree = Worktree(id: id, repoId: repo, path: "/tmp/w/\(id)", branch: "b\(id)", baseBranch: "main", port: nil)
+            worktree.parentWorktreeId = parent
+            worktree.name = name
+            worktree.status = status
+            worktree.createdAt = day.addingTimeInterval(Double(id))
+            return worktree
+        }
+        data.worktrees = [worktree(201, name: "Valuta"), worktree(202, parent: 201, name: "Koersen"),
+                          worktree(203, parent: 201, name: "Euro"), worktree(204, name: "Export", status: .merged),
+                          worktree(205, name: "Leeg"), worktree(301, repo: 6, name: "iOS")]
+        data.sessions = [201, 202, 203, 204, 205, 301].map {
+            Session(id: $0, worktreeId: $0, title: "s\($0)", model: .sonnet, permissionMode: .acceptEdits)
+        }
+        data.agentRuns = [AgentRunRecord(sessionId: 202, node: SubagentNode(id: "t-a", kind: .agent, depth: 1, name: "API-limieten",
+                                                                             subject: "", startedAt: day))]
+        func cost(_ session: Int64, _ usd: Double, _ model: String = "claude-sonnet-5-5", task: String? = nil) -> TurnCostRecord {
+            TurnCostRecord(sessionId: session, at: day, share: CostShare(taskId: task, model: model, costUsd: usd,
+                                                                          tokens: TokenUsage(output: Int(usd * 1000))))
+        }
+        data.costs = [
+            cost(201, 6.40), cost(202, 5.10), cost(202, 0.35, "claude-haiku-5-5", task: "t-a"),
+            cost(202, 0.20, "claude-haiku-5-5", task: "t-b"), cost(203, 3.60), cost(203, 0.15, "claude-haiku-5-5", task: "t-c"),
+            cost(204, 7.40), cost(301, 14.60, "claude-opus-5-5"), cost(301, 0.40, "claude-haiku-5-5", task: "t-x"),
+        ]
+        return data
+    }
+
+    @Test func aMainAgentCountsItsAgentsAndHelperAgents() throws {
+        let projects = CostReport(Self.data).perAgent()
+        #expect(projects.map(\.name) == ["kasboek", "Dagboek"])
+        let kasboek = projects[0]
+        #expect(abs(kasboek.total.cost - 23.20) < 1e-9)
+        // Without costs an agent is left out; a finished main agent goes under the earlier ones.
+        #expect(kasboek.agents.map(\.name) == ["Valuta"])
+        #expect(kasboek.earlier.map(\.name) == ["Export"])
+        #expect(kasboek.earlierTotal.cost == 7.40)
+
+        let valuta = kasboek.agents[0]
+        #expect(valuta.own.cost == 6.40)
+        #expect(abs(valuta.total.cost - 15.80) < 1e-9)
+        #expect(valuta.total.tokens == 15_800)
+        #expect(valuta.agentCount == 2)
+        #expect(valuta.helperCount == 3)
+        #expect(valuta.models == [.sonnet, .haiku])
+        #expect(valuta.agents.map(\.name) == ["Koersen", "Euro"])
+        let koersen = valuta.agents[0]
+        #expect(abs(koersen.total.cost - 5.65) < 1e-9)
+        #expect(koersen.helpers.map(\.name) == ["API-limieten", "t-b"])
+        #expect(koersen.helpers[0].isHelper)
+        #expect(koersen.children.count == 2)
+    }
+
+    @Test func theHeaviestAgentsCountWhatEachUsedItself() {
+        let report = CostReport(Self.data)
+        let heaviest = report.heaviestAgents(limit: 4)
+        #expect(heaviest.map(\.name) == ["iOS", "Export", "Valuta", "Koersen"])
+        #expect(heaviest.map(\.own.cost) == [14.60, 7.40, 6.40, 5.10])
+        #expect(heaviest[1].isFinished)
+        #expect(report.thriftyHelper()?.name == "t-x")
+    }
+
+    @Test func aLoopOfParentsAndAMissingParentDoNotHang() {
+        var data = Self.data
+        data.worktrees[0].parentWorktreeId = 203
+        data.worktrees[5].parentWorktreeId = 999
+        let projects = CostReport(data).perAgent()
+        // A main agent whose parent is unknown stands on its own; the loop has no main agent and drops out.
+        #expect(projects.first { $0.name == "Dagboek" }?.agents.map(\.name) == ["iOS"])
+        #expect(projects.first { $0.name == "kasboek" }?.agents.isEmpty == true)
     }
 }

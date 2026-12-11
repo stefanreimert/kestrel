@@ -120,7 +120,7 @@ public final class SessionManager {
     /// Whether a queued session may start now; Toezicht holds new agents back near the limit.
     public var mayLaunch: ((Session) -> Bool)?
     /// The queue waits until this moment because the limit was reached.
-    public private(set) var pausedUntil: Date?
+    public internal(set) var pausedUntil: Date?
     /// Last error that did not belong to one session (e.g. the database).
     public var problem: String?
     /// Called for notifications: waiting requests, review, errors and the subscription limit.

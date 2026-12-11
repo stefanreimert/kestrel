@@ -4,14 +4,78 @@ import KestrelCore
 
 /// A setting of `AppSettings.preferences`, saved at once.
 @MainActor
-private func preferenceBinding<Value>(_ model: AppModel, _ path: WritableKeyPath<AppPreferences, Value>) -> Binding<Value> {
+func preferenceBinding<Value>(_ model: AppModel, _ path: WritableKeyPath<AppPreferences, Value>) -> Binding<Value> {
     Binding(get: { model.settings.preferences[keyPath: path] },
             set: { value in model.update { $0.preferences[keyPath: path] = value } })
 }
 
 @MainActor
-private func settingBinding<Value>(_ model: AppModel, _ path: WritableKeyPath<AppSettings, Value>) -> Binding<Value> {
+func settingBinding<Value>(_ model: AppModel, _ path: WritableKeyPath<AppSettings, Value>) -> Binding<Value> {
     Binding(get: { model.settings[keyPath: path] }, set: { value in model.update { $0[keyPath: path] = value } })
+}
+
+/// A setting of `AppSettings.supervision`, saved at once.
+@MainActor
+func supervisionBinding<Value>(_ model: AppModel, _ path: WritableKeyPath<SupervisionSettings, Value>) -> Binding<Value> {
+    Binding(get: { model.settings.supervision[keyPath: path] },
+            set: { value in model.update { $0.supervision[keyPath: path] = value } })
+}
+
+/// A setting with its label and explanation on the left, and on the right its value, a stepper and (when given) a
+/// switch; the value dims while the switch is off. With a switch the row is the form's own toggle, so the switch is
+/// the native one (and answers to accessibility like the others).
+struct SettingRow: View {
+    var title: LocalizedStringKey
+    var detail: LocalizedStringKey?
+    var value: Binding<Int>
+    var range: ClosedRange<Int>
+    var step = 1
+    var shown: String
+    var isOn: Binding<Bool>?
+
+    private var controls: some View {
+        HStack(spacing: 6) {
+            Text(verbatim: shown).monospacedDigit().foregroundStyle(isOn?.wrappedValue == false ? .tertiary : .primary)
+            Stepper("", value: value, in: range, step: step).labelsHidden()
+                .disabled(isOn?.wrappedValue == false)
+        }
+    }
+
+    var body: some View {
+        if let isOn {
+            Toggle(isOn: isOn) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                        if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
+                    }
+                    Spacer(minLength: 0)
+                    controls
+                }
+            }
+        } else {
+            LabeledContent {
+                controls
+            } label: {
+                Text(title)
+                if let detail { Text(detail) }
+            }
+        }
+    }
+}
+
+/// A fact of how Kestrel works, shown as a setting without a choice: "1 laag", "auto mode".
+struct FixedSettingRow<Label: View>: View {
+    var value: LocalizedStringKey
+    @ViewBuilder var label: Label
+
+    var body: some View {
+        LabeledContent {
+            Text(value).foregroundStyle(.secondary)
+        } label: {
+            label
+        }
+    }
 }
 
 private struct Caption: View {
@@ -185,47 +249,75 @@ struct AgentSettings: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let supervision = model.settings.supervision
         Form {
             Section {
                 Picker(selection: preferenceBinding(model, \.featureModel)) {
                     ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
                 } label: {
                     Text("Nieuwe agents")
-                    Text("Het model van een nieuwe agent; in de chat te wisselen.")
+                    Text("Voor een agent die je start met de + achter een project. In de chat kies je per agent het model en de effort.")
                 }
                 Picker(selection: preferenceBinding(model, \.delegateModel)) {
                     ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
                 } label: {
                     Text("Uitbestede agents")
-                    Text("Als een hoofdagent bij het uitbesteden geen model noemt.")
+                    Text("Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch.")
+                }
+                FixedSettingRow(value: "door Claude") {
+                    Text("Hulpagents")
+                    Text("Claude kiest zelf, vaak Haiku. Ze werken in dezelfde worktree als hun agent.")
                 }
             } header: {
                 Text("Standaardmodel")
-            } footer: {
-                Caption("Hulpagents: Claude kiest zelf. Geldt voor agents die daarna starten.")
             }
             Section {
-                Stepper(value: settingBinding(model, \.maxParallel), in: 1...16) {
-                    LabeledContent("Agents tegelijk", value: "\(model.settings.maxParallel)")
+                SettingRow(title: "Maximum aantal agents tegelijk",
+                           detail: "Daarboven wacht een nieuwe agent tot er plek is. Hulpagents tellen niet mee.",
+                           value: settingBinding(model, \.maxParallel), range: 1...16, shown: "\(model.settings.maxParallel)")
+                FixedSettingRow(value: "1 laag") {
+                    Text("Uitbesteden")
+                    Text("Eén laag: een uitbestede agent besteedt zelf niet uit, maar mag wel hulpagents starten.")
                 }
             } header: {
                 Text("Grenzen")
-            } footer: {
-                Caption("Meer agents tegelijk maakt je abonnementslimiet sneller op; de rest wacht in de wachtrij.")
             }
             Section {
+                Toggle(isOn: supervisionBinding(model, \.limitWarn)) {
+                    Text("Bij \(supervision.limitWarnPercent)%")
+                    Text("Melding, en Toezicht noemt de zwaarste agents.")
+                }
+                Toggle(isOn: supervisionBinding(model, \.limitHold)) {
+                    Text("Bij \(supervision.limitHoldPercent)%")
+                    Text("Geen nieuwe agents starten; lopende maken hun beurt af.")
+                }
+                Picker(selection: supervisionBinding(model, \.atLimit)) {
+                    ForEach(SupervisionSettings.LimitAction.allCases) { Text($0.displayName).tag($0) }
+                } label: {
+                    Text("Limiet bereikt")
+                    switch supervision.atLimit {
+                    case .waitForReset: Text("Of: alle agents pauzeren tot jij ze hervat.")
+                    case .pauseAll: Text("Of: wachten tot de reset, dan vanzelf verder.")
+                    }
+                }
+            } header: {
+                Text("Bij het 5-uurslimiet")
+            }
+            Section {
+                FixedSettingRow(value: "auto mode") {
+                    Text("Agents starten in auto mode")
+                    Text("Dat geldt voor elke agent, ook uitbestede agents en hulpagents; er is geen keuze per agent. Hooks en MCP-servers van een repo pas na vertrouwen, onder Projecten.")
+                }
                 Toggle(isOn: preferenceBinding(model, \.autoAllowSafe)) {
                     Text("Veilige commando's vanzelf toestaan")
-                    Text("ls, cat, git status, tests en lint uit de repo. Niet als Claude alleen een plan maakt.")
+                    Text("Als auto mode na blokkades toch om toestemming vraagt: ls, cat, git status, tests en lint uit de repo.")
                 }
                 Toggle(isOn: preferenceBinding(model, \.approveFromNotification)) {
                     Text("Goedkeuren vanuit een melding")
                     Text("Alleen voor veilige commando's.")
                 }
             } header: {
-                Text("Toestemmingen")
-            } footer: {
-                Caption("Verwijderen, pushen, installeren en netwerk keur je altijd zelf goed in de app.")
+                Text("Toestemming")
             }
         }
         .formStyle(.grouped)

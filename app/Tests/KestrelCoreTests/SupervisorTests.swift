@@ -184,6 +184,10 @@ actor FakeSupervisorRunner: SupervisorRunning {
         #expect(supervisor.openSignals.allSatisfy { $0.kind != .contextFull })
 
         try await h.wait("turn started") { h.manager.runtime(id)?.turnActive == true }
+        // Under the 15 minutes: nothing yet.
+        supervisor.now = { Date().addingTimeInterval(14 * 60) }
+        await supervisor.check()
+        #expect(supervisor.openSignals.allSatisfy { $0.kind != .quiet })
         supervisor.now = { Date().addingTimeInterval(16 * 60) }
         await supervisor.check()
         let quiet = try #require(supervisor.openSignals.first { $0.kind == .quiet })
@@ -211,10 +215,48 @@ actor FakeSupervisorRunner: SupervisorRunning {
         supervisor.checkLimits(supervisor.settings)
         #expect(warned == [96])
 
+        // Both can be switched off in Instellingen › Agents.
+        var off = supervisor.settings
+        off.limitHold = false
+        off.limitWarn = false
+        var stored = try h.database.settings()
+        stored.supervision = off
+        try h.database.save(stored)
+        #expect(supervisor.mayLaunch(fresh))
+        h.manager.rateLimit = RateLimitInfo(status: "allowed_warning", fiveHourUtilization: 0.97,
+                                            fiveHourResetsAt: reset.addingTimeInterval(3600))
+        supervisor.checkLimits(supervisor.settings)
+        #expect(warned == [96])
+
         h.manager.rateLimit = RateLimitInfo(status: "allowed", fiveHourUtilization: 0.2, sevenDayUtilization: 0.93)
         let own = try h.database.insert(Session(worktreeId: h.worktreeId, title: "eigen", model: .haiku,
                                                 permissionMode: .default, status: .queued, cliStarted: true))
         #expect(!supervisor.mayLaunch(own))
+    }
+
+    /// *Limiet bereikt* on *pauseAll*: everything waits for you instead of going on at the reset, once per limit.
+    @Test func atTheLimitEveryAgentIsPausedWhenChosen() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"), maxParallel: 1, worktreeCount: 2)
+        let supervisor = Supervisor(database: h.database, sessions: h.manager)
+        let first = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku).id!
+        let second = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku).id!
+        h.manager.pausedUntil = Date().addingTimeInterval(3600)
+
+        // By default the queue waits for the reset and goes on by itself.
+        supervisor.checkLimits(supervisor.settings)
+        #expect(h.manager.session(second)?.pause == nil)
+
+        var settings = supervisor.settings
+        settings.atLimit = .pauseAll
+        supervisor.checkLimits(settings)
+        #expect(h.manager.session(first)?.pause?.reason == .user)
+        #expect(h.manager.session(second)?.pause?.reason == .user)
+        // Once per limit: resuming yourself is not undone by the next check.
+        _ = supervisor.resumeAllPausedByUser()
+        supervisor.checkLimits(settings)
+        #expect(h.manager.session(second)?.pause == nil)
+        h.manager.pausedUntil = nil
+        await h.manager.shutdown()
     }
 
     @Test func toezichtAnswersInOneSessionPerDayAndExplainsSignals() async throws {
