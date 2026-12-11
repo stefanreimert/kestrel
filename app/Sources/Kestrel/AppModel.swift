@@ -111,6 +111,8 @@ final class AppModel {
     /// Estimated costs of everything (decision V), refreshed after each turn and reload.
     private(set) var costs = CostReport(CostData())
     @ObservationIgnored private var reviewStores: [Int64: ReviewStore] = [:]
+    /// The last *Code opruimen* per worktree, in this run of the app.
+    private(set) var codeCleanups: [Int64: CodeCleanup] = [:]
     @ObservationIgnored private var watchers: [Int64: [DirectoryWatcher]] = [:]
     @ObservationIgnored private var changeTasks: [Int64: Task<Void, Never>] = [:]
     let claude = ClaudeSetup()
@@ -459,6 +461,20 @@ final class AppModel {
 
     // MARK: Review and pull requests
 
+    /// Runs *Code opruimen* (`/simplify`, `/code-review`, fix) in the session of a main agent; the Review shows the
+    /// outcome with the checks. False when a step got no answer.
+    @discardableResult
+    func cleanUpCode(session: Session, worktree: Worktree) async -> Bool {
+        guard let sessions, let sessionId = session.id, let worktreeId = worktree.id,
+              codeCleanups[worktreeId]?.isRunning != true else { return false }
+        let cleanup = CodeCleanup(sessionId: sessionId)
+        codeCleanups[worktreeId] = cleanup
+        let base = repo(id: worktree.repoId).flatMap { CodeCleanup.base(of: worktree, defaultBranch: $0.defaultBranch) }
+        let succeeded = await cleanup.run(sessions: sessions, base: base)
+        worktreeChanged(worktreeId)
+        return succeeded
+    }
+
     /// The review of a worktree, made the first time it is needed.
     func reviewStore(for worktreeId: Int64) -> ReviewStore? {
         if let store = reviewStores[worktreeId] { return store }
@@ -468,7 +484,6 @@ final class AppModel {
         return store
     }
 
-    /// After GitHub merged the PR: archive and clean up as the worktree asks, then tell the user.
     /// Terminals and review of worktrees that are gone, e.g. a delegated agent after `finish_agent`.
     private func closeRemovedWorktrees() {
         guard let database else { return }
@@ -480,6 +495,7 @@ final class AppModel {
         }
     }
 
+    /// After GitHub merged the PR: archive and clean up as the worktree asks, then tell the user.
     private func afterMerge(_ worktree: Worktree, _ info: PullRequestInfo) async -> String? {
         guard let database, let sessions, let worktreeService, let git, let id = worktree.id else { return nil }
         let latest = sessions.sessions(worktreeId: id).last?.id

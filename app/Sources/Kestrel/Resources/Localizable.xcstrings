@@ -459,6 +459,16 @@
         }
       }
     },
+    "%lld agents zijn nog niet samengevoegd; hun werk komt niet in deze PR." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld agents are not merged yet; their work is not in this PR."
+          }
+        }
+      }
+    },
     "%lld bestanden" : {
       "localizations" : {
         "en" : {
@@ -1060,6 +1070,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 agent paused."
+          }
+        }
+      }
+    },
+    "1 agent is nog niet samengevoegd; zijn werk komt niet in deze PR." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agent is not merged yet; its work is not in this PR."
           }
         }
       }
@@ -3042,6 +3062,16 @@
         }
       }
     },
+    "Claude is hiermee bezig." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude is working on this."
+          }
+        }
+      }
+    },
     "Claude is nog bezig; vul de teksten zelf in of wacht tot de beurt klaar is." : {
       "localizations" : {
         "en" : {
@@ -3118,6 +3148,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude verwerkt ze in dezelfde sessie; de status gaat terug naar Bezig."
+          }
+        }
+      }
+    },
+    "Code opruimen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean up code"
+          }
+        }
+      }
+    },
+    "Code opruimen is niet afgerond. Probeer het opnieuw, of zet het vinkje uit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleaning up code did not finish. Try again, or turn off the checkbox."
           }
         }
       }
@@ -3422,6 +3472,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De GitHub CLI (gh) is niet gevonden. Installeer die met `brew install gh`."
+          }
+        }
+      }
+    },
+    "De agent draait /simplify en /code-review over de hele branch, ook het werk van zijn agents, en lost op wat eruit komt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent runs /simplify and /code-review over the whole branch, including the work of its agents, and fixes what they find."
+          }
+        }
+      }
+    },
+    "De agent draait /simplify en /code-review over zijn hele branch en lost op wat eruit komt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent runs /simplify and /code-review over its whole branch and fixes what they find"
           }
         }
       }
@@ -11366,6 +11436,16 @@
         }
       }
     },
+    "Werk van zijn agents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work of its agents"
+          }
+        }
+      }
+    },
     "Wijzigingen" : {
       "localizations" : {
         "en" : {
@@ -11972,6 +12052,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "already exists, no gh pr create"
+          }
+        }
+      }
+    },
+    "bezig…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "working…"
           }
         }
       }
@@ -12588,6 +12678,16 @@
         }
       }
     },
+    "loopt nog" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "still running"
+          }
+        }
+      }
+    },
     "loopt…" : {
       "localizations" : {
         "en" : {
@@ -12694,6 +12794,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "not found"
+          }
+        }
+      }
+    },
+    "niet samengevoegd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not merged"
           }
         }
       }
@@ -12868,6 +12978,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "reset over %1$@ · om %2$@"
+          }
+        }
+      }
+    },
+    "samengevoegd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "merged"
+          }
+        }
+      }
+    },
+    "samengevoegd en opgeruimd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "merged and cleaned up"
           }
         }
       }

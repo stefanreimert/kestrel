@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "nl",
   "strings" : {
+    " Mijn branch begint bij %@, dus wat al in %@ zat, hoort er niet bij." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " My branch starts at %1$@, so what was already in %2$@ is not part of it."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " Mijn branch begint bij %1$@, dus wat al in %2$@ zat, hoort er niet bij."
+          }
+        }
+      }
+    },
     " en nog %lld" : {
       "localizations" : {
         "en" : {
@@ -625,6 +641,22 @@
         }
       }
     },
+    "/simplify Vergelijk met %@: git diff %@...HEAD." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/simplify Compare with %1$@: git diff %2$@...HEAD."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/simplify Vergelijk met %1$@: git diff %2$@...HEAD."
+          }
+        }
+      }
+    },
     "1 MCP-server" : {
       "localizations" : {
         "en" : {
@@ -1199,6 +1231,16 @@
         }
       }
     },
+    "Bevindingen oplossen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix findings"
+          }
+        }
+      }
+    },
     "Bezig" : {
       "localizations" : {
         "en" : {
@@ -1347,6 +1389,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude Code kon niet starten: %@"
+          }
+        }
+      }
+    },
+    "Claude gaf geen antwoord." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude gave no answer."
+          }
+        }
+      }
+    },
+    "Claude was nog bezig of het duurde te lang." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude was still busy or it took too long."
           }
         }
       }
@@ -2995,6 +3057,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stuck: %@"
+          }
+        }
+      }
+    },
+    "Los de bevindingen van /code-review op die kloppen en draai de tests.%@ Zijn er geen bevindingen, zeg dat dan in één zin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix the findings of /code-review that are right and run the tests.%@ If there are no findings, say so in one sentence."
           }
         }
       }

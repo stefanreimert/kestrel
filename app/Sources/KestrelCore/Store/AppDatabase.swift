@@ -127,6 +127,16 @@ extension AppDatabase {
     }
 
     /// Worktrees of a repo that have not been removed, oldest first.
+    /// The delegated agents of a main agent, removed ones included, oldest first.
+    public func delegatedAgents(of mainWorktreeId: Int64) throws -> [Worktree] {
+        try writer.read { db in
+            try Worktree
+                .filter(Column("parentWorktreeId") == mainWorktreeId)
+                .order(Column("createdAt"), Column("id"))
+                .fetchAll(db)
+        }
+    }
+
     public func worktrees(repoId: Int64) throws -> [Worktree] {
         try writer.read { db in
             try Worktree

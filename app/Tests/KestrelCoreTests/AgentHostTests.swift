@@ -205,6 +205,27 @@ import Testing
         await s.h.manager.shutdown()
     }
 
+    @Test func delegatedWorkSaysWhatIsMergedAndWhatIsNot() async throws {
+        let s = try await setup()
+        var agents: [String: Worktree] = [:]
+        for name in ["af", "samen", "los"] {
+            _ = await call(s, "delegate", ["name": .string(name), "prompt": "Doe je deel"])
+            let agent = try #require(s.host.child(named: name, of: s.main))
+            let session = try #require(s.h.manager.sessions(worktreeId: agent.id!).first)
+            try await s.h.wait("\(name) ran") { s.h.status(session.id!) == .idle }
+            try await commit("\(name).txt", in: agent.url)
+            agents[name] = agent
+        }
+        try await TestTools.git(["merge", "-q", "feat-0-af", "feat-0-samen"], in: s.main.url)
+        #expect(!(await call(s, "finish_agent", ["name": "af"])).isError)
+
+        let work = await DelegatedWork.of(s.main, database: s.h.database, sessions: s.h.manager, git: TestTools.gitService)
+        #expect(work.map(\.name) == ["af", "samen", "los"])
+        #expect(work.map(\.state) == [.finished, .merged, .notMerged])
+        #expect(work.filter(\.state.isWarning).map(\.name) == ["los"])
+        await s.h.manager.shutdown()
+    }
+
     @Test func stopAgentStopsItsSessionAndKeepsTheWorktree() async throws {
         let s = try await setup(environment: ["FAKE_CLAUDE_DELAY": "0.3"])
         _ = await call(s, "delegate", ["name": "traag", "prompt": "Doe het langzaam"])

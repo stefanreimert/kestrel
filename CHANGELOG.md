@@ -43,6 +43,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   PR zitten en geen niet-gecommit werk hebben. Een agent die niet is samengevoegd of nog werk heeft, blijft staan;
   de melding van de merge zegt welke en waarom. Weigert Kestrel een agent op te ruimen als de hoofdagent hem klaar
   meldt, dan zie je de reden in het gesprek van allebei.
+- **Code opruimen**: *Commit en PR…* van een hoofdagent begint met `/simplify` en `/code-review` over zijn hele
+  branch, ook het werk van zijn agents, en laat hem oplossen wat eruit komt; daarna pas de commit. Het vinkje staat
+  standaard aan. In de Review staat een knop *Code opruimen*, en bij *Controles* wat elke stap opleverde (klik voor
+  het hele antwoord). *Commit en PR…* toont ook welke agents al zijn samengevoegd, en waarschuwt als er nog een loopt
+  of niet is samengevoegd: dat werk komt niet in de PR.
 
 ## [0.10.1] - Ophalen van GitHub
 
