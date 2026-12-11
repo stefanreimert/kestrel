@@ -29,6 +29,16 @@ import Testing
         #expect(config.environment["CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD"] == nil)
     }
 
+    /// `--effort` at every start and resume: `--resume` does not remember it (NOTES, "Effort").
+    @Test func effortGoesAlongAtStartAndResume() {
+        for resume in [false, true] {
+            let config = make(.init(sessionId: "abc", resume: resume, model: .haiku, effort: .xhigh, mode: .auto, trusted: true))
+            #expect(config.arguments.joined(separator: " ").contains("--model haiku --effort xhigh --permission-mode auto"))
+        }
+        let none = make(.init(sessionId: "abc", resume: true, model: .haiku, mode: .auto, trusted: true))
+        #expect(!none.arguments.contains("--effort"))
+    }
+
     @Test func noApiKeyOrOuterSessionReachesTheChild() {
         let config = make(.init(sessionId: "abc", resume: false, model: .opus, mode: .default, trusted: true))
         #expect(config.environment.keys.allSatisfy { !$0.hasPrefix("ANTHROPIC_") })

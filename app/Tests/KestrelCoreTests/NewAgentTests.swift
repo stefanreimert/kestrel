@@ -17,7 +17,7 @@ import Testing
     @Test func theFirstMessageMakesTheWorktreeAndAHeldSession() async throws {
         let h = try await SessionHarness(fixture: basic)
         let repo = try #require(try h.database.repos().first)
-        var draft = AgentDraft(projectId: 1, repoId: repo.id!, name: "  Valuta-omrekening ", model: .haiku)
+        var draft = AgentDraft(projectId: 1, repoId: repo.id!, name: "  Valuta-omrekening ", model: .haiku, effort: .high)
         #expect(draft.title == "Valuta-omrekening")
 
         let prepared = try await launcher(h).prepare(draft, message: UserMessage(text: "Zeg hallo"), repo: repo)
@@ -28,7 +28,7 @@ import Testing
         #expect(try h.database.worktree(id: prepared.worktree.id!)?.name == "Valuta-omrekening")
 
         let id = try #require(prepared.session.id)
-        #expect(prepared.session.permissionMode == .auto && prepared.session.model == .haiku)
+        #expect(prepared.session.permissionMode == .auto && prepared.session.model == .haiku && prepared.session.effort == .high)
         #expect(prepared.session.title == "Zeg hallo")
         #expect(h.manager.held.contains(id))
         h.manager.pump()
@@ -39,7 +39,7 @@ import Testing
         h.manager.release(id)
         try await h.wait("first turn") { h.status(id) == .idle }
         #expect(h.launches.count == 1)
-        #expect(h.launches[0].contains("--model haiku --permission-mode auto"))
+        #expect(h.launches[0].contains("--model haiku --effort high --permission-mode auto"))
         #expect(!h.manager.held.contains(id))
 
         // Without a name the branch comes from the message.

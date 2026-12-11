@@ -94,6 +94,8 @@ public final class AgentHost: SessionHost {
                     "prompt": ["type": "string", "description": .string(localized("De opdracht, volledig: de agent weet verder niets van jouw gesprek"))],
                     "model": ["type": "string", "enum": ["opus", "sonnet", "haiku"],
                               "description": .string(localized("Optioneel; anders het model voor uitbestede agents uit Instellingen"))],
+                    "effort": ["type": "string", "enum": .array(EffortLevel.allCases.map { .string($0.rawValue) }),
+                               "description": .string(localized("Optioneel; anders dezelfde effort als jij"))],
                 ],
                 "required": ["name", "prompt"],
               ]),
@@ -126,7 +128,7 @@ public final class AgentHost: SessionHost {
         }
         switch name {
         case "delegate":
-            return await delegate(arguments, main: main, repo: repo, sessions: sessions)
+            return await delegate(arguments, main: main, repo: repo, sessions: sessions, effort: session.effort)
         case "agents":
             return await list(main: main, repo: repo, sessions: sessions)
         case "send_to_agent", "stop_agent", "finish_agent":
@@ -158,7 +160,9 @@ public final class AgentHost: SessionHost {
 
     // MARK: delegate
 
-    private func delegate(_ arguments: JSONValue, main: Worktree, repo: Repo, sessions: SessionManager) async -> MCPToolServer.ToolResult {
+    /// `effort`: the main agent's, for when the call names none (spec, Besluiten *Effort*).
+    private func delegate(_ arguments: JSONValue, main: Worktree, repo: Repo, sessions: SessionManager,
+                          effort mainEffort: EffortLevel?) async -> MCPToolServer.ToolResult {
         let name = (arguments["name"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let prompt = (arguments["prompt"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, !prompt.isEmpty else {
@@ -176,6 +180,13 @@ public final class AgentHost: SessionHost {
         } else {
             model = ((try? database.settings()) ?? AppSettings()).preferences.delegateModel
         }
+        var effort = mainEffort
+        if let raw = arguments["effort"]?.string {
+            guard let chosen = EffortLevel(rawValue: raw.lowercased()) else {
+                return .error(localized("Onbekende effort \(raw); kies low, medium, high, xhigh of max."))
+            }
+            effort = chosen
+        }
         // Only committed work goes along (spec, *Afsplitsen met niet-gecommit werk*).
         do {
             let status = try await git.status(main.url, compareRef: nil)
@@ -190,7 +201,8 @@ public final class AgentHost: SessionHost {
             worktree.name = name
             try database.update(worktree)
             let needsSetup = worktree.setupState == .pending
-            let session = try sessions.startSession(worktreeId: worktree.id!, prompt: prompt, model: model, held: needsSetup)
+            let session = try sessions.startSession(worktreeId: worktree.id!, prompt: prompt, model: model, effort: effort,
+                                                    held: needsSetup)
             onChange?()
             if needsSetup {
                 let setup = runSetup
@@ -204,7 +216,8 @@ public final class AgentHost: SessionHost {
             let state = sessions.session(session.id!)?.status == .running && !needsSetup
                 ? localized("Hij is begonnen.")
                 : needsSetup ? localized("Hij begint na het setup-script.") : localized("Hij wacht in de wachtrij tot er plek is.")
-            return MCPToolServer.ToolResult(localized("Agent \(name) gemaakt op branch \(branch)\(port), model \(model.shortName). \(state)"))
+            let level = effort.map { localized(", effort \($0.rawValue)") } ?? ""
+            return MCPToolServer.ToolResult(localized("Agent \(name) gemaakt op branch \(branch)\(port), model \(model.shortName)\(level). \(state)"))
         } catch {
             return .error(localized("Uitbesteden lukte niet: \(error.localizedDescription)"))
         }

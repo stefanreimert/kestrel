@@ -259,11 +259,10 @@ private struct Composer: View {
                 AttachmentProblem(text: problem)
             }
             HStack(spacing: 12) {
-                Picker("Model", selection: Binding(get: { session.model }, set: { model.sessions?.setModel($0, for: id) })) {
-                    ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
-                }
-                .labelsHidden()
-                .fixedSize()
+                ModelEffortMenu(
+                    model: session.model, effort: session.effort,
+                    setModel: { model.sessions?.setModel($0, for: id) },
+                    setEffort: { model.sessions?.setEffort($0, for: id) })
                 Spacer()
                 if let context = contextText {
                     Text(context).font(.caption).foregroundStyle(.secondary).monospacedDigit()

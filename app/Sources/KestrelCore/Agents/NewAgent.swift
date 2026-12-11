@@ -12,18 +12,21 @@ public struct AgentDraft: Identifiable, Sendable, Hashable {
     /// What the branch starts from, e.g. `origin/feat/x`; nil for the repo's default start point (`origin/main`).
     public var base: String?
     public var model: ModelChoice
+    /// Nil = the default of Claude Code.
+    public var effort: EffortLevel?
     public var createdAt: Date
     /// Kestrel is making the worktree for the first message.
     public var isStarting = false
 
     public init(id: UUID = UUID(), projectId: Int64, repoId: Int64, name: String = "", base: String? = nil,
-                model: ModelChoice, createdAt: Date = Date()) {
+                model: ModelChoice, effort: EffortLevel? = nil, createdAt: Date = Date()) {
         self.id = id
         self.projectId = projectId
         self.repoId = repoId
         self.name = name
         self.base = base
         self.model = model
+        self.effort = effort
         self.createdAt = createdAt
     }
 
@@ -75,7 +78,7 @@ public struct AgentLauncher {
             try worktrees.database.update(worktree)
         }
         let session = try sessions.startSession(
-            worktreeId: worktree.id!, prompt: text, images: message.images, model: draft.model, held: true)
+            worktreeId: worktree.id!, prompt: text, images: message.images, model: draft.model, effort: draft.effort, held: true)
         return Prepared(worktree: worktree, session: session, fetchWarning: created.fetchWarning)
     }
 }

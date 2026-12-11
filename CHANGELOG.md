@@ -49,6 +49,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   het hele antwoord). *Commit en PR…* toont ook welke agents al zijn samengevoegd, en waarschuwt als er nog een loopt
   of niet is samengevoegd: dat werk komt niet in de PR.
 - *Veilige commando's vanzelf toestaan* noemt *Handmatig* niet meer: die modus is er niet meer.
+- **Effort per agent**: in hetzelfde menu als het model (*Sonnet · high*), bij een nieuwe agent en in de chat.
+  *Standaard* laat Claude Code kiezen; low tot en met max kies je zelf. Wisselen kan tijdens het werk, zonder
+  herstart, en de keuze blijft na een herstart van Kestrel. Een uitbestede agent krijgt de effort van zijn
+  hoofdagent, tenzij die een andere kiest.
 
 ## [0.10.1] - Ophalen van GitHub
 

@@ -288,13 +288,13 @@ public final class SessionManager {
     /// starts at once when a slot is free (or `waitForSlot` is false), otherwise it waits in the queue.
     @discardableResult
     public func startSession(
-        worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice,
+        worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice, effort: EffortLevel? = nil,
         waitForSlot: Bool = true, held: Bool = false
     ) throws -> Session {
         let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let now = Date()
         var session = Session(
-            worktreeId: worktreeId, title: Session.title(for: text), model: model, permissionMode: .standard,
+            worktreeId: worktreeId, title: Session.title(for: text), model: model, effort: effort, permissionMode: .standard,
             status: .queued, startedAt: now,
             pendingMessage: text.isEmpty ? nil : text, queuedAt: now)
         session = try database.insert(session)
@@ -559,6 +559,16 @@ public final class SessionManager {
         }
     }
 
+    /// Stores the effort for the next start and resume, and applies it to a running process without a restart.
+    public func setEffort(_ effort: EffortLevel?, for id: Int64) {
+        update(id) { $0.effort = effort }
+        guard let runtime = runtimes[id], let process = runtime.process else { return }
+        let line = StdinMessage.setEffort("effort-\(UUID().uuidString.prefix(8))", effort)
+        if (try? process.write(line)) != nil {
+            runtime.log.add(.control, "effort → \(effort?.rawValue ?? "standaard")", json: JSONValue.parse(line))
+        }
+    }
+
     /// Re-reads the worktree after a turn or outside changes: *Review* with changes, otherwise *Gereed*.
     public func refreshReview(_ id: Int64) async {
         guard let session = session(id), session.status == .idle || session.status == .review,
@@ -791,7 +801,7 @@ public final class SessionManager {
         let trusted = scanner.trustState(of: repo, at: worktree.url) == .trusted
         let hosted = host?.launch(for: session, worktree: worktree, repo: repo)
         var options = LaunchConfig.Options(
-            sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model,
+            sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model, effort: session.effort,
             mode: session.permissionMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
             repoRoot: repo.url)
         if let hosted {

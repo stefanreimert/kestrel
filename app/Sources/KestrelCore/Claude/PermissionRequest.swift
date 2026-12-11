@@ -63,11 +63,6 @@ public struct PermissionRequest: Sendable, Equatable {
         decisionReasonType == "classifier"
     }
 
-    /// A call that starts a subagent; the stream names the tool `Agent`, `system/init` still `Task`.
-    public var startsSubagent: Bool {
-        toolName == "Agent" || toolName == "Task"
-    }
-
     public var kind: Kind {
         switch toolName {
         case "AskUserQuestion": .question

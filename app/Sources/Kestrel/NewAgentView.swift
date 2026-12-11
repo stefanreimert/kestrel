@@ -181,32 +181,18 @@ struct NewAgentView: View {
     }
 
     private var modelMenu: some View {
-        Menu {
-            Section("Model") {
-                ForEach(ModelChoice.allCases) { choice in
-                    Button {
-                        var changed = draft
-                        changed.model = choice
-                        model.update(changed)
-                    } label: {
-                        let title = "\(choice.shortName) · \(Self.purpose(choice))"
-                        if choice == draft.model { Label(title, systemImage: "checkmark") } else { Text(title) }
-                    }
-                }
-            }
-        } label: {
-            Text(draft.model.shortName)
-        }
-        .fixedSize()
-        .help("Het model van deze agent; je kunt het later in de chat wisselen")
-    }
-
-    private static func purpose(_ choice: ModelChoice) -> String {
-        switch choice {
-        case .opus: String(localized: "zwaar werk")
-        case .sonnet: String(localized: "standaard")
-        case .haiku: String(localized: "snel en licht")
-        }
+        ModelEffortMenu(
+            model: draft.model, effort: draft.effort,
+            setModel: { choice in
+                var changed = draft
+                changed.model = choice
+                model.update(changed)
+            },
+            setEffort: { level in
+                var changed = draft
+                changed.effort = level
+                model.update(changed)
+            })
     }
 
     // MARK: Actions

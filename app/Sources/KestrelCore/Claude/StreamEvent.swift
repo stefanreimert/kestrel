@@ -434,6 +434,12 @@ public enum StdinMessage {
         control(requestId, ["subtype": "set_model", "model": .string(model.rawValue)])
     }
 
+    /// Changes the effort of a running session without a restart; nil goes back to the default (NOTES, "Effort").
+    public static func setEffort(_ requestId: String, _ effort: EffortLevel?) -> String {
+        control(requestId, ["subtype": "apply_flag_settings",
+                            "settings": ["effortLevel": effort.map { .string($0.rawValue) } ?? .null]])
+    }
+
     /// Announces Kestrel's own MCP servers before the first message; the CLI then reaches them with
     /// `mcp_message` requests (NOTES, "Tools van Kestrel in een sessie").
     public static func initialize(_ requestId: String, sdkMcpServers: [String]) -> String {

@@ -101,6 +101,18 @@ import Testing
         let session = try #require(s.h.manager.sessions(worktreeId: child.id!).first)
         #expect(session.model == .haiku && session.permissionMode == .auto)
 
+        // Without effort of its own it gets the main agent's; delegate may name another.
+        #expect(session.effort == nil)
+        s.h.manager.setEffort(.high, for: s.sessionId)
+        _ = await call(s, "delegate", ["name": "docs", "prompt": "Docs"])
+        let docs = try #require(s.h.manager.sessions(worktreeId: s.host.child(named: "docs", of: s.main)!.id!).first)
+        #expect(docs.effort == .high)
+        let lint = await call(s, "delegate", ["name": "lint", "prompt": "Lint", "effort": "low"])
+        #expect(lint.text.contains("effort low"))
+        #expect(s.h.manager.sessions(worktreeId: s.host.child(named: "lint", of: s.main)!.id!).first?.effort == .low)
+        let badEffort = await call(s, "delegate", ["name": "x", "prompt": "X", "effort": "enorm"])
+        #expect(badEffort.isError && badEffort.text.contains("Onbekende effort enorm"))
+
         let twice = await call(s, "delegate", ["name": "Tests", "prompt": "Nog eens"])
         #expect(twice.isError && twice.text.contains("al een agent Tests"))
         let badModel = await call(s, "delegate", ["name": "docs", "prompt": "Docs", "model": "gpt"])

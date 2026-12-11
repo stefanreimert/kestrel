@@ -609,6 +609,16 @@
         }
       }
     },
+    ", effort %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", effort %@"
+          }
+        }
+      }
+    },
     ", poort %lld" : {
       "localizations" : {
         "en" : {
@@ -927,18 +937,18 @@
         }
       }
     },
-    "Agent %@ gemaakt op branch %@%@, model %@. %@" : {
+    "Agent %@ gemaakt op branch %@%@, model %@%@. %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agent %1$@ made on branch %2$@%3$@, model %4$@. %5$@"
+            "value" : "Agent %1$@ made on branch %2$@%3$@, model %4$@%5$@. %6$@"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agent %1$@ gemaakt op branch %2$@%3$@, model %4$@. %5$@"
+            "value" : "Agent %1$@ gemaakt op branch %2$@%3$@, model %4$@%5$@. %6$@"
           }
         }
       }
@@ -3229,6 +3239,16 @@
         }
       }
     },
+    "Onbekende effort %@; kies low, medium, high, xhigh of max." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown effort %@; choose low, medium, high, xhigh or max."
+          }
+        }
+      }
+    },
     "Onbekende tool: %@" : {
       "localizations" : {
         "en" : {
@@ -3345,6 +3365,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opruimen mislukt: de repo is niet gevonden."
+          }
+        }
+      }
+    },
+    "Optioneel; anders dezelfde effort als jij" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional; otherwise the same effort as yours"
           }
         }
       }

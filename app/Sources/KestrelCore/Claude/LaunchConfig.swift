@@ -42,6 +42,9 @@ public struct LaunchConfig: Sendable, Equatable {
         /// Continue an existing Claude session (`--resume`) instead of creating it (`--session-id`).
         public var resume: Bool
         public var model: ModelChoice
+        /// `--effort`, at every start and resume: `--resume` does not remember it (NOTES, "Effort"). Nil = the
+        /// default of Claude Code.
+        public var effort: EffortLevel?
         public var mode: PermissionMode
         /// Repo trusted and the worktree still matches the trusted fingerprint.
         public var trusted: Bool
@@ -58,12 +61,13 @@ public struct LaunchConfig: Sendable, Equatable {
         /// More folders the session may read and edit in (`--add-dir`).
         public var additionalDirectories: [URL]
 
-        public init(sessionId: String, resume: Bool, model: ModelChoice, mode: PermissionMode, trusted: Bool,
+        public init(sessionId: String, resume: Bool, model: ModelChoice, effort: EffortLevel? = nil, mode: PermissionMode, trusted: Bool,
                     allowRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil, appendSystemPrompt: String? = nil,
                     tools: [String]? = nil, additionalDirectories: [URL] = []) {
             self.sessionId = sessionId
             self.resume = resume
             self.model = model
+            self.effort = effort
             self.mode = mode
             self.trusted = trusted
             self.allowRules = allowRules
@@ -86,7 +90,9 @@ public struct LaunchConfig: Sendable, Equatable {
         } else {
             args += ["--session-id", options.sessionId]
         }
-        args += ["--model", options.model.rawValue, "--permission-mode", options.mode.rawValue]
+        args += ["--model", options.model.rawValue]
+        if let effort = options.effort { args += ["--effort", effort.rawValue] }
+        args += ["--permission-mode", options.mode.rawValue]
         // Approvals, questions and plans come in as `can_use_tool` requests on stdout (NOTES).
         args += ["--permission-prompt-tool", "stdio"]
         // Messages of deeper subagents come along for the agent tree (NOTES, "Agentboom op 2.1.311").

@@ -4336,6 +4336,16 @@
         }
       }
     },
+    "Effort" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort"
+          }
+        }
+      }
+    },
     "Eigen antwoord" : {
       "localizations" : {
         "en" : {
@@ -4874,6 +4884,16 @@
         }
       }
     },
+    "Geldt voor deze agent. Agents die hij uitbesteedt krijgen dezelfde effort, tenzij hij een andere kiest." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies to this agent. Agents it delegates to get the same effort, unless it chooses another."
+          }
+        }
+      }
+    },
     "Geldt voor nieuwe worktrees; bestaande blijven waar ze zijn." : {
       "localizations" : {
         "en" : {
@@ -5316,22 +5336,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het bericht gaat naar de sessie zodra deze beurt klaar is"
-          }
-        }
-      }
-    },
-    "Het model van deze agent; je kunt het later in de chat wisselen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This agent's model; you can switch it later in the chat"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het model van deze agent; je kunt het later in de chat wisselen"
           }
         }
       }
@@ -6860,6 +6864,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Model"
+          }
+        }
+      }
+    },
+    "Model en effort van deze agent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model and effort of this agent"
           }
         }
       }
@@ -9448,6 +9462,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sluiten"
+          }
+        }
+      }
+    },
+    "Standaard · van Claude Code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default · from Claude Code"
           }
         }
       }

@@ -146,6 +146,37 @@ final class SessionHarness {
         await h.manager.shutdown()
     }
 
+    /// Effort: stored, given at every start and resume, and changed in a running process without a restart
+    /// (spec, Besluiten *Effort*).
+    @Test func effortIsKeptAndChangedWithoutARestart() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "bouw", model: .haiku, effort: .low).id!
+        try await h.wait("first turn") { h.status(id) == .idle }
+        #expect(h.launches.first?.contains("--model haiku --effort low") == true)
+
+        h.manager.setEffort(.max, for: id)
+        #expect(h.manager.session(id)?.effort == .max)
+        try await h.wait("effort sent") { h.sentLines.contains { $0.contains("apply_flag_settings") } }
+        let line = try #require(h.sentLines.first { $0.contains("apply_flag_settings") })
+        #expect(line.contains(#""effortLevel":"max""#))
+        #expect(h.launches.count == 1, "no restart")
+
+        h.manager.setEffort(nil, for: id)
+        try await h.wait("back to the default") { h.sentLines.contains { $0.contains(#""effortLevel":null"#) } }
+        #expect(h.manager.session(id)?.effort == nil)
+        #expect(try h.database.session(id: id)?.effort == nil)
+
+        // Resumed after a restart: the stored effort goes along again.
+        h.manager.setEffort(.high, for: id)
+        await h.manager.shutdown()
+        h.restart()
+        h.manager.reload()
+        h.manager.send("En nu?", to: id)
+        try await h.wait("resumed") { h.launches.count == 2 }
+        #expect(h.launches[1].contains("--resume") && h.launches[1].contains("--effort high"))
+        await h.manager.shutdown()
+    }
+
     /// Every agent starts in auto mode (spec, *Toestemming*).
     @Test func sessionsStartInAutoMode() async throws {
         let h = try await SessionHarness(fixture: basic)
