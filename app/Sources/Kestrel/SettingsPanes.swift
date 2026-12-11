@@ -392,7 +392,7 @@ struct NotificationSettings: View {
                     Caption("Meldingen werken alleen in de geïnstalleerde app, niet via swift run.")
                 }
             } footer: {
-                Caption("Nooit per tool-call. Toestaan vanuit een melding kan alleen voor veilige commando's (Agents › Toestemmingen).")
+                Caption("Nooit per tool-call. Toestaan vanuit een melding kan alleen bij veilige commando's.")
             }
             Section("Melden bij") {
                 ForEach(NotificationKind.allCases) { kind in

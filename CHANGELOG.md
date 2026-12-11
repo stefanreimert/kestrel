@@ -4,7 +4,14 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.13.2] - Over Kestrel
+
 - Kestrel is open source onder de MIT-licentie (`LICENSE`).
+- *Over Kestrel* in het Kestrel-menu toont nu de commit naast de versie, wat Kestrel is, uit welke map het gebouwd is
+  en welke Claude Code het gebruikt, links naar GitHub, de handleiding en de wijzigingen, de licentie, en dat Kestrel
+  een onafhankelijk project is, niet van Anthropic.
+- Instellingen › Meldingen verwijst niet meer naar de schakelaar onder Agents › Toestemming, die er sinds 0.13.1 niet
+  meer is.
 
 ## [0.13.1] - Toestemming zonder schakelaars
 

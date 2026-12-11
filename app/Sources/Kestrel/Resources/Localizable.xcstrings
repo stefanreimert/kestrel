@@ -5074,6 +5074,22 @@
         }
       }
     },
+    "Gebouwd uit %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Built from %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebouwd uit %@"
+          }
+        }
+      }
+    },
     "Gebruik" : {
       "localizations" : {
         "en" : {
@@ -5690,6 +5706,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove this signal; Oversight reports it again if it happens again"
+          }
+        }
+      }
+    },
+    "Handleiding" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guide"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handleiding"
           }
         }
       }
@@ -6462,6 +6494,22 @@
         }
       }
     },
+    "Kestrel is een onafhankelijk project, niet van Anthropic." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel is an independent project, not made by Anthropic."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel is een onafhankelijk project, niet van Anthropic."
+          }
+        }
+      }
+    },
     "Kestrel kan niet starten" : {
       "localizations" : {
         "en" : {
@@ -7166,6 +7214,22 @@
         }
       }
     },
+    "MIT-licentie. Gebouwd met GRDB en SwiftTerm." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MIT License. Built with GRDB and SwiftTerm."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MIT-licentie. Gebouwd met GRDB en SwiftTerm."
+          }
+        }
+      }
+    },
     "Maak eerst een project met een repo; daarna kun je ophalen van GitHub." : {
       "localizations" : {
         "en" : {
@@ -7298,6 +7362,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meer"
+          }
+        }
+      }
+    },
+    "Meerdere Claude Code-agents tegelijk, elk in een eigen worktree." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Several Claude Code agents at once, each in its own worktree."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meerdere Claude Code-agents tegelijk, elk in een eigen worktree."
           }
         }
       }
@@ -8218,12 +8298,18 @@
         }
       }
     },
-    "Nooit per tool-call. Toestaan vanuit een melding kan alleen voor veilige commando's (Agents › Toestemmingen)." : {
+    "Nooit per tool-call. Toestaan vanuit een melding kan alleen bij veilige commando's." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Never per tool call. Allowing from a notification only works for safe commands (Agents › Permissions)."
+            "value" : "Never per tool call. Allowing from a notification only works for safe commands."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nooit per tool-call. Toestaan vanuit een melding kan alleen bij veilige commando's."
           }
         }
       }
@@ -9040,6 +9126,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Output gedeeld met Claude."
+          }
+        }
+      }
+    },
+    "Over Kestrel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About Kestrel"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over Kestrel"
           }
         }
       }

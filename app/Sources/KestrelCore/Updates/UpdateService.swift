@@ -187,6 +187,12 @@ public struct UpdateService: Sendable {
         return try await git.commitCount(from: from, to: commit, in: source)
     }
 
+    /// The GitHub page of `source`'s origin, for the links in *Over Kestrel*; nil when origin isn't on GitHub.
+    public func repositoryURL(_ source: URL) async -> URL? {
+        guard let remote = try? await git.remoteURL(source) else { return nil }
+        return Self.githubURL(remote: remote)
+    }
+
     private func webURL(_ source: URL, path: String) async throws -> URL? {
         guard let remote = try await git.remoteURL(source), let base = Self.githubURL(remote: remote) else { return nil }
         return URL(string: base.absoluteString + "/" + path)
