@@ -1,19 +1,61 @@
 # Kestrel
 
-Een macOS-app om meerdere Claude Code-agents tegelijk te beheren: per project een boom van agents, elk met een
-eigen git worktree, branch en poort; een agent besteedt werk uit aan agents en maakt één PR. Alleen voor persoonlijk gebruik, met je eigen Claude-abonnement.
+A native macOS app for running several Claude Code agents at once.
 
-- Spec: [docs/SPEC.md](docs/SPEC.md)
-- Afspraken voor Claude Code: [CLAUDE.md](CLAUDE.md)
-- Design: [docs/design/](docs/design/)
-- Plan en stand: [docs/PLAN.md](docs/PLAN.md); hoe het tot nu toe gebouwd is: [docs/GESCHIEDENIS.md](docs/GESCHIEDENIS.md)
+Per project, Kestrel shows a tree of agents. Each agent works in its own git worktree, branch and port, so agents
+never get in each other's way. An agent can hand work to other agents and brings it together in one pull request.
+Questions, plans and approvals from every agent come together in one place, *For you*. Kestrel runs the `claude`
+command line tool with your own Claude subscription; it has no server and no account of its own.
 
-## Installeren
+![Kestrel with a tree of agents on the left, an agent asking a question in the middle, and its subagents, dev server and pull request on the right](docs/images/kestrel.png)
+
+## What it does
+
+- **A tree per project**: main agents, the agents they delegate to, and Claude's own subagents, each with its
+  state, model and what it's doing now.
+- **For you**: every question, plan and approval that waits for you, with the recommended answer first.
+- **One worktree per agent**, with its own branch and port, a terminal and a dev server.
+- **Pull requests** via `gh`, with their checks, and cleanup after the merge.
+- **Oversight**: Kestrel notices an agent that's stuck on the same error, two main agents changing the same files,
+  a context that's almost full, or an agent that's been quiet for long.
+- **Usage**: estimated cost or tokens per day, per project and per agent, and your plan's 5-hour and weekly limits.
+- **Updates itself** from your clone of this repository.
+- In **English and Dutch**, light and dark.
+
+## Install
+
+You need macOS 14 or newer, a Claude subscription with Claude Code, the Xcode Command Line Tools, Homebrew and the
+GitHub CLI. Then:
 
 ```bash
-brew install --cask claude-code
-brew install gh && gh auth login
-claude                                   # één keer inloggen met je abonnement
-gh repo clone <jij>/kestrel ~/Developer/kestrel
+git clone https://github.com/stefanreimert/kestrel.git ~/Developer/kestrel
+```
+
+```bash
 ~/Developer/kestrel/scripts/install.sh
 ```
+
+The script builds Kestrel on your Mac, puts it in `/Applications` and opens it. See
+**[docs/INSTALL.md](docs/INSTALL.md)** for the full guide: the tools, logging in, the first start, updating,
+going back to an earlier version, uninstalling and troubleshooting.
+
+## For developers
+
+```bash
+swift build --package-path app
+```
+
+```bash
+swift test --package-path app
+```
+
+`scripts/dev.sh` builds and opens a debug version; `scripts/dev.sh --temp-data` does the same with an empty
+database in `/tmp`. The project's own documents are in Dutch:
+
+- [docs/SPEC.md](docs/SPEC.md): the specification, starting with the decisions (*Besluiten*).
+- [docs/PLAN.md](docs/PLAN.md): the plan and where it stands; [docs/GESCHIEDENIS.md](docs/GESCHIEDENIS.md): how
+  it was built so far.
+- [docs/NOTES.md](docs/NOTES.md): verified facts about the `claude` CLI.
+- [docs/design/](docs/design/): the screen designs, light and dark.
+- [CLAUDE.md](CLAUDE.md): the working agreements for Claude Code.
+- [CHANGELOG.md](CHANGELOG.md): what changed per version.
