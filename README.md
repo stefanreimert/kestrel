@@ -59,3 +59,10 @@ database in `/tmp`. The project's own documents are in Dutch:
 - [docs/design/](docs/design/): the screen designs, light and dark.
 - [CLAUDE.md](CLAUDE.md): the working agreements for Claude Code.
 - [CHANGELOG.md](CHANGELOG.md): what changed per version.
+
+## License
+
+Kestrel is released under the [MIT License](LICENSE).
+
+Claude Code is Anthropic's software and comes with Anthropic's own terms. Kestrel doesn't include it: it runs the
+`claude` you installed yourself, with your own login.
