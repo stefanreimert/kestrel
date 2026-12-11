@@ -90,7 +90,6 @@ final class SessionHarness {
         let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo\nmeer tekst", model: .haiku, mode: .acceptEdits)
         let id = try #require(session.id)
         #expect(session.title == "Zeg hallo")
-        #expect(!session.planOnly)
 
         try await h.wait("first turn") { h.status(id) == .idle }
         let runtime = try #require(h.manager.runtime(id))
@@ -147,20 +146,13 @@ final class SessionHarness {
         await h.manager.shutdown()
     }
 
-    @Test func secondSessionInAWorktreeMayOnlyPlan() async throws {
+    @Test func changingTheModeReachesTheProcess() async throws {
         let h = try await SessionHarness(fixture: basic)
-        let first = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "bouw", model: .haiku, mode: .acceptEdits).id!
-        let second = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "denk mee", model: .haiku, mode: .acceptEdits)
-        #expect(second.planOnly)
-        #expect(second.effectiveMode == .plan)
-        try await h.wait("both ran") { h.status(first) == .idle && h.status(second.id!) == .idle }
-        #expect(h.launches.contains { $0.contains("--session-id \(second.claudeSessionId)") && $0.contains("--permission-mode plan") })
-
-        #expect(h.manager.setMode(.acceptEdits, for: second.id!) == false)
-        h.manager.archive(first)
-        #expect(h.status(first) == .done)
-        #expect(h.manager.setMode(.acceptEdits, for: second.id!))
-        #expect(h.manager.session(second.id!)?.planOnly == false)
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "bouw", model: .haiku, mode: .plan).id!
+        try await h.wait("first turn") { h.status(id) == .idle }
+        #expect(h.launches.contains { $0.contains("--permission-mode plan") })
+        #expect(h.manager.setMode(.acceptEdits, for: id))
+        #expect(h.manager.session(id)?.permissionMode == .acceptEdits)
         try await h.wait("mode change sent") { h.sentLines.contains { $0.contains("set_permission_mode") && $0.contains("acceptEdits") } }
         await h.manager.shutdown()
     }

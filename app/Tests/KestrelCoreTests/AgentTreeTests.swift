@@ -40,16 +40,6 @@ import Testing
         #expect(tree.running.isEmpty)
     }
 
-    @Test func depthOfANewAgentFollowsWhoStartsIt() throws {
-        let tree = try tree("agent-tree-stop.jsonl")
-        let outer = try #require(tree.nodes.first { $0.name == "outer" })
-        let inner = try #require(tree.nodes.first { $0.name == "inner" })
-        #expect(tree.depthOfNewAgent(startedBy: nil) == 1)
-        #expect(tree.depthOfNewAgent(startedBy: outer.id) == 2)
-        #expect(tree.depthOfNewAgent(startedBy: inner.id) == 3)
-        #expect(tree.depthOfNewAgent(startedBy: "unknown") == 2)
-    }
-
     @Test func forwardedMessagesGiveModelAndTokensOfDeeperAgents() throws {
         let lines = try Fixtures.lines("agent-tree-nested.jsonl")
         var tree = AgentTree()

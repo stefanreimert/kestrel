@@ -13,7 +13,6 @@ import Testing
         let repo: Repo
         let gh: FakeGh
         let service: RemoteWorkService
-        let areaId: Int64
     }
 
     /// `origin` with `main` and these branches, each pushed from a second clone (another Mac) and unknown here:
@@ -40,8 +39,7 @@ import Testing
         let repo = try db.insert(Repo(
             name: "demo", path: checkout.path, remote: origin.path, defaultBranch: "main",
             worktreeRoot: dir.url.appendingPathComponent("worktrees").path, portRangeStart: 3000, portRangeEnd: 3010))
-        let project = try db.createProject(name: "Demo", color: .blue, repoIds: [repo.id!])
-        let area = try db.insert(Area(projectId: project.id!, name: "Users"))
+        try db.createProject(name: "Demo", color: .blue, repoIds: [repo.id!])
 
         let gh = try FakeGh(in: dir)
         try gh.pullRequests("""
@@ -58,7 +56,7 @@ import Testing
             """)
         try gh.pullRequests(#"[{"number":9,"headRefName":"squashed","headRefOid":"\#(squashedTip)"}]"#, state: "merged")
         let service = RemoteWorkService(database: db, git: TestTools.gitService, gh: gh.service)
-        return Harness(dir: dir, checkout: checkout, origin: origin, db: db, repo: repo, gh: gh, service: service, areaId: area.id!)
+        return Harness(dir: dir, checkout: checkout, origin: origin, db: db, repo: repo, gh: gh, service: service)
     }
 
     private func item(_ list: [FetchableItem], _ branch: String) throws -> FetchableItem {
@@ -92,7 +90,7 @@ import Testing
     @Test func fetchingAPullRequestMakesAWorktreeThatKestrelFollows() async throws {
         let h = try await setup()
         let list = try await h.service.list(repo: h.repo)
-        let outcomes = await h.service.fetch([try item(list.pullRequests, "feat/pr")], repo: h.repo, areaId: h.areaId)
+        let outcomes = await h.service.fetch([try item(list.pullRequests, "feat/pr")], repo: h.repo)
         let outcome = try #require(outcomes.first)
         #expect(outcome.error == nil)
         #expect(outcome.created)
@@ -102,7 +100,6 @@ import Testing
         #expect(worktree.prNumber == 12)
         #expect(worktree.prUrl == "https://github.com/example/demo/pull/12")
         #expect(worktree.status == .prOpen)
-        #expect(worktree.areaId == h.areaId)
         #expect(worktree.baseBranch == "origin/main")
         // The work from the other Mac is there, and the branch tracks origin.
         #expect(FileManager.default.fileExists(atPath: worktree.url.appendingPathComponent("feat-pr.txt").path))
@@ -118,11 +115,10 @@ import Testing
     @Test func aPullRequestIntoAnotherBranchComparesWithThatBranch() async throws {
         let h = try await setup()
         let list = try await h.service.list(repo: h.repo)
-        let outcome = try #require(await h.service.fetch([try item(list.pullRequests, "feat/stacked")], repo: h.repo, areaId: nil).first)
+        let outcome = try #require(await h.service.fetch([try item(list.pullRequests, "feat/stacked")], repo: h.repo).first)
         #expect(outcome.error == nil)
         let worktree = try #require(outcome.worktree)
         #expect(worktree.baseBranch == "origin/feat/pr")
-        #expect(worktree.areaId == nil)
         let status = try await TestTools.gitService.status(worktree.url, compareRef: worktree.baseBranch)
         #expect(status.ahead == 1)
         #expect(status.behind == 0)
@@ -131,7 +127,7 @@ import Testing
     @Test func fetchingABranchMakesAnActiveWorktree() async throws {
         let h = try await setup()
         let list = try await h.service.list(repo: h.repo)
-        let outcome = try #require(await h.service.fetch(list.branches, repo: h.repo, areaId: h.areaId).first)
+        let outcome = try #require(await h.service.fetch(list.branches, repo: h.repo).first)
         #expect(outcome.error == nil)
         let worktree = try #require(outcome.worktree)
         #expect(worktree.branch == "feat/loose")
@@ -150,13 +146,12 @@ import Testing
         let pr = try item(list.pullRequests, "feat/pr")
         #expect(pr.state == .link(worktreeId: made.worktree.id!))
         #expect(pr.canFetch)
-        let outcome = try #require(await h.service.fetch([pr], repo: h.repo, areaId: h.areaId).first)
+        let outcome = try #require(await h.service.fetch([pr], repo: h.repo).first)
         #expect(outcome.error == nil)
         #expect(!outcome.created)
         let stored = try #require(try h.db.worktree(id: made.worktree.id!))
         #expect(stored.prNumber == 12)
         #expect(stored.status == .prOpen)
-        #expect(stored.areaId == nil, "linking keeps the worktree where it is")
         #expect(try h.db.worktrees(repoId: h.repo.id!).count == 1)
     }
 
@@ -181,7 +176,7 @@ import Testing
         // An old local copy of feat/loose, from before the other Mac pushed: it points at main.
         try await TestTools.git(["branch", "feat/loose", "main"], in: h.checkout)
         let list = try await h.service.list(repo: h.repo, fetch: false)
-        let outcome = try #require(await h.service.fetch(list.branches, repo: h.repo, areaId: nil).first)
+        let outcome = try #require(await h.service.fetch(list.branches, repo: h.repo).first)
         #expect(outcome.error == nil)
         #expect(outcome.note == nil)
         let worktree = try #require(outcome.worktree)
@@ -198,7 +193,7 @@ import Testing
         try await TestTools.git(["checkout", "-q", "main"], in: h.checkout)
         let localTip = try await TestTools.git(["rev-parse", "feat/loose"], in: h.checkout)
         let list = try await h.service.list(repo: h.repo, fetch: false)
-        let outcome = try #require(await h.service.fetch(list.branches, repo: h.repo, areaId: nil).first)
+        let outcome = try #require(await h.service.fetch(list.branches, repo: h.repo).first)
         #expect(outcome.error == nil)
         #expect(outcome.note?.contains("feat/loose") == true)
         let head = try await TestTools.git(["rev-parse", "HEAD"], in: try #require(outcome.worktree).url)

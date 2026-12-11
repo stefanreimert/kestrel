@@ -20,7 +20,7 @@ import Testing
             "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
             "--session-id", "abc", "--model", "sonnet", "--permission-mode", "acceptEdits",
             "--permission-prompt-tool", "stdio",
-            "--settings", #"{"permissions":{"ask":["Agent"]}}"#, "--forward-subagent-text",
+            "--forward-subagent-text",
         ])
         #expect(config.environment["CLAUDE_CODE_SUBAGENT_MODEL"] == nil)
         #expect(config.environment["WORKTREE"] == worktree.path)
@@ -37,12 +37,12 @@ import Testing
         #expect(config.environment["PORT"] == nil)
     }
 
-    @Test func subagentsGetTheirDefaultModel() {
-        // Set after the CLAUDE_CODE_ variables of the surrounding environment are removed.
-        let config = make(.init(sessionId: "abc", resume: false, model: .opus, mode: .default, trusted: true,
-                                subagentModel: .haiku))
-        #expect(config.environment["CLAUDE_CODE_SUBAGENT_MODEL"] == "haiku")
-        #expect(config.environment["CLAUDE_CODE_ENTRYPOINT"] == nil)
+    @Test func subagentsChooseTheirOwnModel() {
+        // A CLAUDE_CODE_SUBAGENT_MODEL of the surrounding environment does not reach the child either.
+        let config = LaunchConfig.make(claude: claude, worktree: worktree,
+                                       options: .init(sessionId: "abc", resume: false, model: .opus, mode: .default, trusted: true),
+                                       baseEnvironment: ["HOME": "/Users/user", "CLAUDE_CODE_SUBAGENT_MODEL": "haiku"])
+        #expect(config.environment["CLAUDE_CODE_SUBAGENT_MODEL"] == nil)
     }
 
     @Test func resumeUsesResumeFlag() {

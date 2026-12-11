@@ -168,36 +168,6 @@ actor FakeSupervisorRunner: SupervisorRunning {
         await h.manager.shutdown()
     }
 
-    @Test func aSpentBudgetPausesAndANewBudgetLetsItGoOn() async throws {
-        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
-        var settings = try h.database.settings()
-        settings.featureBudgetUsd = 0.0001
-        try h.database.save(settings)
-        let supervisor = Supervisor(database: h.database, sessions: h.manager)
-        supervisor.start(every: .seconds(3600))
-        defer { supervisor.stop() }
-
-        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo", model: .haiku, mode: .acceptEdits)
-        let id = try #require(session.id)
-        try await h.wait("paused") { h.manager.session(id)?.pause != nil }
-        #expect(h.manager.session(id)?.pause?.reason == .budget)
-        let spent = try #require(supervisor.openSignals.first { $0.kind == .budgetSpent })
-        #expect(spent.worktreeId == h.worktreeId)
-        #expect(spent.title == "Budget op: Zeg hallo is gepauzeerd")
-        #expect(spent.text.contains("van $0,0001") || spent.text.contains("van $0"))
-        // No new turn starts by itself: a plain resume would be paused again by the same budget.
-        #expect(h.sentLines.filter { $0.contains(#""type":"user""#) }.count == 1)
-
-        supervisor.setBudget(5, worktreeId: h.worktreeId)
-        #expect(try h.database.worktree(id: h.worktreeId)?.budgetUsd == 5)
-        #expect(h.manager.session(id)?.pause == nil)
-        #expect(supervisor.openSignals.allSatisfy { $0.kind != .budgetSpent })
-        try await h.wait("goes on") { h.sentLines.contains { $0.contains("Je was gepauzeerd. Ga verder waar je gebleven was.") } }
-        try await h.wait("idle") { h.status(id) == .idle && h.manager.runtime(id)?.turnActive == false }
-        #expect(h.manager.session(id)?.pause == nil)
-        await h.manager.shutdown()
-    }
-
     @Test func contextAndQuietSignals() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"), environment: ["FAKE_CLAUDE_DELAY": "0.4"])
         let supervisor = Supervisor(database: h.database, sessions: h.manager)
@@ -222,7 +192,7 @@ actor FakeSupervisorRunner: SupervisorRunning {
         await h.manager.shutdown()
     }
 
-    @Test func nearTheLimitNewAgentsWaitAndOnlyPinnedGoalsGoOn() async throws {
+    @Test func nearTheLimitNewAgentsWaitAndAboveTheWeeklyLimitNothingStarts() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
         let supervisor = Supervisor(database: h.database, sessions: h.manager)
         var warned: [Int] = []

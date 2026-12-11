@@ -95,31 +95,23 @@ import Testing
 }
 
 @Suite struct CostReportTests {
-    /// A project with an area; a goal with an orchestrator and two features; an own feature with a subagent.
+    /// A project with four features, one of them started afresh and one with a subagent.
     struct World {
         var data = CostData()
         let day = Date(timeIntervalSince1970: 1_796_000_000)
 
         init() {
-            data.settings.goalBudgetUsd = 25
-            data.settings.featureBudgetUsd = 10
             data.projects = [Project(id: 1, name: "Ziekenhuis")]
-            data.areas = [Area(id: 10, projectId: 1, name: "Operatie", featureBudgetUsd: 4),
-                          Area(id: 11, projectId: 1, name: Area.crossName, isCross: true)]
             data.repos = [Repo(id: 5, name: "zh", path: "/tmp/zh", remote: nil, defaultBranch: "main", worktreeRoot: "/tmp/w",
                                portRangeStart: 3000, portRangeEnd: 3010)]
             data.projectOfRepo = [5: 1]
-            var orchestrator = Worktree(id: 100, repoId: 5, path: "/tmp/w/o", branch: "", baseBranch: "main", port: nil)
-            orchestrator.isOrchestrator = true
             data.worktrees = [
-                orchestrator,
-                Worktree(id: 101, repoId: 5, path: "/tmp/w/1", branch: "f1", baseBranch: "main", port: nil, areaId: 10),
-                Worktree(id: 102, repoId: 5, path: "/tmp/w/2", branch: "f2", baseBranch: "main", port: nil, areaId: 10),
-                Worktree(id: 103, repoId: 5, path: "/tmp/w/own", branch: "own", baseBranch: "main", port: nil, areaId: 10),
+                Worktree(id: 101, repoId: 5, path: "/tmp/w/1", branch: "f1", baseBranch: "main", port: nil),
+                Worktree(id: 102, repoId: 5, path: "/tmp/w/2", branch: "f2", baseBranch: "main", port: nil),
+                Worktree(id: 103, repoId: 5, path: "/tmp/w/own", branch: "own", baseBranch: "main", port: nil),
                 Worktree(id: 104, repoId: 5, path: "/tmp/w/cross", branch: "cross", baseBranch: "main", port: nil),
             ]
             data.sessions = [
-                Session(id: 1, worktreeId: 100, title: "orchestrator", model: .sonnet, permissionMode: .plan),
                 Session(id: 2, worktreeId: 101, title: "API", model: .sonnet, permissionMode: .acceptEdits),
                 Session(id: 3, worktreeId: 102, title: "Scherm", model: .opus, permissionMode: .acceptEdits),
                 // A fresh start in the same worktree.
@@ -127,13 +119,6 @@ import Testing
                 Session(id: 5, worktreeId: 103, title: "OK-planning sneller", model: .opus, permissionMode: .acceptEdits),
                 Session(id: 6, worktreeId: 104, title: "Overal", model: .haiku, permissionMode: .acceptEdits),
             ]
-            var goal = OrchestratorGoal(id: 7, repoId: 5, areaId: 10, text: "Een OK-zaal blokkeren", sessionId: 1, status: .running)
-            goal.budgetUsd = 20
-            data.goals = [goal]
-            var t1 = OrchestratorTask(id: 1, goalId: 7, number: 1, title: "API", prompt: "p", worktreeId: 101, sessionId: 2, status: .started)
-            t1.budgetUsd = 8
-            let t2 = OrchestratorTask(id: 2, goalId: 7, number: 2, title: "Scherm", prompt: "p", worktreeId: 102, sessionId: 4, status: .started)
-            data.tasks = [t1, t2]
             data.agentRuns = [AgentRunRecord(sessionId: 5, node: SubagentNode(id: "task-e", kind: .agent, depth: 1, name: "Explore",
                                                                                subject: "zoeken", startedAt: day))]
             func cost(_ session: Int64, _ usd: Double, _ model: String = "claude-sonnet-5-5", task: String? = nil, days: Double = 0) -> TurnCostRecord {
@@ -141,46 +126,21 @@ import Testing
                                share: CostShare(taskId: task, model: model, costUsd: usd, tokens: TokenUsage(output: Int(usd * 1000))))
             }
             data.costs = [
-                cost(1, 0.40), cost(2, 6.10), cost(3, 5.00, "claude-opus-5-5"), cost(4, 2.00, "claude-opus-5-5", days: 1),
+                cost(2, 6.10), cost(3, 5.00, "claude-opus-5-5"), cost(4, 2.00, "claude-opus-5-5", days: 1),
                 cost(5, 3.00, "claude-opus-5-5"), cost(5, 0.90, "claude-haiku-5-5", task: "task-e"), cost(6, 1.00, "claude-haiku-5-5"),
             ]
             data.supervisor = [SupervisorMessage(role: .supervisor, text: "ok", at: day, costUsd: 0.10)]
         }
     }
 
-    @Test func costsAddUpPerFeatureGoalAreaAndProject() {
+    @Test func costsAddUpPerAgentFeatureAndProject() {
         let report = CostReport(World().data)
         #expect(report.session(5) == 3.90)
         #expect(report.subagent(sessionId: 5, taskId: "task-e") == 0.90)
         #expect(report.worktree(102) == 7.00)
-        #expect(abs(report.goal(7) - 13.50) < 1e-9)
-        #expect(abs(report.area(10) - 17.40) < 1e-9)
-        // An own feature without an area belongs to *Meerdere onderdelen*.
-        #expect(report.area(11) == 1.00)
-        #expect(abs(report.project(1) - 18.40) < 1e-9)
-        #expect(abs(report.total - 18.50) < 1e-9)
-    }
-
-    @Test func budgetsComeFromTheGoalTheTaskTheAreaOrTheDefault() throws {
-        let world = World()
-        let report = CostReport(world.data)
-        let goal = try #require(world.data.goals.first)
-        #expect(report.budgetStatus(goal: goal) == BudgetStatus(spentUsd: report.goal(7), budgetUsd: 20))
-        #expect(report.budgetStatus(goal: goal).level() == .ok)
-        #expect(report.budget(ofWorktree: world.data.worktrees[1]) == 8)
-        // A feature of a goal without its own part has no budget of its own.
-        #expect(report.budget(ofWorktree: world.data.worktrees[2]) == nil)
-        // An own feature: the area's feature budget.
-        #expect(report.budgetStatus(worktree: world.data.worktrees[3]) == BudgetStatus(spentUsd: 3.90, budgetUsd: 4))
-        #expect(report.budgetStatus(worktree: world.data.worktrees[3])?.level() == .warning)
-        // Without an area: the default.
-        #expect(report.budget(ofWorktree: world.data.worktrees[4]) == 10)
-        // Session 2 counts against its feature (6.10 of 8) and its goal (13.50 of 20): the feature is tighter.
-        let tightest = try #require(report.tightestBudget(ofSession: 2))
-        #expect(tightest.worktreeId == 101)
-        #expect(tightest.status.percent == 76)
-        // The orchestrator only counts against its goal.
-        #expect(report.tightestBudget(ofSession: 1)?.goalId == 7)
+        #expect(report.project(ofSession: 6) == 1)
+        #expect(abs(report.project(1) - 18.00) < 1e-9)
+        #expect(abs(report.total - 18.10) < 1e-9)
     }
 
     @Test func tokensInsteadOfCosts() {
@@ -189,7 +149,7 @@ import Testing
         let tokens = world.data.costs.reduce(0) { $0 + $1.tokens.total }
         #expect(report.total(.tokens) == Double(tokens))
         // Toezicht's own messages have no tokens; their cost counts.
-        #expect(abs(report.total(.cost) - 18.50) < 1e-9)
+        #expect(abs(report.total(.cost) - 18.10) < 1e-9)
         #expect(report.perModel(.tokens)[.opus] == 10_000)
         #expect(report.perModel(.tokens)[.sonnet] == Double(world.data.costs.filter { $0.modelChoice == .sonnet }.reduce(0) { $0 + $1.tokens.total }))
         #expect(report.project(1, .tokens) == Double(tokens))
@@ -198,14 +158,6 @@ import Testing
         calendar.timeZone = TimeZone(identifier: "UTC")!
         let second = calendar.startOfDay(for: world.day.addingTimeInterval(86_400))
         #expect(report.perDay(.tokens, calendar: calendar)[second] == [.opus: 2_000])
-    }
-
-    @Test func budgetLevels() {
-        #expect(BudgetStatus(spentUsd: 7.9, budgetUsd: 10).level() == .ok)
-        #expect(BudgetStatus(spentUsd: 8, budgetUsd: 10).level() == .warning)
-        #expect(BudgetStatus(spentUsd: 10, budgetUsd: 10).level() == .spent)
-        #expect(BudgetStatus(spentUsd: 9, budgetUsd: 10).level(warnPercent: 95, pausePercent: 90) == .spent)
-        #expect(BudgetStatus(spentUsd: 9, budgetUsd: 0).level() == .ok)
     }
 
     @Test func perDayPerModelAndTheHeaviestAgents() {
@@ -217,13 +169,14 @@ import Testing
         let first = calendar.startOfDay(for: world.day)
         #expect(days.count == 2)
         #expect(abs((days[first]?[.opus] ?? 0) - 8.0) < 1e-9)
-        #expect(abs((days[first]?[.sonnet] ?? 0) - 6.60) < 1e-9)
+        // Toezicht's own messages count for its model.
+        #expect(abs((days[first]?[.sonnet] ?? 0) - 6.20) < 1e-9)
         #expect(abs((days[first]?[.haiku] ?? 0) - 1.90) < 1e-9)
         #expect(abs((report.perModel()[.opus] ?? 0) - 10) < 1e-9)
 
         let heaviest = report.heaviestAgents(limit: 3)
         #expect(heaviest.map(\.name) == ["API", "Scherm", "OK-planning sneller"])
-        #expect(heaviest[0].context == "Operatie")
+        #expect(heaviest[0].context == "Ziekenhuis")
         let explore = report.heaviestAgents(limit: 10).first { $0.taskId == "task-e" }
         #expect(explore?.name == "Explore")
         #expect(explore?.context == "OK-planning sneller")
@@ -233,10 +186,10 @@ import Testing
     @Test func csvHasALinePerTurnAgentAndModel() {
         let csv = CostReport(World().data).csv()
         let lines = csv.split(separator: "\n")
-        #expect(lines.first?.hasPrefix("date,project,area") == true)
-        #expect(lines.count == 1 + 7 + 1)
+        #expect(lines.first?.hasPrefix("date,project,session,agent") == true)
+        #expect(lines.count == 1 + 6 + 1)
         #expect(lines.contains { $0.contains("Explore") && $0.contains("0.900000") })
-        #expect(lines.contains { $0.contains("Een OK-zaal blokkeren") && $0.contains(",API,main,") })
+        #expect(lines.contains { $0.contains(",Ziekenhuis,API,main,") })
     }
 
     @Test func moneyIsShortAndInTheAppsLanguage() {
@@ -273,7 +226,6 @@ import Testing
         #expect(costs.first?.modelChoice == .opus)
         #expect(costs.first?.tokens == TokenUsage(input: 1, output: 2, cacheRead: 3, cacheCreation: 4))
         let settings = try db.settings()
-        #expect(settings.goalBudgetUsd == 25)
         #expect(settings.supervision == SupervisionSettings())
         var session = try #require(try db.sessions().first)
         #expect(session.costBaseline == nil)

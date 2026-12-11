@@ -294,32 +294,3 @@ enum TestImages {
         #expect(try database.pendingImages(sessionId: session.id!).isEmpty)
     }
 }
-
-// MARK: - Orchestrator
-
-@MainActor
-@Suite struct PromptImageOrchestratorTests {
-    @Test func theOrchestratorSeesTheImagesOfAGoalAndKnowsItsSubtasksDoNot() async throws {
-        let h = try await OrchestratorHarness()
-        let images = try TestImages.recorded()
-        let goal = try await h.orchestrator.startGoal(repoId: h.repoId, text: "Maak het zo", images: [images[0]])
-        let sessionId = try #require(goal.sessionId)
-        try await h.wait("first turn of the orchestrator") { h.idle(sessionId) }
-        let first = try #require(h.sentLines.first { $0.contains("Maak het zo") })
-        #expect(first.contains(images[0].data.base64EncodedString()))
-        #expect(first.contains("Alleen jij ziet ze"))
-        let item = try #require(h.manager.runtime(sessionId)?.conversation.items.first)
-        guard case .user(_, let shown) = item.kind else {
-            Issue.record("no user message")
-            return
-        }
-        #expect(shown == [images[0]])
-        await h.manager.shutdown()
-    }
-
-    @Test func textsWithoutImagesStayTheSame() {
-        #expect(!OrchestratorText.firstMessage(goal: "Doel", digest: "-").contains("afbeeldingen"))
-        #expect(OrchestratorText.planRevision("Korter", images: 1).contains("Alleen jij ziet ze"))
-        #expect(!OrchestratorText.planRevision("Korter").contains("Alleen jij ziet ze"))
-    }
-}

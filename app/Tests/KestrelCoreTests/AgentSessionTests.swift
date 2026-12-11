@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import KestrelCore
 
-/// The agent tree in a running session: `Agent` calls answered by depth, one subagent stopped, and the tree back
+/// The agent tree in a running session: an `Agent` call as an ordinary card, one subagent stopped, and the tree back
 /// after a restart (PLAN, fase 8).
 @MainActor
 @Suite struct AgentSessionTests {
@@ -10,21 +10,28 @@ import Testing
         h.sentLines.filter { $0.contains(#""type":"control_response""#) }
     }
 
-    @Test func agentCallsWithinTheLimitAreAllowedAndTheTreeSurvivesARestart() async throws {
+    @Test func agentCallsAreOrdinaryCardsAndTheTreeSurvivesARestart() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("agent-tree-stop.jsonl"))
         let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Start outer", model: .haiku,
                                                  mode: .acceptEdits)
         let id = try #require(session.id)
+        let runtime = try #require(h.manager.runtime(id))
+        // The fixture was recorded with an ask rule for `Agent` (layer 1 from the main agent, layer 2 from outer).
+        // Kestrel no longer sets that rule; when Claude Code asks anyway, it is a card like any other.
+        for layer in 1...2 {
+            try await h.wait("Agent card \(layer)") { !runtime.pending.isEmpty }
+            let card = runtime.pending[0]
+            #expect(card.request.toolName == "Agent")
+            #expect(h.manager.answer(try #require(card.id), .allow()))
+        }
         try await h.wait("turn") { h.status(id) == .idle }
 
-        #expect(h.launches[0].contains(#"--settings {"permissions":{"ask":["Agent"]}} --forward-subagent-text"#))
-        // Both calls (layer 1 from the main agent, layer 2 from outer) were allowed without a card.
+        #expect(h.launches[0].contains("--permission-prompt-tool stdio --forward-subagent-text"))
+        #expect(!h.launches[0].contains("--settings"))
         let answers = controlResponses(h)
         #expect(answers.count == 2)
         #expect(answers.allSatisfy { $0.contains(#""behavior":"allow""#) })
-        let runtime = try #require(h.manager.runtime(id))
         #expect(runtime.pending.isEmpty)
-        #expect(runtime.log.entries.contains { $0.summary == "Agent · toegestaan: laag 2" })
 
         let tree = runtime.agentTree
         #expect(tree.nodes.map(\.name) == ["outer", "Bash", "inner"])
@@ -59,27 +66,6 @@ import Testing
         try await h.wait("message sent") { h.sentLines.contains { $0.contains("Waarom gestopt?") } }
         let sent = try #require(h.sentLines.last { $0.contains("Waarom gestopt?") })
         #expect(sent.contains(#"Over de hulpagent inner (Run delayed echo command):\n\nWaarom gestopt?"#))
-        await h.manager.shutdown()
-    }
-
-    @Test func aTooDeepAgentCallIsRefused() async throws {
-        let h = try await SessionHarness(fixture: Fixtures.cli("agent-tree-stop.jsonl"))
-        var settings = try h.database.settings()
-        settings.maxSubagentDepth = 1
-        try h.database.save(settings)
-        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Start outer", model: .haiku,
-                                                 mode: .acceptEdits)
-        let id = try #require(session.id)
-        try await h.wait("turn") { h.status(id) == .idle }
-
-        let answers = controlResponses(h)
-        #expect(answers.count == 2)
-        #expect(answers[0].contains(#""behavior":"allow""#))
-        #expect(answers[1].contains(#""behavior":"deny""#))
-        #expect(answers[1].contains("laag 2"))
-        let runtime = try #require(h.manager.runtime(id))
-        #expect(runtime.log.entries.contains { $0.summary == "Agent · geweigerd: laag 2, het maximum is 1" })
-        #expect(runtime.pending.isEmpty)
         await h.manager.shutdown()
     }
 

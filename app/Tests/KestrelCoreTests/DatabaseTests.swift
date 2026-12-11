@@ -93,7 +93,6 @@ import Testing
         #expect(backup.lastPathComponent.hasSuffix("-v1.sqlite"))
         let settings = try db.settings()
         #expect(settings.maxParallel == 5)
-        #expect(settings.defaultPermissionMode == .acceptEdits)
         #expect(try db.sessions().isEmpty)
     }
 
@@ -203,13 +202,11 @@ import Testing
         let db = try AppDatabase.open(paths: AppPaths(supportDirectory: dir.url))
         var settings = try db.settings()
         #expect(settings.preferences == AppPreferences())
-        #expect(settings.preferences.orchestratorModel == .sonnet)
         #expect(settings.preferences.featureModel == .sonnet)
         #expect(settings.preferences.autoAllowSafe)
         #expect(settings.preferences.notifies(.review))
 
         settings.preferences.featureModel = .opus
-        settings.preferences.escalation = .alwaysAsk
         settings.preferences.set(.review, on: false)
         settings.preferences.set(.limit, on: false)
         settings.preferences.set(.limit, on: false)
@@ -217,20 +214,18 @@ import Testing
         try db.save(settings)
         let again = try db.settings().preferences
         #expect(again.featureModel == .opus)
-        #expect(again.escalation == .alwaysAsk)
         #expect(again.mutedNotifications == [.limit, .review])
         #expect(!again.notifies(.review))
         #expect(again.welcomedClaudeVersion == "2.1.332")
     }
 
     @Test func toleratesMissingAndUnknownValues() throws {
+        // "escalation" is a field of an older version.
         let json = #"{"featureModel":"haiku","escalation":"someday","mutedNotifications":["review","telepathy"],"stayInMenuBar":false}"#
         let preferences = try JSONDecoder().decode(AppPreferences.self, from: Data(json.utf8))
         #expect(preferences.featureModel == .haiku)
-        #expect(preferences.escalation == .agentDecides)
         #expect(preferences.mutedNotifications == [.review])
         #expect(!preferences.stayInMenuBar)
-        #expect(preferences.orchestratorModel == .sonnet)
         #expect(try JSONDecoder().decode(AppPreferences.self, from: Data("{}".utf8)) == AppPreferences())
     }
 
