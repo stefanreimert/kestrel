@@ -27,6 +27,10 @@ public enum PermissionMode: String, Codable, CaseIterable, Sendable, Identifiabl
         }
     }
 
+    /// The mode every new session starts with; there is no choice per session. Becomes `auto` with phase 6 (revised),
+    /// task 4.
+    public static let standard = PermissionMode.acceptEdits
+
     /// Reads the mode from an event; the CLI also says `manual` for `default`.
     public init?(cli: String?) {
         guard let cli else { return nil }
@@ -55,20 +59,17 @@ public struct LaunchConfig: Sendable, Equatable {
         public var port: Int?
         /// Main checkout of the repo, as `REPO_ROOT`.
         public var repoRoot: URL?
-        /// Extra system prompt (`--append-system-prompt`). Ordinary sessions get none; the orchestrator
-        /// gets its role this way (PLAN, fase 6).
+        /// Extra system prompt (`--append-system-prompt`). Ordinary sessions get none; a hosted session gets its
+        /// role this way.
         public var appendSystemPrompt: String?
-        /// The built-in tools the session has (`--tools`); nil = the CLI's default set. The orchestrator only reads
-        /// (NOTES, "Orchestrator: alleen lezen").
+        /// The built-in tools the session has (`--tools`); nil = the CLI's default set.
         public var tools: [String]?
         /// More folders the session may read and edit in (`--add-dir`).
         public var additionalDirectories: [URL]
-        /// Model of subagents whose call names none (`CLAUDE_CODE_SUBAGENT_MODEL`, decision Z).
-        public var subagentModel: ModelChoice?
 
         public init(sessionId: String, resume: Bool, model: ModelChoice, mode: PermissionMode, trusted: Bool,
                     allowRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil, appendSystemPrompt: String? = nil,
-                    tools: [String]? = nil, additionalDirectories: [URL] = [], subagentModel: ModelChoice? = nil) {
+                    tools: [String]? = nil, additionalDirectories: [URL] = []) {
             self.sessionId = sessionId
             self.resume = resume
             self.model = model
@@ -80,7 +81,6 @@ public struct LaunchConfig: Sendable, Equatable {
             self.appendSystemPrompt = appendSystemPrompt
             self.tools = tools
             self.additionalDirectories = additionalDirectories
-            self.subagentModel = subagentModel
         }
     }
 
@@ -98,9 +98,8 @@ public struct LaunchConfig: Sendable, Equatable {
         args += ["--model", options.model.rawValue, "--permission-mode", options.mode.rawValue]
         // Approvals, questions and plans come in as `can_use_tool` requests on stdout (NOTES).
         args += ["--permission-prompt-tool", "stdio"]
-        // Every `Agent` call asks, so Kestrel can refuse one that goes too deep (decision AA), and messages of
-        // deeper subagents come along for the agent tree (NOTES, "Agentboom op 2.1.311").
-        args += ["--settings", Self.agentCallSettings, "--forward-subagent-text"]
+        // Messages of deeper subagents come along for the agent tree (NOTES, "Agentboom op 2.1.311").
+        args += ["--forward-subagent-text"]
         if !options.allowRules.isEmpty {
             args += ["--allowedTools"] + options.allowRules
         }
@@ -121,7 +120,6 @@ public struct LaunchConfig: Sendable, Equatable {
         for key in env.keys where key.hasPrefix("ANTHROPIC_") || key.hasPrefix("CLAUDE_CODE_") || key == "CLAUDECODE" {
             env[key] = nil
         }
-        if let model = options.subagentModel { env["CLAUDE_CODE_SUBAGENT_MODEL"] = model.rawValue }
         env["WORKTREE"] = worktree.path
         if let port = options.port { env["PORT"] = String(port) }
         if let root = options.repoRoot { env["REPO_ROOT"] = root.path }
@@ -133,7 +131,4 @@ public struct LaunchConfig: Sendable, Equatable {
         }
         return LaunchConfig(executable: claude, arguments: args, environment: env, workingDirectory: worktree)
     }
-
-    /// `--settings` with an ask rule for `Agent`: the call itself never asks otherwise, in no mode.
-    public static let agentCallSettings = #"{"permissions":{"ask":["Agent"]}}"#
 }

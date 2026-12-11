@@ -72,7 +72,7 @@ public struct RepoService: Sendable {
     }
 
     /// Saves the repo. When `trusted`, records the trust moment and the fingerprint of its main checkout. The repo goes
-    /// into `projectId`, or into a new project of its own with only *Meerdere onderdelen*.
+    /// into `projectId`, or into a new project of its own.
     @discardableResult
     public func link(_ draft: Repo, trusted: Bool, projectId: Int64? = nil) throws -> Repo {
         if let other = try database.repos().first(where: { $0.path == draft.path }) {

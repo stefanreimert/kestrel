@@ -18,8 +18,7 @@ public struct AppPaths: Sendable {
     /// without touching your own data).
     public static var standard: AppPaths {
         let environment = ProcessInfo.processInfo.environment
-        // An older version that updated a trial install reopens it with its own variable.
-        if let custom = environment["KESTREL_SUPPORT_DIR"] ?? environment[NameMigration.oldSupportEnvironment], !custom.isEmpty {
+        if let custom = environment["KESTREL_SUPPORT_DIR"], !custom.isEmpty {
             return AppPaths(supportDirectory: PathFormatting.url(custom), supportOverride: custom)
         }
         let fm = FileManager.default

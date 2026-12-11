@@ -157,12 +157,6 @@ public struct AgentTree: Sendable, Equatable {
 
     public var running: [SubagentNode] { nodes.filter(\.isRunning) }
 
-    /// The depth a new subagent gets when `agentId` starts it; nil = the main agent (decision AA).
-    public func depthOfNewAgent(startedBy agentId: String?) -> Int {
-        guard let agentId else { return 1 }
-        return (node(agentId)?.depth ?? 1) + 1
-    }
-
     /// A row of the tree under the main agent: the node and how deep it sits (0 = started by the main agent).
     public struct Row: Identifiable, Sendable, Equatable {
         public var node: SubagentNode

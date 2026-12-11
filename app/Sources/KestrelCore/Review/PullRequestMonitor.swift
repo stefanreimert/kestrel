@@ -129,9 +129,4 @@ public final class PullRequestMonitor {
             break
         }
     }
-
-    /// For tests and previews.
-    public func setStatus(_ status: Status?, for worktreeId: Int64) {
-        statuses[worktreeId] = status
-    }
 }

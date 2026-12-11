@@ -286,15 +286,15 @@ public struct RemoteWorkService: Sendable {
         return result
     }
 
-    /// Makes a worktree in `areaId` for each item that can be fetched, or links a pull request to the worktree
+    /// Makes a worktree for each item that can be fetched, or links a pull request to the worktree
     /// Kestrel already has. A pull request's number goes on the worktree (status *PR open*), so CI, merging and
     /// cleaning up after the merge work as for Kestrel's own. Expects `list` to have fetched just before. The setup
     /// script still has to run (`WorktreeService.runSetup`).
-    public func fetch(_ items: [FetchableItem], repo: Repo, areaId: Int64?) async -> [FetchOutcome] {
+    public func fetch(_ items: [FetchableItem], repo: Repo) async -> [FetchOutcome] {
         var outcomes: [FetchOutcome] = []
         for item in items where item.canFetch {
             do {
-                outcomes.append(try await fetch(item, repo: repo, areaId: areaId))
+                outcomes.append(try await fetch(item, repo: repo))
             } catch {
                 let message = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
                 outcomes.append(FetchOutcome(item: item, worktree: nil, created: false, error: message, note: nil))
@@ -303,7 +303,7 @@ public struct RemoteWorkService: Sendable {
         return outcomes
     }
 
-    private func fetch(_ item: FetchableItem, repo: Repo, areaId: Int64?) async throws -> FetchOutcome {
+    private func fetch(_ item: FetchableItem, repo: Repo) async throws -> FetchOutcome {
         let pr = item.pullRequest
         let base = try await baseRef(for: pr, repo: repo)
         if case .link(let worktreeId) = item.state, let pr {
@@ -319,7 +319,7 @@ public struct RemoteWorkService: Sendable {
         }
 
         let note = try await prepareLocalBranch(item.branch, repo: repo)
-        let created = try await worktrees.create(repo: repo, branch: item.branch, fetch: false, areaId: areaId)
+        let created = try await worktrees.create(repo: repo, branch: item.branch, fetch: false)
         var record = created.worktree
         if let pr {
             record.prNumber = pr.number

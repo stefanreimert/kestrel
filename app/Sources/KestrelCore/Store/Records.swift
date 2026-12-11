@@ -145,15 +145,6 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
     public var cleanupAfterMerge: Bool = true
     /// After the PR is merged: archive its sessions.
     public var archiveAfterMerge: Bool = true
-    /// The orchestrator's own checkout of the base branch (`_orchestrator`, no branch of its own). Not listed
-    /// with the other worktrees.
-    public var isOrchestrator: Bool = false
-    /// The area of an own feature or a goal's subtask (PLAN, fase 7); nil = *Meerdere onderdelen* of the repo's
-    /// project. The orchestrator's checkout has none.
-    public var areaId: Int64?
-    /// Budget of an own feature in estimated dollars (decision W); nil = the area's or the default. A goal's subtask
-    /// has its budget on the task.
-    public var budgetUsd: Double?
 
     public static let databaseTableName = "worktree"
 
@@ -161,7 +152,7 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
         id: Int64? = nil, repoId: Int64, path: String, branch: String, baseBranch: String, baseCommit: String? = nil,
         port: Int?, createdAt: Date = Date(), prNumber: Int? = nil, status: WorktreeState = .active,
         setupState: SetupState = .pending, setupExitCode: Int? = nil, setupLog: String = "",
-        setupDuration: Double? = nil, areaId: Int64? = nil
+        setupDuration: Double? = nil
     ) {
         self.id = id
         self.repoId = repoId
@@ -177,7 +168,6 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
         self.setupExitCode = setupExitCode
         self.setupLog = setupLog
         self.setupDuration = setupDuration
-        self.areaId = areaId
     }
 
     public mutating func didInsert(_ inserted: InsertionSuccess) {
@@ -200,16 +190,6 @@ public struct AppSettings: Codable, Hashable, Sendable, FetchableRecord, Persist
     public var defaultEditor: String?
     /// Default parent folder for new repos' worktree folders.
     public var worktreeBaseDir: String = "~/.worktrees"
-    /// Permission mode a new session starts with.
-    public var defaultPermissionMode: PermissionMode = .acceptEdits
-    /// Model of subagents whose call names none (decision Z, `CLAUDE_CODE_SUBAGENT_MODEL`).
-    public var subagentModel: ModelChoice = .haiku
-    /// *Hulpagents diep*: how many layers of subagents a session may have; deeper `Agent` calls are refused
-    /// (decision AA). 2 = a subagent may start one more layer.
-    public var maxSubagentDepth: Int = 2
-    /// Budget of a new goal and of a new own feature, in estimated dollars (decision W); an area can set its own.
-    public var goalBudgetUsd: Double = 25
-    public var featureBudgetUsd: Double = 10
     /// Instellingen › Toezicht (decision X).
     public var supervision = SupervisionSettings()
     /// Instellingen › Algemeen, Agents and Meldingen, and the first start (fase 10).

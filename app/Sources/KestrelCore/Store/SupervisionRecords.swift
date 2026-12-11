@@ -17,12 +17,10 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
 
     public var model: ModelChoice = .sonnet
     public var wake: Wake = .signals
-    /// Toezicht pauses on a stuck agent and a spent budget; off = it only reports them.
+    /// Toezicht pauses on a stuck agent; off = it only reports it.
     public var mayPause = true
     /// The same error this many times without a change in between: stuck.
     public var stuckRepeats = 4
-    public var budgetWarnPercent = 80
-    public var budgetPausePercent = 100
     public var reportOverlap = true
     public var contextPercent = 90
     public var quietMinutes = 15
@@ -32,7 +30,7 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
     public var limitWarnPercent = 80
     /// …no new agents from this much on…
     public var limitHoldPercent = 95
-    /// …and above this much of the weekly limit only pinned goals go on.
+    /// …and above this much of the weekly limit no new agents either.
     public var weekHoldPercent = 90
 
     public init() {}
@@ -45,8 +43,6 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
         wake = (try? c.decode(Wake.self, forKey: .wake)) ?? d.wake
         mayPause = (try? c.decode(Bool.self, forKey: .mayPause)) ?? d.mayPause
         stuckRepeats = (try? c.decode(Int.self, forKey: .stuckRepeats)) ?? d.stuckRepeats
-        budgetWarnPercent = (try? c.decode(Int.self, forKey: .budgetWarnPercent)) ?? d.budgetWarnPercent
-        budgetPausePercent = (try? c.decode(Int.self, forKey: .budgetPausePercent)) ?? d.budgetPausePercent
         reportOverlap = (try? c.decode(Bool.self, forKey: .reportOverlap)) ?? d.reportOverlap
         contextPercent = (try? c.decode(Int.self, forKey: .contextPercent)) ?? d.contextPercent
         quietMinutes = (try? c.decode(Int.self, forKey: .quietMinutes)) ?? d.quietMinutes
@@ -63,7 +59,8 @@ public struct SessionPause: Codable, Hashable, Sendable {
     public enum Reason: String, Codable, Sendable {
         /// The same error again and again without a change.
         case stuck
-        /// The budget of its feature or goal is spent.
+        /// The budget of its feature or goal was spent. Only in data from before the revised design; it goes with the
+        /// new schema.
         case budget
         /// The user paused it.
         case user
@@ -73,7 +70,7 @@ public struct SessionPause: Codable, Hashable, Sendable {
     /// What Toezicht saw, for the card: "4 keer dezelfde fout zonder wijziging".
     public var text: String
     public var at: Date
-    /// What it cost since the last progress (stuck) or in all (budget).
+    /// What it cost since the last progress.
     public var costUsd: Double?
 
     public init(reason: Reason, text: String, at: Date = Date(), costUsd: Double? = nil) {
@@ -81,20 +78,6 @@ public struct SessionPause: Codable, Hashable, Sendable {
         self.text = text
         self.at = at
         self.costUsd = costUsd
-    }
-}
-
-/// A question of the orchestrator in its plan card, with the answers it suggests.
-public struct PlanQuestion: Codable, Hashable, Sendable {
-    public var question: String
-    public var options: [String]
-    /// The suggested answer, if any (an index in `options`).
-    public var recommended: Int?
-
-    public init(question: String, options: [String], recommended: Int? = nil) {
-        self.question = question
-        self.options = options
-        self.recommended = recommended
     }
 }
 
@@ -141,13 +124,12 @@ public struct TurnCostRecord: Codable, Hashable, Sendable, Identifiable, Fetchab
 /// Something Toezicht saw (decision X): it stays until it is resolved, so it is reported once.
 public struct SignalRecord: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public enum Kind: String, Codable, Sendable, CaseIterable {
-        case stuck, budgetWarning, budgetSpent, overlap, contextFull, quiet
-        /// A subagent went to a heavier model.
-        case modelChange
-        /// The orchestrator split a feature.
-        case split
+        case stuck, overlap, contextFull, quiet
         /// The user let a paused agent go on.
         case resumed
+        /// Only in data from before the revised design (budgets, models and splits of the orchestrator); they go with
+        /// the new schema.
+        case budgetWarning, budgetSpent, modelChange, split
     }
 
     /// How it shows: orange needs you, blue is information, grey a note, green is settled.
@@ -158,12 +140,11 @@ public struct SignalRecord: Codable, Hashable, Sendable, Identifiable, Fetchable
     public var id: Int64?
     public var kind: Kind
     public var tone: Tone
-    /// What it is about, so the same thing is reported once: "session:12", "goal:3", "worktree:5".
+    /// What it is about, so the same thing is reported once: "session:12", "worktree:5".
     public var subject: String
     public var title: String
     public var text: String
     public var sessionId: Int64?
-    public var goalId: Int64?
     public var worktreeId: Int64?
     public var createdAt: Date
     public var resolvedAt: Date?
@@ -173,7 +154,7 @@ public struct SignalRecord: Codable, Hashable, Sendable, Identifiable, Fetchable
     public static let databaseTableName = "signal"
 
     public init(id: Int64? = nil, kind: Kind, tone: Tone, subject: String, title: String, text: String,
-                sessionId: Int64? = nil, goalId: Int64? = nil, worktreeId: Int64? = nil, createdAt: Date = Date(),
+                sessionId: Int64? = nil, worktreeId: Int64? = nil, createdAt: Date = Date(),
                 resolvedAt: Date? = nil, explanation: String? = nil) {
         self.id = id
         self.kind = kind
@@ -182,7 +163,6 @@ public struct SignalRecord: Codable, Hashable, Sendable, Identifiable, Fetchable
         self.title = title
         self.text = text
         self.sessionId = sessionId
-        self.goalId = goalId
         self.worktreeId = worktreeId
         self.createdAt = createdAt
         self.resolvedAt = resolvedAt
@@ -222,67 +202,4 @@ public struct SupervisorMessage: Codable, Hashable, Sendable, Identifiable, Fetc
     public mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID
     }
-}
-
-/// The orchestrator asks for more budget (`request_budget`): the *Budget* card.
-public struct BudgetRequest: Codable, Hashable, Sendable {
-    public var amountUsd: Double
-    public var reason: String
-    public var at: Date
-
-    public init(amountUsd: Double, reason: String, at: Date = Date()) {
-        self.amountUsd = amountUsd
-        self.reason = reason
-        self.at = at
-    }
-}
-
-/// How Kestrel merges the pull requests of a goal (*Hoe mergen*).
-public enum MergeMethod: String, Codable, CaseIterable, Sendable {
-    case squash
-    case mergeCommit
-    /// The user merges on GitHub; Kestrel cleans up when it sees the merge.
-    case github
-}
-
-/// *Klaar om te mergen* (PLAN, fase 9 task 7): the order of a goal's pull requests, with a note per feature.
-public struct MergePlan: Codable, Hashable, Sendable {
-    public enum State: String, Codable, Sendable {
-        /// Waits for the user (*Doel klaar*).
-        case proposed
-        case merging
-        /// Every pull request is merged.
-        case merged
-        /// The user merges on GitHub.
-        case byUser
-        /// A merge failed; `problem` says why. The rest waits.
-        case stopped
-    }
-
-    public struct Step: Codable, Hashable, Sendable {
-        public var taskId: Int64
-        public var note: String?
-        public var mergedAt: Date?
-
-        public init(taskId: Int64, note: String? = nil, mergedAt: Date? = nil) {
-            self.taskId = taskId
-            self.note = note
-            self.mergedAt = mergedAt
-        }
-    }
-
-    /// The orchestrator's explanation of the order.
-    public var note: String?
-    public var steps: [Step]
-    public var state: State = .proposed
-    public var method: MergeMethod?
-    public var problem: String?
-
-    public init(note: String? = nil, steps: [Step]) {
-        self.note = note
-        self.steps = steps
-    }
-
-    /// Waits for the user: proposed, or stopped by a failing merge.
-    public var waitsForUser: Bool { state == .proposed || state == .stopped }
 }

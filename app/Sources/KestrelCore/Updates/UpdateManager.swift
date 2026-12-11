@@ -135,11 +135,6 @@ public final class UpdateManager {
         }
     }
 
-    public func stopAutomaticChecks() {
-        loopTask?.cancel()
-        loopTask = nil
-    }
-
     public func check(fetch: Bool = true) async {
         guard let installed, let source, !isChecking else { return }
         isChecking = true
