@@ -1436,22 +1436,6 @@
         }
       }
     },
-    "1 laag" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 level"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 laag"
-          }
-        }
-      }
-    },
     "1 ophalen" : {
       "localizations" : {
         "en" : {
@@ -1872,22 +1856,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agents en worktrees"
-          }
-        }
-      }
-    },
-    "Agents starten in auto mode" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agents start in auto mode"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agents starten in auto mode"
           }
         }
       }
@@ -3388,22 +3356,6 @@
         }
       }
     },
-    "Claude kiest zelf, vaak Haiku. Ze werken in dezelfde worktree als hun agent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude chooses, often Haiku. They work in the same worktree as their agent."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude kiest zelf, vaak Haiku. Ze werken in dezelfde worktree als hun agent."
-          }
-        }
-      }
-    },
     "Claude merget %@, lost de conflicten op en draait de tests" : {
       "localizations" : {
         "en" : {
@@ -3746,22 +3698,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Daily Report · %@"
-          }
-        }
-      }
-    },
-    "Dat geldt voor elke agent, ook uitbestede agents en hulpagents; er is geen keuze per agent. Hooks en MCP-servers van een repo pas na vertrouwen, onder Projecten." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This applies to every agent, delegated agents and subagents included; there is no choice per agent. A repo's hooks and MCP servers only after you trust it, under Projects."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dat geldt voor elke agent, ook uitbestede agents en hulpagents; er is geen keuze per agent. Hooks en MCP-servers van een repo pas na vertrouwen, onder Projecten."
           }
         }
       }
@@ -4948,22 +4884,6 @@
         }
       }
     },
-    "Eén laag: een uitbestede agent besteedt zelf niet uit, maar mag wel hulpagents starten." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One level: a delegated agent does not delegate itself, but may start subagents."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eén laag: een uitbestede agent besteedt zelf niet uit, maar mag wel hulpagents starten."
-          }
-        }
-      }
-    },
     "Feedback op een plan gaat zonder afbeeldingen. Haal ze weg, of stuur ze na het plan als vervolgbericht." : {
       "localizations" : {
         "en" : {
@@ -5664,16 +5584,6 @@
         }
       }
     },
-    "Grenzen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Limits"
-          }
-        }
-      }
-    },
     "Haal de agent uit de wachtrij" : {
       "localizations" : {
         "en" : {
@@ -5896,6 +5806,22 @@
         }
       }
     },
+    "Hoeveel tegelijk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How many at once"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoeveel tegelijk"
+          }
+        }
+      }
+    },
     "Homebrew" : {
       "localizations" : {
         "en" : {
@@ -5978,18 +5904,18 @@
         }
       }
     },
-    "Hulpagents" : {
+    "Hulpagents kiezen hun model zelf, vaak Haiku, en werken in de worktree van hun agent. Elke agent draait in auto mode." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Subagents"
+            "value" : "Subagents choose their own model, often Haiku, and work in their agent's worktree. Every agent runs in auto mode."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hulpagents"
+            "value" : "Hulpagents kiezen hun model zelf, vaak Haiku, en werken in de worktree van hun agent. Elke agent draait in auto mode."
           }
         }
       }
@@ -10972,22 +10898,6 @@
         }
       }
     },
-    "Toestemming" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permission"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toestemming"
-          }
-        }
-      }
-    },
     "Toestemming nodig" : {
       "localizations" : {
         "en" : {
@@ -11800,18 +11710,18 @@
         }
       }
     },
-    "Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch." : {
+    "Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch. Zelf besteden ze niet verder uit." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For agents an agent starts in a worktree of their own, split off from its branch."
+            "value" : "For agents an agent starts in a worktree of their own, split off from its branch. They don't delegate further themselves."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch."
+            "value" : "Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch. Zelf besteden ze niet verder uit."
           }
         }
       }
@@ -13028,22 +12938,6 @@
         }
       }
     },
-    "auto mode" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "auto mode"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "auto mode"
-          }
-        }
-      }
-    },
     "bestaat al, geen gh pr create" : {
       "localizations" : {
         "en" : {
@@ -13230,22 +13124,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "by %@"
-          }
-        }
-      }
-    },
-    "door Claude" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "by Claude"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "door Claude"
           }
         }
       }

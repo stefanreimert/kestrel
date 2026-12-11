@@ -64,20 +64,6 @@ struct SettingRow: View {
     }
 }
 
-/// A fact of how Kestrel works, shown as a setting without a choice: "1 laag", "auto mode".
-struct FixedSettingRow<Label: View>: View {
-    var value: LocalizedStringKey
-    @ViewBuilder var label: Label
-
-    var body: some View {
-        LabeledContent {
-            Text(value).foregroundStyle(.secondary)
-        } label: {
-            label
-        }
-    }
-}
-
 private struct Caption: View {
     var text: LocalizedStringKey
 
@@ -244,7 +230,9 @@ private struct EditorPicker: View {
 
 // MARK: - Agents
 
-/// Instellingen › Agents (Instellingen.dc.html): the model per role, limits and permissions.
+/// Instellingen › Agents (Instellingen.dc.html): the model per role, how many agents at once and the 5-hour limit. What
+/// has no choice (helper models, one layer of delegation, auto mode) is said in the notes, not as rows (Besluiten,
+/// *Instellingen zonder vaste regels*).
 struct AgentSettings: View {
     @Environment(AppModel.self) private var model
 
@@ -262,25 +250,19 @@ struct AgentSettings: View {
                     ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
                 } label: {
                     Text("Uitbestede agents")
-                    Text("Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch.")
-                }
-                FixedSettingRow(value: "door Claude") {
-                    Text("Hulpagents")
-                    Text("Claude kiest zelf, vaak Haiku. Ze werken in dezelfde worktree als hun agent.")
+                    Text("Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch. Zelf besteden ze niet verder uit.")
                 }
             } header: {
                 Text("Standaardmodel")
+            } footer: {
+                Caption("Hulpagents kiezen hun model zelf, vaak Haiku, en werken in de worktree van hun agent. Elke agent draait in auto mode.")
             }
             Section {
                 SettingRow(title: "Maximum aantal agents tegelijk",
                            detail: "Daarboven wacht een nieuwe agent tot er plek is. Hulpagents tellen niet mee.",
                            value: settingBinding(model, \.maxParallel), range: 1...16, shown: "\(model.settings.maxParallel)")
-                FixedSettingRow(value: "1 laag") {
-                    Text("Uitbesteden")
-                    Text("Eén laag: een uitbestede agent besteedt zelf niet uit, maar mag wel hulpagents starten.")
-                }
             } header: {
-                Text("Grenzen")
+                Text("Hoeveel tegelijk")
             }
             Section {
                 Toggle(isOn: supervisionBinding(model, \.limitWarn)) {
@@ -302,14 +284,6 @@ struct AgentSettings: View {
                 }
             } header: {
                 Text("Bij het 5-uurslimiet")
-            }
-            Section {
-                FixedSettingRow(value: "auto mode") {
-                    Text("Agents starten in auto mode")
-                    Text("Dat geldt voor elke agent, ook uitbestede agents en hulpagents; er is geen keuze per agent. Hooks en MCP-servers van een repo pas na vertrouwen, onder Projecten.")
-                }
-            } header: {
-                Text("Toestemming")
             }
         }
         .formStyle(.grouped)
