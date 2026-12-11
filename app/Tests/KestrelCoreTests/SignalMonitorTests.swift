@@ -392,7 +392,7 @@ final class SignalRepo {
     }
 
     @Test func launchConfigCanStillAppendASystemPrompt() {
-        // Kept for the orchestrator's role (PLAN, fase 6); ordinary sessions do not use it.
+        // Kept for the main agent's role (PLAN, fase 6, revised); ordinary sessions do not use it.
         let options = LaunchConfig.Options(sessionId: "x", resume: true, model: .haiku, mode: .plan, trusted: true,
                                            appendSystemPrompt: "Regel")
         let args = LaunchConfig.make(claude: URL(fileURLWithPath: "/bin/claude"), worktree: URL(fileURLWithPath: "/tmp"), options: options).arguments

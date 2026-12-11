@@ -83,7 +83,8 @@ import Testing
         #expect(PermissionMode(cli: nil) == nil)
     }
 
-    @Test func orchestratorGetsItsToolsAndExtraFolders() {
+    /// For a role with its own tools, such as the main agent of fase 6 (revised).
+    @Test func aRoleGetsItsToolsAndExtraFolders() {
         let checkout = URL(fileURLWithPath: "/Users/user/code/demo", isDirectory: true)
         let root = URL(fileURLWithPath: "/Users/user/.worktrees/demo", isDirectory: true)
         let config = make(.init(sessionId: "abc", resume: false, model: .sonnet, mode: .default, trusted: true,
