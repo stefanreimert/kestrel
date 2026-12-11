@@ -54,9 +54,10 @@ public enum QuitChoice: String, Codable, CaseIterable, Sendable, Identifiable {
 /// The settings of fase 10 (Instellingen › Algemeen, Agents, Meldingen; the first start). Stored as JSON in
 /// `settings.preferences`, so later fields need no migration and an older version simply ignores them.
 public struct AppPreferences: Codable, Hashable, Sendable {
-    /// Standard model of a new agent.
-    public var featureModel: ModelChoice = .sonnet
-    /// Standard model of a delegated agent, when `delegate` names none.
+    /// Standard model of a new agent: Opus, like Claude Code itself (Besluiten, *Modellen per rol*). An installation
+    /// that saved its preferences before `v0.13.5` keeps the Sonnet it stored.
+    public var featureModel: ModelChoice = .opus
+    /// Standard model of a delegated agent, when `delegate` names none: Sonnet, for well-scoped parts.
     public var delegateModel: ModelChoice = .sonnet
     /// The app keeps running in the menu bar when its window closes.
     public var stayInMenuBar = true
