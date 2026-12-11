@@ -256,6 +256,21 @@ final class AppModel {
         return MainTree(workspace: workspace, helpers: helpers, options: treeOptions)
     }
 
+    /// The whole tree, without the filter or folds of the left column: what is under an agent, for its side column.
+    func fullTree(_ workspace: Workspace) -> MainTree {
+        var options = TreeOptions()
+        options.collapsed = []
+        var helpers: [Int64: AgentTree] = [:]
+        if let sessions {
+            for node in workspace.allNodes {
+                guard let id = node.sessionId else { continue }
+                let tree = sessions.agentTree(id)
+                if !tree.isEmpty { helpers[id] = tree }
+            }
+        }
+        return MainTree(workspace: workspace, helpers: helpers, options: options)
+    }
+
     /// Signals of Toezicht and conflicts in repos that ask for attention: a dot on the eye in the toolbar.
     var toezichtAttention: Int {
         (supervisor?.attentionCount ?? 0)

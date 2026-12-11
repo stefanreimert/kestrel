@@ -28,9 +28,15 @@ struct TreeColumn: View {
                 ForEach(tree.projects) { project in
                     projectHeader(project)
                     ForEach(project.rows) { row in
-                        TreeRowView(row: row, toggle: { toggle(row.id) })
-                            .tag(selection(for: row))
-                            .contextMenu { contextMenu(row) }
+                        if let selection = selection(for: row) {
+                            // The tag's type must be the list's own, not an optional of it, or nothing is selected.
+                            TreeRowView(row: row, toggle: { toggle(row.id) })
+                                .tag(selection)
+                                .contextMenu { contextMenu(row) }
+                        } else {
+                            TreeRowView(row: row, toggle: { toggle(row.id) })
+                                .selectionDisabled()
+                        }
                     }
                     if project.rows.isEmpty {
                         Text(emptyText(project))
@@ -65,17 +71,12 @@ struct TreeColumn: View {
     private var filterBar: some View {
         @Bindable var model = model
         return HStack(spacing: 8) {
-            Picker("Filter", selection: $model.treeOptions.filter) {
-                ForEach(TreeFilter.allCases, id: \.self) { filter in
-                    Text(filter.displayName).tag(filter)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
+            // Segments as wide as their labels, so *Klaar inklappen* fits beside them (Prototype.html).
+            CompactSegments(options: TreeFilter.allCases, selection: $model.treeOptions.filter) { $0.displayName }
             Spacer(minLength: 4)
             Toggle("Klaar inklappen", isOn: $model.treeOptions.hideDone)
                 .toggleStyle(.button)
+                .fixedSize()
                 .help("Verberg agents die klaar of gemerged zijn")
         }
         .controlSize(.small)
@@ -524,7 +525,7 @@ struct ModelChip: View {
     var model: ModelChoice
 
     var body: some View {
-        Text(model.displayName)
+        Text(model.shortName)
             .font(.caption2)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 5)
