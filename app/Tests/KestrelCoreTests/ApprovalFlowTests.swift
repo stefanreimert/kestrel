@@ -14,12 +14,11 @@ import Testing
         return try #require(h.manager.runtime(id)?.pending.first)
     }
 
-    /// *Veilige commando's vanzelf toestaan* (fase 10): `echo hallo > a.txt` in the worktree needs no card.
+    /// A safe command (fase 10): `echo hallo > a.txt` in the worktree needs no card.
     @Test func safeCommandsAreAllowedWithoutACard() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("stdio-deny.jsonl"))
-        var settings = try h.database.settings()
-        settings.preferences.autoAllowSafe = true
-        try h.database.save(settings)
+        h.configuration.allowSafeCommands = true
+        h.restart()
         var events: [Attention] = []
         h.manager.onAttention = { events.append($0) }
         let id = try start(h)
@@ -134,10 +133,8 @@ import Testing
         ]
         let h = try await SessionHarness(fixture: Fixtures.cli("stdio-deny.jsonl"))
         h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = try h.fixture("blocked.jsonl", lines).path
+        h.configuration.allowSafeCommands = true
         h.restart()
-        var settings = try h.database.settings()
-        settings.preferences.autoAllowSafe = true
-        try h.database.save(settings)
         var repo = try #require(try h.database.repos().first)
         repo.allowRules = ["Bash(ls)"]
         try h.database.update(repo)

@@ -2086,16 +2086,6 @@
         }
       }
     },
-    "Alleen voor veilige commando's." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only for safe commands."
-          }
-        }
-      }
-    },
     "Alles" : {
       "localizations" : {
         "en" : {
@@ -2122,22 +2112,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resume All (%lld)"
-          }
-        }
-      }
-    },
-    "Als auto mode na blokkades toch om toestemming vraagt: ls, cat, git status, tests en lint uit de repo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When auto mode asks for permission after all, after blocks: ls, cat, git status, tests and lint from the repo."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Als auto mode na blokkades toch om toestemming vraagt: ls, cat, git status, tests en lint uit de repo."
           }
         }
       }
@@ -5670,16 +5644,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GitHub-namen, met komma's"
-          }
-        }
-      }
-    },
-    "Goedkeuren vanuit een melding" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Approve from a notification"
           }
         }
       }
@@ -11430,16 +11394,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stuck agent"
-          }
-        }
-      }
-    },
-    "Veilige commando's vanzelf toestaan" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow safe commands automatically"
           }
         }
       }

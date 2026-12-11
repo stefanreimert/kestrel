@@ -58,10 +58,6 @@ public struct AppPreferences: Codable, Hashable, Sendable {
     public var featureModel: ModelChoice = .sonnet
     /// Standard model of a delegated agent, when `delegate` names none.
     public var delegateModel: ModelChoice = .sonnet
-    /// *Veilige commando's vanzelf toestaan*: a Bash command SafeCommandClassifier calls safe needs no card.
-    public var autoAllowSafe = true
-    /// *Goedkeuren vanuit een melding*: *Toestaan* on the notification of a safe command.
-    public var approveFromNotification = true
     /// The app keeps running in the menu bar when its window closes.
     public var stayInMenuBar = true
     public var quitWithAgents: QuitChoice = .ask
@@ -80,8 +76,6 @@ public struct AppPreferences: Codable, Hashable, Sendable {
         let d = AppPreferences()
         featureModel = (try? c.decode(ModelChoice.self, forKey: .featureModel)) ?? d.featureModel
         delegateModel = (try? c.decode(ModelChoice.self, forKey: .delegateModel)) ?? d.delegateModel
-        autoAllowSafe = (try? c.decode(Bool.self, forKey: .autoAllowSafe)) ?? d.autoAllowSafe
-        approveFromNotification = (try? c.decode(Bool.self, forKey: .approveFromNotification)) ?? d.approveFromNotification
         stayInMenuBar = (try? c.decode(Bool.self, forKey: .stayInMenuBar)) ?? d.stayInMenuBar
         quitWithAgents = (try? c.decode(QuitChoice.self, forKey: .quitWithAgents)) ?? d.quitWithAgents
         let muted = (try? c.decode([String].self, forKey: .mutedNotifications)) ?? []

@@ -4,6 +4,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.13.1] - Toestemming zonder schakelaars
+
+- Instellingen › Agents toont onder *Toestemming* alleen nog *Agents starten in auto mode*, zoals in het ontwerp.
+  *Veilige commando's vanzelf toestaan* en *Goedkeuren vanuit een melding* zijn geen schakelaars meer: Kestrel doet
+  wat ze standaard deden. Vraagt auto mode toch om toestemming, dan gaat een veilig commando vanzelf, en de melding van
+  een veilig commando heeft *Toestaan*.
+
 ## [0.13.0] - Gebruik en Toezicht zonder budget
 
 - **Gebruik per agent.** Een nieuwe tabel *Per agent* toont per project elke hoofdagent met zijn uitbestede agents

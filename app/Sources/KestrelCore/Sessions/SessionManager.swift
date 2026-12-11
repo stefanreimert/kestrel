@@ -102,6 +102,9 @@ public final class SessionManager {
         public var extraEnvironment: [String: String] = [:]
         /// Home folder whose `.claude/projects` holds the transcripts.
         public var home: URL = FileManager.default.homeDirectoryForCurrentUser
+        /// A Bash command SafeCommandClassifier calls safe needs no card. Not a setting (Besluiten, *Geen keuzes
+        /// voor toestemming*); tests switch it off for recordings that ask for safe commands.
+        public var allowSafeCommands = true
 
         public init() {}
     }
@@ -686,10 +689,9 @@ public final class SessionManager {
         }
     }
 
-    /// A Bash command SafeCommandClassifier calls safe, while *Veilige commando's vanzelf toestaan* is on. Plan mode
-    /// runs nothing.
+    /// A Bash command SafeCommandClassifier calls safe. Plan mode runs nothing.
     private func isSafeCommandToAllow(_ permission: PermissionRequest, sessionId: Int64) -> Bool {
-        guard permission.toolName == "Bash", let settings = try? database.settings(), settings.preferences.autoAllowSafe,
+        guard configuration.allowSafeCommands, permission.toolName == "Bash",
               let session = session(sessionId), session.permissionMode != .plan,
               let worktree = try? database.worktree(id: session.worktreeId) else { return false }
         return SafeCommandClassifier.classify(permission, worktree: worktree.path).isSafe
