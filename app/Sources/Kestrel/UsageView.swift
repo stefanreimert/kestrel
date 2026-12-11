@@ -576,19 +576,15 @@ struct UsageView: View {
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
                     GridRow {
                         Text("Bij \(settings.limitWarnPercent)% van het 5-uurslimiet").fontWeight(.medium)
-                        Text(settings.limitWarn ? "melding, en Toezicht noemt de zwaarste agents" : "uit: geen melding")
-                            .foregroundStyle(.secondary)
+                        Text("melding, en Toezicht noemt de zwaarste agents").foregroundStyle(.secondary)
                     }
                     GridRow {
                         Text("Bij \(settings.limitHoldPercent)%").fontWeight(.medium)
-                        Text(settings.limitHold ? "geen nieuwe agents starten; lopende maken hun beurt af" : "uit: nieuwe agents starten gewoon")
-                            .foregroundStyle(.secondary)
+                        Text("geen nieuwe agents starten; lopende maken hun beurt af").foregroundStyle(.secondary)
                     }
                     GridRow {
                         Text("Limiet bereikt").fontWeight(.medium)
-                        Text(settings.atLimit == .waitForReset ? "agents wachten en gaan na de reset vanzelf verder"
-                             : "alle agents pauzeren tot jij ze hervat")
-                            .foregroundStyle(.secondary)
+                        Text("agents wachten en gaan na de reset vanzelf verder").foregroundStyle(.secondary)
                     }
                     GridRow {
                         Text("Weeklimiet boven \(settings.weekHoldPercent)%").fontWeight(.medium)
@@ -596,7 +592,7 @@ struct UsageView: View {
                     }
                 }
                 .font(.callout)
-                Text("De benutting komt uit de rate_limit_events van Claude Code. Dezelfde keuzes staan in Instellingen › Agents.")
+                Text("De benutting komt uit de rate_limit_events van Claude Code.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding(14)

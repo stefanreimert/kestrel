@@ -2,28 +2,20 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// Instellingen › Updates (Updates.html): installed version, source, channel, the available update with its
-/// changes, building and swapping, and putting the previous version back.
+/// Instellingen › Updates: like a normal app update (Besluiten, *Alleen releases*). The installed version; when there
+/// is a newer release its changes and one *Bijwerken*, which builds it and restarts once the agents are done.
 struct UpdatesSettings: View {
     @Environment(AppModel.self) private var model
-    @State private var restoreCandidate: PreviousApp?
 
     private var updates: UpdateManager { model.updates }
 
     var body: some View {
         Form {
-            installedSection
-            if updates.installed != nil, let update = updates.available {
-                availableSection(update)
-            }
-            if updates.installed != nil {
-                previousSection
-            }
+            kestrelSection
             ClaudeCodeUpdateSection()
         }
         .formStyle(.grouped)
         .frame(width: 600, height: 560)
-        .onAppear { updates.reloadPrevious() }
         .alert("Updates", isPresented: Binding(
             get: { updates.problem != nil },
             set: { if !$0 { updates.problem = nil } }
@@ -32,24 +24,12 @@ struct UpdatesSettings: View {
         } message: {
             Text(updates.problem ?? "")
         }
-        .confirmationDialog(
-            restoreCandidate.map { "Kestrel \($0.app.version.description) terugzetten?" } ?? "",
-            isPresented: Binding(get: { restoreCandidate != nil }, set: { if !$0 { restoreCandidate = nil } }),
-            titleVisibility: .visible
-        ) {
-            if let candidate = restoreCandidate {
-                Button("Terugzetten en herstarten") { updates.restore(candidate) }
-            }
-            Button("Annuleer", role: .cancel) {}
-        } message: {
-            Text("Sessies stoppen netjes en gaan na de herstart verder. Je data blijft staan; de huidige versie wordt bewaard.")
-        }
     }
 
     // MARK: Kestrel
 
-    @ViewBuilder private var installedSection: some View {
-        Section("Kestrel") {
+    @ViewBuilder private var kestrelSection: some View {
+        Section {
             if let installed = updates.installed {
                 LabeledContent("Geïnstalleerde versie") {
                     HStack(spacing: 6) {
@@ -57,19 +37,49 @@ struct UpdatesSettings: View {
                         Text(installedDetail(installed)).foregroundStyle(.secondary)
                     }
                 }
-                sourceRow
-                Picker("Kanaal", selection: Binding(
-                    get: { model.settings.channel },
-                    set: { value in model.update { $0.channel = value } }
-                )) {
-                    ForEach(UpdateChannel.allCases, id: \.self) { Text($0.displayName).tag($0) }
+                if let update = updates.available {
+                    updateView(update)
+                } else {
+                    upToDateRow
                 }
-                .pickerStyle(.segmented)
-                checkRow
+                sourceRow
             } else {
                 LabeledContent("Geïnstalleerde versie", value: "Ontwikkelversie")
                 Text("Bijwerken kan alleen in de geïnstalleerde app, niet via swift run. Installeer met scripts/install.sh.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Kestrel")
+        } footer: {
+            Caption("Kestrel zoekt bij het opstarten en daarna elke 6 uur naar een nieuwe release.")
+        }
+    }
+
+    private var upToDateRow: some View {
+        LabeledContent {
+            HStack(spacing: 8) {
+                if updates.isChecking { ProgressView().controlSize(.small) }
+                Button("Nu controleren") { Task { await updates.check() } }
+                    .disabled(updates.isChecking || updates.source == nil || updates.isBusy)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                if updates.lastCheck != nil {
+                    Text("Je hebt de nieuwste versie")
+                } else if updates.isChecking {
+                    Text("Controleren…")
+                } else {
+                    Text("Nog niet gecontroleerd")
+                }
+                if let check = updates.lastCheck {
+                    Text("Laatst gecontroleerd: \(Self.relativeDay(check.checkedAt)) \(check.checkedAt.formatted(date: .omitted, time: .shortened))")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if let error = updates.checkError ?? updates.lastCheck?.fetchError {
+                    Text("Ophalen mislukt: \(error)")
+                        .font(.caption).foregroundStyle(.signalOrange)
+                        .lineLimit(3)
+                }
             }
         }
     }
@@ -81,10 +91,9 @@ struct UpdatesSettings: View {
                     if let source = updates.source {
                         Text(PathFormatting.abbreviate(source.path))
                             .font(.system(.body, design: .monospaced))
+                            .foregroundStyle(.secondary)
                             .textSelection(.enabled)
                             .lineLimit(1).truncationMode(.middle)
-                        Button("Toon in Finder") { model.openInFinder(source) }
-                            .buttonStyle(.link)
                     }
                     Button("Wijzig…", action: chooseSource)
                 }
@@ -99,72 +108,21 @@ struct UpdatesSettings: View {
         }
     }
 
-    private var checkRow: some View {
-        LabeledContent {
-            HStack(spacing: 8) {
-                if updates.isChecking { ProgressView().controlSize(.small) }
-                Button("Nu controleren") { Task { await updates.check() } }
-                    .disabled(updates.isChecking || updates.source == nil || updates.isBusy)
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Automatisch controleren")
-                Text(checkStatus).font(.caption).foregroundStyle(.secondary)
-                if let error = updates.checkError ?? updates.lastCheck?.fetchError {
-                    Text("Ophalen mislukt: \(error)")
-                        .font(.caption).foregroundStyle(.signalOrange)
-                        .lineLimit(3)
-                }
-            }
-        }
-    }
+    // MARK: A new release
 
-    private var checkStatus: String {
-        var text = String(localized: "Bij opstarten en daarna elke 6 uur")
-        if let check = updates.lastCheck {
-            text += " · " + String(localized: "laatst: \(Self.relativeDay(check.checkedAt)) \(check.checkedAt.formatted(date: .omitted, time: .shortened))")
-            if check.available == nil { text += " · " + String(localized: "je hebt de nieuwste versie") }
-        }
-        return text
-    }
-
-    // MARK: Available update
-
-    @ViewBuilder private func availableSection(_ update: AvailableUpdate) -> some View {
-        Section {
+    @ViewBuilder private func updateView(_ update: AvailableUpdate) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Kestrel \(update.version.description) is beschikbaar").font(.headline)
             changesView(update)
-            if !updates.isBusy {
-                Picker("Wanneer wisselen", selection: Binding(
-                    get: { updates.swapMoment }, set: { updates.swapMoment = $0 }
-                )) {
-                    Text(waitLabel).tag(SwapMoment.whenIdle)
-                    Text("Meteen: sessies netjes stoppen en na de herstart hervatten").tag(SwapMoment.now)
-                }
-                .pickerStyle(.radioGroup)
-            }
-            phaseView(update)
-        } header: {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Kestrel \(update.version.description) is beschikbaar").font(.headline)
-                    Text(update.label).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                if let url = update.webURL {
-                    Link("Bekijk op GitHub ↗", destination: url).font(.caption)
-                }
-            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        phaseView(update)
     }
 
     @ViewBuilder private func changesView(_ update: AvailableUpdate) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Uit CHANGELOG.md").font(.caption).foregroundStyle(.secondary)
-            if update.changes.isEmpty {
-                Text("Geen wijzigingen beschreven.").foregroundStyle(.secondary)
-            }
+        VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(update.changes.enumerated()), id: \.offset) { _, section in
-                if update.changes.count > 1 || section.isUnreleased {
+                if update.changes.count > 1 {
                     Text(section.heading).font(.subheadline).fontWeight(.semibold).padding(.top, 2)
                 }
                 ForEach(Array(section.items.enumerated()), id: \.offset) { _, item in
@@ -175,49 +133,45 @@ struct UpdatesSettings: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var waitLabel: String {
-        let busy = model.sessions?.activeCount ?? 0
-        return busy > 0 ? String(localized: "Zodra alle agents klaar zijn (nu \(busy) bezig)") : String(localized: "Zodra alle agents klaar zijn")
     }
 
     @ViewBuilder private func phaseView(_ update: AvailableUpdate) -> some View {
         switch updates.phase {
         case .idle:
-            buildButton(title: "Bouwen en bijwerken")
+            HStack(alignment: .center) {
+                Caption("Kestrel bouwt de nieuwe versie en herstart zodra je agents klaar zijn.")
+                Spacer()
+                Button("Bijwerken") { updates.buildAndInstall() }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(updates.source == nil)
+            }
+        case .building:
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Bouwen… de eerste keer duurt dit een paar minuten.")
+            }
         case .buildFailed(let message):
             VStack(alignment: .leading, spacing: 6) {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.signalRed)
                 Text("Er is niets veranderd; je werkt verder met \(updates.installed?.version.description ?? "deze versie").")
                     .font(.caption).foregroundStyle(.secondary)
-                logView
                 HStack {
                     Button("Bouwlog openen") { NSWorkspace.shared.open(updates.buildLogFile) }
                     Spacer()
-                    buildButton(title: "Opnieuw proberen")
+                    Button("Opnieuw proberen") { updates.buildAndInstall() }
+                        .buttonStyle(.borderedProminent)
                 }
             }
-        case .building:
+        case .waitingForAgents:
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("Bouwen… de eerste keer duurt dit een paar minuten.")
-                }
-                logView
-            }
-        case .waitingForAgents(let app):
-            VStack(alignment: .leading, spacing: 6) {
-                Label("Kestrel \(app.version.description) is gebouwd.", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.signalGreen)
-                Text("Wisselen zodra alle agents klaar zijn (nu \(model.sessions?.activeCount ?? 0) bezig).")
-                    .foregroundStyle(.secondary)
+                Label("Klaar. Kestrel herstart zodra alle agents klaar zijn (nu \(model.sessions?.activeCount ?? 0) bezig).",
+                      systemImage: "checkmark.circle.fill")
+                Caption("Nu herstarten stopt de sessies netjes; ze gaan na de herstart verder.")
                 HStack {
-                    Button("Niet wisselen") { updates.cancelWaiting() }
                     Spacer()
-                    Button("Nu wisselen") { updates.swapNow() }
+                    Button("Later") { updates.cancelWaiting() }
+                    Button("Nu herstarten") { updates.swapNow() }
                         .buttonStyle(.borderedProminent)
                 }
             }
@@ -225,75 +179,6 @@ struct UpdatesSettings: View {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
                 Text("Wisselen… Kestrel herstart en hervat je sessies.")
-            }
-        }
-    }
-
-    private func buildButton(title: LocalizedStringKey) -> some View {
-        HStack(alignment: .center) {
-            Text("De nieuwe versie wordt eerst naast de huidige gebouwd; mislukt dat, dan verandert er niets.")
-                .font(.caption).foregroundStyle(.secondary)
-            Spacer()
-            Button(title) { updates.buildAndInstall() }
-                .buttonStyle(.borderedProminent)
-                .disabled(updates.source == nil)
-        }
-    }
-
-    private var logView: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 1) {
-                    ForEach(Array(updates.buildLog.suffix(200).enumerated()), id: \.offset) { index, line in
-                        Text(line)
-                            .font(.system(.caption, design: .monospaced))
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .id(index)
-                    }
-                }
-                .padding(6)
-            }
-            .frame(height: 120)
-            .background(Color(nsColor: .textBackgroundColor))
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(nsColor: .separatorColor)))
-            .onChange(of: updates.buildLog.count) {
-                proxy.scrollTo(min(updates.buildLog.count, 200) - 1, anchor: .bottom)
-            }
-        }
-    }
-
-    // MARK: Previous version
-
-    @ViewBuilder private var previousSection: some View {
-        Section("Vorige versie") {
-            if let latest = updates.previous.first {
-                LabeledContent {
-                    HStack {
-                        if updates.previous.count > 1 {
-                            Menu("Andere…") {
-                                ForEach(updates.previous.dropFirst()) { previous in
-                                    Button("\(previous.app.version.description)\(previous.app.commit.map { " · \($0)" } ?? "")") {
-                                        restoreCandidate = previous
-                                    }
-                                }
-                            }
-                            .fixedSize()
-                        }
-                        Button("Terugzetten…") { restoreCandidate = latest }
-                    }
-                    .disabled(updates.isBusy)
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(latest.app.version.description) is bewaard")
-                        Text("Terugzetten herstart de app; je data blijft staan.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            } else {
-                Text("Nog geen vorige versie bewaard. Na de eerste update staat de huidige versie hier.")
-                    .foregroundStyle(.secondary)
             }
         }
     }

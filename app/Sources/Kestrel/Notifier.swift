@@ -212,8 +212,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         guard let center, let model, allows(.limit) else { return }
         let content = UNMutableNotificationContent()
         content.title = String(localized: "5-uurslimiet op \(percent)%")
-        let supervision = model.settings.supervision
-        let hold = supervision.limitHold ? String(localized: "Bij \(supervision.limitHoldPercent)% start Kestrel geen nieuwe agents meer.") : ""
+        let hold = String(localized: "Bij \(model.settings.supervision.limitHoldPercent)% start Kestrel geen nieuwe agents meer.")
         let names = heaviest.isEmpty ? "" : String(localized: "Zwaarste agents: \(heaviest.joined(separator: ", ")).")
         content.body = [names, hold].filter { !$0.isEmpty }.joined(separator: " ")
         content.sound = sound

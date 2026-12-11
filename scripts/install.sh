@@ -4,9 +4,10 @@
 #   scripts/install.sh            build, install and open
 #   scripts/install.sh --no-open  build and install only
 #
-# The previous version is kept in ~/Library/Application Support/Kestrel/previous/.
-# KESTREL_INSTALL_DIR installs somewhere else (for trying out the script); previous versions then go to
-# <dir>/previous/, so nothing outside that folder changes.
+# No earlier version is kept: while swapping, the old app waits in ~/Library/Application Support/Kestrel/previous/
+# and goes once the new one is in place. To go back, check out an older tag and run this script again.
+# KESTREL_INSTALL_DIR installs somewhere else (for trying out the script); the old app then waits in <dir>/previous/,
+# so nothing outside that folder changes.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -54,7 +55,7 @@ mkdir -p "$STAGE"
 APP="$("$ROOT/scripts/bundle.sh" release "$STAGE" | tail -1)"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 
-# 3. Swap in the new version, keeping the previous one.
+# 3. Swap in the new version. The old one waits aside until the new one is in place, then goes.
 TARGET="$INSTALL_DIR/Kestrel.app"
 if pgrep -f "^$TARGET/Contents/MacOS/" >/dev/null 2>&1; then
   fail "Kestrel draait nog. Sluit de app (⌘Q) en draai het script opnieuw."
@@ -62,14 +63,21 @@ fi
 mkdir -p "$INSTALL_DIR"
 if [ -d "$TARGET" ]; then
   OLD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$TARGET/Contents/Info.plist" 2>/dev/null || echo onbekend)"
+  SAVED="$PREVIOUS/Kestrel-$OLD_VERSION.app"
   mkdir -p "$PREVIOUS"
-  rm -rf "$PREVIOUS/Kestrel-$OLD_VERSION.app"
-  mv "$TARGET" "$PREVIOUS/Kestrel-$OLD_VERSION.app"
-  # Keep the three most recent previous versions.
-  ls -1dt "$PREVIOUS"/Kestrel-*.app 2>/dev/null | tail -n +4 | while read -r old; do rm -rf "$old"; done
-  echo "✓ Vorige versie ($OLD_VERSION) bewaard in $PREVIOUS"
+  rm -rf "$SAVED"
+  mv "$TARGET" "$SAVED"
+  if ! ditto "$APP" "$TARGET"; then
+    rm -rf "$TARGET"
+    mv "$SAVED" "$TARGET"
+    fail "Kon de nieuwe versie niet neerzetten; Kestrel $OLD_VERSION staat er weer."
+  fi
+  # No earlier versions are kept (also not the ones older versions of this script kept here).
+  for old in "$PREVIOUS"/Kestrel-*.app; do [ -e "$old" ] && rm -rf "$old"; done
+  rmdir "$PREVIOUS" 2>/dev/null || true
+else
+  ditto "$APP" "$TARGET"
 fi
-ditto "$APP" "$TARGET"
 echo "✓ Kestrel $VERSION geïnstalleerd in $TARGET"
 
 if [ "$OPEN_AFTER" = 1 ]; then

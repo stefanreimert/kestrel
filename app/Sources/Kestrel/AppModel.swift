@@ -211,7 +211,7 @@ final class AppModel {
             NSApp.terminate(nil)
         }
         updates.onNewUpdate = { [weak self] update in self?.notifier.post(update: update) }
-        updates.configure(sourcePath: settings.sourcePath, channel: settings.channel)
+        updates.configure(sourcePath: settings.sourcePath)
         updates.startAutomaticChecks()
         claude.settingsPath = settings.claudePath
         Task {
@@ -951,7 +951,7 @@ final class AppModel {
             settings = copy
             applyTheme()
             updateKeepAwake()
-            updates.configure(sourcePath: copy.sourcePath, channel: copy.channel)
+            updates.configure(sourcePath: copy.sourcePath)
             if claude.settingsPath != copy.claudePath {
                 claude.settingsPath = copy.claudePath
                 supervisor?.runner = supervisorRunner()

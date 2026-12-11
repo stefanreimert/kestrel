@@ -106,10 +106,11 @@ public struct AppSwap: Equatable, Sendable {
       exit 1
     fi
     touch "$CURRENT"
-    echo "$(date '+%F %T') gewisseld; vorige versie in $SAVED"
+    echo "$(date '+%F %T') gewisseld naar de nieuwe versie"
 
-    # Keep the three most recently saved versions.
-    ls -1dt "$PREVIOUS"/Kestrel-*.app 2>/dev/null | tail -n +4 | while read -r old; do rm -rf "$old"; done
+    # No earlier versions are kept: the old app (and any that older versions of Kestrel kept here) goes.
+    for old in "$PREVIOUS"/Kestrel-*.app; do [ -e "$old" ] && rm -rf "$old"; done
+    rmdir "$PREVIOUS" 2>/dev/null || true
 
     reopen
     """#

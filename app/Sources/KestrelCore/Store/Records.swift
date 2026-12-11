@@ -202,6 +202,8 @@ public struct AppSettings: Codable, Hashable, Sendable, FetchableRecord, Persist
     public var claudePath: String?
     public var theme: ThemeChoice = .system
     public var keepAwake: Bool = true
+    /// No longer used: updates only come from releases (Besluiten, *Alleen releases*). The column stays, so an
+    /// older version still opens the database.
     public var updateChannel: String = "releases"
     public var sourcePath: String?
     public var notificationsEnabled: Bool = true

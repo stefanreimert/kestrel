@@ -121,10 +121,10 @@ A few defaults worth knowing:
 
 ## Updating
 
-Kestrel checks the clone for new releases when it starts and every 6 hours after that. When there is one,
-**Settings › Updates** shows what's new. **Build and update** builds the new version next to the running app; if
-the build fails, nothing changes. Kestrel then swaps it in **as soon as all agents are done**, or **right away** if
-you choose that: running agents then stop cleanly and resume after the restart.
+Kestrel checks the clone for new releases when it starts and every 6 hours after that. When there is one, you get a
+notification, and **Settings › Updates** shows what's new with an **Update** button. Kestrel builds the new version
+next to the running app (if the build fails, nothing changes) and restarts as soon as all agents are done.
+**Restart Now** does it at once: running agents stop cleanly and resume after the restart.
 
 You can also update by hand. Quit Kestrel (⌘Q), then:
 
@@ -140,17 +140,26 @@ To update Claude Code itself, use Settings › Updates, or `brew upgrade --cask 
 
 ## Going back to an earlier version
 
-Each install and update keeps the version it replaces, the last three of them, in
-`~/Library/Application Support/Kestrel/previous/`. Restore one with **Settings › Updates › Restore…**; your data
-stays as it is. Kestrel also backs up its database before each change to its structure, in
-`~/Library/Application Support/Kestrel/backups/`.
+Kestrel doesn't keep earlier versions. To go back, quit Kestrel (⌘Q) and build an older release from your clone:
+
+```bash
+git -C ~/Developer/kestrel checkout v0.13.2
+```
+
+```bash
+~/Developer/kestrel/scripts/install.sh
+```
+
+Your data stays as it is: an older version opens a newer database. To return to the newest version, run
+`git -C ~/Developer/kestrel checkout main` and the install script again. Kestrel also backs up its database before
+each change to its structure, in `~/Library/Application Support/Kestrel/backups/`.
 
 ## Uninstalling
 
 1. Quit Kestrel (⌘Q).
 2. Move `/Applications/Kestrel.app` to the Trash.
-3. To remove your data too: delete `~/Library/Application Support/Kestrel`. This holds Kestrel's database, backups
-   and earlier versions; your repositories and Claude Code are not touched.
+3. To remove your data too: delete `~/Library/Application Support/Kestrel`. This holds Kestrel's database and
+   backups; your repositories and Claude Code are not touched.
 4. Delete the clone, for example `~/Developer/kestrel`.
 
 > [!IMPORTANT]

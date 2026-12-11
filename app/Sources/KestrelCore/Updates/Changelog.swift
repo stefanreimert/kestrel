@@ -69,7 +69,7 @@ public enum Changelog {
     }
 
     /// The sections a user going from `installed` to `target` has not seen yet, newest first.
-    /// `target` nil means "everything newer", and the Unreleased section is included when asked (channel Nieuwste).
+    /// `target` nil means "everything newer", and the Unreleased section is included when asked.
     public static func changes(
         in sections: [ChangelogSection], after installed: AppVersion, upTo target: AppVersion?, includeUnreleased: Bool
     ) -> [ChangelogSection] {

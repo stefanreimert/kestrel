@@ -61,8 +61,7 @@ public struct InstalledApp: Equatable, Sendable {
 /// A newer version in the source repository.
 public struct AvailableUpdate: Equatable, Sendable {
     public var version: AppVersion
-    public var channel: UpdateChannel
-    /// What it is called: the tag (`v0.4.0`) or the branch (`main`).
+    /// The release tag (`v0.4.0`).
     public var ref: String
     /// The full commit hash that gets built.
     public var commit: String
@@ -73,11 +72,10 @@ public struct AvailableUpdate: Equatable, Sendable {
     public var webURL: URL?
 
     public init(
-        version: AppVersion, channel: UpdateChannel, ref: String, commit: String, commitCount: Int?,
+        version: AppVersion, ref: String, commit: String, commitCount: Int?,
         changes: [ChangelogSection], webURL: URL?
     ) {
         self.version = version
-        self.channel = channel
         self.ref = ref
         self.commit = commit
         self.commitCount = commitCount
@@ -87,9 +85,9 @@ public struct AvailableUpdate: Equatable, Sendable {
 
     public var shortCommit: String { String(commit.prefix(7)) }
 
-    /// "tag v0.4.0 · 6 commits" or "main 1a2b3c4 · 2 commits".
+    /// "tag v0.4.0 · 6 commits".
     public var label: String {
-        var text = channel == .releases ? "tag \(ref)" : "\(ref) \(shortCommit)"
+        var text = "tag \(ref)"
         if let commitCount { text += " · " + (commitCount == 1 ? localized("1 commit") : localized("\(commitCount) commits")) }
         return text
     }
@@ -109,13 +107,6 @@ public struct UpdateCheck: Equatable, Sendable {
     }
 }
 
-/// A saved earlier version in the `previous` folder.
-public struct PreviousApp: Equatable, Sendable, Identifiable {
-    public var app: InstalledApp
-    public var savedAt: Date?
-    public var id: String { app.appURL.path }
-}
-
 /// Checks the source repository for a newer Kestrel and builds it (SPEC, "Hoe de app zichzelf bijwerkt").
 public struct UpdateService: Sendable {
     public let git: GitService
@@ -128,10 +119,11 @@ public struct UpdateService: Sendable {
 
     // MARK: Checking
 
-    /// Fetches tags and `main`, then looks for a version newer than `installed` on `channel`. A failed fetch does
-    /// not fail the check: it uses what was fetched before and reports the error.
+    /// Fetches the tags, then looks for a release (`v*` tag) newer than `installed`. Commits on `main` without a
+    /// tag are not offered (Besluiten, *Alleen releases*). A failed fetch does not fail the check: it uses what was
+    /// fetched before and reports the error.
     public func check(
-        source: URL, channel: UpdateChannel, installed: InstalledApp, fetch: Bool = true, now: Date = Date()
+        source: URL, installed: InstalledApp, fetch: Bool = true, now: Date = Date()
     ) async throws -> UpdateCheck {
         _ = try await git.repoRoot(of: source)
         var fetchError: String?
@@ -142,10 +134,7 @@ public struct UpdateService: Sendable {
                 fetchError = (error as? GitError)?.message ?? error.localizedDescription
             }
         }
-        let available: AvailableUpdate? = switch channel {
-        case .releases: try await latestRelease(source: source, installed: installed)
-        case .latest: try await latestMain(source: source, installed: installed)
-        }
+        let available = try await latestRelease(source: source, installed: installed)
         return UpdateCheck(checkedAt: now, available: available, fetchError: fetchError)
     }
 
@@ -156,30 +145,10 @@ public struct UpdateService: Sendable {
         else { return nil }
         let sections = try await git.show("CHANGELOG.md", at: commit, in: source).map(Changelog.parse) ?? []
         return AvailableUpdate(
-            version: version, channel: .releases, ref: tag, commit: commit,
+            version: version, ref: tag, commit: commit,
             commitCount: try await commitsSinceInstalled(installed, to: commit, in: source),
             changes: Changelog.changes(in: sections, after: installed.version, upTo: version, includeUnreleased: false),
             webURL: try await webURL(source, path: "releases/tag/\(tag)"))
-    }
-
-    func latestMain(source: URL, installed: InstalledApp) async throws -> AvailableUpdate? {
-        let branch = "main"
-        let ref = try await git.refExists("origin/\(branch)", in: source) ? "origin/\(branch)" : branch
-        guard let commit = try await git.commit(ref, in: source) else { return nil }
-        let version = try await git.show("VERSION", at: commit, in: source).flatMap(AppVersion.init) ?? installed.version
-        if let short = installed.commit, let installedCommit = try await git.commit(short, in: source) {
-            // Nothing on main that the installed build does not have (it may even be ahead, built from a branch).
-            if try await git.isAncestor(commit, of: installedCommit, in: source) { return nil }
-        } else if version <= installed.version {
-            // The installed commit is unknown here: only offer main when it says it is newer.
-            return nil
-        }
-        let sections = try await git.show("CHANGELOG.md", at: commit, in: source).map(Changelog.parse) ?? []
-        return AvailableUpdate(
-            version: version, channel: .latest, ref: branch, commit: commit,
-            commitCount: try await commitsSinceInstalled(installed, to: commit, in: source),
-            changes: Changelog.changes(in: sections, after: installed.version, upTo: nil, includeUnreleased: true),
-            webURL: try await webURL(source, path: "commits/\(branch)"))
     }
 
     private func commitsSinceInstalled(_ installed: InstalledApp, to commit: String, in source: URL) async throws -> Int? {
@@ -285,28 +254,16 @@ public struct UpdateService: Sendable {
         try await git.checked(["clean", "-ffdq"], in: dir)
     }
 
-    // MARK: Previous versions
+    // MARK: Swapping
 
-    /// Where the version being replaced is kept; the same place `scripts/install.sh` uses.
+    /// Where the version being replaced waits during a swap; it is removed once the new one is in place. The same
+    /// place `scripts/install.sh` uses.
     public static func previousDirectory(for appURL: URL, home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
         let parent = appURL.deletingLastPathComponent().standardizedFileURL.path
         if parent == "/Applications" {
             return home.appendingPathComponent("Library/Application Support/Kestrel/previous", isDirectory: true)
         }
         return URL(fileURLWithPath: parent, isDirectory: true).appendingPathComponent("previous", isDirectory: true)
-    }
-
-    /// The saved versions in `directory`, most recently saved first.
-    public static func previousApps(in directory: URL) -> [PreviousApp] {
-        let fm = FileManager.default
-        guard let names = try? fm.contentsOfDirectory(atPath: directory.path) else { return [] }
-        return names.filter { $0.hasSuffix(".app") }.compactMap { name -> PreviousApp? in
-            let url = directory.appendingPathComponent(name, isDirectory: true)
-            guard let app = InstalledApp(appURL: url) else { return nil }
-            let saved = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-            return PreviousApp(app: app, savedAt: saved)
-        }
-        .sorted { ($0.savedAt ?? .distantPast) > ($1.savedAt ?? .distantPast) }
     }
 }
 

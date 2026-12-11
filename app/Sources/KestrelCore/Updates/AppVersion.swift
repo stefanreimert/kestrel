@@ -37,25 +37,3 @@ public struct AppVersion: Comparable, Hashable, Sendable, CustomStringConvertibl
         (lhs.major, lhs.minor, lhs.patch) < (rhs.major, rhs.minor, rhs.patch)
     }
 }
-
-/// Where updates come from (SPEC, "Hoe de app zichzelf bijwerkt").
-public enum UpdateChannel: String, CaseIterable, Codable, Sendable {
-    /// Only tagged versions (`v*`).
-    case releases
-    /// Every commit on `main`.
-    case latest
-
-    public var displayName: String {
-        switch self {
-        case .releases: localized("Releases (tags)")
-        case .latest: localized("Nieuwste (main)")
-        }
-    }
-}
-
-extension AppSettings {
-    public var channel: UpdateChannel {
-        get { UpdateChannel(rawValue: updateChannel) ?? .releases }
-        set { updateChannel = newValue.rawValue }
-    }
-}

@@ -4,6 +4,17 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.13.4] - Eenvoudiger bijwerken
+
+- Instellingen › Updates werkt als een gewone update. Kestrel biedt alleen nog releases aan, geen commits op `main`;
+  het kanaal is weg. Is er een nieuwe versie, dan zie je wat er nieuw is en één knop *Bijwerken*. Kestrel herstart
+  zodra je agents klaar zijn, of meteen met *Nu herstarten*.
+- Kestrel bewaart geen vorige versies meer en *Terugzetten* is weg. Bij de eerstvolgende update of installatie gaan
+  ook de kopieën die eerdere versies bewaarden. Terug kan nog met een oudere tag en `scripts/install.sh` (zie de
+  handleiding).
+- Het 5-uurslimiet heeft geen instellingen meer in Instellingen › Agents. Het werkt zoals het standaard al deed:
+  bij 80% een melding, vanaf 95% starten geen nieuwe agents, en bij het limiet wachten de agents op de reset.
+
 ## [0.13.3] - Minder dubbele instellingen
 
 - Een repo heeft geen eigen standaardmodel meer. Elke nieuwe agent krijgt het model van Instellingen › Agents ›

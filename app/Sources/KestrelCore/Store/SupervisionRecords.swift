@@ -15,19 +15,6 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
         }
     }
 
-    /// Instellingen › Agents, *Limiet bereikt*: wait for the reset and go on by itself, or pause every agent until
-    /// you resume them.
-    public enum LimitAction: String, Codable, CaseIterable, Sendable, Identifiable {
-        case waitForReset, pauseAll
-        public var id: String { rawValue }
-        public var displayName: String {
-            switch self {
-            case .waitForReset: localized("Wachten tot de reset, dan vanzelf verder")
-            case .pauseAll: localized("Alle agents pauzeren tot jij ze hervat")
-            }
-        }
-    }
-
     public var model: ModelChoice = .sonnet
     public var wake: Wake = .signals
     /// Toezicht pauses on a stuck agent; off = it only reports it.
@@ -43,15 +30,13 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
     public var reportQuiet = true
     public var dailyReport = true
     public var dailyReportHour = 17
-    /// Instellingen › Agents, *Bij het 5-uurslimiet*: a notification at this much of the 5-hour limit…
+    /// The 5-hour limit, without settings (Besluiten, *Geen instellingen voor het 5-uurslimiet*): a notification at
+    /// this much…
     public var limitWarnPercent = 80
-    public var limitWarn = true
-    /// …no new agents from this much on…
+    /// …no new agents from this much on (at 100% agents wait for the reset and go on by themselves)…
     public var limitHoldPercent = 95
-    public var limitHold = true
     /// …and above this much of the weekly limit no new agents either.
     public var weekHoldPercent = 90
-    public var atLimit: LimitAction = .waitForReset
 
     public init() {}
 
@@ -67,8 +52,6 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
         reportOverlap = (try? c.decode(Bool.self, forKey: .reportOverlap)) ?? d.reportOverlap
         reportContext = (try? c.decode(Bool.self, forKey: .reportContext)) ?? d.reportContext
         reportQuiet = (try? c.decode(Bool.self, forKey: .reportQuiet)) ?? d.reportQuiet
-        limitWarn = (try? c.decode(Bool.self, forKey: .limitWarn)) ?? d.limitWarn
-        limitHold = (try? c.decode(Bool.self, forKey: .limitHold)) ?? d.limitHold
         contextPercent = (try? c.decode(Int.self, forKey: .contextPercent)) ?? d.contextPercent
         quietMinutes = (try? c.decode(Int.self, forKey: .quietMinutes)) ?? d.quietMinutes
         dailyReport = (try? c.decode(Bool.self, forKey: .dailyReport)) ?? d.dailyReport
@@ -76,7 +59,6 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
         limitWarnPercent = (try? c.decode(Int.self, forKey: .limitWarnPercent)) ?? d.limitWarnPercent
         limitHoldPercent = (try? c.decode(Int.self, forKey: .limitHoldPercent)) ?? d.limitHoldPercent
         weekHoldPercent = (try? c.decode(Int.self, forKey: .weekHoldPercent)) ?? d.weekHoldPercent
-        atLimit = (try? c.decode(LimitAction.self, forKey: .atLimit)) ?? d.atLimit
     }
 }
 
