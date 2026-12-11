@@ -195,17 +195,8 @@ struct LinkRepoSheet: View {
                         .font(.system(.body, design: .monospaced))
                         .textFieldStyle(.roundedBorder)
                 }
-                HStack(alignment: .top, spacing: 16) {
-                    FieldLabel(title: "Poortbereik dev-server") {
-                        PortRangeFields(start: field(\.portRangeStart, 3000), end: field(\.portRangeEnd, 3010))
-                    }
-                    FieldLabel(title: "Standaardmodel") {
-                        Picker("", selection: field(\.defaultModel, .opus)) {
-                            ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
-                        }
-                        .labelsHidden()
-                        .frame(width: 150)
-                    }
+                FieldLabel(title: "Poortbereik dev-server") {
+                    PortRangeFields(start: field(\.portRangeStart, 3000), end: field(\.portRangeEnd, 3010))
                 }
             }
         }

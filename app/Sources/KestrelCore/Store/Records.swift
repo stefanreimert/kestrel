@@ -76,6 +76,8 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
     public var setupScript: String
     public var portRangeStart: Int
     public var portRangeEnd: Int
+    /// No longer used: every new agent gets the model of Instellingen › Agents (Besluiten, *Geen model per repo*). The
+    /// column stays, so an older Kestrel can still open the database.
     public var defaultModel: ModelChoice
     /// "Always allow in this repo" rules, passed to sessions with `--allowedTools`.
     public var allowRules: [String]

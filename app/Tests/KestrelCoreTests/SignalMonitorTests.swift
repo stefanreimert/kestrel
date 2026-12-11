@@ -390,9 +390,14 @@ final class SignalRepo {
 @Suite @MainActor struct SignalMonitorSessionTests {
     @Test func askClaudeStartsASessionOrMessagesTheWriter() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        var settings = try h.database.settings()
+        settings.preferences.featureModel = .haiku
+        try h.database.save(settings)
         let signalMonitor = SignalMonitor(database: h.database, git: TestTools.gitService, sessions: h.manager)
         let started = try #require(try signalMonitor.askClaudeToUpdate(worktreeId: h.worktreeId))
         #expect(started.worktreeId == h.worktreeId)
+        // The model of a new agent, not the repo's (Besluiten, *Geen model per repo*).
+        #expect(started.model == .haiku)
         #expect(started.title.hasPrefix("Werk deze branch bij met origin/main"))
         try await h.wait("first turn") { h.status(started.id!) == .idle || h.status(started.id!) == .review }
 

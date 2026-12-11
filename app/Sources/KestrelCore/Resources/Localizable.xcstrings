@@ -3513,12 +3513,18 @@
         }
       }
     },
-    "Nieuw conflict tussen worktrees" : {
+    "Nieuw conflict met main of tussen hoofdagents" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New conflict between worktrees"
+            "value" : "New conflict with main or between main agents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuw conflict met main of tussen hoofdagents"
           }
         }
       }

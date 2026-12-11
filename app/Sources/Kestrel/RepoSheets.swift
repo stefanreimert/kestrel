@@ -158,13 +158,6 @@ struct RepoSettingsSheet: View {
                 FieldLabel(title: "Standaardbranch") {
                     TextField("main", text: $repo.defaultBranch).textFieldStyle(.roundedBorder).frame(width: 130)
                 }
-                FieldLabel(title: "Standaardmodel") {
-                    Picker("", selection: $repo.defaultModel) {
-                        ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
-                    }
-                    .labelsHidden()
-                    .frame(width: 140)
-                }
             }
     }
 

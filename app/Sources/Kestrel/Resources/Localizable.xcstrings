@@ -8416,16 +8416,6 @@
         }
       }
     },
-    "Om %lld:00: wat klaar is, wat wacht, wat het kostte." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At %lld:00: what's done, what's waiting, what it cost."
-          }
-        }
-      }
-    },
     "Omgeving" : {
       "localizations" : {
         "en" : {
@@ -10788,16 +10778,6 @@
         }
       }
     },
-    "Tijd" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time"
-          }
-        }
-      }
-    },
     "Titel" : {
       "localizations" : {
         "en" : {
@@ -12068,6 +12048,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wat je typt, gaat als feedback op het plan."
+          }
+        }
+      }
+    },
+    "Wat klaar is, wat wacht, wat het kostte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is done, what is waiting, what it cost."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wat klaar is, wat wacht, wat het kostte."
           }
         }
       }
