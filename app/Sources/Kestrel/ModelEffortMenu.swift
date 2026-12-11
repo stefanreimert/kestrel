@@ -40,8 +40,9 @@ struct ModelEffortMenu: View {
 
     static func purpose(_ choice: ModelChoice) -> String {
         switch choice {
-        case .opus: String(localized: "zwaar werk")
-        case .sonnet: String(localized: "standaard")
+        case .fable: String(localized: "het zwaarste en langste werk")
+        case .opus: String(localized: "de meeste taken")
+        case .sonnet: String(localized: "afgebakende taken")
         case .haiku: String(localized: "snel en licht")
         }
     }

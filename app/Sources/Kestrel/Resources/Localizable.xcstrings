@@ -12469,6 +12469,22 @@
         }
       }
     },
+    "afgebakende taken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "well-scoped tasks"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "afgebakende taken"
+          }
+        }
+      }
+    },
     "afgehandeld" : {
       "localizations" : {
         "en" : {
@@ -12675,6 +12691,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "cwd: %@"
+          }
+        }
+      }
+    },
+    "de meeste taken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "most tasks"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de meeste taken"
           }
         }
       }
@@ -13043,6 +13075,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "git repo"
+          }
+        }
+      }
+    },
+    "het zwaarste en langste werk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the hardest and longest work"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "het zwaarste en langste werk"
           }
         }
       }
@@ -13701,22 +13749,6 @@
         }
       }
     },
-    "standaard" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "standard"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "standaard"
-          }
-        }
-      }
-    },
     "standaardbranch %@" : {
       "localizations" : {
         "en" : {
@@ -13925,22 +13957,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "zoekt in agents, projecten, branches en PR’s"
-          }
-        }
-      }
-    },
-    "zwaar werk" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "heavy work"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zwaar werk"
           }
         }
       }

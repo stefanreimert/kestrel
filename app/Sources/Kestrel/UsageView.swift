@@ -219,8 +219,8 @@ struct UsageView: View {
                     Text(range == .all ? String(localized: "alles") : String(localized: "laatste \(range.days ?? 0) dagen"))
                         .font(.callout).foregroundStyle(.secondary)
                     Spacer()
-                    // The legend, with the totals: the table view of the chart.
-                    ForEach(ModelChoice.allCases) { choice in
+                    // The legend, with the totals: the table view of the chart. Fable only once it was used.
+                    ForEach(ModelChoice.allCases.filter { $0 != .fable || (totals[$0] ?? 0) > 0 }) { choice in
                         HStack(spacing: 6) {
                             RoundedRectangle(cornerRadius: 2).fill(choice.chartColor).frame(width: 10, height: 10)
                             Text(choice.shortName)
@@ -641,6 +641,7 @@ extension ModelChoice {
     /// The colour of the model in Gebruik: validated for colour blindness on the light and dark surface.
     var chartColor: Color {
         switch self {
+        case .fable: .dynamic(light: 0xC8590A, dark: 0xE07A2E)
         case .opus: .dynamic(light: 0xB03AA8, dark: 0xD672CC)
         case .sonnet: .dynamic(light: 0x2A78D8, dark: 0x3070DC)
         case .haiku: .dynamic(light: 0x109A78, dark: 0x2DB592)
