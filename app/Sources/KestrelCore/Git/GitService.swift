@@ -170,11 +170,6 @@ public struct GitService: Sendable {
         return Int(result.stdout.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    /// Adds a worktree with a detached HEAD at `ref`, for building a version without touching any branch.
-    public func addDetachedWorktree(repo: URL, path: URL, ref: String) async throws {
-        try await checked(["worktree", "add", "--detach", "--quiet", path.path, ref], in: repo)
-    }
-
     /// Removes a worktree Kestrel made for itself (such as an update build), changes and all.
     public func forceRemoveWorktree(repo: URL, path: URL) async throws {
         try await checked(["worktree", "remove", "--force", path.path], in: repo)
