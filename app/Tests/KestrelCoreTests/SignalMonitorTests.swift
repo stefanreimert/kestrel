@@ -407,7 +407,7 @@ final class SignalRepo {
         var repo = try #require(try h.database.repo(id: h.worktrees[0].repoId))
         repo.autoUpdate = true
         try h.database.update(repo)
-        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku, mode: .acceptEdits)
+        let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku)
         try await h.wait("launch") { !h.launches.isEmpty }
         #expect(!h.launches[0].contains("--append-system-prompt"))
         h.manager.stop(session.id!)

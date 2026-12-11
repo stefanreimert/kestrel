@@ -216,7 +216,7 @@ struct AgentSettings: View {
             Section {
                 Toggle(isOn: preferenceBinding(model, \.autoAllowSafe)) {
                     Text("Veilige commando's vanzelf toestaan")
-                    Text("ls, cat, git status, tests en lint uit de repo. Niet bij Handmatig en Alleen plannen.")
+                    Text("ls, cat, git status, tests en lint uit de repo. Niet als Claude alleen een plan maakt.")
                 }
                 Toggle(isOn: preferenceBinding(model, \.approveFromNotification)) {
                     Text("Goedkeuren vanuit een melding")

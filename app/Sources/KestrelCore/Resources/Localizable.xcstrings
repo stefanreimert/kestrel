@@ -1045,22 +1045,6 @@
         }
       }
     },
-    "Alleen lezen en een plan maken, niets wijzigen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only read and make a plan, change nothing"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alleen lezen en een plan maken, niets wijzigen"
-          }
-        }
-      }
-    },
     "Alleen plannen" : {
       "localizations" : {
         "en" : {
@@ -1179,22 +1163,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Berichten"
-          }
-        }
-      }
-    },
-    "Bestanden bewerken mag, commando's vragen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Editing files is allowed, commands ask"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bestanden bewerken mag, commando's vragen"
           }
         }
       }
@@ -1889,22 +1857,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edits automatisch"
-          }
-        }
-      }
-    },
-    "Een classifier beoordeelt acties; twijfel komt bij jou" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A classifier judges actions; doubtful ones come to you"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Een classifier beoordeelt acties; twijfel komt bij jou"
           }
         }
       }
@@ -4019,22 +3971,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Question"
-          }
-        }
-      }
-    },
-    "Vraag bij elke bewerking en elk commando" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask for every edit and every command"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vraag bij elke bewerking en elk commando"
           }
         }
       }

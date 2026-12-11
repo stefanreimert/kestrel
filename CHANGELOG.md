@@ -48,6 +48,7 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   standaard aan. In de Review staat een knop *Code opruimen*, en bij *Controles* wat elke stap opleverde (klik voor
   het hele antwoord). *Commit en PR…* toont ook welke agents al zijn samengevoegd, en waarschuwt als er nog een loopt
   of niet is samengevoegd: dat werk komt niet in de PR.
+- *Veilige commando's vanzelf toestaan* noemt *Handmatig* niet meer: die modus is er niet meer.
 
 ## [0.10.1] - Ophalen van GitHub
 

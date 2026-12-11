@@ -5,8 +5,8 @@ import Testing
 /// Approvals, questions and plans through SessionManager, with the fake `claude` replaying stdio recordings.
 @MainActor
 @Suite struct ApprovalFlowTests {
-    func start(_ h: SessionHarness, mode: PermissionMode = .default, worktree: Int = 0) throws -> Int64 {
-        try h.manager.startSession(worktreeId: h.worktrees[worktree].id!, prompt: "Doe iets", model: .haiku, mode: mode).id!
+    func start(_ h: SessionHarness, worktree: Int = 0) throws -> Int64 {
+        try h.manager.startSession(worktreeId: h.worktrees[worktree].id!, prompt: "Doe iets", model: .haiku).id!
     }
 
     func firstRequest(_ h: SessionHarness, _ id: Int64) async throws -> PendingRequest {
@@ -14,7 +14,7 @@ import Testing
         return try #require(h.manager.runtime(id)?.pending.first)
     }
 
-    /// *Veilige commando's vanzelf toestaan* (fase 10): `echo hallo > a.txt` in the worktree needs no card…
+    /// *Veilige commando's vanzelf toestaan* (fase 10): `echo hallo > a.txt` in the worktree needs no card.
     @Test func safeCommandsAreAllowedWithoutACard() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("stdio-deny.jsonl"))
         var settings = try h.database.settings()
@@ -22,25 +22,13 @@ import Testing
         try h.database.save(settings)
         var events: [Attention] = []
         h.manager.onAttention = { events.append($0) }
-        let id = try start(h, mode: .acceptEdits)
+        let id = try start(h)
         try await h.wait("allowed") { h.sentLines.contains { $0.contains("control_response") } }
         let answer = try #require(h.sentLines.first { $0.contains("control_response") })
         #expect(answer.contains(#""behavior":"allow""#))
         #expect(events.isEmpty)
         #expect(try h.database.pendingRequests(sessionId: id).isEmpty)
         #expect(h.manager.runtime(id)?.log.entries.contains { $0.summary.contains("automatisch toegestaan (veilig commando)") } == true)
-        await h.manager.shutdown()
-    }
-
-    /// …but *Handmatig* keeps asking.
-    @Test func manualModeStillAsksForSafeCommands() async throws {
-        let h = try await SessionHarness(fixture: Fixtures.cli("stdio-deny.jsonl"))
-        var settings = try h.database.settings()
-        settings.preferences.autoAllowSafe = true
-        try h.database.save(settings)
-        let id = try start(h, mode: .default)
-        let record = try await firstRequest(h, id)
-        #expect(record.request.command == "echo hallo > a.txt")
         await h.manager.shutdown()
     }
 
@@ -96,18 +84,21 @@ import Testing
     /// *Plan-akkoord in auto mode*). The recording is from before auto mode; its status line says `auto` here.
     @Test func planApprovalLeavesTheModeToTheCLI() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("stdio-plan-setmode.jsonl"))
-        let lines = try Fixtures.lines("stdio-plan-setmode.jsonl").map {
+        // Claude goes into plan mode itself (`EnterPlanMode`); the CLI says so in a `system/status`.
+        var lines = try Fixtures.lines("stdio-plan-setmode.jsonl").map {
             $0.replacingOccurrences(of: #""permissionMode":"acceptEdits""#, with: #""permissionMode":"auto""#)
         }
+        lines.insert(#"{"type":"system","subtype":"status","status":null,"permissionMode":"plan"}"#, at: 1)
         h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = try h.fixture("plan-auto.jsonl", lines).path
         h.restart()
-        let id = try start(h, mode: .plan)
+        let id = try start(h)
         let record = try await firstRequest(h, id)
         #expect(record.kind == .plan)
+        #expect(h.manager.session(id)?.permissionMode == .plan)
         #expect(record.request.plan?.contains("plan.txt") == true)
         #expect(h.manager.answer(record.id!, record.request.approvingPlan(), summary: "Plan akkoord"))
         try await h.wait("turn ends") { h.status(id) == .idle }
-        #expect(h.launches.first?.contains("--permission-mode plan --permission-prompt-tool stdio") == true)
+        #expect(h.launches.first?.contains("--permission-mode auto --permission-prompt-tool stdio") == true)
         let answer = try #require(h.sentLines.first { $0.contains("control_response") })
         #expect(answer.contains(#""behavior":"allow""#) && answer.contains("updatedInput"))
         #expect(!answer.contains("setMode") && !answer.contains("updatedPermissions"))
@@ -151,7 +142,7 @@ import Testing
         repo.allowRules = ["Bash(ls)"]
         try h.database.update(repo)
 
-        let id = try start(h, mode: .auto)
+        let id = try start(h)
         let record = try await firstRequest(h, id)
         let runtime = try #require(h.manager.runtime(id))
         #expect(runtime.conversation.items.contains { $0.kind == .notice(.blocked(action: "Bash(rm -rf build)", reason: "[Undermining Oversight]")) })

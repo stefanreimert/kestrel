@@ -75,7 +75,7 @@ public struct AgentLauncher {
             try worktrees.database.update(worktree)
         }
         let session = try sessions.startSession(
-            worktreeId: worktree.id!, prompt: text, images: message.images, model: draft.model, mode: .auto, held: true)
+            worktreeId: worktree.id!, prompt: text, images: message.images, model: draft.model, held: true)
         return Prepared(worktree: worktree, session: session, fetchWarning: created.fetchWarning)
     }
 }

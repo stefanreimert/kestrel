@@ -284,17 +284,17 @@ public final class SessionManager {
 
     // MARK: Actions
 
-    /// Creates a session with `prompt` as its first message. It starts at once when a slot is free (or
-    /// `waitForSlot` is false), otherwise it waits in the queue.
+    /// Creates a session with `prompt` as its first message, in auto mode like every agent (spec, *Toestemming*). It
+    /// starts at once when a slot is free (or `waitForSlot` is false), otherwise it waits in the queue.
     @discardableResult
     public func startSession(
-        worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode = .standard,
+        worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice,
         waitForSlot: Bool = true, held: Bool = false
     ) throws -> Session {
         let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let now = Date()
         var session = Session(
-            worktreeId: worktreeId, title: Session.title(for: text), model: model, permissionMode: mode,
+            worktreeId: worktreeId, title: Session.title(for: text), model: model, permissionMode: .standard,
             status: .queued, startedAt: now,
             pendingMessage: text.isEmpty ? nil : text, queuedAt: now)
         session = try database.insert(session)
@@ -676,11 +676,11 @@ public final class SessionManager {
         }
     }
 
-    /// A Bash command SafeCommandClassifier calls safe, while *Veilige commando's vanzelf toestaan* is on. *Handmatig*
-    /// keeps asking for everything, as you chose; plan mode runs nothing.
+    /// A Bash command SafeCommandClassifier calls safe, while *Veilige commando's vanzelf toestaan* is on. Plan mode
+    /// runs nothing.
     private func isSafeCommandToAllow(_ permission: PermissionRequest, sessionId: Int64) -> Bool {
         guard permission.toolName == "Bash", let settings = try? database.settings(), settings.preferences.autoAllowSafe,
-              let session = session(sessionId), session.permissionMode != .default, session.permissionMode != .plan,
+              let session = session(sessionId), session.permissionMode != .plan,
               let worktree = try? database.worktree(id: session.worktreeId) else { return false }
         return SafeCommandClassifier.classify(permission, worktree: worktree.path).isSafe
     }

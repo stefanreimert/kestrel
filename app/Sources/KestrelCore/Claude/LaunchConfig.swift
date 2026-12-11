@@ -18,15 +18,6 @@ public enum PermissionMode: String, Codable, CaseIterable, Sendable, Identifiabl
         }
     }
 
-    public var explanation: String {
-        switch self {
-        case .default: localized("Vraag bij elke bewerking en elk commando")
-        case .acceptEdits: localized("Bestanden bewerken mag, commando's vragen")
-        case .auto: localized("Een classifier beoordeelt acties; twijfel komt bij jou")
-        case .plan: localized("Alleen lezen en een plan maken, niets wijzigen")
-        }
-    }
-
     /// The mode every session starts with: auto mode, with no choice per session (spec, *Toestemming*). Claude can go
     /// into plan mode itself; a plan approval brings it back to auto mode.
     public static let standard = PermissionMode.auto

@@ -12720,12 +12720,12 @@
         }
       }
     },
-    "ls, cat, git status, tests en lint uit de repo. Niet bij Handmatig en Alleen plannen." : {
+    "ls, cat, git status, tests en lint uit de repo. Niet als Claude alleen een plan maakt." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ls, cat, git status, tests and lint from the repo. Not in Manual and Plan only."
+            "value" : "ls, cat, git status, tests and lint from the repo. Not while Claude is only making a plan."
           }
         }
       }
