@@ -199,22 +199,32 @@ import Testing
 
 /// Instellingen of fase 10: one JSON column that survives missing and unknown fields.
 @Suite struct PreferencesTests {
+    /// New agents get Opus unless a model was stored: an older installation keeps the Sonnet it saved.
+    @Test func newAgentsGetOpusUnlessAModelWasStored() throws {
+        let fresh = try JSONDecoder().decode(AppPreferences.self, from: Data(#"{"stayInMenuBar":true}"#.utf8))
+        #expect(fresh.featureModel == .opus)
+        #expect(fresh.delegateModel == .sonnet)
+        let stored = try JSONDecoder().decode(AppPreferences.self, from: Data(#"{"featureModel":"sonnet"}"#.utf8))
+        #expect(stored.featureModel == .sonnet)
+    }
+
     @Test func defaultsAndRoundTrip() throws {
         let dir = try TempDir()
         let db = try AppDatabase.open(paths: AppPaths(supportDirectory: dir.url))
         var settings = try db.settings()
         #expect(settings.preferences == AppPreferences())
-        #expect(settings.preferences.featureModel == .sonnet)
+        #expect(settings.preferences.featureModel == .opus)
+        #expect(settings.preferences.delegateModel == .sonnet)
         #expect(settings.preferences.notifies(.review))
 
-        settings.preferences.featureModel = .opus
+        settings.preferences.featureModel = .haiku
         settings.preferences.set(.review, on: false)
         settings.preferences.set(.limit, on: false)
         settings.preferences.set(.limit, on: false)
         settings.preferences.welcomedClaudeVersion = "2.1.332"
         try db.save(settings)
         let again = try db.settings().preferences
-        #expect(again.featureModel == .opus)
+        #expect(again.featureModel == .haiku)
         #expect(again.mutedNotifications == [.limit, .review])
         #expect(!again.notifies(.review))
         #expect(again.welcomedClaudeVersion == "2.1.332")

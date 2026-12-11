@@ -4,6 +4,12 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.13.5] - Opus voor nieuwe agents
+
+- Een nieuwe agent krijgt standaard Opus, zoals Claude Code zelf. Uitbestede agents blijven op Sonnet: zij doen
+  afgebakende deeltaken. Heeft je installatie al een model bewaard, dan blijft dat staan; kies Opus in Instellingen ›
+  Agents › *Nieuwe agents*.
+
 ## [0.13.4] - Eenvoudiger installeren en bijwerken
 
 - `scripts/bootstrap.sh` zet Kestrel in één keer op een nieuwe Mac: het installeert wat ontbreekt (Command Line
