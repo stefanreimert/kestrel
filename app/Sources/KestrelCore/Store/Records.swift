@@ -1,14 +1,15 @@
 import Foundation
 import GRDB
 
-/// The Claude model a session starts with, as the CLI alias.
+/// The Claude model a session starts with, as the CLI alias (NOTES, *Standaardmodel van Claude Code*). Heaviest first.
 public enum ModelChoice: String, Codable, CaseIterable, Sendable, Identifiable {
-    case opus, sonnet, haiku
+    case fable, opus, sonnet, haiku
 
     public var id: String { rawValue }
 
     public var displayName: String {
         switch self {
+        case .fable: "Fable 5.2"
         case .opus: "Opus 5.5"
         case .sonnet: "Sonnet 5.5"
         case .haiku: "Haiku 5.5"
@@ -18,6 +19,7 @@ public enum ModelChoice: String, Codable, CaseIterable, Sendable, Identifiable {
     /// The short name, as in the plan: "Opus".
     public var shortName: String {
         switch self {
+        case .fable: "Fable"
         case .opus: "Opus"
         case .sonnet: "Sonnet"
         case .haiku: "Haiku"
@@ -31,9 +33,10 @@ public enum ModelChoice: String, Codable, CaseIterable, Sendable, Identifiable {
         self = choice
     }
 
-    /// Opus costs most, Haiku least.
+    /// Fable costs most, Haiku least.
     public var weight: Int {
         switch self {
+        case .fable: 4
         case .opus: 3
         case .sonnet: 2
         case .haiku: 1

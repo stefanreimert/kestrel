@@ -92,7 +92,7 @@ public final class AgentHost: SessionHost {
                 "properties": [
                     "name": ["type": "string", "description": .string(localized("Korte naam, uniek onder je agents, bijv. tests"))],
                     "prompt": ["type": "string", "description": .string(localized("De opdracht, volledig: de agent weet verder niets van jouw gesprek"))],
-                    "model": ["type": "string", "enum": ["opus", "sonnet", "haiku"],
+                    "model": ["type": "string", "enum": .array(ModelChoice.allCases.map { .string($0.rawValue) }),
                               "description": .string(localized("Optioneel; anders het model voor uitbestede agents uit Instellingen"))],
                     "effort": ["type": "string", "enum": .array(EffortLevel.allCases.map { .string($0.rawValue) }),
                                "description": .string(localized("Optioneel; anders dezelfde effort als jij"))],

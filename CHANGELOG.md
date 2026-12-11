@@ -4,6 +4,14 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.13.6] - Fable als keuze
+
+- Fable 5.2 staat nu tussen de modellen: in Instellingen › Agents en › Toezicht, en per agent in de chat. Het is het
+  zwaarste model, voor het moeilijkste en langste werk, en het gebruikt je limiet het snelst. Een agent mag ook Fable
+  noemen als hij werk uitbesteedt.
+- In de modelkeuze staat nu waar elk model voor is: Fable voor het zwaarste en langste werk, Opus voor de meeste taken,
+  Sonnet voor afgebakende taken, Haiku snel en licht. Gebruik toont Fable in oranje.
+
 ## [0.13.5] - Opus voor nieuwe agents
 
 - Een nieuwe agent krijgt standaard Opus, zoals Claude Code zelf. Uitbestede agents blijven op Sonnet: zij doen

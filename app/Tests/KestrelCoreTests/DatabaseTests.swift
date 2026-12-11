@@ -197,6 +197,30 @@ import Testing
     }
 }
 
+/// The models Kestrel offers: the CLI aliases, heaviest first (NOTES, *Standaardmodel van Claude Code*).
+@Suite struct ModelChoiceTests {
+    @Test func fableIsTheHeaviestChoice() {
+        #expect(ModelChoice.allCases == [.fable, .opus, .sonnet, .haiku])
+        #expect(ModelChoice.allCases.map(\.weight) == [4, 3, 2, 1])
+        #expect(ModelChoice.fable.rawValue == "fable")
+        #expect(ModelChoice.fable.displayName == "Fable 5.2")
+    }
+
+    /// The model in the stream is the full name, sometimes with a context suffix.
+    @Test func readsTheModelFromTheStream() {
+        #expect(ModelChoice(cliModel: "claude-fable-5-2") == .fable)
+        #expect(ModelChoice(cliModel: "claude-opus-5-5[1m]") == .opus)
+        #expect(ModelChoice(cliModel: "fable") == .fable)
+        #expect(ModelChoice(cliModel: "claude-sonnet-5-5") == .sonnet)
+        #expect(ModelChoice(cliModel: "something-else") == nil)
+    }
+
+    @Test func aStoredFableComesBack() throws {
+        let preferences = try JSONDecoder().decode(AppPreferences.self, from: Data(#"{"featureModel":"fable"}"#.utf8))
+        #expect(preferences.featureModel == .fable)
+    }
+}
+
 /// Instellingen of fase 10: one JSON column that survives missing and unknown fields.
 @Suite struct PreferencesTests {
     /// New agents get Opus unless a model was stored: an older installation keeps the Sonnet it saved.
