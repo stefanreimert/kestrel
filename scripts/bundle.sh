@@ -9,22 +9,7 @@
 #   KESTREL_SOURCE     the checkout the app updates from (default: this checkout); in Info.plist
 #   KESTREL_BUNDLE_ID  bundle identifier (default: local.kestrel.Kestrel); an update keeps the
 #                      identifier of the app it replaces
-#
-# An app from before the name Kestrel (0.8.0 and older) updates with its own variables and expects the app under
-# its old name in <output-dir>. It gets that, with Kestrel inside; at its first start Kestrel renames itself
-# (NameMigration.swift).
 set -euo pipefail
-
-OLD_NAME=Kestrel
-OLD_BUNDLE_ID=local.kestrel.Kestrel
-APP_NAME=Kestrel
-if [ -z "${KESTREL_SOURCE:-}${KESTREL_BUNDLE_ID:-}" ] && [ -n "${KESTREL_SOURCE:-}${KESTREL_BUNDLE_ID:-}" ]; then
-  KESTREL_SOURCE="${KESTREL_SOURCE:-}"
-  KESTREL_BUNDLE_ID="${KESTREL_BUNDLE_ID:-}"
-  # The old app's own identifier becomes Kestrel's; a trial install keeps its own.
-  [ "$KESTREL_BUNDLE_ID" = "$OLD_BUNDLE_ID" ] && KESTREL_BUNDLE_ID=""
-  APP_NAME="$OLD_NAME"
-fi
 
 CONFIG="${1:?gebruik: bundle.sh <debug|release> <output-dir>}"
 OUT="${2:?gebruik: bundle.sh <debug|release> <output-dir>}"
@@ -41,7 +26,7 @@ echo "→ Bouwen ($CONFIG, versie $VERSION)…" >&2
 swift build -c "$CONFIG" --package-path "$PACKAGE" --product Kestrel >&2
 BIN_DIR="$(swift build -c "$CONFIG" --package-path "$PACKAGE" --show-bin-path)"
 
-APP="$OUT/$APP_NAME.app"
+APP="$OUT/Kestrel.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/Kestrel" "$APP/Contents/MacOS/Kestrel"
