@@ -125,4 +125,32 @@ struct WorkspaceTests {
         #expect(workspace.node(worktreeId: 101) == nil)
         #expect(workspace.node(worktreeId: 300) == nil)
     }
+
+    // MARK: New agents (fase 6, herzien, taak 3)
+
+    @Test func aNewAgentIsOnTopOfItsProjectUntilItsFirstMessage() {
+        var s = busy()
+        var older = AgentDraft(projectId: 1, repoId: 1, model: .sonnet, createdAt: at(10))
+        older.isStarting = true
+        let newer = AgentDraft(projectId: 1, repoId: 1, name: "Export", model: .haiku, createdAt: at(11))
+        s.drafts = [older, newer]
+        let bus = Workspace(s).project(1)!
+        #expect(bus.nodes.map(\.title).prefix(3) == ["Export", "Nieuwe agent", "Oud ding"])
+        #expect(bus.nodes[0].state == .new && bus.nodes[0].model == .haiku && bus.nodes[0].sessionId == nil)
+        #expect(bus.nodes[0].now == "wacht op je eerste bericht")
+        #expect(bus.nodes[1].now == "maakt de worktree…")
+        #expect(bus.nodes[0].id == AgentNode.Kind.draft(newer.id).nodeId)
+        #expect(!AgentState.new.isQuiet)
+        #expect(Workspace(s).waiting.allSatisfy { !$0.nodeId.hasPrefix("draft-") })
+    }
+
+    @Test func anAgentWithANameShowsItAndSaysWhenItsSetupRuns() {
+        var s = busy()
+        s.worktrees[1].name = "Vertraging"
+        s.settingUp = [101]
+        let node = Workspace(s).node(worktreeId: 101)!
+        #expect(node.title == "Vertraging")
+        #expect(node.now == "setup-script loopt")
+        #expect(Workspace(s).node(worktreeId: 100)?.title == "Passkeys")
+    }
 }

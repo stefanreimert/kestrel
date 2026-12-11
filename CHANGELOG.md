@@ -18,6 +18,12 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   gesprek met Toezicht beginnen opnieuw; de back-up heeft ze nog. *Vorige versie terugzetten* opent deze database
   niet meer: zet dan ook de back-up terug.
 - *Worktrees automatisch bijwerken* hoort nu bij de repo zelf.
+- **Nieuwe agent** (⌘N, of het plusje achter een project): een lege chat bovenaan het project, zonder keuzevenster.
+  Geef hem een naam als je wilt; onder het veld kies je de basis (*vanaf main* of een andere branch), het model en,
+  bij een project met meer repo's, de repo. Bij je eerste bericht maakt Kestrel de worktree met een branch
+  `kestrel/<naam>` (uit de naam, of anders uit het bericht; bestaat die al, dan `-2`, `-3`, …), een vrije poort, draait
+  het setup-script en start dan de agent in auto mode. *Weggooien* haalt een lege agent weg; er is dan nog niets
+  gemaakt.
 
 ## [0.10.1] - Ophalen van GitHub
 

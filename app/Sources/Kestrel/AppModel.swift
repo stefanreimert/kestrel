@@ -18,6 +18,8 @@ final class AppModel {
         case session(Int64)
         /// A subagent or background command of a session (PLAN, fase 8).
         case subagent(sessionId: Int64, taskId: String)
+        /// A new agent before its first message (Nieuw.html).
+        case draft(UUID)
     }
 
     /// What the middle column shows (PLAN, fase 7): Toezicht, *Voor jou* or a project.
@@ -47,6 +49,8 @@ final class AppModel {
     /// Output of setup scripts that are running now.
     private(set) var liveSetupLogs: [Int64: [String]] = [:]
     private(set) var runningSetups: Set<Int64> = []
+    /// New agents before their first message, newest last. Only in memory: they hold nothing but a name.
+    private(set) var drafts: [AgentDraft] = []
     private(set) var busyWorktrees: Set<Int64> = []
 
     var selection: Selection? = .toezicht
@@ -238,6 +242,8 @@ final class AppModel {
         snapshot.repos = repos
         snapshot.projectOfRepo = projectOfRepo
         snapshot.worktrees = worktrees.values.flatMap { $0 }
+        snapshot.drafts = drafts
+        snapshot.settingUp = runningSetups
         if let sessions {
             snapshot.sessions = sessions.sessions
             snapshot.requests = sessions.openRequests
@@ -269,6 +275,7 @@ final class AppModel {
     func selection(for node: AgentNode) -> Selection {
         switch node.kind {
         case .feature(let worktreeId): node.sessionId.map(Selection.session) ?? .worktree(worktreeId)
+        case .draft(let id): .draft(id)
         }
     }
 
@@ -361,6 +368,8 @@ final class AppModel {
         if case .session(let id) = selection, session(id: id) == nil { selection = nil }
         if case .repo(let id) = selection, repo(id: id) == nil { selection = nil }
         if case .project(let id) = selection, project(id: id) == nil { selection = .toezicht }
+        drafts.removeAll { draft in projectOfRepo[draft.repoId] != draft.projectId }
+        if case .draft(let id) = selection, draft(id: id) == nil { selection = nil }
         if case .project(let id) = scope, project(id: id) == nil { show(.toezicht) }
         updateWatchers()
         Task { await refreshStatus() }
@@ -635,6 +644,85 @@ final class AppModel {
 
     func openInFinder(_ url: URL) {
         NSWorkspace.shared.open(url)
+    }
+
+    // MARK: New agents
+
+    func draft(id: UUID) -> AgentDraft? {
+        drafts.first { $0.id == id }
+    }
+
+    /// The project ⌘N makes a new agent in: the one in view, else the one of what is selected, else the first.
+    var projectForNewAgent: Int64? {
+        if case .project(let id) = scope { return id }
+        let workspace = workspace
+        let selected: Int64? = switch selection {
+        case .session(let id), .subagent(let id, _): workspace.node(sessionId: id)?.projectId
+        case .worktree(let id): workspace.node(worktreeId: id)?.projectId
+        case .draft(let id): draft(id: id)?.projectId
+        case .project(let id): id
+        default: nil
+        }
+        return selected ?? workspace.projects.first?.id
+    }
+
+    /// The plus behind a project and ⌘N: an empty chat in the project (spec, *Hoofdagent en uitbestede agents*).
+    /// An empty one that is already there is reused.
+    func newAgent(projectId: Int64) {
+        let repos = repos(projectId: projectId)
+        guard let repo = repos.first, let repoId = repo.id else {
+            errorMessage = String(localized: "Dit project heeft nog geen repo. Voeg er eerst een toe.")
+            return
+        }
+        showInTree(projectId: projectId)
+        if let unused = drafts.last(where: { $0.projectId == projectId && $0.trimmedName.isEmpty && !$0.isStarting }) {
+            selection = .draft(unused.id)
+            return
+        }
+        let draft = AgentDraft(projectId: projectId, repoId: repoId, model: settings.preferences.featureModel)
+        drafts.append(draft)
+        selection = .draft(draft.id)
+    }
+
+    func update(_ draft: AgentDraft) {
+        guard let index = drafts.firstIndex(where: { $0.id == draft.id }) else { return }
+        drafts[index] = draft
+    }
+
+    func discard(_ draft: AgentDraft) {
+        drafts.removeAll { $0.id == draft.id }
+        if selection == .draft(draft.id) { selection = .project(draft.projectId) }
+    }
+
+    /// The first message: worktree, branch and port, then the setup script, then the session in auto mode. False
+    /// when it did not work; the draft stays, with the message still in its field.
+    func start(_ draft: AgentDraft, message: UserMessage) async -> Bool {
+        guard let worktreeService, let sessions, let repo = repo(id: draft.repoId),
+              var current = self.draft(id: draft.id), !current.isStarting else { return false }
+        current = draft
+        current.isStarting = true
+        update(current)
+        do {
+            let prepared = try await AgentLauncher(worktrees: worktreeService, sessions: sessions)
+                .prepare(current, message: message, repo: repo)
+            let shown = selection == .draft(draft.id)
+            drafts.removeAll { $0.id == draft.id }
+            if shown, let id = prepared.session.id { selection = .session(id) }
+            reload()
+            signalMonitor?.scheduleScan(repoId: repo.id!)
+            if let warning = prepared.fetchWarning { show(warning) }
+            Task {
+                if prepared.worktree.setupState == .pending { await runSetup(prepared.worktree) }
+                if let id = prepared.session.id { sessions.release(id) }
+                updateKeepAwake()
+            }
+            return true
+        } catch {
+            current.isStarting = false
+            update(current)
+            errorMessage = error.localizedDescription
+            return false
+        }
     }
 
     // MARK: Sessions

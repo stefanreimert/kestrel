@@ -131,6 +131,8 @@ public final class SessionManager {
     @ObservationIgnored public var onStatusChanged: (@MainActor (Session, _ previous: SessionStatus) -> Void)?
     /// Drives the sessions it hosts: their launch, tools and permission requests.
     @ObservationIgnored public weak var host: (any SessionHost)?
+    /// Queued sessions that may not start yet: a new agent waits for its setup script (`release`).
+    public private(set) var held: Set<Int64> = []
     /// Callers of `ask` waiting for the end of a turn, by session.
     @ObservationIgnored private var turnWaiters: [Int64: [UUID: CheckedContinuation<String?, Never>]] = [:]
 
@@ -287,7 +289,7 @@ public final class SessionManager {
     @discardableResult
     public func startSession(
         worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode,
-        waitForSlot: Bool = true
+        waitForSlot: Bool = true, held: Bool = false
     ) throws -> Session {
         let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let now = Date()
@@ -301,12 +303,20 @@ public final class SessionManager {
         sessions.append(session)
         let runtime = runtimeFor(session.id!)
         runtime.loaded = true
-        if !waitForSlot, pausedUntil == nil {
+        if held {
+            self.held.insert(session.id!)
+        } else if !waitForSlot, pausedUntil == nil {
             launch(session.id!)
         } else {
             pump()
         }
         return self.session(session.id!) ?? session
+    }
+
+    /// Lets a held session start: it takes its place in the queue.
+    public func release(_ id: Int64) {
+        guard held.remove(id) != nil else { return }
+        pump()
     }
 
     /// Sends a follow-up. During a turn it waits for the `result`; without a process the session is resumed.
@@ -752,7 +762,7 @@ public final class SessionManager {
         var active = activeCount
         for session in queue {
             guard active < limit else { break }
-            guard let id = session.id, runtimes[id]?.process == nil else { continue }
+            guard let id = session.id, runtimes[id]?.process == nil, !held.contains(id) else { continue }
             // Near the subscription limit Toezicht holds new agents back (Gebruik › Bij het limiet).
             if let mayLaunch, !mayLaunch(session) { continue }
             launch(id)

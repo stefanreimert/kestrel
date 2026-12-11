@@ -58,6 +58,16 @@ struct AgentTreeView: View {
                 Text(meta).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)
+            if case .project(let id) = model.scope {
+                Button {
+                    model.newAgent(projectId: id)
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .controlSize(.small)
+                .help("Nieuwe agent (⌘N)")
+                .accessibilityLabel("Nieuwe agent")
+            }
             Toggle("Alleen wat loopt", isOn: $model.onlyRunning)
                 .toggleStyle(.button)
                 .controlSize(.small)
@@ -200,6 +210,11 @@ struct AgentTreeView: View {
                 toggle(node.id)
             }
             .tag(model.selection(for: node))
+            .contextMenu {
+                if case .draft(let id) = node.kind, let draft = model.draft(id: id), !draft.isStarting {
+                    Button("Weggooien") { model.discard(draft) }
+                }
+            }
         }
     }
 
@@ -214,6 +229,7 @@ struct AgentTreeView: View {
         switch model.selection {
         case .session(let id), .subagent(let id, _): workspace.node(sessionId: id)
         case .worktree(let id): workspace.node(worktreeId: id)
+        case .draft(let id): workspace.node(id: AgentNode.Kind.draft(id).nodeId)
         default: nil
         }
     }
@@ -464,6 +480,7 @@ struct WaitingStrip: View {
 extension AgentState {
     var tint: Color {
         switch self {
+        case .new: .secondary
         case .idle, .done, .merged: .gray
         case .queued: .gray
         case .running: .signalGreen

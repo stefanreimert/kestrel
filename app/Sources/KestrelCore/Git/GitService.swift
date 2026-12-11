@@ -119,6 +119,13 @@ public struct GitService: Sendable {
         try await refExists("refs/heads/" + name, in: repo)
     }
 
+    /// The local branches, newest commit first.
+    public func localBranches(_ repo: URL) async throws -> [String] {
+        let out = try await checked(["for-each-ref", "--sort=-committerdate", "--format=%(refname:short)", "refs/heads/"],
+                                    in: repo)
+        return out.split(whereSeparator: \.isNewline).map(String.init).filter { !$0.isEmpty }
+    }
+
     // MARK: Network
 
     public func fetch(_ repo: URL, remote: String = "origin") async throws {

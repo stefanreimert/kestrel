@@ -27,6 +27,22 @@
         }
       }
     },
+    "%@ bestaat niet in deze repo. Kies een andere basis." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ does not exist in this repo. Choose another base."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bestaat niet in deze repo. Kies een andere basis."
+          }
+        }
+      }
+    },
     "%@ en %@ wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen." : {
       "localizations" : {
         "en" : {
@@ -2355,6 +2371,22 @@
         }
       }
     },
+    "Nieuw" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuw"
+          }
+        }
+      }
+    },
     "Nieuw conflict tussen worktrees" : {
       "localizations" : {
         "en" : {
@@ -2371,6 +2403,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Project…"
+          }
+        }
+      }
+    },
+    "Nieuwe agent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New agent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe agent"
           }
         }
       }
@@ -3755,6 +3803,22 @@
         }
       }
     },
+    "maakt de worktree…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "making the worktree…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "maakt de worktree…"
+          }
+        }
+      }
+    },
     "modus %@" : {
       "localizations" : {
         "en" : {
@@ -4005,6 +4069,22 @@
         }
       }
     },
+    "setup-script loopt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "setup script running"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "setup-script loopt"
+          }
+        }
+      }
+    },
     "stabiel" : {
       "localizations" : {
         "en" : {
@@ -4123,6 +4203,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "wacht %@"
+          }
+        }
+      }
+    },
+    "wacht op je eerste bericht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "waiting for your first message"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wacht op je eerste bericht"
           }
         }
       }

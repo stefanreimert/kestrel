@@ -2348,6 +2348,22 @@
         }
       }
     },
+    "Bij je eerste bericht krijgt de agent een eigen worktree, branch en poort. De naam van de branch komt uit de naam of uit wat je schrijft." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With your first message the agent gets its own worktree, branch and port. The branch name comes from the name or from what you write."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bij je eerste bericht krijgt de agent een eigen worktree, branch en poort. De naam van de branch komt uit de naam of uit wat je schrijft."
+          }
+        }
+      }
+    },
     "Bij opstarten en daarna elke 6 uur" : {
       "localizations" : {
         "en" : {
@@ -3558,6 +3574,22 @@
         }
       }
     },
+    "De repo waar de worktree van de agent in komt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The repo the agent's worktree goes in"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De repo waar de worktree van de agent in komt"
+          }
+        }
+      }
+    },
     "De sessie is gearchiveerd" : {
       "localizations" : {
         "en" : {
@@ -3738,6 +3770,22 @@
         }
       }
     },
+    "Deze nieuwe agent weghalen; er is nog niets gemaakt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove this new agent; nothing has been made yet"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze nieuwe agent weghalen; er is nog niets gemaakt"
+          }
+        }
+      }
+    },
     "Deze repo brengt geen Claude-instellingen, hooks of MCP-servers mee." : {
       "localizations" : {
         "en" : {
@@ -3886,6 +3934,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This project has no repo left. Add one, or remove the project in Project Settings."
+          }
+        }
+      }
+    },
+    "Dit project heeft nog geen repo. Voeg er eerst een toe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This project has no repo yet. Add one first."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit project heeft nog geen repo. Voeg er eerst een toe."
           }
         }
       }
@@ -5154,6 +5218,22 @@
         }
       }
     },
+    "Het model van deze agent; je kunt het later in de chat wisselen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This agent's model; you can switch it later in the chat"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het model van deze agent; je kunt het later in de chat wisselen"
+          }
+        }
+      }
+    },
     "Het plan is afgewezen. Maak geen nieuw plan en wacht op mijn volgende bericht." : {
       "localizations" : {
         "en" : {
@@ -5510,6 +5590,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invoer"
+          }
+        }
+      }
+    },
+    "Is het werk groot, dan besteedt hij delen uit aan agents met een eigen worktree. Je ziet ze links onder hem verschijnen. Aan het eind maakt hij één PR." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the work is big, it delegates parts to agents with their own worktree. You see them appear under it on the left. At the end it makes one PR."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is het werk groot, dan besteedt hij delen uit aan agents met een eigen worktree. Je ziet ze links onder hem verschijnen. Aan het eind maakt hij één PR."
           }
         }
       }
@@ -6002,6 +6098,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Color in the sidebar"
+          }
+        }
+      }
+    },
+    "Klik op een agent om alles te zien wat Claude doet, zoals in de terminal." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click an agent to see everything Claude does, as in the terminal."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik op een agent om alles te zien wat Claude doet, zoals in de terminal."
           }
         }
       }
@@ -6676,6 +6788,22 @@
         }
       }
     },
+    "Naam van de agent, voor jezelf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name of the agent, for yourself"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naam van de agent, voor jezelf"
+          }
+        }
+      }
+    },
     "Naam, map en standaardbranch mogen niet leeg zijn." : {
       "localizations" : {
         "en" : {
@@ -7022,6 +7150,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Project…"
+          }
+        }
+      }
+    },
+    "Nieuwe agent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New agent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe agent"
+          }
+        }
+      }
+    },
+    "Nieuwe agent (⌘N)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New agent (⌘N)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe agent (⌘N)"
+          }
+        }
+      }
+    },
+    "Nieuwe agent in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New agent in %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe agent in %@"
           }
         }
       }
@@ -9206,6 +9382,22 @@
         }
       }
     },
+    "Start" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
     "Start in een terminaltab van de worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT" : {
       "localizations" : {
         "en" : {
@@ -9234,6 +9426,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start sessie"
+          }
+        }
+      }
+    },
+    "Starten (↩ of ⌘↩; ⌥↩ voor een nieuwe regel)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start (↩ or ⌘↩; ⌥↩ for a new line)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starten (↩ of ⌘↩; ⌥↩ voor een nieuwe regel)"
           }
         }
       }
@@ -10088,6 +10296,22 @@
         }
       }
     },
+    "Typ wat je wilt, of plak een link, een issue of tekst van een collega." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type what you want, or paste a link, an issue or a colleague's text."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typ wat je wilt, of plak een link, een issue of tekst van een collega."
+          }
+        }
+      }
+    },
     "Uit CHANGELOG.md" : {
       "localizations" : {
         "en" : {
@@ -10688,6 +10912,22 @@
         }
       }
     },
+    "Waar de branch van de agent begint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where the agent's branch starts"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waar de branch van de agent begint"
+          }
+        }
+      }
+    },
     "Waarom? Claude leest dit (optioneel)" : {
       "localizations" : {
         "en" : {
@@ -10856,6 +11096,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wat er gebeurt"
+          }
+        }
+      }
+    },
+    "Wat gaan we doen?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What are we going to do?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wat gaan we doen?"
           }
         }
       }
@@ -11318,6 +11574,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Worktree klaar · setup-script liep in %@%@"
+          }
+        }
+      }
+    },
+    "Worktree maken…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Making worktree…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree maken…"
           }
         }
       }
@@ -12130,6 +12402,22 @@
         }
       }
     },
+    "in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@"
+          }
+        }
+      }
+    },
     "instellingen" : {
       "localizations" : {
         "en" : {
@@ -12372,6 +12660,22 @@
         }
       }
     },
+    "nieuwe agent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "new agent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nieuwe agent"
+          }
+        }
+      }
+    },
     "nog geen gegevens van Claude Code" : {
       "localizations" : {
         "en" : {
@@ -12578,6 +12882,38 @@
         }
       }
     },
+    "snel en licht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fast and light"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "snel en licht"
+          }
+        }
+      }
+    },
+    "standaard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "standard"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "standaard"
+          }
+        }
+      }
+    },
     "standaardbranch %@" : {
       "localizations" : {
         "en" : {
@@ -12616,6 +12952,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "stopt…"
+          }
+        }
+      }
+    },
+    "vanaf %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vanaf %@"
           }
         }
       }
@@ -12678,6 +13030,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "searches projects, agents, branches and PRs"
+          }
+        }
+      }
+    },
+    "zwaar werk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heavy work"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zwaar werk"
           }
         }
       }
@@ -12904,6 +13272,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "↩ open"
+          }
+        }
+      }
+    },
+    "↩ start" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↩ start"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↩ start"
           }
         }
       }

@@ -128,6 +128,46 @@ import Testing
         #expect(entries.contains { $0.path == wt.path && $0.branch == "lokaal" })
     }
 
+    /// `kestrel/<naam>` from the name or the first message, made unique (spec, *Hoofdagent en uitbestede agents*).
+    @Test func newAgentsGetAFreeKestrelBranch() async throws {
+        let f = try await makeFixture()
+        #expect(try await f.service.freeBranch(for: "Valuta-omrekening", in: f.repo) == "kestrel/valuta-omrekening")
+        #expect(try await f.service.freeBranch(for: "Toon het bedrag in € op de détailpagina, graag vandaag nog", in: f.repo)
+                == "kestrel/toon-het-bedrag-in-op")
+        #expect(try await f.service.freeBranch(for: "!!!", in: f.repo) == "kestrel/agent")
+
+        _ = try await f.service.create(repo: f.repo, branch: "kestrel/valuta-omrekening")
+        try await TestTools.git(["push", "-q", "origin", "main:kestrel/valuta-omrekening-2"], in: f.checkout)
+        try await TestTools.git(["fetch", "-q"], in: f.checkout)
+        try await TestTools.git(["branch", "kestrel/valuta-omrekening-3"], in: f.checkout)
+        // Taken: a worktree, a branch on origin, a local branch.
+        #expect(try await f.service.freeBranch(for: "Valuta-omrekening", in: f.repo) == "kestrel/valuta-omrekening-4")
+    }
+
+    @Test func aNewAgentStartsFromTheChosenBase() async throws {
+        let f = try await makeFixture()
+        try await TestTools.git(["checkout", "-q", "-b", "feat/basis"], in: f.checkout)
+        try "basis\n".write(to: f.checkout.appendingPathComponent("basis.txt"), atomically: true, encoding: .utf8)
+        try await TestTools.git(["add", "-A"], in: f.checkout)
+        try await TestTools.git(["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "basis"],
+                                in: f.checkout)
+        try await TestTools.git(["push", "-q", "origin", "feat/basis"], in: f.checkout)
+        try await TestTools.git(["checkout", "-q", "-b", "alleen-lokaal"], in: f.checkout)
+        try await TestTools.git(["checkout", "-q", "main"], in: f.checkout)
+
+        #expect(await f.service.bases(for: f.repo) == ["origin/main", "origin/feat/basis", "alleen-lokaal"])
+
+        let made = try await f.service.create(repo: f.repo, branch: "kestrel/verder", startPoint: "origin/feat/basis").worktree
+        #expect(made.baseBranch == "origin/feat/basis")
+        #expect(FileManager.default.fileExists(atPath: made.url.appendingPathComponent("basis.txt").path))
+        let status = try await TestTools.gitService.status(made.url, compareRef: made.baseBranch)
+        #expect(status.ahead == 0)
+
+        await #expect(throws: WorktreeError.unknownBase("origin/weg")) {
+            _ = try await f.service.create(repo: f.repo, branch: "kestrel/nergens", startPoint: "origin/weg")
+        }
+    }
+
     @Test func listsMainCheckoutAndWorktrees() async throws {
         let f = try await makeFixture()
         let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
