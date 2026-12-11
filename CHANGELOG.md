@@ -4,6 +4,15 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- Opgeruimd voor het herziene ontwerp: doelen, de orchestrator, onderdelen, budgetten, het bord, *+ Nieuw* en
+  *Nieuwe sessie…* (⌥⌘N) zijn weg. De boom is per project een lijst agents, één per worktree. Een nieuwe agent
+  start met *Edits automatisch*; de keuze van de modus per sessie en de standaardmodus in Instellingen zijn weg.
+- *Nieuw project* heeft twee stappen: naam en repo's, dan vertrouwen en worktrees.
+- Het scherm met botsingen en mergevolgorde per repo is weg. De signalen per worktree (achterstand, conflicten,
+  bijwerken) staan nog in de inspector; Toezicht telt per repo wat aandacht vraagt.
+- Hulpagents kiezen zelf hun model en mogen zo diep als Claude wil; Kestrel vraagt niets meer bij een `Agent`-aanroep.
+- De overstap van de oude app-naam is weg uit de app en de scripts.
+
 ## [0.10.1] - Ophalen van GitHub
 
 - *Ophalen van GitHub…* (in het project-overzicht bij Worktrees, en met ⌘K): de open pull requests van een repo
