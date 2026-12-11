@@ -204,7 +204,6 @@ import Testing
         var settings = try db.settings()
         #expect(settings.preferences == AppPreferences())
         #expect(settings.preferences.featureModel == .sonnet)
-        #expect(settings.preferences.autoAllowSafe)
         #expect(settings.preferences.notifies(.review))
 
         settings.preferences.featureModel = .opus

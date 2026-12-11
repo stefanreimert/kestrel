@@ -79,9 +79,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                 let safety = model.sessions?.safety(of: record) ?? .unsafe(SafeCommandClassifier.unknown)
                 content.body = model.displayPath(request.summary, sessionId: sessionId)
                 if let reason = safety.reason { content.body += "\n" + String(localized: "\(reason): goedkeuren kan alleen in de app.") }
-                // *Goedkeuren vanuit een melding* (Instellingen › Agents): only safe commands, and only when it is on.
-                let fromNotification = safety.isSafe && model.settings.preferences.approveFromNotification
-                content.categoryIdentifier = fromNotification ? Category.safeRequest : Category.request
+                // *Toestaan* on the notification only for safe commands (spec, Besluiten).
+                content.categoryIdentifier = safety.isSafe ? Category.safeRequest : Category.request
             case .question:
                 content.body = request.questions.map(\.question).joined(separator: "\n")
                 content.categoryIdentifier = Category.question
@@ -303,7 +302,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         switch action {
         case Action.allow:
             // Check again: only safe requests get this button, but the request may have changed since.
-            guard let requestId, let record = model.sessions?.request(requestId), model.settings.preferences.approveFromNotification,
+            guard let requestId, let record = model.sessions?.request(requestId),
                   model.sessions?.safety(of: record).isSafe == true else {
                 open(sessionId)
                 return

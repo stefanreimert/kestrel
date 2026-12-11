@@ -20,8 +20,6 @@ final class SessionHarness {
         var settings = try database.settings()
         settings.claudePath = Fixtures.fakeClaude.path
         settings.maxParallel = maxParallel
-        // The recordings ask for safe commands; the tests are about the cards (auto-allowing has its own test).
-        settings.preferences.autoAllowSafe = false
         try database.save(settings)
 
         let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir)
@@ -45,6 +43,8 @@ final class SessionHarness {
         configuration.home = dir.url.appendingPathComponent("home", isDirectory: true)
         configuration.extraEnvironment = ["FAKE_CLAUDE_FIXTURE": fixture.path, "FAKE_CLAUDE_LOG": log.path]
             .merging(environment) { _, new in new }
+        // The recordings ask for safe commands; the tests are about the cards (allowing them has its own test).
+        configuration.allowSafeCommands = false
         manager = SessionManager(database: database, git: TestTools.gitService, configuration: configuration)
         manager.reload()
     }

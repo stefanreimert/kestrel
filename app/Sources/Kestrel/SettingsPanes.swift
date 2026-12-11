@@ -308,14 +308,6 @@ struct AgentSettings: View {
                     Text("Agents starten in auto mode")
                     Text("Dat geldt voor elke agent, ook uitbestede agents en hulpagents; er is geen keuze per agent. Hooks en MCP-servers van een repo pas na vertrouwen, onder Projecten.")
                 }
-                Toggle(isOn: preferenceBinding(model, \.autoAllowSafe)) {
-                    Text("Veilige commando's vanzelf toestaan")
-                    Text("Als auto mode na blokkades toch om toestemming vraagt: ls, cat, git status, tests en lint uit de repo.")
-                }
-                Toggle(isOn: preferenceBinding(model, \.approveFromNotification)) {
-                    Text("Goedkeuren vanuit een melding")
-                    Text("Alleen voor veilige commando's.")
-                }
             } header: {
                 Text("Toestemming")
             }
