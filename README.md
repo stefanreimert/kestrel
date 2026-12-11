@@ -24,18 +24,14 @@ command line tool with your own Claude subscription; it has no server and no acc
 
 ## Install
 
-You need macOS 14 or newer, a Claude subscription with Claude Code, the Xcode Command Line Tools, Homebrew and the
-GitHub CLI. Then:
+You need macOS 14 or newer and a Claude subscription. In Terminal:
 
 ```bash
-git clone https://github.com/stefanreimert/kestrel.git ~/Developer/kestrel
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/stefanreimert/kestrel/main/scripts/bootstrap.sh)"
 ```
 
-```bash
-~/Developer/kestrel/scripts/install.sh
-```
-
-The script builds Kestrel on your Mac, puts it in `/Applications` and opens it. See
+The script installs what is missing (the Xcode Command Line Tools, Homebrew, Claude Code and the GitHub CLI), asks
+you to log in to GitHub and Claude, then builds Kestrel on your Mac, puts it in `/Applications` and opens it. See
 **[docs/INSTALL.md](docs/INSTALL.md)** for the full guide: the tools, logging in, the first start, updating,
 going back to an earlier version, uninstalling and troubleshooting.
 

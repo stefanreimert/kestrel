@@ -66,6 +66,7 @@ swift test --package-path app                  # alle tests
 scripts/dev.sh                                 # debug-bundel bouwen en openen
 scripts/dev.sh --temp-data                     # idem, met een lege database in /tmp
 scripts/install.sh                             # release bouwen, naar /Applications, openen
+scripts/bootstrap.sh                           # nieuwe Mac: tools, logins, kloon en install.sh in één keer
 scripts/sync-strings.sh                        # nieuwe teksten in de String Catalogs zetten en vertalingen controleren
 scripts/release.sh 0.10.0                      # tag v0.10.0 maken en pushen (op main, na de merge)
 KESTREL_INSTALL_DIR=/tmp/x scripts/install.sh --no-open   # installatiescript proberen zonder /Applications
