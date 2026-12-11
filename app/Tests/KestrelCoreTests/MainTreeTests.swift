@@ -1,0 +1,282 @@
+import Foundation
+import Testing
+@testable import KestrelCore
+
+/// The left column of the main screen (PLAN, fase 7 herzien, task 1): main agent › delegated agent › helper, the
+/// filters, *Klaar inklappen*, the search field and the counts.
+struct MainTreeTests {
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func at(_ minutes: Double) -> Date { start.addingTimeInterval(minutes * 60) }
+
+    func worktree(_ id: Int64, repo: Int64 = 1, name: String, minutes: Double, parent: Int64? = nil,
+                  status: WorktreeState = .active, pr: Int? = nil) -> Worktree {
+        var worktree = Worktree(id: id, repoId: repo, path: "/tmp/wt/\(id)", branch: "kestrel/\(name.lowercased())",
+                                baseBranch: "origin/main", port: 3000 + Int(id), createdAt: at(minutes), prNumber: pr,
+                                status: status)
+        worktree.name = name
+        worktree.parentWorktreeId = parent
+        return worktree
+    }
+
+    func session(_ id: Int64, worktree: Int64, status: SessionStatus, minutes: Double = 0) -> Session {
+        Session(id: id, worktreeId: worktree, title: "s\(id)", model: .sonnet, permissionMode: .default, status: status,
+                startedAt: at(minutes), lastActivityAt: at(minutes))
+    }
+
+    func question(_ id: Int64, session: Int64, text: String, minutes: Double, agentId: String? = nil) -> PendingRequest {
+        let input: JSONValue = .object(["questions": .array([.object([
+            "question": .string(text), "header": .string("Vraag"),
+            "options": .array([.object(["label": .string("Ja")])]),
+        ])])])
+        var request = PermissionRequest(requestId: "r\(id)", toolName: "AskUserQuestion", input: input)
+        request.agentId = agentId
+        var record = PendingRequest(sessionId: session, request: request, createdAt: at(minutes))
+        record.id = id
+        return record
+    }
+
+    func helper(_ id: String, parent: String? = nil, subject: String, status: SubagentNode.Status = .running,
+                minutes: Double = 0, model: String = "haiku") -> SubagentNode {
+        SubagentNode(id: id, kind: .agent, parentId: parent, depth: parent == nil ? 1 : 2, name: "general-purpose",
+                     subject: subject, model: model, status: status, activity: status == .running ? "Read src/a.ts" : nil,
+                     startedAt: at(minutes))
+    }
+
+    /// Two projects. In Kasboek a main agent (waiting on its agents) with two delegated agents: one busy with two
+    /// helpers (one done), one that asks something. Next to it one in review and one merged. In Dagboek one that failed.
+    func snapshot() -> WorkspaceSnapshot {
+        var s = WorkspaceSnapshot()
+        s.projects = [Project(id: 1, name: "Kasboek"), Project(id: 2, name: "Dagboek")]
+        s.repos = [
+            Repo(id: 1, name: "kasboek", path: "/tmp/r", remote: nil, defaultBranch: "main", worktreeRoot: "/tmp/wt",
+                 portRangeStart: 3000, portRangeEnd: 3100),
+            Repo(id: 2, name: "dagboek", path: "/tmp/o", remote: nil, defaultBranch: "main", worktreeRoot: "/tmp/wt",
+                 portRangeStart: 3000, portRangeEnd: 3100),
+        ]
+        s.projectOfRepo = [1: 1, 2: 2]
+        s.worktrees = [
+            worktree(10, name: "Valuta", minutes: 0),
+            worktree(11, name: "Koersen", minutes: 5, parent: 10),
+            worktree(12, name: "Euro", minutes: 6, parent: 10),
+            worktree(13, name: "Export", minutes: 1, status: .prOpen, pr: 42),
+            worktree(14, name: "Oud", minutes: -60, status: .merged, pr: 40),
+            worktree(20, repo: 2, name: "iOS", minutes: 2),
+        ]
+        var failed = session(6, worktree: 20, status: .failed, minutes: 2)
+        failed.lastError = "build faalt: signing-certificaat ontbreekt\nmeer"
+        s.sessions = [
+            session(1, worktree: 10, status: .idle),
+            session(2, worktree: 11, status: .running, minutes: 5),
+            session(3, worktree: 12, status: .waiting, minutes: 6),
+            session(4, worktree: 13, status: .review, minutes: 1),
+            session(5, worktree: 14, status: .done, minutes: -60),
+            failed,
+        ]
+        s.working = [2]
+        s.activity = [2: "schrijft een cache"]
+        s.requests = [question(1, session: 3, text: "Ook in de detailweergave?", minutes: 8)]
+        return s
+    }
+
+    var helpers: [Int64: AgentTree] {
+        [2: AgentTree(restoring: [
+            helper("a", subject: "API-limieten", status: .done, minutes: 5),
+            helper("b", subject: "Testdata", minutes: 7),
+        ])]
+    }
+
+    func tree(_ options: TreeOptions = TreeOptions(), snapshot: WorkspaceSnapshot? = nil) -> MainTree {
+        MainTree(workspace: Workspace(snapshot ?? self.snapshot()), helpers: helpers, options: options)
+    }
+
+    func titles(_ tree: MainTree, project: Int = 0) -> [String] {
+        tree.projects[project].rows.map { String(repeating: "  ", count: $0.depth) + $0.title }
+    }
+
+    // MARK: The tree
+
+    @Test func mainAgentDelegatedAgentAndHelperAreLayers() {
+        let tree = tree()
+        #expect(tree.projects.map(\.project.name) == ["Dagboek", "Kasboek"])
+        #expect(titles(tree, project: 1) == [
+            "Oud",
+            "Valuta",
+            "  Koersen",
+            "    API-limieten",
+            "    Testdata",
+            "  Euro",
+            "Export",
+        ])
+        let rows = tree.projects[1].rows
+        #expect(rows[1].hasChildren && rows[2].hasChildren && !rows[3].hasChildren)
+        #expect(rows[3].model == .haiku)
+    }
+
+    @Test func aRowCountsEveryLayerUnderIt() throws {
+        let tree = tree()
+        let valuta = try #require(tree.row(id: "feature-10"))
+        // Koersen and Testdata are busy, Euro waits, API-limieten is done.
+        #expect(valuta.below == TreeCounts(busy: 2, waiting: 1, failed: 0, done: 1))
+        let koersen = try #require(tree.row(id: "feature-11"))
+        #expect(koersen.below == TreeCounts(busy: 1, waiting: 0, failed: 0, done: 1))
+    }
+
+    @Test func projectsAndTheStatusLineCountEverything() {
+        let tree = tree()
+        let kasboek = tree.projects[1]
+        // Koersen and its helper Testdata busy; Euro asks. Export's open PR waits on GitHub, not in Kestrel.
+        #expect(kasboek.counts.busy == 2)
+        #expect(kasboek.counts.waiting == 1)
+        #expect(kasboek.counts.failed == 0)
+        #expect(tree.projects[0].counts.failed == 1)
+        #expect(tree.counts == TreeCounts(busy: 2, waiting: 1, failed: 1, done: 2))
+    }
+
+    @Test func theSecondLineSaysWhatItDoesOrAsks() throws {
+        let tree = tree()
+        #expect(try #require(tree.row(id: "feature-10")).line == "wacht op zijn agents")
+        #expect(try #require(tree.row(id: "feature-11")).line == "schrijft een cache")
+        let euro = try #require(tree.row(id: "feature-12"))
+        #expect(euro.line == "vraagt: Ook in de detailweergave?")
+        #expect(euro.canAnswer)
+        #expect(euro.trailing == .since(at(8)))
+        let export = try #require(tree.row(id: "feature-13"))
+        #expect(export.line == "PR open, wacht op jouw review")
+        #expect(export.trailing == .text("PR #42"))
+        #expect(!export.canAnswer)
+        let ios = try #require(tree.row(id: "feature-20"))
+        #expect(ios.line == "build faalt: signing-certificaat ontbreekt")
+        #expect(ios.trailing == .text("fout"))
+        let done = try #require(tree.row(id: MainTree.helperRowId(sessionId: 2, taskId: "a")))
+        #expect(done.line == "verslag teruggegeven")
+        #expect(done.trailing == .text("klaar"))
+        #expect(try #require(tree.row(id: MainTree.helperRowId(sessionId: 2, taskId: "b"))).line == "Read src/a.ts")
+    }
+
+    @Test func whenItsAgentsAreDoneItWaitsForYourMessage() throws {
+        var s = snapshot()
+        s.sessions = s.sessions.map { var session = $0; if session.id == 2 || session.id == 3 { session.status = .idle }; return session }
+        s.working = []
+        s.requests = []
+        let tree = MainTree(workspace: Workspace(s), helpers: [:])
+        #expect(try #require(tree.row(id: "feature-10")).line == "wacht op je bericht")
+    }
+
+    @Test func aHelperThatAsksWaitsForYou() throws {
+        var s = snapshot()
+        s.requests.append(question(2, session: 2, text: "Welke feed?", minutes: 9, agentId: "b"))
+        let tree = tree(snapshot: s)
+        let row = try #require(tree.row(id: MainTree.helperRowId(sessionId: 2, taskId: "b")))
+        #expect(row.state == .waiting)
+        #expect(row.line == "vraagt: Welke feed?")
+        #expect(row.canAnswer)
+        #expect(try #require(tree.row(id: "feature-11")).below.waiting == 1)
+    }
+
+    // MARK: Folding
+
+    @Test func aFoldedRowHidesWhatIsUnderIt() throws {
+        let tree = tree(TreeOptions(collapsed: ["feature-11"]))
+        #expect(titles(tree, project: 1) == ["Oud", "Valuta", "  Koersen", "  Euro", "Export"])
+        let koersen = try #require(tree.row(id: "feature-11"))
+        #expect(koersen.hasChildren && !koersen.isOpen)
+        #expect(tree.parent(of: "feature-12")?.id == "feature-10")
+        #expect(tree.parent(of: "feature-10") == nil)
+    }
+
+    @Test func manyFinishedHelpersBecomeOneRow() {
+        var nodes = (0..<7).map { helper("d\($0)", subject: "Klaar \($0)", status: .done, minutes: Double($0)) }
+        nodes.append(helper("r", subject: "Loopt", minutes: 8))
+        let tree = MainTree(workspace: Workspace(snapshot()), helpers: [2: AgentTree(restoring: nodes)])
+        let under = tree.projects[1].rows.filter { $0.depth == 2 }.map(\.title)
+        #expect(under == ["en nog 2 eerdere hulpagents", "Klaar 2", "Klaar 3", "Klaar 4", "Klaar 5", "Klaar 6", "Loopt"])
+    }
+
+    // MARK: Filters
+
+    @Test func busyShowsWhatRunsWithTheAgentsAboveIt() {
+        // A folded row opens when a filter is on: nothing that matches stays out of view.
+        let tree = tree(TreeOptions(filter: .busy, collapsed: ["feature-10", "feature-11"]))
+        #expect(tree.projects.count == 2)
+        #expect(titles(tree, project: 1) == ["Valuta", "  Koersen", "    Testdata"])
+        #expect(tree.projects[0].rows.isEmpty)
+        #expect(!tree.rows.contains { !$0.isOpen })
+    }
+
+    @Test func waitingShowsQuestionsReviewsAndErrors() {
+        let tree = tree(TreeOptions(filter: .waiting))
+        #expect(titles(tree, project: 0) == ["iOS"])
+        #expect(titles(tree, project: 1) == ["Valuta", "  Euro"])
+    }
+
+    @Test func anAgentInReviewWaitsForYou() throws {
+        var s = snapshot()
+        s.worktrees[3].status = .active
+        s.worktrees[3].prNumber = nil
+        let tree = tree(snapshot: s)
+        let export = try #require(tree.row(id: "feature-13"))
+        #expect(export.state == .review)
+        #expect(export.line == "klaar, wacht op jouw review")
+        #expect(!export.canAnswer)
+        #expect(tree.projects[1].counts.waiting == 2)
+        #expect(self.tree(TreeOptions(filter: .waiting), snapshot: s).rows.map(\.title) == ["iOS", "Valuta", "Euro", "Export"])
+    }
+
+    @Test func foldingDoneAwayKeepsWhatStillHasWorkUnderIt() {
+        let tree = tree(TreeOptions(hideDone: true))
+        #expect(titles(tree, project: 1) == ["Valuta", "  Koersen", "    Testdata", "  Euro", "Export"])
+        // A merged agent whose delegated agent still runs stays, for that agent.
+        var s = snapshot()
+        s.worktrees.append(worktree(15, name: "Nog bezig", minutes: 9, parent: 14))
+        s.sessions.append(session(7, worktree: 15, status: .running, minutes: 9))
+        let kept = MainTree(workspace: Workspace(s), helpers: helpers, options: TreeOptions(hideDone: true))
+        #expect(titles(kept, project: 1).prefix(2) == ["Oud", "  Nog bezig"])
+    }
+
+    // MARK: Search
+
+    @Test func searchFindsAgentsByNameOrBranchWithTheirParents() {
+        let tree = tree(TreeOptions(query: "eurö"))
+        #expect(tree.projects.map(\.project.name) == ["Kasboek"])
+        #expect(titles(tree, project: 0) == ["Valuta", "  Euro"])
+        let byBranch = self.tree(TreeOptions(query: "kestrel/export"))
+        #expect(byBranch.rows.map(\.title) == ["Export"])
+        let helper = self.tree(TreeOptions(query: "testdata"))
+        #expect(helper.rows.map(\.title) == ["Valuta", "Koersen", "Testdata"])
+    }
+
+    @Test func searchingAProjectShowsAllOfIt() {
+        let tree = tree(TreeOptions(query: "dagboek"))
+        #expect(tree.projects.map(\.project.name) == ["Dagboek"])
+        #expect(titles(tree, project: 0) == ["iOS"])
+        // The filter still counts within it.
+        #expect(self.tree(TreeOptions(filter: .busy, query: "dagboek")).projects.first?.rows.isEmpty == true)
+    }
+}
+
+/// The menu bar panel's lists (Menubalk.html), from the same tree.
+struct MenuBarListTests {
+    let fixture = MainTreeTests()
+
+    @Test func agentsAtWorkAreEveryLayerWithWhoTheyWorkFor() {
+        let lines = MenuBarSummary.agentsAtWork(fixture.tree())
+        // Valuta waits on its agents, Koersen works for it, Testdata is a helper of Koersen.
+        #expect(lines.map(\.title) == ["Valuta", "Koersen", "Testdata"])
+        #expect(lines.map(\.context) == ["wacht op zijn agents", "agent van Valuta", "hulpagent van Koersen"])
+        #expect(lines[2].model == .haiku)
+        #expect(MenuBarSummary.agentsAtWork(fixture.tree(), limit: 1).count == 1)
+    }
+
+    @Test func waitingItemsShowTheirPathAndReviewsAreDone() {
+        let workspace = Workspace(fixture.snapshot())
+        let question = workspace.waiting.first { $0.kind == .question }
+        #expect(question.map { MenuBarSummary.crumb($0, in: workspace) } == "Kasboek › Valuta › Euro")
+        var snapshot = fixture.snapshot()
+        snapshot.sessions[3].status = .review
+        snapshot.worktrees[3].status = .active
+        let summary = MenuBarSummary(Workspace(snapshot), cost: { _ in 0 })
+        #expect(summary.done.map(\.title) == ["Export"])
+        #expect(!summary.forYou.contains { $0.kind == .review })
+    }
+}

@@ -139,6 +139,7 @@ struct SearchPanel: View {
         case .showInbox: "tray"
         case .showUsage: "chart.bar"
         case .pauseAll: "pause.circle"
+        case .newAgent: "plus.bubble"
         }
     }
 
@@ -147,7 +148,7 @@ struct SearchPanel: View {
             Text("↑↓ kiezen")
             Text("↩ openen")
             Spacer()
-            Text("zoekt in projecten, agents, branches en PR's")
+            Text("zoekt in agents, projecten, branches en PR’s")
         }
         .font(.caption)
         .foregroundStyle(.secondary)

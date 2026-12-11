@@ -1,15 +1,19 @@
+import AppKit
 import SwiftUI
 import KestrelCore
 
-/// Werkruimte · gesprek (Main.html): header with status and controls, Gesprek and Logs, composer and inspector.
+/// The chosen agent (spec, *Het hoofdscherm*; Bezig.html): a header with project, name, status, *Onderbreken* and
+/// *Stop*; the tabs *Claude* (what Claude does, as in the terminal, with its cards), *Wijzigingen* and *Terminal*;
+/// and beside *Claude* a column with its agents or what happened, the dev server and the PR.
 struct SessionView: View {
     var session: Session
 
     @Environment(AppModel.self) private var model
-    @State private var tab: Tab = .conversation
+    @State private var tab: Tab = .claude
+    @State private var showsEvents = false
     @State private var showPullRequest = false
 
-    enum Tab: Hashable { case conversation, diff, terminal, logs }
+    enum Tab: Hashable { case claude, changes, terminal }
 
     private var id: Int64 { session.id ?? -1 }
     private var manager: SessionManager? { model.sessions }
@@ -17,18 +21,18 @@ struct SessionView: View {
     private var worktree: Worktree? { model.worktree(id: session.worktreeId) }
     private var repo: Repo? { model.repo(id: worktree?.repoId) }
     private var review: ReviewStore? { model.reviewStore(for: session.worktreeId) }
-    /// Diff and terminal need the worktree folder.
+    /// Changes and terminal need the worktree folder.
     private var liveWorktree: Worktree? {
         guard let worktree, worktree.status != .removed, FileManager.default.fileExists(atPath: worktree.path) else { return nil }
         return worktree
     }
 
-    /// Below this width the inspector stays away, so the conversation keeps its room in the focus panel.
-    private static let inspectorMinWidth: CGFloat = 860
+    /// Below this width the side column stays away, so the conversation keeps its room.
+    private static let sideColumnMinWidth: CGFloat = 740
 
     var body: some View {
         GeometryReader { proxy in
-            content(showsInspector: proxy.size.width >= Self.inspectorMinWidth)
+            content(showsSide: proxy.size.width >= Self.sideColumnMinWidth)
         }
         .onAppear {
             manager?.prepare(id)
@@ -39,37 +43,31 @@ struct SessionView: View {
         }
     }
 
-    private func content(showsInspector: Bool) -> some View {
+    private func content(showsSide: Bool) -> some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
-                header
-                    .padding(.horizontal, 24)
-                    .padding(.top, 16)
-                    .padding(.bottom, 10)
-                banners.padding(.horizontal, 24)
-                Picker("Weergave", selection: $tab) {
-                    Text("Gesprek").tag(Tab.conversation)
-                    Text(diffLabel).tag(Tab.diff)
-                    Text("Terminal").tag(Tab.terminal)
-                    Text("Logs").tag(Tab.logs)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 8)
+                AgentHeader(session: session, worktree: worktree, runtime: runtime,
+                            commitAndPR: { showPullRequest = true })
+                    .padding(.horizontal, 20)
+                    .padding(.top, 14)
+                    .padding(.bottom, 6)
+                banners.padding(.horizontal, 20)
+                tabBar
                 Divider()
                 if let runtime {
                     switch tab {
-                    case .conversation:
-                        ConversationView(runtime: runtime, session: session, worktreePath: worktree?.path ?? "")
-                        Divider()
-                        Composer(session: session, runtime: runtime, worktreeGone: liveWorktree == nil)
-                    case .diff:
+                    case .claude:
+                        if showsEvents {
+                            SessionLogsView(session: session, runtime: runtime)
+                        } else {
+                            ConversationView(runtime: runtime, session: session, worktreePath: worktree?.path ?? "",
+                                             openTerminal: { tab = .terminal })
+                            Composer(session: session, runtime: runtime, worktreeGone: liveWorktree == nil)
+                        }
+                    case .changes:
                         if let worktree = liveWorktree, let review {
                             DiffView(session: session, worktree: worktree, store: review, runInTerminal: { command in
-                                model.terminals.open(.command(command), worktree: worktree, repo: repo)
+                                _ = model.terminals.open(.command(command), worktree: worktree, repo: repo)
                                 tab = .terminal
                             }, commitAndPR: { showPullRequest = true })
                         } else {
@@ -77,29 +75,41 @@ struct SessionView: View {
                         }
                     case .terminal:
                         if let worktree = liveWorktree {
-                            TerminalPane(session: session, worktree: worktree, onShared: { tab = .conversation })
+                            TerminalPane(session: session, worktree: worktree, onShared: { tab = .claude })
                         } else {
                             worktreeGone
                         }
-                    case .logs:
-                        SessionLogsView(session: session, runtime: runtime)
                     }
                 } else {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            if tab == .conversation, showsInspector {
-                // The Logs tab has its own side panel (Logs.html).
+            if tab == .claude, !showsEvents, showsSide {
+                // *Alle events* has its own side panel (Logs.html).
                 Divider()
-                SessionInspector(session: session)
-                    .frame(width: 290)
+                AgentSideColumn(session: session, worktree: worktree)
+                    .frame(width: 260)
             }
         }
     }
 
-    private var diffLabel: String {
-        guard let count = review?.changes?.files.count, count > 0 else { return "Diff" }
-        return "Diff \(count)"
+    // MARK: Tabs
+
+    private var tabBar: some View {
+        HStack(spacing: 18) {
+            TabButton(title: String(localized: "Claude"), count: nil, selected: tab == .claude) { tab = .claude }
+            TabButton(title: String(localized: "Wijzigingen"), count: review?.changes?.files.count,
+                      selected: tab == .changes) { tab = .changes }
+            TabButton(title: String(localized: "Terminal"), count: nil, selected: tab == .terminal) { tab = .terminal }
+            Spacer()
+            if tab == .claude {
+                CompactSegments(options: [false, true], selection: $showsEvents) { events in
+                    events ? String(localized: "Alle events") : String(localized: "Gesprek")
+                }
+                .help("Het gesprek, of alle stream-events van deze agent")
+            }
+        }
+        .padding(.horizontal, 20)
     }
 
     private var worktreeGone: some View {
@@ -108,105 +118,487 @@ struct SessionView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    // MARK: Header
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text([repo?.name, worktree?.branch, worktree.map { Format.path($0.path) }].compactMap { $0 }.joined(separator: " › "))
-                .font(.caption).foregroundStyle(.secondary)
-                .lineLimit(1).truncationMode(.middle)
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(session.title)
-                        .font(.title2.weight(.semibold))
-                        .lineLimit(2)
-                        .textSelection(.enabled)
-                    // No fixedSize here: a status line wider than the column leaves the whole window blank.
-                    HStack(spacing: 8) {
-                        StatusBadge(status: session.status).fixedSize()
-                        Text(session.model.displayName)
-                        Text(session.permissionMode.displayName)
-                        if session.status == .running, let since = runtime?.turnStartedAt {
-                            TimelineView(.periodic(from: .now, by: 30)) { context in
-                                Text(Format.elapsed(since: since, now: context.date))
-                            }
-                        }
-                    }
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                Button("Pauzeer") { manager?.interrupt(id) }
-                    .disabled(runtime?.turnActive != true)
-                    .help("Onderbreek de beurt; het proces blijft en je typt direct verder (⌘.)")
-                Button("Stop") { manager?.stop(id) }
-                    .disabled(!(runtime?.hasProcess == true || session.status == .queued))
-                    .help(session.status == .queued ? "Haal de sessie uit de wachtrij" : "Stop het claude-proces; een volgend bericht hervat de sessie")
-                Menu {
-                    Button("Toon transcript in Finder") { model.revealTranscript(session) }
-                        .disabled(!session.cliStarted)
-                    if let worktree {
-                        Button("Open worktree in Finder") { model.openInFinder(worktree.url) }
-                        Button("Ga naar worktree") { if let wid = worktree.id { model.selection = .worktree(wid) } }
-                    }
-                    Button("Commit & PR maken…") { showPullRequest = true }
-                        .disabled(liveWorktree == nil)
-                    Divider()
-                    Button("Archiveren") { manager?.archive(id) }
-                        .disabled(session.status == .done)
-                } label: {
-                    Image(systemName: "ellipsis")
-                }
-                .menuIndicator(.hidden)
-                .fixedSize()
-            }
-        }
-    }
-
     // MARK: Banners
 
     @ViewBuilder private var banners: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            switch session.status {
-            case .failed:
-                Banner(style: .failure, text: (session.lastError ?? String(localized: "De sessie stopte met een fout.")) + " "
-                       + String(localized: "Stuur een bericht om het opnieuw te proberen.")) {
-                    if session.lastError.map(isLoginProblem) == true {
-                        Button("Claude Code koppelen…") { model.showClaudeSetup = true }
-                    }
-                }
-            case .queued:
-                if let until = manager?.pausedUntil {
-                    Banner(style: .info, text: "Abonnementslimiet bereikt. De wachtrij gaat verder om \(until.formatted(date: .omitted, time: .shortened)).")
-                } else {
-                    Banner(style: .info, text: queueText)
-                }
-            case .done:
-                Banner(style: .info, text: liveWorktree == nil
-                       ? "Gearchiveerd. De worktree is opgeruimd, dus deze sessie kan niet verder; het gesprek blijft hier te lezen."
-                       : "Gearchiveerd. Stuur een bericht om de sessie te hervatten.")
-            default:
-                EmptyView()
+        if let repo { UntrustedRepoBar(repo: repo).padding(.bottom, 6) }
+        switch session.status {
+        case .queued:
+            if let until = manager?.pausedUntil {
+                Banner(style: .info, text: "Abonnementslimiet bereikt. De wachtrij gaat verder om \(until.formatted(date: .omitted, time: .shortened)).")
+                    .padding(.bottom, 6)
+            } else {
+                Banner(style: .info, text: queueText)
+                    .padding(.bottom, 6)
             }
+        case .done:
+            Banner(style: .info, text: liveWorktree == nil
+                   ? "Gearchiveerd. De worktree is opgeruimd, dus deze agent kan niet verder; het gesprek blijft hier te lezen."
+                   : "Gearchiveerd. Stuur een bericht om de agent te hervatten.")
+                .padding(.bottom, 6)
+        default:
+            EmptyView()
         }
-        .padding(.bottom, 4)
     }
 
     private var queueText: String {
         let queue = manager?.queue ?? []
         let place = (queue.firstIndex { $0.id == id } ?? 0) + 1
-        return String(localized: "In de wachtrij (plek \(place) van \(queue.count)): de sessie start zodra er een plek vrij is.")
-    }
-
-    private func isLoginProblem(_ text: String) -> Bool {
-        let lower = text.lowercased()
-        return lower.contains("login") || lower.contains("logged in") || lower.contains("niet gevonden") || lower.contains("not found")
-            || lower.contains("api key")
+        return String(localized: "In de wachtrij (plek \(place) van \(queue.count)): de agent start zodra er een plek vrij is.")
     }
 }
 
-/// The message field with model and context below it.
+/// "Claude", "Wijzigingen 4", "Terminal": tabs with a line under the chosen one.
+private struct TabButton: View {
+    var title: String
+    var count: Int?
+    var selected: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                HStack(spacing: 5) {
+                    Text(title)
+                        .fontWeight(selected ? .semibold : .regular)
+                        .foregroundStyle(selected ? Color.primary : Color.secondary)
+                    if let count, count > 0 {
+                        Text(verbatim: "\(count)")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 5)
+                            .background(Color.secondary.opacity(0.15), in: Capsule())
+                    }
+                }
+                Rectangle()
+                    .fill(selected ? Color.accentColor : Color.clear)
+                    .frame(height: 2)
+            }
+            .padding(.top, 6)
+            .fixedSize()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+// MARK: - Header
+
+/// "kasboek · gestart door jou", the name with its status, the buttons, and "Sonnet · high · 42 min · worktree
+/// valuta-omrekening · poort 3002".
+private struct AgentHeader: View {
+    var session: Session
+    var worktree: Worktree?
+    var runtime: SessionRuntime?
+    var commitAndPR: () -> Void
+
+    @Environment(AppModel.self) private var model
+
+    private var id: Int64 { session.id ?? -1 }
+    private var workspace: Workspace { model.workspace }
+    private var node: AgentNode? { workspace.node(sessionId: id) }
+    private var mainAgent: AgentNode? { worktree?.parentWorktreeId.flatMap { workspace.node(worktreeId: $0) } }
+    private var project: Project? { node.flatMap { model.project(id: $0.projectId) } }
+    private var isMainAgent: Bool { worktree?.parentWorktreeId == nil }
+    private var liveWorktree: Worktree? {
+        guard let worktree, worktree.status != .removed, FileManager.default.fileExists(atPath: worktree.path) else { return nil }
+        return worktree
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            crumb
+            HStack(alignment: .center, spacing: 10) {
+                Text(node?.title ?? session.title)
+                    .font(.title2.weight(.semibold))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .textSelection(.enabled)
+                if let node { StateChip(state: node.state, since: since) }
+                Spacer(minLength: 8)
+                buttons
+            }
+            Text(meta)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+    }
+
+    private var crumb: some View {
+        HStack(spacing: 4) {
+            if let project, let projectId = project.id {
+                Button(project.name) { model.showProject(projectId) }
+                    .buttonStyle(.link)
+                Text(verbatim: "·").foregroundStyle(.tertiary)
+            }
+            if let mainAgent {
+                Text("opdracht van").foregroundStyle(.secondary)
+                Button(mainAgent.title) { model.reveal(mainAgent) }
+                    .buttonStyle(.link)
+            } else {
+                Text("gestart door jou").foregroundStyle(.secondary)
+            }
+        }
+        .font(.caption)
+        .lineLimit(1)
+    }
+
+    /// Since when it waits or failed, for the chip.
+    private var since: Date? {
+        guard let node, node.state == .waiting || node.state == .failed else { return nil }
+        return workspace.waiting.first { $0.nodeId == node.id }?.since ?? session.lastActivityAt
+    }
+
+    @ViewBuilder private var buttons: some View {
+        HStack(spacing: 8) {
+            if runtime?.turnActive == true {
+                Button("Onderbreken") { model.sessions?.interrupt(id) }
+                    .help("Onderbreek de beurt; het proces blijft en je typt direct verder (⌘.)")
+            }
+            if let worktree = liveWorktree, runtime?.turnActive != true {
+                if session.status == .review || worktree.status == .prOpen {
+                    Button("Openen in editor") { model.openInEditor(worktree.url) }
+                }
+                if isMainAgent {
+                    if let number = worktree.prNumber, worktree.status == .prOpen,
+                       let url = worktree.prUrl.flatMap(URL.init(string:)) {
+                        Button("PR #\(number) openen") { NSWorkspace.shared.open(url) }
+                    } else if session.status == .review {
+                        Button("Commit en PR…", action: commitAndPR)
+                            .buttonStyle(.borderedProminent)
+                    }
+                }
+            }
+            if runtime?.hasProcess == true || session.status == .queued {
+                Button("Stop") { model.sessions?.stop(id) }
+                    .help(session.status == .queued ? "Haal de agent uit de wachtrij" : "Stop het claude-proces; een volgend bericht hervat de agent")
+            }
+            menu
+        }
+        .controlSize(.regular)
+        .fixedSize()
+        .layoutPriority(1)
+    }
+
+    private var menu: some View {
+        Menu {
+            if let worktree = liveWorktree {
+                Button("Openen in editor") { model.openInEditor(worktree.url) }
+                Button("Open worktree in Finder") { model.openInFinder(worktree.url) }
+                Button("Bijwerken met main") { model.updateWithBase(worktree) }
+                    .disabled(runtime?.isWorking == true)
+                if isMainAgent {
+                    Button("Commit en PR…", action: commitAndPR)
+                }
+            }
+            Button("Toon transcript in Finder") { model.revealTranscript(session) }
+                .disabled(!session.cliStarted)
+            Divider()
+            Button("Archiveren") { model.sessions?.archive(id) }
+                .disabled(session.status == .done)
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Meer")
+    }
+
+    /// "Sonnet · high · 42 min · worktree valuta-omrekening · poort 3002".
+    private var meta: String {
+        var parts = [session.effort.map { "\(session.model.shortName) · \($0.rawValue)" } ?? session.model.shortName]
+        parts.append(Format.age(since: session.startedAt))
+        if let worktree {
+            parts.append(String(localized: "worktree \(URL(fileURLWithPath: worktree.path).lastPathComponent)"))
+            if let port = worktree.port { parts.append(String(localized: "poort \(String(port))")) }
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// "Bezig", "Wacht op jou · 9 min", "Fout · 20 min": the status beside an agent's name.
+struct StateChip: View {
+    var state: AgentState
+    var since: Date?
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            Text(since.map { "\(state.displayName) · \(Format.age(since: $0, now: context.date))" } ?? state.displayName)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(tint)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 2)
+        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 5))
+        .fixedSize()
+    }
+
+    private var tint: Color {
+        switch state {
+        case .idle, .done, .merged, .stopped, .new, .queued: .secondary
+        default: state.tint
+        }
+    }
+}
+
+// MARK: - Side column
+
+/// Beside *Claude*: its agents (or what happened), the dev server and the pull request.
+private struct AgentSideColumn: View {
+    var session: Session
+    var worktree: Worktree?
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let workspace = model.workspace
+        let node = workspace.node(sessionId: session.id ?? -1)
+        let rows = node.map { below($0, workspace: workspace) } ?? []
+        let delegated = rows.contains { if case .agent = $0.row.item { true } else { false } }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                if !rows.isEmpty {
+                    SideBox { TheirAgents(rows: rows) }
+                }
+                if !delegated {
+                    SideBox { HistoryList(session: session, mainAgent: mainAgentName(workspace)) }
+                }
+                if let worktree, worktree.status != .removed {
+                    SideBox { DevServerBox(worktree: worktree) }
+                    SideBox { PullRequestBox(session: session, worktree: worktree, hasAgents: delegated) }
+                }
+            }
+            .padding(12)
+        }
+        .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    private func mainAgentName(_ workspace: Workspace) -> String? {
+        worktree?.parentWorktreeId.flatMap { workspace.node(worktreeId: $0)?.title }
+    }
+
+    /// Everything under the agent in the tree, at every layer, whatever the tree's filter shows.
+    private func below(_ node: AgentNode, workspace: Workspace) -> [(row: TreeRow, level: Int)] {
+        let tree = model.fullTree(workspace)
+        guard let rows = tree.projects.first(where: { $0.id == node.projectId })?.rows,
+              let index = rows.firstIndex(where: { $0.id == node.id }) else { return [] }
+        let depth = rows[index].depth
+        return rows[(index + 1)...].prefix { $0.depth > depth }.map { ($0, $0.depth - depth - 1) }
+    }
+}
+
+/// A rounded box in the side column, as in the design.
+private struct SideBox<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color(nsColor: .separatorColor).opacity(0.7)))
+    }
+}
+
+/// A heading in the side column: "ZIJN AGENTS", with something on the right.
+private struct SideHeading: View {
+    var title: LocalizedStringKey
+    var trailing: String?
+
+    var body: some View {
+        HStack {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .textCase(.uppercase)
+                .foregroundStyle(.secondary)
+            Spacer()
+            if let trailing {
+                Text(trailing).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+        }
+    }
+}
+
+/// *Zijn agents*: delegated agents and helpers under this agent; a click opens one.
+private struct TheirAgents: View {
+    var rows: [(row: TreeRow, level: Int)]
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let layers = (rows.map(\.level).max() ?? 0) + 1
+        let agents = rows.filter { if case .more = $0.row.item { false } else { true } }
+        SideHeading(title: "Zijn agents",
+                    trailing: layers > 1 ? String(localized: "\(agents.count) · \(layers) lagen") : "\(agents.count)")
+        ForEach(rows, id: \.row.id) { entry in
+            Button {
+                open(entry.row)
+            } label: {
+                HStack(spacing: 6) {
+                    if entry.level > 0 {
+                        Text(verbatim: "↳").foregroundStyle(.tertiary)
+                    }
+                    StateDot(state: entry.row.state)
+                    Text(entry.row.title).lineLimit(1).truncationMode(.tail)
+                    Spacer(minLength: 4)
+                    Text(entry.row.state.displayName.lowercased())
+                        .font(.caption)
+                        .foregroundStyle(entry.row.state == .waiting ? Color.signalOrange
+                                         : entry.row.state == .failed ? Color.signalRed : Color.secondary)
+                        .fixedSize()
+                }
+                .padding(.leading, CGFloat(max(0, entry.level - 1)) * 12)
+                .font(.callout)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled({ if case .more = entry.row.item { true } else { false } }())
+        }
+    }
+
+    private func open(_ row: TreeRow) {
+        switch row.item {
+        case .agent(let node): model.reveal(node)
+        case .helper(let helper, let sessionId): model.reveal(sessionId: sessionId, taskId: helper.id)
+        case .more: break
+        }
+    }
+}
+
+/// *Wat er gebeurde*: when it started, its helpers, what it asks and how it stands.
+private struct HistoryList: View {
+    var session: Session
+    var mainAgent: String?
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let id = session.id ?? -1
+        let history = AgentHistory(session: session, delegatedBy: mainAgent,
+                                   helpers: model.sessions?.agentTree(id).nodes ?? [],
+                                   requests: model.sessions?.runtime(id)?.pending ?? [])
+        SideHeading(title: "Wat er gebeurde", trailing: nil)
+        ForEach(history.events) { event in
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(event.at.formatted(date: .omitted, time: .shortened))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Text(event.text)
+                    .font(.callout)
+                    .foregroundStyle(color(event.tone))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func color(_ tone: AgentHistory.Event.Tone) -> Color {
+        switch tone {
+        case .plain: .primary
+        case .waiting: .signalOrange
+        case .failed: .signalRed
+        case .done: .secondary
+        }
+    }
+}
+
+/// *Dev-server*: the agent's own port, with *Openen in browser*, *Starten* and *Stop* (spec, Besluiten
+/// *Dev-server per worktree*).
+private struct DevServerBox: View {
+    var worktree: Worktree
+
+    @Environment(AppModel.self) private var model
+
+    private var repo: Repo? { model.repo(id: worktree.repoId) }
+    private var tab: TerminalTab? {
+        model.terminals.tabs(for: worktree.id ?? -1).first { $0.kind == .devServer && !$0.exited }
+    }
+
+    var body: some View {
+        let running = tab != nil
+        HStack {
+            SideHeading(title: "Dev-server", trailing: nil)
+            Text(running ? "draait" : "uit")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(running ? Color.signalGreen : Color.secondary)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 1)
+                .background((running ? Color.signalGreen : Color.secondary).opacity(0.14), in: RoundedRectangle(cornerRadius: 4))
+        }
+        if let port = worktree.port {
+            Text(verbatim: "localhost:\(port)")
+                .font(.callout.monospaced().weight(.semibold))
+                .textSelection(.enabled)
+        }
+        if let repo, repo.devCommand.trimmingCharacters(in: .whitespaces).isEmpty {
+            Text("Geen dev-commando voor deze repo.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button("Instellen…") { model.repoSettings = repo }
+                .controlSize(.small)
+        } else {
+            HStack(spacing: 6) {
+                if running {
+                    if let port = worktree.port, let url = URL(string: "http://localhost:\(port)") {
+                        Button("Openen in browser") { NSWorkspace.shared.open(url) }
+                            .buttonStyle(.borderedProminent)
+                    }
+                    Button("Stop") { stop() }
+                } else {
+                    Button("Starten") { _ = model.terminals.open(.devServer, worktree: worktree, repo: repo) }
+                }
+            }
+            .controlSize(.small)
+            Text("Elke agent heeft een eigen worktree en poort, dus servers draaien naast elkaar.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Ctrl-C, then the tab goes, so the next *Starten* begins anew.
+    private func stop() {
+        guard let tab else { return }
+        tab.interrupt()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
+            model.terminals.close(tab)
+        }
+    }
+}
+
+/// *Pull request*: the PR with its checks, or when it comes; and the signals of the worktree.
+private struct PullRequestBox: View {
+    var session: Session
+    var worktree: Worktree
+    var hasAgents: Bool
+
+    var body: some View {
+        if worktree.prNumber != nil, worktree.status == .prOpen || worktree.status == .merged {
+            PullRequestSection(session: session, worktree: worktree)
+        } else {
+            SideHeading(title: "Pull request", trailing: nil)
+            Text(text)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var text: String {
+        if worktree.parentWorktreeId != nil {
+            return String(localized: "Een uitbestede agent maakt geen PR: zijn werk gaat terug in de branch van zijn hoofdagent.")
+        }
+        if hasAgents {
+            return String(localized: "Eén PR als zijn agents klaar zijn; hij voegt hun werk eerst samen in zijn branch.")
+        }
+        return String(localized: "Komt er als het werk klaar is.")
+    }
+}
+
+/// The message field, as in the terminal: ">", the text, model and effort, and *Stuur*; the context below it.
 private struct Composer: View {
     var session: Session
     var runtime: SessionRuntime
@@ -221,8 +613,12 @@ private struct Composer: View {
     private var id: Int64 { session.id ?? -1 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .bottom, spacing: 8) {
+                Text(verbatim: ">")
+                    .font(.body.monospaced().weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.bottom, 3)
                 VStack(alignment: .leading, spacing: 6) {
                     if !images.isEmpty {
                         AttachmentStrip(images: $images)
@@ -239,53 +635,68 @@ private struct Composer: View {
                             }
                         }
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
                 .help(promptAttachmentHelp)
                 .disabled(worktreeGone)
-                Button(action: send) {
-                    Image(systemName: "arrow.up.circle.fill").font(.title)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(canSend ? Color.accentColor : Color.secondary)
-                .disabled(!canSend)
-                // While a card waits, ⌘↩ belongs to its main button.
-                .keyboardShortcut(runtime.pending.isEmpty ? .approve : nil)
-                .help("Versturen (↩ of ⌘↩; ⌥↩ voor een nieuwe regel)")
-            }
-            if let problem {
-                AttachmentProblem(text: problem)
-            }
-            HStack(spacing: 12) {
                 ModelEffortMenu(
                     model: session.model, effort: session.effort,
                     setModel: { model.sessions?.setModel($0, for: id) },
                     setEffort: { model.sessions?.setEffort($0, for: id) })
+                    .controlSize(.small)
+                Button("Stuur", action: send)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .disabled(!canSend)
+                    // While a card waits, ⌘↩ belongs to its main button.
+                    .keyboardShortcut(runtime.pending.isEmpty ? .approve : nil)
+                    .help("Versturen (↩ of ⌘↩; ⌥↩ voor een nieuwe regel)")
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
+            if let problem {
+                AttachmentProblem(text: problem)
+            }
+            HStack(spacing: 12) {
+                if let hint {
+                    Text(hint).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
                 Spacer()
                 if let context = contextText {
                     Text(context).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
             }
-            .controlSize(.small)
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
         .onChange(of: draft) { problem = nil }
         .onChange(of: images) { problem = nil }
     }
 
+    /// Under the field: what typing does now.
+    private var hint: String? {
+        if waitingQuestion != nil { return String(localized: "Aanbevolen is wat Claude zelf zou kiezen. Het staat bovenaan.") }
+        if waitingPlan != nil { return String(localized: "Wat je typt, gaat als feedback op het plan.") }
+        return nil
+    }
+
     private var placeholder: String {
         if worktreeGone { return String(localized: "De worktree is opgeruimd; deze sessie kan niet verder.") }
+        if waitingQuestion != nil { return String(localized: "Typ je eigen antwoord") }
         if waitingPlan != nil { return String(localized: "Of geef feedback op het plan…") }
         return runtime.turnActive
-            ? String(localized: "Typ alvast verder; het bericht gaat mee na deze beurt…") : String(localized: "Geef een vervolgopdracht…")
+            ? String(localized: "Typ alvast verder; het bericht gaat mee na deze beurt…")
+            : String(localized: "Typ een bericht, of plak een link of tekst")
     }
 
     /// A plan that waits for approval: what you type is feedback on it.
     private var waitingPlan: PendingRequest? {
         runtime.pending.first { $0.kind == .plan }
+    }
+
+    /// A question of the agent itself: what you type is its own answer to every question.
+    private var waitingQuestion: PendingRequest? {
+        runtime.pending.first { $0.kind == .question && $0.agentId == nil }
     }
 
     private var canSend: Bool {
@@ -301,6 +712,13 @@ private struct Composer: View {
 
     private func send() {
         guard canSend else { return }
+        if let question = waitingQuestion, images.isEmpty {
+            let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            let answers = Dictionary(question.request.questions.map { ($0.question, text) }, uniquingKeysWith: { a, _ in a })
+            model.answer(question, question.request.answering(answers), summary: text)
+            draft = ""
+            return
+        }
         if let plan = waitingPlan {
             // The answer to a plan is a permission answer: text only (SPEC, Besluiten).
             guard images.isEmpty else {
@@ -319,141 +737,6 @@ private struct Composer: View {
 
     private func attach(_ inputs: [PromptImageInput]) {
         Task { problem = await attachImages(inputs, to: $images) }
-    }
-}
-
-/// Right-hand panel: worktree, changes, context, tokens and other sessions here.
-private struct SessionInspector: View {
-    var session: Session
-
-    @Environment(AppModel.self) private var model
-
-    private var worktree: Worktree? { model.worktree(id: session.worktreeId) }
-    private var runtime: SessionRuntime? { model.sessions?.runtime(session.id ?? -1) }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                if let worktree {
-                    worktreeSection(worktree)
-                    SignalSection(worktree: worktree)
-                    PullRequestSection(session: session, worktree: worktree)
-                }
-                contextSection
-                tokensSection
-                limitsSection
-                othersSection
-            }
-            .padding(20)
-        }
-    }
-
-    private func worktreeSection(_ worktree: Worktree) -> some View {
-        let row = model.row(for: worktree)
-        return VStack(alignment: .leading, spacing: 8) {
-            PanelHeading(title: "Worktree")
-            Text(Format.path(worktree.path))
-                .font(.system(.caption, design: .monospaced))
-                .lineLimit(2).truncationMode(.middle)
-                .textSelection(.enabled)
-                .help(worktree.path)
-            KeyValueRow(label: "Basis", value: worktree.baseBranch)
-            KeyValueRow(label: "Wijzigingen", value: Format.status(row?.status))
-            if let port = worktree.port { KeyValueRow(label: "Poort", value: String(port)) }
-            Button("Open in Finder") { model.openInFinder(worktree.url) }
-        }
-    }
-
-    @ViewBuilder private var contextSection: some View {
-        if let tokens = runtime?.contextTokens ?? session.contextTokens, tokens > 0 {
-            VStack(alignment: .leading, spacing: 8) {
-                PanelHeading(title: "Context")
-                if let window = session.contextWindow, window > 0 {
-                    ProgressView(value: min(1, Double(tokens) / Double(window)))
-                    Text("\(Format.tokens(tokens)) van \(Format.tokens(window)) tokens")
-                        .font(.callout).foregroundStyle(.secondary)
-                } else {
-                    Text("\(Format.tokens(tokens)) tokens").font(.callout).foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-
-    private var tokensSection: some View {
-        let usage = runtime?.totalUsage ?? TokenUsage()
-        return VStack(alignment: .leading, spacing: 8) {
-            PanelHeading(title: "Tokens deze sessie")
-            Text(Format.tokens(usage.total)).font(.title2.weight(.semibold)).monospacedDigit()
-            KeyValueRow(label: "Input", value: Format.tokens(usage.input))
-            KeyValueRow(label: "Output", value: Format.tokens(usage.output))
-            KeyValueRow(label: "Cache", value: Format.tokens(usage.cacheRead + usage.cacheCreation))
-            if let id = session.id {
-                KeyValueRow(label: "Kosten (geschat)", value: Money.format(model.costs.session(id)))
-            }
-            Text("Met een abonnement betaal je dit niet per beurt; het bedrag is wat het via de API gekost zou hebben.")
-                .font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    @ViewBuilder private var limitsSection: some View {
-        if let limit = model.sessions?.rateLimit, limit.fiveHourUtilization != nil || limit.sevenDayUtilization != nil {
-            VStack(alignment: .leading, spacing: 8) {
-                PanelHeading(title: "Abonnement")
-                if let five = limit.fiveHourUtilization {
-                    LimitRow(label: "5 uur", value: five, resets: limit.fiveHourResetsAt)
-                }
-                if let week = limit.sevenDayUtilization {
-                    LimitRow(label: "Week", value: week, resets: limit.sevenDayResetsAt)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private var othersSection: some View {
-        let others = model.openSessions(worktreeId: session.worktreeId).filter { $0.id != session.id }
-        if !others.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                PanelHeading(title: "Ook in deze worktree")
-                ForEach(others) { other in
-                    Button {
-                        if let oid = other.id { model.selection = .session(oid) }
-                    } label: {
-                        HStack {
-                            Text(other.title).lineLimit(1)
-                            Spacer()
-                            StatusBadge(status: other.status)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .font(.callout)
-                }
-            }
-        }
-    }
-}
-
-private struct LimitRow: View {
-    var label: LocalizedStringKey
-    var value: Double
-    var resets: Date?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Text(label)
-                Spacer()
-                Text(verbatim: "\(Int((value * 100).rounded()))%").monospacedDigit()
-            }
-            .font(.callout)
-            ProgressView(value: min(1, max(0, value)))
-                .tint(value >= 0.9 ? .signalRed : (value >= 0.7 ? .signalOrange : .accentColor))
-            if let resets {
-                Text("Weer vrij \(resets.formatted(.relative(presentation: .named)))")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-        }
     }
 }
 

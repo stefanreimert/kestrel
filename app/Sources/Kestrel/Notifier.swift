@@ -294,7 +294,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         // "orchestrator" and "conflictOverview": a conflict notification from before the conflict screen went (v0.10).
         if kind == "toezicht" || kind == "usage" || kind == "conflict" || kind == "orchestrator" || kind == "conflictOverview" {
             if action != UNNotificationDismissActionIdentifier {
-                model.show(kind == "usage" ? .usage : .toezicht)
+                if kind == "usage" { model.showUsage() } else { model.showToezicht() }
                 open(nil)
             }
             return

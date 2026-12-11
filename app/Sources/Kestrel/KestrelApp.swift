@@ -64,11 +64,11 @@ struct KestrelCommands: Commands {
             }
             .keyboardShortcut("k")
             Divider()
-            Button("Toezicht") { model.show(.toezicht) }
+            Button("Toezicht") { model.showToezicht() }
                 .keyboardShortcut("1")
-            Button("Gebruik") { model.show(.usage) }
+            Button("Gebruik") { model.showUsage() }
                 .keyboardShortcut("2")
-            Button("Voor jou") { model.show(.inbox) }
+            Button("Voor jou") { model.openWaiting() }
                 .keyboardShortcut("3")
             Divider()
         }

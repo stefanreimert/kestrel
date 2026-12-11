@@ -41,7 +41,7 @@ struct TerminalPane: View {
                     TerminalHost(tab: tab)
                         .id(tab.id)
                         .padding(.leading, 8)
-                        .background(Color(nsColor: .textBackgroundColor))
+                        .background(Color.terminalBackground)
                     Divider()
                     footer(tab)
                 } else {

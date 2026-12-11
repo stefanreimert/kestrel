@@ -279,17 +279,3 @@ private struct OutputLineView: View {
     }
 }
 
-/// The state of a subagent as a small coloured label.
-private struct StateChip: View {
-    var state: AgentState
-
-    var body: some View {
-        Text(state.displayName)
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(state.tint)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 1)
-            .background(state.tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
-            .fixedSize()
-    }
-}

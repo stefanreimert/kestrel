@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// The main window (PLAN fase 7): the sidebar with Toezicht, *Voor jou* and the projects; the tree
-/// or *Voor jou* beside a focus panel.
+/// The main window (spec, *Het hoofdscherm*; Prototype.html): the tree on the left, the chosen agent, project,
+/// Toezicht or Gebruik on the right; the status line with Toezicht, Gebruik and Instellingen in the toolbar.
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
@@ -15,30 +15,14 @@ struct ContentView: View {
                 ContentUnavailableView("Kestrel kan niet starten", systemImage: "exclamationmark.triangle", description: Text(error))
             } else {
                 let workspace = model.workspace
-                if model.scope == .usage {
-                    NavigationSplitView {
-                        WorkspaceSidebar(workspace: workspace)
-                            .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
-                    } detail: {
-                        UsageView()
-                    }
-                } else {
-                    NavigationSplitView {
-                        WorkspaceSidebar(workspace: workspace)
-                            .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
-                    } content: {
-                        Group {
-                            if model.scope == .inbox {
-                                InboxList(workspace: workspace)
-                            } else {
-                                AgentTreeView(workspace: workspace)
-                            }
-                        }
-                        .navigationSplitViewColumnWidth(min: 290, ideal: 370, max: 560)
-                    } detail: {
-                        FocusView(workspace: workspace)
-                    }
+                let tree = model.mainTree(workspace)
+                NavigationSplitView {
+                    TreeColumn(workspace: workspace, tree: tree)
+                        .navigationSplitViewColumnWidth(min: 300, ideal: 340, max: 460)
+                } detail: {
+                    FocusView(workspace: workspace)
                 }
+                .toolbar { toolbar(tree) }
             }
         }
         .frame(minWidth: 1100, minHeight: 660)
@@ -54,7 +38,6 @@ struct ContentView: View {
         .sheet(isPresented: $model.showWelcome, onDismiss: { model.closeWelcome() }) { WelcomeSheet() }
         .sheet(isPresented: $model.showNewProject) { NewProjectSheet() }
         .sheet(item: $model.fetchFromGitHub) { FetchFromGitHubSheet(request: $0) }
-        .toolbar { toolbar }
         .alert("Dat lukte niet", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: {
@@ -78,9 +61,35 @@ struct ContentView: View {
         }
     }
 
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+    @ToolbarContentBuilder private func toolbar(_ tree: MainTree) -> some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            StatusLine()
+            StatusLine(counts: tree.counts)
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button {
+                model.showToezicht()
+            } label: {
+                Label("Toezicht", systemImage: "eye")
+            }
+            .help("Toezicht (⌘1)")
+            .overlay(alignment: .topTrailing) {
+                if model.toezichtAttention > 0 {
+                    Circle().fill(Color.signalOrange).frame(width: 7, height: 7).offset(x: 2, y: -1)
+                        .allowsHitTesting(false)
+                }
+            }
+            Button {
+                model.showUsage()
+            } label: {
+                Label("Gebruik", systemImage: "chart.bar")
+            }
+            .help("Gebruik (⌘2)")
+            Button {
+                openSettings()
+            } label: {
+                Label("Instellingen", systemImage: "gearshape")
+            }
+            .help("Instellingen (⌘,)")
         }
     }
 
@@ -99,156 +108,46 @@ struct ContentView: View {
     }
 }
 
-/// "3 agents bezig · 2 wachten op jou" in the toolbar; a click opens *Voor jou*.
+/// "● 4 bezig ● 2 wachten op jou ● 1 fout · 5 uur 42%" in the toolbar; a click goes to what waits.
 private struct StatusLine: View {
+    var counts: TreeCounts
+
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let workspace = model.workspace
-        let busy = workspace.busyCount
-        let waiting = workspace.waiting.count
         Button {
-            model.openInbox()
+            model.openWaiting()
         } label: {
-            HStack(spacing: 6) {
-                Circle().fill(busy > 0 ? Color.signalGreen : Color.secondary).frame(width: 7, height: 7)
-                Text(Self.text(busy: busy, waiting: waiting, queued: model.sessions?.queue.count ?? 0,
-                               fiveHour: model.sessions?.rateLimit?.fiveHourUtilization))
-                    .monospacedDigit()
+            HStack(spacing: 10) {
+                part(counts.busy == 1 ? String(localized: "1 bezig") : String(localized: "\(counts.busy) bezig"),
+                     color: counts.busy > 0 ? .signalGreen : .secondary)
+                if let queued = model.sessions?.queue.count, queued > 0 {
+                    part(String(localized: "\(queued) in wachtrij"), color: .secondary)
+                }
+                if counts.waiting > 0 {
+                    part(counts.waiting == 1 ? String(localized: "1 wacht op jou") : String(localized: "\(counts.waiting) wachten op jou"),
+                         color: .signalOrange)
+                }
+                if counts.failed > 0 {
+                    part(String(localized: "\(counts.failed) fout"), color: .signalRed)
+                }
+                if let five = model.sessions?.rateLimit?.fiveHourUtilization {
+                    Text("5 uur \(Int((five * 100).rounded()))%")
+                        .foregroundStyle(five >= 0.8 ? Color.signalOrange : Color.secondary)
+                }
             }
             .font(.callout)
-            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .padding(.horizontal, 6)
         }
         .buttonStyle(.plain)
-        .help("Voor jou openen")
+        .help("Naar wat op je wacht (⌘3)")
     }
 
-    static func text(busy: Int, waiting: Int, queued: Int, fiveHour: Double? = nil) -> String {
-        var parts = [busy == 1 ? String(localized: "1 agent bezig") : String(localized: "\(busy) agents bezig")]
-        if queued > 0 { parts.append(String(localized: "\(queued) in wachtrij")) }
-        parts.append(waiting == 1 ? String(localized: "1 wacht op jou") : String(localized: "\(waiting) wachten op jou"))
-        if let fiveHour { parts.append(String(localized: "5 uur \(Int((fiveHour * 100).rounded()))%")) }
-        return parts.joined(separator: " · ")
-    }
-}
-
-// MARK: - Sidebar
-
-/// Toezicht, *Voor jou* with its count, and the projects with how much runs there.
-struct WorkspaceSidebar: View {
-    var workspace: Workspace
-
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        List(selection: Binding(get: { model.scope }, set: { if let scope = $0 { model.show(scope) } })) {
-            Section {
-                toezichtRow.tag(AppModel.Scope.toezicht)
-                inboxRow.tag(AppModel.Scope.inbox)
-                Label("Gebruik", systemImage: "chart.bar").tag(AppModel.Scope.usage)
-            }
-            Section("Projecten") {
-                ForEach(workspace.projects) { project in
-                    projectRow(project).tag(AppModel.Scope.project(project.id))
-                }
-                Button {
-                    model.showNewProject = true
-                } label: {
-                    Label("Nieuw project…", systemImage: "plus")
-                }
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
-                .selectionDisabled()
-            }
-        }
-        .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom) { footer }
-    }
-
-    private var toezichtRow: some View {
-        let attention = (model.supervisor?.attentionCount ?? 0)
-            + model.repos.compactMap { $0.id.flatMap { model.signalMonitor?.signals[$0]?.attentionCount } }.reduce(0, +)
-        return HStack {
-            Label("Toezicht", systemImage: "eye")
-            Spacer()
-            if attention > 0 {
-                CountBadge(count: attention, tint: .signalOrange)
-                    .help(attention == 1 ? "1 punt vraagt aandacht" : "\(attention) punten vragen aandacht")
-            }
-        }
-    }
-
-    private var inboxRow: some View {
-        let count = workspace.waiting.count
-        return HStack {
-            Label {
-                Text("Voor jou")
-            } icon: {
-                Image(systemName: count > 0 ? "circle.fill" : "circle")
-                    .foregroundStyle(count > 0 ? Color.signalOrange : Color.secondary)
-                    .imageScale(.small)
-            }
-            Spacer()
-            if count > 0 { CountBadge(count: count, tint: .signalOrange) }
-        }
-    }
-
-    private func projectRow(_ branch: ProjectBranch) -> some View {
-        let busy = workspace.busyCount(branch.nodes)
-        return HStack(spacing: 6) {
-            Label {
-                Text(branch.project.name).fontWeight(.medium).lineLimit(1)
-            } icon: {
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(branch.project.color.tint)
-                    .frame(width: 10, height: 10)
-            }
-            Spacer(minLength: 4)
-            busyText(busy)
-            Button {
-                model.newAgent(projectId: branch.id)
-            } label: {
-                Image(systemName: "plus").imageScale(.small)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .help("Nieuwe agent in \(branch.project.name)")
-            .accessibilityLabel("Nieuwe agent")
-        }
-        .contextMenu {
-            Button("Nieuwe agent") { model.newAgent(projectId: branch.id) }
-            Button("Project-overzicht") { model.show(.project(branch.id)) }
-            Button("Repo toevoegen…") {
-                model.linkRepoProject = branch.id
-                model.showLinkRepo = true
-            }
-        }
-    }
-
-    private func busyText(_ busy: Int) -> some View {
-        Text(busy > 0 ? "\(busy)" : String(localized: "stil"))
-            .font(.caption)
-            .monospacedDigit()
-            .foregroundStyle(.secondary)
-            .help(busy == 1 ? "1 agent bezig" : busy > 1 ? "\(busy) agents bezig" : "Niets bezig")
-    }
-
-    private var footer: some View {
-        VStack(spacing: 0) {
-            if let update = model.updates.available {
-                Divider()
-                Button {
-                    model.showUpdates()
-                } label: {
-                    Label("Kestrel \(update.version.description) is beschikbaar", systemImage: "arrow.down.circle.fill")
-                        .font(.caption)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(.borderless)
-                .help("Instellingen › Updates")
-                .padding(12)
-                .background(.bar)
-            }
+    private func part(_ text: String, color: Color) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(text).foregroundStyle(.secondary)
         }
     }
 }

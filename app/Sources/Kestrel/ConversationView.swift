@@ -1,40 +1,48 @@
 import SwiftUI
 import KestrelCore
 
-/// The Gesprek tab: messages, collapsed tool calls, collapsible thinking and notices.
+/// The *Claude* tab (Bezig.html): what Claude does, as in the terminal. Your messages after ">", Claude's text and
+/// steps after "⏺", what a step gave after "⎿", quiet steps folded into one line, and the cards for questions and
+/// plans in between.
 struct ConversationView: View {
     var runtime: SessionRuntime
     var session: Session
     /// Paths in tool calls are shown relative to this folder.
     var worktreePath: String
+    /// *Open de terminal* on the error card.
+    var openTerminal: () -> Void = {}
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 10) {
+                LazyVStack(alignment: .leading, spacing: 8) {
                     let items = runtime.conversation.items
-                    if items.isEmpty && !runtime.turnActive {
+                    if items.isEmpty && !runtime.turnActive && session.status != .failed {
                         Text("Nog geen berichten.")
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.top, 40)
                     }
                     let waiting = Set(runtime.pending.compactMap(\.toolUseId))
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        // A call that waits for the user is shown as its card below.
-                        if !isWaiting(item, on: waiting) {
-                            row(item, startsReply: startsReply(at: index, in: items))
-                                .id(item.id)
+                    // A call that waits for the user is shown as its card below.
+                    let shown = items.filter { !isWaiting($0, on: waiting) }
+                    ForEach(ConversationLayout.blocks(shown)) { block in
+                        switch block {
+                        case .item(let item):
+                            row(item).id(block.id)
+                        case .folded(let calls, _):
+                            FoldedSteps(calls: calls, worktreePath: worktreePath).id(block.id)
                         }
                     }
                     ForEach(Array(runtime.pending.enumerated()), id: \.element.requestId) { index, record in
                         RequestCard(record: record, session: session, worktreePath: worktreePath)
                             .environment(\.isPrimaryRequest, index == 0)
-                            .padding(.leading, 32)
                     }
                     if let pause = session.pause {
-                        PausedCard(session: session, pause: pause)
-                            .padding(.leading, 32)
+                        PausedCard(session: session, pause: pause).font(.body)
+                    }
+                    if session.status == .failed, !runtime.turnActive {
+                        ErrorCard(session: session, openTerminal: openTerminal)
                     }
                     if runtime.turnActive && runtime.pending.isEmpty {
                         BusyRow(since: runtime.turnStartedAt)
@@ -46,11 +54,13 @@ struct ConversationView: View {
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 18)
-                .frame(maxWidth: 860, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                .font(.system(.callout, design: .monospaced))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .frame(maxWidth: 900, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .background(Color(nsColor: .textBackgroundColor))
             .onChange(of: runtime.conversation.items.count) { scroll(proxy) }
             .onChange(of: runtime.turnActive) { scroll(proxy) }
             .onChange(of: runtime.pending.count) { scroll(proxy) }
@@ -67,35 +77,40 @@ struct ConversationView: View {
         return !call.isFinished && toolUseIds.contains(call.id)
     }
 
-    /// Claude's avatar goes on the first assistant row after a user message or notice.
-    private func startsReply(at index: Int, in items: [ConversationItem]) -> Bool {
-        guard index > 0 else { return true }
-        switch items[index - 1].kind {
-        case .user, .notice: return true
-        default: return false
-        }
-    }
-
-    @ViewBuilder private func row(_ item: ConversationItem, startsReply: Bool) -> some View {
+    @ViewBuilder private func row(_ item: ConversationItem) -> some View {
         switch item.kind {
         case .user(let text, let images):
             UserMessageRow(text: text, images: images)
         case .assistant(let text):
-            ReplyRow(showsAvatar: startsReply) { MarkdownText(text: text) }
+            Bullet(color: .primary) { MarkdownText(text: text) }
         case .thinking(let text):
-            ReplyRow(showsAvatar: startsReply) { ThinkingRow(text: text) }
+            ThinkingRow(text: text)
         case .tool(let call) where call.name == "AskUserQuestion" && call.isFinished:
-            ReplyRow(showsAvatar: startsReply) { AnsweredQuestionsRow(call: call) }
+            Bullet(color: .signalGreen) { AnsweredQuestionsRow(call: call) }
         case .tool(let call) where call.name == "ExitPlanMode":
-            ReplyRow(showsAvatar: startsReply) { PlanRow(call: call) }
+            Bullet(color: .signalBlue) { PlanRow(call: call) }
         case .tool(let call):
-            ReplyRow(showsAvatar: startsReply) { ToolCallRow(call: call, worktreePath: worktreePath) }
+            ToolCallRow(call: call, worktreePath: worktreePath)
         case .notice(let notice):
             NoticeRow(notice: notice)
         }
     }
 }
 
+/// "⏺" before Claude's text and steps.
+private struct Bullet<Content: View>: View {
+    var color: Color
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: "⏺").foregroundStyle(color)
+            content.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// "> jij: …": what you sent, on a grey band.
 private struct UserMessageRow: View {
     var text: String
     var images: [PromptImage] = []
@@ -112,42 +127,53 @@ private struct UserMessageRow: View {
                 .padding(.bottom, text.isEmpty ? 0 : 4)
             }
             if !text.isEmpty {
-                Text(text)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: ">").foregroundStyle(.secondary)
+                    Text(text)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             if waiting {
                 Label("Wordt verstuurd zodra de beurt klaar is", systemImage: "clock")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
         .opacity(waiting ? 0.7 : 1)
-        .padding(.top, 6)
+        .padding(.top, 4)
     }
 }
 
-/// Indents Claude's side of the conversation, with the avatar on the first row of a reply.
-private struct ReplyRow<Content: View>: View {
-    var showsAvatar: Bool
-    @ViewBuilder var content: Content
+/// "⋯ 3 stappen ingeklapt: Read, Grep, Read"; a click shows them.
+private struct FoldedSteps: View {
+    var calls: [ToolCall]
+    var worktreePath: String
+    @State private var expanded = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Group {
-                if showsAvatar {
-                    Text("C")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 22, height: 22)
-                        .background(Color.signalOrange.gradient, in: Circle())
-                } else {
-                    Color.clear.frame(width: 22, height: 1)
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                expanded.toggle()
+            } label: {
+                HStack(spacing: 6) {
+                    Text(verbatim: "⋯")
+                    Text(expanded ? String(localized: "\(calls.count) stappen")
+                         : String(localized: "\(calls.count) stappen ingeklapt: \(ConversationLayout.names(calls))"))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .foregroundStyle(.secondary)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if expanded {
+                ForEach(calls, id: \.id) { call in
+                    ToolCallRow(call: call, worktreePath: worktreePath)
                 }
             }
-            content.frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -165,42 +191,53 @@ private struct ThinkingRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 4)
         } label: {
-            Label("Denkt na", systemImage: "brain")
-                .font(.callout)
+            Text("✻ Denkt na")
                 .foregroundStyle(.secondary)
         }
     }
 }
 
-/// One tool call: a single line, expanded on click with its input and result.
+/// One step: "⏺ Bash(npm test)" and under it "⎿ Tests: 12 passed"; a click shows its input and result.
 struct ToolCallRow: View {
     var call: ToolCall
     var worktreePath: String
     @State private var expanded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 3) {
             Button {
                 expanded.toggle()
             } label: {
-                HStack(spacing: 8) {
-                    statusIcon.frame(width: 14)
-                    Text(call.name).fontWeight(.semibold)
-                    Text(summary)
-                        .font(.system(.callout, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1).truncationMode(.middle)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    bullet
+                    (Text(verbatim: call.name).fontWeight(.semibold) + Text(verbatim: summary.isEmpty ? "" : "(\(summary))"))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                     Spacer(minLength: 8)
-                    if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
-                    Image(systemName: expanded ? "chevron.down" : "chevron.right")
-                        .font(.caption2).foregroundStyle(.tertiary)
+                    if let duration = call.duration, duration >= 10 {
+                        Text(Format.seconds(duration)).font(.caption).foregroundStyle(.tertiary)
+                    }
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .font(.callout)
             .help(call.summary)
-
+            if let outcome = call.outcome {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: "⎿").foregroundStyle(.tertiary)
+                    Text(outcome)
+                        .foregroundStyle(call.isError ? Color.signalRed : Color.secondary)
+                        .lineLimit(expanded ? nil : 1)
+                        .truncationMode(.tail)
+                }
+                .padding(.leading, 18)
+            } else if !call.isFinished {
+                HStack(spacing: 8) {
+                    Text(verbatim: "⎿").foregroundStyle(.tertiary)
+                    Text("loopt…").foregroundStyle(.secondary)
+                }
+                .padding(.leading, 18)
+            }
             if expanded {
                 VStack(alignment: .leading, spacing: 8) {
                     CodeBox(text: inputText, caption: String(localized: "Invoer"))
@@ -208,22 +245,17 @@ struct ToolCallRow: View {
                         CodeBox(text: Self.clip(result), caption: call.isError ? String(localized: "Fout") : String(localized: "Resultaat"), isError: call.isError)
                     }
                 }
-                .padding(.leading, 22)
+                .padding(.leading, 18)
+                .padding(.top, 4)
             }
         }
-        .padding(.vertical, 5)
-        .padding(.horizontal, 10)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor).opacity(0.6)))
     }
 
-    @ViewBuilder private var statusIcon: some View {
+    @ViewBuilder private var bullet: some View {
         if !call.isFinished {
-            ProgressView().controlSize(.mini)
-        } else if call.isError {
-            Image(systemName: "xmark").foregroundStyle(.signalRed)
+            ProgressView().controlSize(.mini).frame(width: 12)
         } else {
-            Image(systemName: "checkmark").foregroundStyle(.signalGreen)
+            Text(verbatim: "⏺").foregroundStyle(call.isError ? Color.signalRed : call.name == "Agent" || call.name == "Task" ? Color.signalPurple : Color.signalGreen)
         }
     }
 
@@ -231,14 +263,6 @@ struct ToolCallRow: View {
         let text = call.summary
         let prefix = worktreePath.hasSuffix("/") ? worktreePath : worktreePath + "/"
         return text.hasPrefix(prefix) ? String(text.dropFirst(prefix.count)) : text
-    }
-
-    /// "214 regels" for a read, "loopt…" while busy.
-    private var detail: String? {
-        guard let result = call.result else { return String(localized: "loopt…") }
-        if call.isError { return String(localized: "fout") }
-        let lines = result.split(separator: "\n", omittingEmptySubsequences: false).count
-        return lines > 1 ? String(localized: "\(lines) regels") : nil
     }
 
     private var inputText: String {
@@ -345,12 +369,14 @@ private struct NoticeRow: View {
     var notice: ConversationItem.Notice
 
     var body: some View {
-        Label(text, systemImage: icon)
-            .font(.callout)
-            .foregroundStyle(color)
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 2)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: "⎯").foregroundStyle(.tertiary)
+            Text(text)
+                .foregroundStyle(color)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 1)
     }
 
     private var text: String {
@@ -365,16 +391,6 @@ private struct NoticeRow: View {
         }
     }
 
-    private var icon: String {
-        switch notice {
-        case .interrupted: "pause.circle"
-        case .resumed: "arrow.clockwise.circle"
-        case .error: "exclamationmark.triangle.fill"
-        case .info: "info.circle"
-        case .blocked: "hand.raised.slash"
-        }
-    }
-
     private var color: Color {
         switch notice {
         case .error: .signalRed
@@ -384,23 +400,22 @@ private struct NoticeRow: View {
     }
 }
 
-/// "Claude is bezig… 0:41", ticking.
+/// "✻ Bezig… (0:41 · ⌘. onderbreekt)", ticking.
 private struct BusyRow: View {
     var since: Date?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("Claude is bezig…")
+                Text(verbatim: "✻")
                 if let since {
-                    Text(Self.clock(context.date.timeIntervalSince(since)))
+                    Text("Bezig… (\(Self.clock(context.date.timeIntervalSince(since))) · ⌘. onderbreekt)")
                         .monospacedDigit()
+                } else {
+                    Text("Bezig…")
                 }
             }
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .padding(.leading, 32)
+            .foregroundStyle(Color.signalOrange)
         }
     }
 
@@ -431,9 +446,7 @@ private struct BackgroundRow: View {
                     .foregroundStyle(.tertiary)
             }
         }
-        .font(.callout)
         .foregroundStyle(.secondary)
-        .padding(.leading, 32)
     }
 }
 
@@ -465,5 +478,60 @@ struct MarkdownText: View {
     static func inline(_ text: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+    }
+}
+
+/// An agent that stopped with an error (Fout.html): the error, *Opnieuw proberen* and *Open de terminal*.
+private struct ErrorCard: View {
+    var session: Session
+    var openTerminal: () -> Void
+
+    @Environment(AppModel.self) private var model
+
+    private var lines: [String] {
+        (session.lastError ?? "").split(whereSeparator: \.isNewline).map(String.init)
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(lines.first ?? String(localized: "De agent stopte met een fout."))
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.signalRed)
+                .textSelection(.enabled)
+            Text(lines.count > 1 ? lines.dropFirst().joined(separator: "\n")
+                 : String(localized: "Los het op als het iets voor jou is, en kies dan Opnieuw proberen. De worktree en zijn wijzigingen blijven bewaard."))
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+            FlowLayout(spacing: 8) {
+                Button("Opnieuw proberen") { retry() }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.signalRed)
+                Button("Open de terminal", action: openTerminal)
+                if isLoginProblem {
+                    Button("Claude Code koppelen…") { model.showClaudeSetup = true }
+                }
+            }
+        }
+        .font(.body)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.signalRed.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.signalRed.opacity(0.35)))
+        .padding(.top, 4)
+    }
+
+    /// A message that it may try again; the session resumes with it.
+    private func retry() {
+        guard let id = session.id else { return }
+        model.sessions?.send(UserMessage(text: String(localized: "Probeer het opnieuw: ga verder waar je gebleven was.")), to: id)
+        model.updateKeepAwake()
+    }
+
+    private var isLoginProblem: Bool {
+        let lower = (session.lastError ?? "").lowercased()
+        return lower.contains("login") || lower.contains("logged in") || lower.contains("niet gevonden")
+            || lower.contains("not found") || lower.contains("api key")
     }
 }

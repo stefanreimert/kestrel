@@ -54,7 +54,7 @@ extension AppModel {
             guard let node = workspace.node(id: id) else { return }
             reveal(node)
         case .project(let id):
-            show(.project(id))
+            showProject(id)
         case .action(let action):
             perform(action)
         }
@@ -65,10 +65,11 @@ extension AppModel {
         switch action {
         case .newProject: showNewProject = true
         case .fetchFromGitHub: openFetchFromGitHub()
-        case .showToezicht: show(.toezicht)
-        case .showInbox: openInbox()
-        case .showUsage: show(.usage)
+        case .showToezicht: showToezicht()
+        case .showInbox: openWaiting()
+        case .showUsage: showUsage()
         case .pauseAll: pauseAll()
+        case .newAgent(let projectId): newAgent(projectId: projectId)
         }
     }
 
@@ -117,9 +118,9 @@ extension AppModel {
         return record
     }
 
-    /// Opens a waiting item in *Voor jou*.
+    /// Opens the agent a waiting item belongs to, from the menu bar.
     func openWaiting(_ item: WaitingItem) {
-        openInbox(item.id)
+        openWaiting(itemId: item.id)
         bringMainWindowForward()
     }
 

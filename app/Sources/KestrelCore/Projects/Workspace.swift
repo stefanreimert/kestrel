@@ -97,6 +97,9 @@ public struct AgentNode: Identifiable, Sendable, Hashable {
     public var createdAt: Date
     /// The main agent's worktree, for a delegated agent; it comes right under it in the tree.
     public var parentWorktreeId: Int64? = nil
+    /// The open or merged pull request of its worktree.
+    public var prNumber: Int? = nil
+    public var port: Int? = nil
 
     public var id: String { kind.nodeId }
 }
@@ -272,7 +275,7 @@ private struct Builder {
                          state: featureState(worktree: worktree, session: session), now: now,
                          projectId: project, repoId: worktree.repoId, worktreeId: id, sessionId: session?.id,
                          branch: worktree.branch, createdAt: worktree.createdAt,
-                         parentWorktreeId: worktree.parentWorktreeId)
+                         parentWorktreeId: worktree.parentWorktreeId, prNumber: worktree.prNumber, port: worktree.port)
     }
 
     func mainSession(_ worktree: Worktree) -> Session? {

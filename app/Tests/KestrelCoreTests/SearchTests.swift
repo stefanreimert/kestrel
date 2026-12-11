@@ -70,7 +70,7 @@ struct SearchTests {
         let results = SearchIndex(workspace()).search("vertraging")
         // The running agent first; the merged one below it.
         #expect(titles(results, .work) == ["Vertraging live tonen", "Vertraging oud"])
-        #expect(results.first?.detail == "Ziekenhuis · Sonnet · feat/vertraging-live")
+        #expect(results.first?.detail == "Ziekenhuis · Sonnet · bezig · feat/vertraging-live")
         #expect(results.first?.target == .node("feature-200"))
         #expect(titles(results, .places).isEmpty)
     }
@@ -88,14 +88,16 @@ struct SearchTests {
         // A branch with an accent, typed without it.
         let byBranch = index.search("cafe-login")
         #expect(titles(byBranch, .work) == ["Inloggen repareren"])
-        #expect(byBranch.first?.detail == "Busmaatschappij · Sonnet · fix/café-login")
+        #expect(byBranch.first?.detail == "Busmaatschappij · Sonnet · wacht op jou · fix/café-login")
         #expect(index.search("#57").first?.detail == "Busmaatschappij · PR #57 · feat/teksten")
     }
 
     @Test func findsProjectsAndTheirAgents() {
         let results = SearchIndex(workspace()).search("zieken")
         #expect(titles(results, .places) == ["Ziekenhuis"])
-        #expect(results.first { $0.section == .places }?.detail == "Project")
+        #expect(results.first { $0.section == .places }?.detail == "1 repo · 1 agent")
+        // The project's own action: a new agent in it.
+        #expect(results.contains { $0.target == .action(.newAgent(projectId: 2)) })
         #expect(results.first { $0.section == .places }?.target == .project(2))
         // An agent matches through the name of its project.
         #expect(titles(results, .work) == ["Vertraging live tonen"])

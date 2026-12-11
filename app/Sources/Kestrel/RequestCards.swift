@@ -33,6 +33,7 @@ private struct RequestFrame<Content: View>: View {
             }
             content
         }
+        .font(.body)
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(tint.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
@@ -201,105 +202,132 @@ private struct QuestionCard: View {
 
     @Environment(\.isPrimaryRequest) private var isPrimary
     @Environment(AppModel.self) private var model
-    @State private var chosen: [String: Set<String>] = [:]
-    @State private var other: [String: String] = [:]
+    @State private var form: QuestionForm
 
-    private var questions: [Question] { record.request.questions }
+    init(record: PendingRequest) {
+        self.record = record
+        _form = State(initialValue: QuestionForm(record.request.questions))
+    }
 
     var body: some View {
-        RequestFrame(title: "Claude heeft een vraag", subtitle: questions.count > 1 ? "· \(questions.count) vragen" : nil, tint: .signalBlue) {
-            ForEach(questions) { question in
-                questionView(question)
+        RequestFrame(title: form.items.count == 1 ? "Een vraag" : "\(form.items.count) vragen",
+                     subtitle: "· wacht \(Format.age(since: record.createdAt))", tint: .signalOrange) {
+            ForEach(Array(form.items.enumerated()), id: \.element.id) { index, item in
+                questionView(item, index: index)
             }
-            FlowLayout(spacing: 8) {
-                Button {
-                    submit()
-                } label: {
-                    ShortcutLabel(title: "Antwoorden")
+            HStack(spacing: 10) {
+                if form.items.count > 1 {
+                    Text("\(form.answeredCount) van \(form.items.count) beantwoord")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
                 }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(isPrimary ? .approve : nil)
-                .disabled(!complete)
+                Spacer()
                 Button("Niet beantwoorden") {
                     model.answer(record, .deny(message: String(localized: "De gebruiker beantwoordt deze vraag niet. Ga verder op eigen inzicht of vraag het anders.")),
                                  summary: String(localized: "Niet beantwoord"))
                 }
+                Button {
+                    submit()
+                } label: {
+                    ShortcutLabel(title: "Antwoord sturen")
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(isPrimary ? .approve : nil)
+                .disabled(!form.isComplete)
             }
+            .padding(.top, 2)
         }
     }
 
-    private func questionView(_ question: Question) -> some View {
+    private func questionView(_ item: QuestionForm.Item, index: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let header = question.header, !header.isEmpty {
-                Text(header.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-            }
-            Text(question.question).fontWeight(.medium).fixedSize(horizontal: false, vertical: true)
-            ForEach(question.options) { option in
-                let selected = chosen[question.question, default: []].contains(option.label)
-                Button {
-                    toggle(option.label, in: question)
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Image(systemName: question.multiSelect
-                              ? (selected ? "checkmark.square.fill" : "square")
-                              : (selected ? "largecircle.fill.circle" : "circle"))
-                            .foregroundStyle(selected ? Color.accentColor : Color.secondary)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(option.label)
-                            if let description = option.description, !description.isEmpty {
-                                Text(description).font(.caption).foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    .contentShape(Rectangle())
+            HStack(spacing: 8) {
+                if let header = item.question.header, !header.isEmpty {
+                    Text(header)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.signalOrange)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 1)
+                        .background(Color.signalOrange.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
+                Text(item.question.multiSelect ? "kies er één of meer" : "kies er één")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
-            HStack(spacing: 6) {
-                Text("Anders:").foregroundStyle(.secondary)
-                TextField("Eigen antwoord", text: Binding(
-                    get: { other[question.question, default: ""] },
-                    set: { text in
-                        other[question.question] = text
-                        // One answer for a single choice: typing replaces the option.
-                        if !question.multiSelect, !text.isEmpty { chosen[question.question] = [] }
-                    }))
+            Text(item.question.question)
+                .fontWeight(.medium)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+            ForEach(item.choices) { choice in
+                ChoiceRow(choice: choice, multiSelect: item.question.multiSelect,
+                          selected: item.chosen.contains(choice.label)) {
+                    form.choose(choice.label, question: index)
+                    if form.answersOnClick { submit() }
+                }
+            }
+            TextField("Iets anders typen…", text: Binding(
+                get: { form.items[index].own },
+                set: { form.setOwn($0, question: index) }))
                 .textFieldStyle(.roundedBorder)
-                .frame(maxWidth: 320)
-            }
+                .onSubmit { if form.isComplete { submit() } }
+                .accessibilityLabel(Text("Eigen antwoord: \(item.question.header ?? item.question.question)"))
         }
         .padding(.vertical, 2)
     }
 
-    private func toggle(_ label: String, in question: Question) {
-        var set = chosen[question.question, default: []]
-        if question.multiSelect {
-            if set.contains(label) { set.remove(label) } else { set.insert(label) }
-        } else {
-            set = [label]
-            other[question.question] = ""
-        }
-        chosen[question.question] = set
-    }
-
-    private func answer(for question: Question) -> String {
-        let picked = question.options.map(\.label).filter { chosen[question.question, default: []].contains($0) }
-        let typed = other[question.question, default: ""].trimmingCharacters(in: .whitespacesAndNewlines)
-        return Question.join(picked + [typed])
-    }
-
-    private var complete: Bool {
-        !questions.isEmpty && questions.allSatisfy { !answer(for: $0).isEmpty }
-    }
-
     private func submit() {
-        guard complete else { return }
-        var answers: [String: String] = [:]
-        for question in questions { answers[question.question] = answer(for: question) }
-        let summary = questions.map { answers[$0.question] ?? "" }.joined(separator: "; ")
-        model.answer(record, record.request.answering(answers), summary: summary)
+        guard form.isComplete else { return }
+        model.answer(record, record.request.answering(form.answers), summary: form.summary)
+    }
+}
+
+/// One option of a question: a mark, the label with *Aanbevolen*, and what it means.
+private struct ChoiceRow: View {
+    var choice: QuestionForm.Choice
+    var multiSelect: Bool
+    var selected: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: multiSelect
+                      ? (selected ? "checkmark.square.fill" : "square")
+                      : (selected ? "largecircle.fill.circle" : "circle"))
+                    .foregroundStyle(selected ? Color.signalOrange : Color.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(choice.label).fontWeight(.semibold)
+                        if choice.isRecommended {
+                            Text("Aanbevolen")
+                                .font(.caption2.weight(.semibold))
+                                .textCase(.uppercase)
+                                .foregroundStyle(Color.signalGreen)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1)
+                                .background(Color.signalGreen.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
+                        }
+                    }
+                    if let description = choice.description, !description.isEmpty {
+                        Text(description)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(selected ? Color.signalOrange.opacity(0.08) : Color(nsColor: .controlBackgroundColor),
+                        in: RoundedRectangle(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7)
+                .strokeBorder(selected ? Color.signalOrange : Color(nsColor: .separatorColor), lineWidth: selected ? 1.5 : 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

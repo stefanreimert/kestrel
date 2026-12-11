@@ -9,6 +9,8 @@ public enum SearchAction: Hashable, Sendable {
     case showInbox
     case showUsage
     case pauseAll
+    /// *Nieuwe agent in kasboek*: an empty chat in that project.
+    case newAgent(projectId: Int64)
 }
 
 /// One row of ⌘K.
@@ -74,32 +76,53 @@ public struct SearchIndex: Sendable {
 
     private let workspace: Workspace
     private let entries: [Entry]
+    /// *Nieuwe agent in …* per project; they show when the query matches them.
+    private let projectActions: [SearchResult]
 
     public init(_ workspace: Workspace) {
         self.workspace = workspace
         var entries: [Entry] = []
+        var projectActions: [SearchResult] = []
         let worktrees = Dictionary(workspace.snapshot.worktrees.compactMap { w in w.id.map { ($0, w) } },
                                    uniquingKeysWith: { a, _ in a })
         for project in workspace.projects {
             guard let projectId = project.project.id else { continue }
             entries.append(Entry(
                 result: SearchResult(section: .places, target: .project(projectId), title: project.project.name,
-                                     detail: localized("Project"), state: nil, score: 0),
+                                     detail: Self.projectDetail(project, workspace: workspace), state: nil, score: 0),
                 title: Self.normalize(project.project.name), keys: "", active: false))
             for node in project.nodes {
-                entries.append(Self.entry(node, place: project.project.name, worktrees: worktrees))
+                let parent = node.parentWorktreeId.flatMap { workspace.node(worktreeId: $0)?.title }
+                entries.append(Self.entry(node, place: project.project.name, parent: parent, worktrees: worktrees))
             }
+            projectActions.append(SearchResult(
+                section: .actions, target: .action(.newAgent(projectId: projectId)),
+                title: localized("Nieuwe agent in \(project.project.name)"), detail: "⌘N", state: nil, score: 0))
         }
         self.entries = entries
+        self.projectActions = projectActions
     }
 
-    private static func entry(_ node: AgentNode, place: String, worktrees: [Int64: Worktree]) -> Entry {
+    /// "1 repo · 5 agents · 2 wachten op jou".
+    private static func projectDetail(_ project: ProjectBranch, workspace: Workspace) -> String {
+        let repos = project.repoIds.count, agents = project.nodes.count
+        let ids = Set(project.nodes.map(\.id))
+        let waiting = workspace.waiting.filter { ids.contains($0.nodeId) }.count
+        var parts = [repos == 1 ? localized("1 repo") : localized("\(repos) repo’s"),
+                     agents == 1 ? localized("1 agent") : localized("\(agents) agents")]
+        if waiting > 0 { parts.append(waiting == 1 ? localized("1 wacht op jou") : localized("\(waiting) wachten op jou")) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// "kasboek · Sonnet · bezig · kestrel/valuta", or "in Valuta · wacht op jou · …" for a delegated agent.
+    private static func entry(_ node: AgentNode, place: String, parent: String?, worktrees: [Int64: Worktree]) -> Entry {
         let worktree = node.worktreeId.flatMap { worktrees[$0] }
-        var parts = [place]
+        var parts = [parent.map { localized("in \($0)") } ?? place]
         if let number = worktree?.prNumber {
             parts.append("PR #\(number)")
-        } else if let model = node.model {
-            parts.append(model.shortName)
+        } else {
+            if let model = node.model { parts.append(model.shortName) }
+            parts.append(node.state.displayName.lowercased())
         }
         if let branch = node.branch {
             parts.append(branch)
@@ -136,6 +159,7 @@ public struct SearchIndex: Sendable {
         let work = scored.filter { $0.0.result.section == .work }.prefix(Self.perSection).map { result($0) }
         let places = scored.filter { $0.0.result.section == .places }.prefix(Self.perSection).map { result($0) }
         var actions: [SearchResult] = []
+        actions += projectActions.filter { Self.matches($0.title, words: words) }
         actions += generalActions().filter { Self.matches($0.title, words: words) }
         return work + places + Array(actions.prefix(Self.perSection))
     }

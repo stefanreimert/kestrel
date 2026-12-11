@@ -1,23 +1,16 @@
 import SwiftUI
 import KestrelCore
 
-/// The focus panel: it fits what you choose. An agent shows its conversation with diff and terminal; a project its
-/// overview.
-/// In *Voor jou* it shows the item that waits, big.
+/// The right side of the main window: it fits what you choose. An agent shows what Claude does, its changes and
+/// terminal; a project its overview; the toolbar opens Toezicht and Gebruik.
 struct FocusView: View {
     var workspace: Workspace
 
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Group {
-            if model.scope == .inbox {
-                WaitingFocusView(workspace: workspace)
-            } else {
-                focus
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        focus
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder private var focus: some View {
