@@ -4,6 +4,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- `scripts/bootstrap.sh` zet Kestrel in één keer op een nieuwe Mac: het installeert wat ontbreekt (Command Line
+  Tools, Homebrew, Claude Code, gh), laat je inloggen bij GitHub en Claude, kloont de repo en draait `install.sh`.
+  Opnieuw draaien werkt Kestrel bij.
+
 ## [0.13.3] - Minder dubbele instellingen
 
 - Een repo heeft geen eigen standaardmodel meer. Elke nieuwe agent krijgt het model van Instellingen › Agents ›
