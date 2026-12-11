@@ -153,6 +153,22 @@
         }
       }
     },
+    "%@ en nog %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ and %lld more"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ en nog %lld"
+          }
+        }
+      }
+    },
     "%@ heeft %lld nieuwe commits" : {
       "localizations" : {
         "en" : {
@@ -401,6 +417,22 @@
         }
       }
     },
+    "%lld agents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld agents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld agents"
+          }
+        }
+      }
+    },
     "%lld commits" : {
       "localizations" : {
         "en" : {
@@ -561,6 +593,54 @@
         }
       }
     },
+    "%lld regels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld lines"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld regels"
+          }
+        }
+      }
+    },
+    "%lld regels gelezen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld lines read"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld regels gelezen"
+          }
+        }
+      }
+    },
+    "%lld repo’s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld repos"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld repo’s"
+          }
+        }
+      }
+    },
     "%lld sessies gearchiveerd." : {
       "localizations" : {
         "en" : {
@@ -593,6 +673,38 @@
         }
       }
     },
+    "%lld treffers" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld matches"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld treffers"
+          }
+        }
+      }
+    },
+    "%lld wachten op jou" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld waiting for you"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld wachten op jou"
+          }
+        }
+      }
+    },
     "(leeg)" : {
       "localizations" : {
         "en" : {
@@ -605,6 +717,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "(leeg)"
+          }
+        }
+      }
+    },
+    "+%lld −%lld regels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld −%lld lines"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld −%lld regels"
           }
         }
       }
@@ -693,6 +821,22 @@
         }
       }
     },
+    "1 agent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 agent"
+          }
+        }
+      }
+    },
     "1 commit" : {
       "localizations" : {
         "en" : {
@@ -769,6 +913,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 plugin"
+          }
+        }
+      }
+    },
+    "1 regel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 line"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 regel"
+          }
+        }
+      }
+    },
+    "1 regel gelezen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 line read"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 regel gelezen"
+          }
+        }
+      }
+    },
+    "1 repo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 repo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 repo"
+          }
+        }
+      }
+    },
+    "1 treffer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 match"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 treffer"
+          }
+        }
+      }
+    },
+    "1 wacht op jou" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 waiting for you"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 wacht op jou"
           }
         }
       }
@@ -1991,6 +2215,22 @@
         }
       }
     },
+    "Fout: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fout: %@"
+          }
+        }
+      }
+    },
     "Fouten" : {
       "localizations" : {
         "en" : {
@@ -2023,6 +2263,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Started fresh: %@"
+          }
+        }
+      }
+    },
+    "Gearchiveerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gearchiveerd"
           }
         }
       }
@@ -2193,12 +2449,44 @@
         }
       }
     },
+    "Gestart door jou" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Started by you"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestart door jou"
+          }
+        }
+      }
+    },
     "Gestopt" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stopped"
+          }
+        }
+      }
+    },
+    "Gestopt met een fout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped with an error"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestopt met een fout"
           }
         }
       }
@@ -2503,6 +2791,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "At most %lld images per message."
+          }
+        }
+      }
+    },
+    "Hulpagent %@%@ gestart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagent %@%@ started"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagent %@%@ gestart"
+          }
+        }
+      }
+    },
+    "Hulpagent %@%@ klaar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagent %@%@ done"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagent %@%@ klaar"
           }
         }
       }
@@ -2945,6 +3265,22 @@
         }
       }
     },
+    "Klaar, wacht op jouw review" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done, waiting for your review"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klaar, wacht op jouw review"
+          }
+        }
+      }
+    },
     "Kloon maken in %@" : {
       "localizations" : {
         "en" : {
@@ -2993,6 +3329,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Long silence: %@"
+          }
+        }
+      }
+    },
+    "Legt een plan voor en wacht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proposes a plan and waits"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legt een plan voor en wacht"
           }
         }
       }
@@ -3149,6 +3501,22 @@
         }
       }
     },
+    "Nieuwe agent in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New agent in %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe agent in %@"
+          }
+        }
+      }
+    },
     "Nieuwe sessie" : {
       "localizations" : {
         "en" : {
@@ -3271,6 +3639,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Onderbroken: Kestrel werd afgesloten terwijl het setup-script liep."
+          }
+        }
+      }
+    },
+    "Opdracht van %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task from %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opdracht van %@"
           }
         }
       }
@@ -3525,16 +3909,6 @@
         }
       }
     },
-    "Project" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Project"
-          }
-        }
-      }
-    },
     "Projecten" : {
       "localizations" : {
         "en" : {
@@ -3683,6 +4057,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stel een commit-bericht en een pull request voor de wijzigingen in deze worktree voor (naar %@). Volg de stijl van eerdere commits in deze repo, maar schrijf in het Nederlands. Verander niets aan de bestanden en antwoord alleen in dit formaat:"
+          }
+        }
+      }
+    },
+    "Stelt %lld vragen en wacht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks %lld questions and waits"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelt %lld vragen en wacht"
+          }
+        }
+      }
+    },
+    "Stelt een vraag en wacht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks a question and waits"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelt een vraag en wacht"
           }
         }
       }
@@ -4079,6 +4485,22 @@
         }
       }
     },
+    "Vraagt toestemming en wacht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks for permission and waits"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraagt toestemming en wacht"
+          }
+        }
+      }
+    },
     "Vragen" : {
       "localizations" : {
         "en" : {
@@ -4291,6 +4713,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "agent %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "agent van %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agent of %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agent van %@"
           }
         }
       }
@@ -4731,6 +5169,38 @@
         }
       }
     },
+    "hulpagent van %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subagent of %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hulpagent van %@"
+          }
+        }
+      }
+    },
+    "in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@"
+          }
+        }
+      }
+    },
     "in de wachtrij" : {
       "localizations" : {
         "en" : {
@@ -4815,6 +5285,22 @@
         }
       }
     },
+    "klaar, zonder uitvoer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "done, without output"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "klaar, zonder uitvoer"
+          }
+        }
+      }
+    },
     "legt een plan voor: %@" : {
       "localizations" : {
         "en" : {
@@ -4875,6 +5361,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "modus %@"
+          }
+        }
+      }
+    },
+    "niets gevonden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nothing found"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "niets gevonden"
           }
         }
       }

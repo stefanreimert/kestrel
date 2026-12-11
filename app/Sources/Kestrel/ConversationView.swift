@@ -210,7 +210,7 @@ struct ToolCallRow: View {
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     bullet
-                    (Text(call.name).fontWeight(.semibold) + Text(summary.isEmpty ? "" : "(\(summary))"))
+                    (Text(verbatim: call.name).fontWeight(.semibold) + Text(verbatim: summary.isEmpty ? "" : "(\(summary))"))
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Spacer(minLength: 8)
