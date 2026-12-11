@@ -51,7 +51,22 @@ struct ProjectOverviewView: View {
                 Text(summary).font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Project-instellingen…") { showSettings = true }
+            HStack(spacing: 8) {
+                Button("Repo toevoegen…") {
+                    model.linkRepoProject = projectId
+                    model.showLinkRepo = true
+                }
+                Button("Nieuwe agent") { model.newAgent(projectId: projectId) }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(repos.isEmpty)
+                Menu {
+                    Button("Project-instellingen…") { showSettings = true }
+                } label: {
+                    Image(systemName: "ellipsis")
+                }
+                .menuIndicator(.hidden)
+                .fixedSize()
+            }
         }
     }
 
@@ -62,6 +77,7 @@ struct ProjectOverviewView: View {
             String(localized: "Project"),
             repoCount == 1 ? String(localized: "1 repo") : String(localized: "\(repoCount) repo’s"),
             agentCount == 1 ? String(localized: "1 agent") : String(localized: "\(agentCount) agents"),
+            rows.count == 1 ? String(localized: "1 worktree") : String(localized: "\(rows.count) worktrees"),
         ].joined(separator: " · ")
     }
 
@@ -69,15 +85,7 @@ struct ProjectOverviewView: View {
 
     private var repoSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(repos.count == 1 ? "Repo" : "Repo’s").font(.headline)
-                Spacer()
-                Button("Repo toevoegen…", systemImage: "plus") {
-                    model.linkRepoProject = projectId
-                    model.showLinkRepo = true
-                }
-                .controlSize(.small)
-            }
+            Text(repos.count == 1 ? "Repo" : "Repo’s").font(.headline)
             if repos.isEmpty {
                 Text("Dit project heeft geen repo meer. Voeg er een toe, of verwijder het project bij Project-instellingen.")
                     .font(.callout).foregroundStyle(.secondary)
@@ -102,33 +110,25 @@ struct ProjectOverviewView: View {
                 if let report, !report.isEmpty {
                     Text("Brengt mee: \(report.summary)").font(.caption).foregroundStyle(.secondary)
                 }
-                if !repo.isTrusted, report?.runsCode == true {
-                    HStack(spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.signalOrange)
-                        Text("\(repo.name) is nog niet vertrouwd. Agents werken gewoon, maar zonder de hooks en MCP-servers van deze repo.")
-                            .font(.callout).fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 6)
-                        Button("Bekijken") { model.selection = .repo(repo.id ?? -1) }
-                        Button("Vertrouwen") { model.setTrusted(repo, true) }
-                    }
-                    .padding(8)
-                    .background(Color.signalOrange.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
-                }
+                UntrustedRepoBar(repo: repo)
             }
             .padding(12)
         }
     }
 
-    // MARK: Worktrees
+    // MARK: Agents en worktrees
 
     private var worktreeSection: some View {
-        let busy = rows.filter { row in
-            row.worktree?.id.flatMap { workspace.node(worktreeId: $0) }.map { $0.state == .running || $0.state == .waiting } ?? false
-        }.count
+        let byId = Dictionary(rows.compactMap { row in row.worktree?.id.map { ($0, row) } }, uniquingKeysWith: { a, _ in a })
+        let entries = WorktreeTable.order(rows.compactMap(\.worktree))
+        let withAgent = rows.filter { $0.worktree?.id.flatMap { workspace.node(worktreeId: $0) } != nil }.count
+        let merged = rows.filter { $0.worktree?.status == .merged }.count
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("Worktrees").font(.headline)
-                Text("\(rows.count) · \(busy) met een agent bezig").font(.callout).foregroundStyle(.secondary)
+                Text("Agents en worktrees").font(.headline)
+                Text(merged == 0 ? String(localized: "\(withAgent) met een agent")
+                     : String(localized: "\(withAgent) met een agent · \(merged) gemerged"))
+                    .font(.callout).foregroundStyle(.secondary)
                 Spacer()
                 Button("Ophalen van GitHub…", systemImage: "arrow.down.circle") { model.openFetchFromGitHub(projectId: projectId) }
                     .controlSize(.small)
@@ -139,55 +139,101 @@ struct ProjectOverviewView: View {
                 Text("Nog geen worktrees.").font(.callout).foregroundStyle(.secondary)
             } else {
                 Card {
-                    VStack(spacing: 0) {
-                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                            if index > 0 { Divider() }
-                            worktreeRow(row)
+                    Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 0) {
+                        GridRow {
+                            Text("Agent")
+                            Text("Branch")
+                            Text("Status")
+                            Text("Poort")
+                            Text("PR")
+                            Text("Wijzigingen")
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 7)
+                        ForEach(entries, id: \.worktreeId) { entry in
+                            if let row = byId[entry.worktreeId] {
+                                Divider().gridCellColumns(6)
+                                worktreeRow(row, depth: entry.depth)
+                            }
                         }
                     }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 4)
                 }
+                Text("Hulpagents werken in de worktree van hun agent. Agents van een agent zijn afgesplitst van zijn branch; hij voegt hun werk samen in één PR.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    /// Line 1: branch and state; line 2: the agent, port, PR and changes.
-    private func worktreeRow(_ row: WorktreeRow) -> some View {
+    /// One worktree: its agent (↳ under its main agent), branch, status, port, PR and changes. A click opens it.
+    private func worktreeRow(_ row: WorktreeRow, depth: Int) -> some View {
         let worktree = row.worktree
         let node = worktree?.id.flatMap { workspace.node(worktreeId: $0) }
-        var details: [String] = []
-        if let node {
-            details.append(node.title)
-        }
-        if let port = worktree?.port { details.append(":" + String(port)) }
-        if let pr = worktree?.prNumber { details.append("#" + String(pr)) }
+        let helpers = node?.sessionId.map { id in
+            model.sessions?.agentTree(id).nodes.filter { $0.kind == .agent }.count ?? 0
+        } ?? 0
         let dirty = row.status?.isClean == false
-        return Button {
-            if let node { model.reveal(node) } else if let id = worktree?.id { model.selection = .worktree(id) }
-        } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(verbatim: row.branch ?? "").font(.callout.monospaced()).lineLimit(1).truncationMode(.middle)
-                    Spacer(minLength: 8)
-                    if let node {
-                        StateDot(state: node.state)
-                        Text(node.state.displayName).font(.callout)
-                    } else if worktree?.status == .merged {
-                        Text("Gemerged").font(.callout)
-                    }
+        return GridRow {
+            HStack(spacing: 5) {
+                if depth > 0 {
+                    Text(verbatim: "↳").foregroundStyle(.tertiary)
+                        .padding(.leading, CGFloat(depth - 1) * 12)
                 }
-                HStack(spacing: 6) {
-                    Text(verbatim: details.joined(separator: " · ")).lineLimit(1).truncationMode(.tail)
-                    Spacer(minLength: 8)
-                    Text(verbatim: changes(row)).foregroundStyle(dirty ? Color.signalOrange : Color.secondary)
+                Button {
+                    if let node { model.reveal(node) } else if let id = worktree?.id { model.selection = .worktree(id) }
+                } label: {
+                    Text(node?.title ?? worktree?.name ?? row.branch ?? "")
+                        .fontWeight(depth == 0 ? .semibold : .regular)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .buttonStyle(.plain)
+                if helpers > 0 {
+                    Text(helpers == 1 ? "· 1 hulpagent" : "· \(helpers) hulpagents")
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .contentShape(Rectangle())
+            Text(verbatim: row.branch ?? "")
+                .font(.callout.monospaced())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            HStack(spacing: 5) {
+                if let node {
+                    StateDot(state: node.state)
+                    Text(node.state.displayName)
+                } else if worktree?.status == .merged {
+                    Text("Gemerged").foregroundStyle(.secondary)
+                } else {
+                    Text(verbatim: "—").foregroundStyle(.tertiary)
+                }
+            }
+            .fixedSize()
+            Text(verbatim: worktree?.port.map { ":" + String($0) } ?? "—")
+                .monospacedDigit()
+                .foregroundStyle(worktree?.port == nil ? .tertiary : .secondary)
+            Text(verbatim: pullRequest(worktree, node: node))
+                .foregroundStyle(node?.state == .review ? Color.signalOrange : Color.secondary)
+                .lineLimit(1)
+            Text(verbatim: changes(row))
+                .foregroundStyle(dirty ? Color.signalOrange : Color.secondary)
+                .lineLimit(1)
         }
-        .buttonStyle(.plain)
+        .font(.callout)
+        .padding(.vertical, 7)
+    }
+
+    /// "#42 · wacht op jou", "#41 gemerged", or "—".
+    private func pullRequest(_ worktree: Worktree?, node: AgentNode?) -> String {
+        guard let worktree, let number = worktree.prNumber else { return "—" }
+        if worktree.status == .merged { return String(localized: "#\(String(number)) gemerged") }
+        if node?.state == .review || node?.state == .prOpen { return String(localized: "#\(String(number)) · wacht op jou") }
+        return "#" + String(number)
     }
 
     private func changes(_ row: WorktreeRow) -> String {
@@ -458,6 +504,31 @@ struct ProjectSettingsSheet: View {
                 if let id = project.id { model.deleteProject(id: id) }
                 dismiss()
             }
+        }
+    }
+}
+
+/// Above a project and each of its agents while a repo that brings hooks or MCP servers is not trusted (spec, *Het
+/// hoofdscherm*): agents work, but without them.
+struct UntrustedRepoBar: View {
+    var repo: Repo
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if !repo.isTrusted, model.trustReports[repo.id ?? -1]?.runsCode == true {
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.signalOrange)
+                Text("\(repo.name) is nog niet vertrouwd. Agents werken gewoon, maar zonder de hooks en MCP-servers van deze repo.")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 6)
+                Button("Bekijken") { model.selection = .repo(repo.id ?? -1) }
+                Button("Vertrouwen") { model.setTrusted(repo, true) }
+            }
+            .controlSize(.small)
+            .padding(8)
+            .background(Color.signalOrange.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
         }
     }
 }

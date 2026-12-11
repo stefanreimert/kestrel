@@ -198,11 +198,10 @@ final class WorktreeTerminalView: LocalProcessTerminalView {
         applyColors()
     }
 
+    /// Dark in light and dark mode alike (spec, Besluiten *Donkere modus*; Terminal.html).
     private func applyColors() {
-        effectiveAppearance.performAsCurrentDrawingAppearance {
-            nativeForegroundColor = .textColor
-            nativeBackgroundColor = .textBackgroundColor
-            caretColor = .controlAccentColor
-        }
+        nativeForegroundColor = NSColor(srgbRed: 0xDC / 255, green: 0xE3 / 255, blue: 0xEE / 255, alpha: 1)
+        nativeBackgroundColor = NSColor(srgbRed: 0x14 / 255, green: 0x18 / 255, blue: 0x24 / 255, alpha: 1)
+        caretColor = NSColor(srgbRed: 0x0A / 255, green: 0x84 / 255, blue: 0xFF / 255, alpha: 1)
     }
 }

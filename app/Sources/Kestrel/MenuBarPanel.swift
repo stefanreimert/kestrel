@@ -34,9 +34,11 @@ struct MenuBarPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             header(summary)
             if let limit = model.fiveHourLimit { limitBar(limit) }
-            if !summary.waiting.isEmpty { waiting(summary) }
-            if !summary.busy.isEmpty { busy(summary, workspace: workspace) }
-            if summary.waiting.isEmpty, summary.busy.isEmpty {
+            if !summary.forYou.isEmpty { waiting(summary, workspace: workspace) }
+            let agents = MenuBarSummary.agentsAtWork(model.fullTree(workspace))
+            if !agents.isEmpty { busy(agents) }
+            if !summary.done.isEmpty { done(summary.done, workspace: workspace) }
+            if summary.waiting.isEmpty, agents.isEmpty {
                 Text(model.projects.isEmpty ? "Nog geen projecten." : "Niets bezig en niets voor jou.")
                     .font(.callout).foregroundStyle(.secondary)
                     .padding(.horizontal, 12).padding(.top, 12)
@@ -92,16 +94,18 @@ struct MenuBarPanel: View {
             .padding(.bottom, 4)
     }
 
-    private func waiting(_ summary: MenuBarSummary) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            sectionTitle(String(localized: "Wacht op jou · \(summary.waitingCount)"))
-            ForEach(summary.waiting) { item in
+    private func waiting(_ summary: MenuBarSummary, workspace: Workspace) -> some View {
+        let reviews = summary.done.count
+        return VStack(alignment: .leading, spacing: 0) {
+            sectionTitle(String(localized: "Wacht op jou · \(summary.waitingCount - reviews)"))
+            ForEach(summary.forYou) { item in
                 HStack(spacing: 10) {
-                    Circle().fill(Color.signalOrange).frame(width: 8, height: 8)
+                    Circle().fill(item.kind == .failed ? Color.signalRed : Color.signalOrange).frame(width: 8, height: 8)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(Notifier.firstLine(of: item.detail).isEmpty ? item.kind.displayName : Notifier.firstLine(of: item.detail))
                             .font(.callout.weight(.medium)).lineLimit(1)
-                        Text(item.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(MenuBarSummary.crumb(item, in: workspace))
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
                     }
                     Spacer(minLength: 6)
                     if let record = model.canAllowFromMenuBar(item) {
@@ -111,8 +115,10 @@ struct MenuBarPanel: View {
                         .controlSize(.small)
                         .help(record.request.command ?? record.request.summary)
                     } else {
-                        Button("Openen") { model.openWaiting(item) }
-                            .controlSize(.small)
+                        Button(item.kind == .failed ? String(localized: "Openen") : String(localized: "Beantwoorden")) {
+                            model.openWaiting(item)
+                        }
+                        .controlSize(.small)
                     }
                 }
                 .padding(.horizontal, 12)
@@ -127,20 +133,32 @@ struct MenuBarPanel: View {
         }
     }
 
-    private func busy(_ summary: MenuBarSummary, workspace: Workspace) -> some View {
+    /// *Bezig*: every agent at work, also the agents of an agent and the helpers, with whom they work for.
+    private func busy(_ agents: [MenuBarSummary.AgentLine]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            sectionTitle(String(localized: "Bezig"))
-            ForEach(summary.busy) { row in
+            sectionTitle(agents.count == 1 ? String(localized: "Bezig · 1 agent") : String(localized: "Bezig · \(agents.count) agents"))
+            ForEach(agents) { line in
                 Button {
-                    if let node = workspace.node(id: row.nodeId) { model.reveal(node) }
+                    switch line.item {
+                    case .agent(let node): model.reveal(node)
+                    case .helper(let helper, let sessionId): model.reveal(sessionId: sessionId, taskId: helper.id)
+                    case .more: break
+                    }
                     model.bringMainWindowForward()
                 } label: {
-                    HStack(spacing: 10) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Circle().fill(Color.signalGreen).frame(width: 7, height: 7)
-                        Text(row.title).lineLimit(1)
+                        VStack(alignment: .leading, spacing: 1) {
+                            HStack(spacing: 5) {
+                                Text(line.title).lineLimit(1)
+                                if let model = line.model { ModelChip(model: model) }
+                            }
+                            Text(line.context).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
                         Spacer(minLength: 6)
-                        Text(agents(row.agents) + " · " + Money.format(row.costUsd))
-                            .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                        if let since = line.since {
+                            Text(Format.age(since: since)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                        }
                     }
                     .font(.callout)
                     .contentShape(Rectangle())
@@ -150,8 +168,26 @@ struct MenuBarPanel: View {
         }
     }
 
-    private func agents(_ count: Int) -> String {
-        count == 1 ? String(localized: "1 agent") : String(localized: "\(count) agents")
+    /// *Klaar*: done, waiting for your review.
+    private func done(_ items: [WaitingItem], workspace: Workspace) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionTitle(String(localized: "Klaar · \(items.count)"))
+            ForEach(items) { item in
+                HStack(spacing: 10) {
+                    Circle().fill(Color.signalPurple).frame(width: 8, height: 8)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(item.title).font(.callout.weight(.medium)).lineLimit(1)
+                        Text(MenuBarSummary.crumb(item, in: workspace))
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                    }
+                    Spacer(minLength: 6)
+                    Button("Review") { model.openWaiting(item) }
+                        .controlSize(.small)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+            }
+        }
     }
 
     @ViewBuilder private var actions: some View {
@@ -162,12 +198,18 @@ struct MenuBarPanel: View {
         }
         MenuRow(String(localized: "Kestrel openen"), shortcut: "⌘O") { model.bringMainWindowForward() }
             .keyboardShortcut("o")
+        MenuRow(String(localized: "Nieuwe agent…"), shortcut: "⌘N") {
+            if let project = model.projectForNewAgent ?? model.projects.first?.id { model.newAgent(projectId: project) }
+            model.bringMainWindowForward()
+        }
+        .keyboardShortcut("n")
+        .disabled(model.projects.isEmpty)
         if model.pausedByUser > 0 {
             MenuRow(String(localized: "Alles hervatten (\(model.pausedByUser))")) { model.resumeAll() }
         }
         MenuRow(String(localized: "Alle agents pauzeren")) { model.pauseAll() }
             .disabled(model.workspace.busyCount == 0 && (model.sessions?.queue.isEmpty ?? true))
-        MenuRow(String(localized: "Kestrel stoppen"), shortcut: "⌘Q") { NSApp.terminate(nil) }
+        MenuRow(String(localized: "Stoppen"), shortcut: "⌘Q") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 }

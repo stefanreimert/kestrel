@@ -2,14 +2,14 @@ import AppKit
 import SwiftUI
 
 /// The colours of the Kestrel design: deeper than the system colours, so they read
-/// well on white. The dark variants come from the dark designs in `docs/design/` (BezigDonker.html and others).
+/// well on white. In dark mode the accents are the dark system colours (spec, Besluiten *Donkere modus*).
 /// Grey stays the system grey, which is already the design's (#8E8E93, dark #98989D).
 private enum Swatch {
-    static let green = Color.dynamic(light: 0x1F8A3B, dark: 0x5FD27F)
-    static let orange = Color.dynamic(light: 0xE8590C, dark: 0xFFA45C)
+    static let green = Color.dynamic(light: 0x1F8A3B, dark: 0x30D158)
+    static let orange = Color.dynamic(light: 0xE8590C, dark: 0xFF9F0A)
     static let purple = Color.dynamic(light: 0x7A5AF8, dark: 0xB3A2FF)
-    static let red = Color.dynamic(light: 0xB42318, dark: 0xFF7B72)
-    static let blue = Color.dynamic(light: 0x0066CC, dark: 0x4DA3FF)
+    static let red = Color.dynamic(light: 0xB42318, dark: 0xFF453A)
+    static let blue = Color.dynamic(light: 0x0066CC, dark: 0x0A84FF)
     /// The project colour *oranje* (the swatch in *Nieuw project*), darker than the status orange so a project
     /// never looks like something that waits for you.
     static let rust = Color.dynamic(light: 0xB23F00, dark: 0xF08A4B)
@@ -27,6 +27,8 @@ extension ShapeStyle where Self == Color {
     /// PR open, planning, worktrees that touch each other.
     static var signalBlue: Color { Swatch.blue }
     static var projectRust: Color { Swatch.rust }
+    /// The terminal: dark in both modes (Terminal.html).
+    static var terminalBackground: Color { Color(red: 0x14 / 255, green: 0x18 / 255, blue: 0x24 / 255) }
 }
 
 extension Color {

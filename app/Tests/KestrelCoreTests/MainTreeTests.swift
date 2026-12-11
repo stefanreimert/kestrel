@@ -254,3 +254,29 @@ struct MainTreeTests {
         #expect(self.tree(TreeOptions(filter: .busy, query: "dagboek")).projects.first?.rows.isEmpty == true)
     }
 }
+
+/// The menu bar panel's lists (Menubalk.html), from the same tree.
+struct MenuBarListTests {
+    let fixture = MainTreeTests()
+
+    @Test func agentsAtWorkAreEveryLayerWithWhoTheyWorkFor() {
+        let lines = MenuBarSummary.agentsAtWork(fixture.tree())
+        // Valuta waits on its agents, Koersen works for it, Testdata is a helper of Koersen.
+        #expect(lines.map(\.title) == ["Valuta", "Koersen", "Testdata"])
+        #expect(lines.map(\.context) == ["wacht op zijn agents", "agent van Valuta", "hulpagent van Koersen"])
+        #expect(lines[2].model == .haiku)
+        #expect(MenuBarSummary.agentsAtWork(fixture.tree(), limit: 1).count == 1)
+    }
+
+    @Test func waitingItemsShowTheirPathAndReviewsAreDone() {
+        let workspace = Workspace(fixture.snapshot())
+        let question = workspace.waiting.first { $0.kind == .question }
+        #expect(question.map { MenuBarSummary.crumb($0, in: workspace) } == "Kasboek › Valuta › Euro")
+        var snapshot = fixture.snapshot()
+        snapshot.sessions[3].status = .review
+        snapshot.worktrees[3].status = .active
+        let summary = MenuBarSummary(Workspace(snapshot), cost: { _ in 0 })
+        #expect(summary.done.map(\.title) == ["Export"])
+        #expect(!summary.forYou.contains { $0.kind == .review })
+    }
+}

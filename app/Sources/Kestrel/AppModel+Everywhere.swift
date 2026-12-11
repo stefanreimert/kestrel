@@ -69,6 +69,7 @@ extension AppModel {
         case .showInbox: openWaiting()
         case .showUsage: showUsage()
         case .pauseAll: pauseAll()
+        case .newAgent(let projectId): newAgent(projectId: projectId)
         }
     }
 

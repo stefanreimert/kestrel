@@ -121,6 +121,7 @@ struct SessionView: View {
     // MARK: Banners
 
     @ViewBuilder private var banners: some View {
+        if let repo { UntrustedRepoBar(repo: repo).padding(.bottom, 6) }
         switch session.status {
         case .queued:
             if let until = manager?.pausedUntil {
