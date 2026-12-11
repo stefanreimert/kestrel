@@ -8,9 +8,6 @@ struct KestrelApp: App {
     @State private var model: AppModel
 
     init() {
-        // First start under the name Kestrel: settings first, so a reopened app starts in the chosen language.
-        StartUnderNewName.copySettings()
-        if StartUnderNewName.renameBundleAndRelaunch() { exit(0) }
         // Core's texts in the language macOS chose for the app (Instellingen › Algemeen › Taal), before any of
         // them is made.
         Localization.language = Localization.preferredLanguage(of: .main)
@@ -42,19 +39,13 @@ struct KestrelApp: App {
     }
 }
 
-/// The menus: *Nieuw…*, ⌘K, the screens and the session.
+/// The menus: *Repo koppelen…*, ⌘K, the screens and the session.
 struct KestrelCommands: Commands {
     var model: AppModel
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("Nieuw…") { model.openNewWork() }
-                .keyboardShortcut("n")
-                .disabled(model.projects.isEmpty)
-            Button("Nieuwe sessie…") { model.newSession = NewSessionRequest(repoId: model.selectedRepoId) }
-                .keyboardShortcut("n", modifiers: [.command, .option])
-                .disabled(model.repos.isEmpty)
             Button("Repo koppelen…") { model.showLinkRepo = true }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
         }

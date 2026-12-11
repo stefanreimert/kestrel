@@ -29,11 +29,9 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public var claudeSessionId: String
     public var title: String
     public var model: ModelChoice
-    /// The mode the user picked; a plan-only session runs in `plan` regardless.
+    /// The mode the process runs in.
     public var permissionMode: PermissionMode
     public var status: SessionStatus
-    /// A second session in a worktree that already has a writing session: it may only plan.
-    public var planOnly: Bool
     public var startedAt: Date
     public var endedAt: Date?
     public var lastActivityAt: Date
@@ -58,7 +56,7 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
 
     public init(
         id: Int64? = nil, worktreeId: Int64, claudeSessionId: String = UUID().uuidString.lowercased(), title: String,
-        model: ModelChoice, permissionMode: PermissionMode, status: SessionStatus = .queued, planOnly: Bool = false,
+        model: ModelChoice, permissionMode: PermissionMode, status: SessionStatus = .queued,
         startedAt: Date = Date(), endedAt: Date? = nil, lastActivityAt: Date? = nil, cliStarted: Bool = false,
         pendingMessage: String? = nil, resumeTurn: Bool = false, lastError: String? = nil,
         contextTokens: Int? = nil, contextWindow: Int? = nil, queuedAt: Date? = nil
@@ -70,7 +68,6 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
         self.model = model
         self.permissionMode = permissionMode
         self.status = status
-        self.planOnly = planOnly
         self.startedAt = startedAt
         self.endedAt = endedAt
         self.lastActivityAt = lastActivityAt ?? startedAt
@@ -86,9 +83,6 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID
     }
-
-    /// The mode the process runs in.
-    public var effectiveMode: PermissionMode { planOnly ? .plan : permissionMode }
 
     /// A short title from the first line of the prompt.
     public static func title(for prompt: String, limit: Int = 60) -> String {

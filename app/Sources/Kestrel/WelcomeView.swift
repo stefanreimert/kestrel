@@ -180,7 +180,7 @@ struct WelcomeSheet: View {
         StepRow(state: model.projects.isEmpty ? .pending : .done) {
             Text("Je eerste project").fontWeight(.medium)
             if model.projects.isEmpty {
-                Text("Kies een repo en geef de onderdelen een naam. Daarna kun je doelen en features starten.")
+                Text("Kies een repo. Daarna kun je agents starten.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             } else {
                 Text(model.projects.map(\.name).sorted().joined(separator: ", "))
@@ -224,10 +224,9 @@ struct WelcomeSheet: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.top, 8)
-            card("Toezicht", "Houdt alles in de gaten: budget, vastlopers en botsingen. Doet zelf geen werk.")
-            card("Projecten en onderdelen", "Een project (een klant) heeft vaste onderdelen, zoals Users of Ritten, met eigen notities.")
-            card("Doelen", "Een orchestrator maakt een plan, verdeelt het over features en kiest per taak het model.")
-            card("Eigen features", "Eén agent in een eigen worktree, die jij zelf stuurt.")
+            card("Toezicht", "Houdt alles in de gaten: vastlopers en botsingen. Doet zelf geen werk.")
+            card("Projecten", "Een project is één klant of product. Het kan uit één of meer repo’s bestaan.")
+            card("Agents", "Eén agent in een eigen worktree, die jij zelf stuurt.")
             card("Overal bij de hand", "⌘K zoekt in alles. Het icoon in de menubalk toont wat op je wacht, ook als het venster dicht is.")
         }
     }

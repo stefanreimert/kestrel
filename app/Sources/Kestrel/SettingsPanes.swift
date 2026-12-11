@@ -51,10 +51,6 @@ struct GeneralSettings: View {
                         }
                     }
                 }
-                Picker("Boom of bord bij openen", selection: preferenceBinding(model, \.startLayout)) {
-                    ForEach(StartLayout.allCases) { Text($0.displayName).tag($0) }
-                }
-                .pickerStyle(.segmented)
             }
             Section {
                 EditorPicker()
@@ -191,53 +187,27 @@ struct AgentSettings: View {
     var body: some View {
         Form {
             Section {
-                Picker("Orchestrator", selection: preferenceBinding(model, \.orchestratorModel)) {
-                    ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
-                }
                 Picker(selection: preferenceBinding(model, \.featureModel)) {
                     ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
                 } label: {
-                    Text("Hoofdagent van een feature")
-                    Text("Voor nieuwe repo's; per repo aan te passen. De orchestrator mag per feature een ander model kiezen.")
-                }
-                Picker(selection: settingBinding(model, \.subagentModel)) {
-                    ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
-                } label: {
-                    Text("Hulpagents")
-                    Text("Tenzij de agent die ze start zelf een model kiest.")
-                }
-                Picker(selection: preferenceBinding(model, \.escalation)) {
-                    ForEach(ModelEscalation.allCases) { Text($0.displayName).tag($0) }
-                } label: {
-                    Text("Overstappen naar een zwaarder model")
-                    Text("Is het budget bijna op, dan vraagt Kestrel het altijd aan jou.")
+                    Text("Nieuwe agents")
+                    Text("Voor nieuwe repo's; per repo aan te passen.")
                 }
             } header: {
-                Text("Standaardmodel per rol")
+                Text("Standaardmodel")
             } footer: {
-                Caption("Een repo of onderdeel kan een eigen orchestrator-model hebben. Geldt voor agents die daarna starten.")
+                Caption("Hulpagents: Claude kiest zelf. Geldt voor agents die daarna starten.")
             }
             Section {
                 Stepper(value: settingBinding(model, \.maxParallel), in: 1...16) {
                     LabeledContent("Agents tegelijk", value: "\(model.settings.maxParallel)")
                 }
-                Stepper(value: settingBinding(model, \.maxSubagentDepth), in: 1...3) {
-                    LabeledContent {
-                        Text(verbatim: "\(model.settings.maxSubagentDepth)")
-                    } label: {
-                        Text("Hulpagents diep")
-                        Text("Bij 2 mag een hulpagent nog één laag hulpagents starten.")
-                    }
-                }
             } header: {
                 Text("Grenzen")
             } footer: {
-                Caption("Meer agents tegelijk maakt je abonnementslimiet sneller op; de rest wacht in de wachtrij. Budgetten per doel en feature staan bij Toezicht.")
+                Caption("Meer agents tegelijk maakt je abonnementslimiet sneller op; de rest wacht in de wachtrij.")
             }
             Section {
-                Picker("Permissiemodus", selection: settingBinding(model, \.defaultPermissionMode)) {
-                    ForEach(PermissionMode.allCases) { Text($0.displayName).tag($0) }
-                }
                 Toggle(isOn: preferenceBinding(model, \.autoAllowSafe)) {
                     Text("Veilige commando's vanzelf toestaan")
                     Text("ls, cat, git status, tests en lint uit de repo. Niet bij Handmatig en Alleen plannen.")
@@ -274,12 +244,6 @@ struct ProjectsSettings: View {
             ForEach(model.projects) { project in
                 Section {
                     let repos = project.id.map { model.repos(projectId: $0) } ?? []
-                    let areas = model.areas.filter { $0.projectId == project.id }
-                    LabeledContent("Onderdelen") {
-                        Text(areas.isEmpty ? String(localized: "geen") : areas.map(\.displayName).joined(separator: ", "))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    }
                     ForEach(repos) { repo in
                         LabeledContent {
                             HStack(spacing: 8) {
@@ -308,7 +272,7 @@ struct ProjectsSettings: View {
                     Button("Repo koppelen…") { show { model.showLinkRepo = true } }
                 }
             } footer: {
-                Caption("Hooks en MCP-servers van een repo gebruikt Kestrel pas als je de repo vertrouwt. Onderdelen, notities en budgetten pas je aan in het hoofdvenster.")
+                Caption("Hooks en MCP-servers van een repo gebruikt Kestrel pas als je de repo vertrouwt.")
             }
         }
         .formStyle(.grouped)

@@ -55,7 +55,6 @@ ingekort (lege `commands`, `agents` en `models`, `account` opgeschoond).
 | `sdk-mcp-basic.jsonl` (+ `.stdin.jsonl`) | – | `initialize`, 1 bericht, antwoorden op `mcp_message` | Handshake via `mcp_message` (`initialize`, `notifications/initialized`, `tools/list`), `ToolSearch`, `can_use_tool` voor `mcp__kestrel__status`, `tools/call` |
 | `sdk-mcp-resume.jsonl` (+ `.stdin.jsonl`) | `--resume <id uit sdk-mcp-basic> --allowedTools mcp__kestrel` | idem | Tools werken na hervatten; geen `can_use_tool` dankzij de regel |
 | `sdk-mcp-plan-mode.jsonl` (+ `.stdin.jsonl`) | `--permission-mode plan --tools Read,Grep,Glob,Bash,AskUserQuestion,ExitPlanMode --allowedTools mcp__kestrel`, tools met `alwaysLoad` | 2 berichten; elke `can_use_tool` behalve `ExitPlanMode` geweigerd | MCP-tool vraagt in plan-modus toch; `Write` bestaat niet; `ExitPlanMode` met lege input; geweigerde Bash |
-| `orchestrator-readonly.jsonl` (+ `.stdin.jsonl`) | `--permission-mode default --tools Read,Grep,Glob,Bash,AskUserQuestion --allowedTools mcp__kestrel --add-dir <andere kloon>`, tools met `alwaysLoad`, antwoord na 20 s | 1 bericht; elke `can_use_tool` geweigerd | `git -C <map> diff/log` vraagt toestemming, `Read` in de extra map niet; trage `tools/call` werkt |
 
 Patch `v0.6.1` (5 december 2026), met `--permission-mode default --permission-prompt-tool stdio --setting-sources user
 --strict-mcp-config`, zonder `--replay-user-messages`.

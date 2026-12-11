@@ -309,6 +309,10 @@ public final class AppDatabase: Sendable {
                 let repoId: Int64 = repo["id"]
                 let projectId = try Self.insertProject(db, name: repo["name"], color: .next(after: index),
                                                        createdAt: repo["createdAt"], repoIds: [repoId])
+                // The project's *Meerdere onderdelen* (areas are gone since the revised design; the table goes with the
+                // new schema).
+                try db.execute(sql: "INSERT INTO area (projectId, name, isCross, notes, sortOrder) VALUES (?, 'Meerdere onderdelen', 1, '', 0)",
+                               arguments: [projectId])
                 let crossId = try Int64.fetchOne(db, sql: "SELECT id FROM area WHERE projectId = ? AND isCross = 1",
                                                  arguments: [projectId])
                 try db.execute(sql: "UPDATE orchestratorGoal SET areaId = ? WHERE repoId = ?", arguments: [crossId, repoId])
@@ -474,7 +478,8 @@ extension AppDatabase {
         }
     }
 
-    /// Worktrees of a repo that have not been removed, oldest first. The orchestrator's checkout is not one of them.
+    /// Worktrees of a repo that have not been removed, oldest first. The checkout of the former orchestrator is not
+    /// one of them (the column goes with the new schema).
     public func worktrees(repoId: Int64) throws -> [Worktree] {
         try writer.read { db in
             try Worktree
@@ -482,16 +487,6 @@ extension AppDatabase {
                 .filter(Column("isOrchestrator") == false)
                 .order(Column("createdAt"))
                 .fetchAll(db)
-        }
-    }
-
-    /// The orchestrator's checkout of the repo, if it was made and not removed.
-    public func orchestratorWorktree(repoId: Int64) throws -> Worktree? {
-        try writer.read { db in
-            try Worktree
-                .filter(Column("repoId") == repoId && Column("status") != WorktreeState.removed.rawValue)
-                .filter(Column("isOrchestrator") == true)
-                .fetchOne(db)
         }
     }
 
@@ -634,78 +629,14 @@ extension AppDatabase {
         }
     }
 
-    // MARK: Orchestrator settings
+    // MARK: Repo signal settings
 
-    /// The orchestrator options of a repo; the defaults when none were saved.
-    /// The repo's orchestrator options; a repo that never saved its own gets the standard model of Instellingen ›
-    /// Agents.
+    /// The repo's options for the checks of phase 5; the defaults when none were saved.
     public func orchestratorSettings(repoId: Int64) throws -> OrchestratorSettings {
-        if let stored = try writer.read({ db in try OrchestratorSettings.fetchOne(db, key: repoId) }) { return stored }
-        return OrchestratorSettings(repoId: repoId, orchestratorModel: try settings().preferences.orchestratorModel)
+        try writer.read { db in try OrchestratorSettings.fetchOne(db, key: repoId) } ?? OrchestratorSettings(repoId: repoId)
     }
 
     public func save(_ settings: OrchestratorSettings) throws {
         try writer.write { db in try settings.save(db) }
-    }
-
-    // MARK: Orchestrator goals
-
-    @discardableResult
-    public func insert(_ goal: OrchestratorGoal) throws -> OrchestratorGoal {
-        var copy = goal
-        try writer.write { db in try copy.insert(db) }
-        return copy
-    }
-
-    public func update(_ goal: OrchestratorGoal) throws {
-        try writer.write { db in try goal.update(db) }
-    }
-
-    public func goal(id: Int64) throws -> OrchestratorGoal? {
-        try writer.read { db in try OrchestratorGoal.fetchOne(db, key: id) }
-    }
-
-    /// The goal whose orchestrator session this is (also a goal that ended).
-    public func goal(sessionId: Int64) throws -> OrchestratorGoal? {
-        try writer.read { db in try OrchestratorGoal.filter(Column("sessionId") == sessionId).fetchOne(db) }
-    }
-
-    /// Goals of a repo, newest first.
-    public func goals(repoId: Int64) throws -> [OrchestratorGoal] {
-        try writer.read { db in
-            try OrchestratorGoal.filter(Column("repoId") == repoId).order(Column("createdAt").desc, Column("id").desc).fetchAll(db)
-        }
-    }
-
-    /// Goals that are not done or stopped, across repos.
-    public func activeGoals() throws -> [OrchestratorGoal] {
-        try writer.read { db in
-            try OrchestratorGoal
-                .filter([GoalStatus.done.rawValue, GoalStatus.stopped.rawValue].contains(Column("status")) == false)
-                .order(Column("createdAt"))
-                .fetchAll(db)
-        }
-    }
-
-    @discardableResult
-    public func insert(_ task: OrchestratorTask) throws -> OrchestratorTask {
-        var copy = task
-        try writer.write { db in try copy.insert(db) }
-        return copy
-    }
-
-    public func update(_ task: OrchestratorTask) throws {
-        try writer.write { db in try task.update(db) }
-    }
-
-    public func delete(_ task: OrchestratorTask) throws {
-        _ = try writer.write { db in try task.delete(db) }
-    }
-
-    /// Subtasks of a goal by number.
-    public func tasks(goalId: Int64) throws -> [OrchestratorTask] {
-        try writer.read { db in
-            try OrchestratorTask.filter(Column("goalId") == goalId).order(Column("number"), Column("part"), Column("id")).fetchAll(db)
-        }
     }
 }

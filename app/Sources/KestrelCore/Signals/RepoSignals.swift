@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the orchestrator sees in one worktree (SPEC, "Orchestrator": "Wat hij ziet").
+/// What the checks see in one worktree (PLAN, fase 5).
 public struct WorktreeSignals: Sendable, Equatable, Identifiable {
     public var worktreeId: Int64
     public var branch: String
@@ -51,13 +51,13 @@ public struct WorktreeOverlap: Sendable, Equatable {
     }
 }
 
-/// A conflict the orchestrator has seen, to notify once per new one (PLAN, besluit H).
+/// A conflict that was seen, to notify once per new one (PLAN, besluit H).
 public enum ConflictKey: Sendable, Hashable {
     case base(worktreeId: Int64)
     case pair(Int64, Int64)
 }
 
-/// The orchestrator's view of a repo. Kept in memory, not in the database.
+/// What the checks see in a repo. Kept in memory, not in the database.
 public struct RepoSignals: Sendable, Equatable {
     public var repoId: Int64
     /// The ref everything is compared with, such as `origin/main`.
@@ -66,17 +66,14 @@ public struct RepoSignals: Sendable, Equatable {
     public var worktrees: [WorktreeSignals]
     /// Pairs of worktrees that change the same files.
     public var overlaps: [WorktreeOverlap]
-    /// Worktrees with an open pull request, in the suggested merge order.
-    public var mergeOrder: [Int64]
 
     public init(repoId: Int64, base: String, scannedAt: Date = Date(), worktrees: [WorktreeSignals] = [],
-                overlaps: [WorktreeOverlap] = [], mergeOrder: [Int64] = []) {
+                overlaps: [WorktreeOverlap] = []) {
         self.repoId = repoId
         self.base = base
         self.scannedAt = scannedAt
         self.worktrees = worktrees
         self.overlaps = overlaps
-        self.mergeOrder = mergeOrder
     }
 
     /// The base branch without the remote, such as `main` for `origin/main`: short enough for a label.
@@ -108,17 +105,5 @@ public struct RepoSignals: Sendable, Equatable {
     /// What deserves attention in the sidebar: worktrees with a conflict.
     public var attentionCount: Int {
         worktrees.filter { hasConflict($0.worktreeId) }.count
-    }
-
-    /// Merge order (SPEC: "de PR die met de minste andere worktrees botst eerst"): first the ones that do not
-    /// conflict with the base branch, then by how many other worktrees they conflict with, then how far behind, then
-    /// the pull request number.
-    static func mergeOrder(of candidates: [(id: Int64, pr: Int)], worktrees: [WorktreeSignals], overlaps: [WorktreeOverlap]) -> [Int64] {
-        func key(_ c: (id: Int64, pr: Int)) -> (Int, Int, Int, Int) {
-            let signals = worktrees.first { $0.worktreeId == c.id }
-            let pairConflicts = overlaps.filter { ($0.first == c.id || $0.second == c.id) && !$0.conflicts.isEmpty }.count
-            return ((signals?.baseConflicts.isEmpty ?? true) ? 0 : 1, pairConflicts, signals?.behind ?? 0, c.pr)
-        }
-        return candidates.sorted { key($0) < key($1) }.map(\.id)
     }
 }

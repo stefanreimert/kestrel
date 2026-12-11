@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// The colours of the Kestrel design: deeper than the system colours, so they read
-/// well on white. The dark variants come from the dark designs in `docs/design/` (MainDonker.html and others).
+/// well on white. The dark variants come from the dark designs in `docs/design/` (BezigDonker.html and others).
 /// Grey stays the system grey, which is already the design's (#8E8E93, dark #98989D).
 private enum Swatch {
     static let green = Color.dynamic(light: 0x1F8A3B, dark: 0x5FD27F)

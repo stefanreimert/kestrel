@@ -3,7 +3,7 @@ import SwiftUI
 import KestrelCore
 
 /// The main window (PLAN fase 7): the sidebar with Toezicht, *Voor jou* and the projects; the tree
-/// or *Voor jou* beside a focus panel, or the board.
+/// or *Voor jou* beside a focus panel.
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
@@ -21,13 +21,6 @@ struct ContentView: View {
                             .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
                     } detail: {
                         UsageView()
-                    }
-                } else if model.layout == .board {
-                    NavigationSplitView {
-                        WorkspaceSidebar(workspace: workspace)
-                            .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
-                    } detail: {
-                        BoardView(workspace: workspace)
                     }
                 } else {
                     NavigationSplitView {
@@ -59,11 +52,8 @@ struct ContentView: View {
         .sheet(item: $model.trustReview) { TrustReviewSheet(request: $0) }
         .sheet(isPresented: $model.showClaudeSetup) { ClaudeSetupSheet() }
         .sheet(isPresented: $model.showWelcome, onDismiss: { model.closeWelcome() }) { WelcomeSheet() }
-        .sheet(item: $model.newSession) { NewSessionSheet(request: $0) }
-        .sheet(item: $model.newWork) { NewWorkSheet(request: $0) }
         .sheet(isPresented: $model.showNewProject) { NewProjectSheet() }
         .sheet(item: $model.fetchFromGitHub) { FetchFromGitHubSheet(request: $0) }
-        .sheet(item: $model.editingArea) { AreaEditorSheet(request: $0) }
         .toolbar { toolbar }
         .alert("Dat lukte niet", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
@@ -89,21 +79,8 @@ struct ContentView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        @Bindable var model = model
-        ToolbarItem(placement: .principal) {
-            Picker("Weergave", selection: $model.layout) {
-                Text("Boom").tag(AppModel.Layout.tree)
-                Text("Bord").tag(AppModel.Layout.board)
-            }
-            .pickerStyle(.segmented)
-            .fixedSize()
-            .help("De boom per onderdeel, of het bord met de features per status")
-        }
         ToolbarItem(placement: .primaryAction) {
             StatusLine()
-        }
-        ToolbarItem(placement: .primaryAction) {
-            NewWorkButton()
         }
     }
 
@@ -155,26 +132,9 @@ private struct StatusLine: View {
     }
 }
 
-/// *+ Nieuw* (⌘N), or *+ Nieuw in Users* when an area is in view.
-struct NewWorkButton: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let area = model.contextAreaId.flatMap { model.area(id: $0) }
-        Button {
-            model.openNewWork()
-        } label: {
-            Label(area.map { String(localized: "Nieuw in \($0.displayName)") } ?? String(localized: "Nieuw"), systemImage: "plus")
-                .labelStyle(.titleAndIcon)
-        }
-        .help("Een doel, een eigen feature of een taak bij een lopend doel (⌘N)")
-        .disabled(model.projects.isEmpty)
-    }
-}
-
 // MARK: - Sidebar
 
-/// Toezicht, *Voor jou* with its count, and the projects with their areas and how much runs there.
+/// Toezicht, *Voor jou* with its count, and the projects with how much runs there.
 struct WorkspaceSidebar: View {
     var workspace: Workspace
 
@@ -188,13 +148,8 @@ struct WorkspaceSidebar: View {
                 Label("Gebruik", systemImage: "chart.bar").tag(AppModel.Scope.usage)
             }
             Section("Projecten") {
-                // One flat list: project and area ids overlap, and nested ForEach in a List mixes up rows with the
-                // same id.
-                ForEach(rows) { row in
-                    switch row {
-                    case .project(let project): projectRow(project).tag(AppModel.Scope.project(project.id))
-                    case .area(let area): areaRow(area).tag(AppModel.Scope.area(area.id))
-                    }
+                ForEach(workspace.projects) { project in
+                    projectRow(project).tag(AppModel.Scope.project(project.id))
                 }
                 Button {
                     model.showNewProject = true
@@ -208,22 +163,6 @@ struct WorkspaceSidebar: View {
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) { footer }
-    }
-
-    private enum Row: Identifiable {
-        case project(ProjectBranch)
-        case area(AreaBranch)
-
-        var id: String {
-            switch self {
-            case .project(let project): "project-\(project.id)"
-            case .area(let area): "area-\(area.id)"
-            }
-        }
-    }
-
-    private var rows: [Row] {
-        workspace.projects.flatMap { project in [Row.project(project)] + project.areas.map(Row.area) }
     }
 
     private var toezichtRow: some View {
@@ -269,36 +208,10 @@ struct WorkspaceSidebar: View {
         }
         .contextMenu {
             Button("Project-overzicht") { model.show(.project(branch.id)) }
-            Button("Onderdeel toevoegen…") {
-                model.editingArea = AreaEditRequest(area: Area(projectId: branch.id, name: ""))
-            }
             Button("Repo toevoegen…") {
                 model.linkRepoProject = branch.id
                 model.showLinkRepo = true
             }
-        }
-    }
-
-    private func areaRow(_ branch: AreaBranch) -> some View {
-        let busy = workspace.busyCount(branch.nodes)
-        let waiting = !workspace.waiting(areaId: branch.id).isEmpty
-        return HStack(spacing: 6) {
-            Text(branch.area.displayName)
-                .lineLimit(1)
-                .foregroundStyle(branch.area.isCross ? .secondary : .primary)
-            Spacer(minLength: 4)
-            if waiting {
-                Circle().fill(Color.signalOrange).frame(width: 6, height: 6)
-                    .help("Hier wacht iets op jou")
-            }
-            busyText(busy)
-        }
-        .padding(.leading, 18)
-        .contextMenu {
-            Button("Nieuw doel…") { model.newWork = NewWorkRequest(areaId: branch.id, kind: .goal) }
-            Button("Nieuwe eigen feature…") { model.newWork = NewWorkRequest(areaId: branch.id, kind: .feature) }
-            Divider()
-            Button("Onderdeel bewerken…") { model.editingArea = AreaEditRequest(area: branch.area) }
         }
     }
 

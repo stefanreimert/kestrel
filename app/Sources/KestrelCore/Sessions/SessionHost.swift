@@ -1,6 +1,6 @@
 import Foundation
 
-/// How a session that Kestrel drives with its own tools starts (the orchestrator, PLAN fase 6).
+/// How a session that Kestrel drives with its own tools starts (PLAN fase 6, herzien: the main agent's tools).
 public struct HostedLaunch: Sendable, Equatable {
     /// The role, with `--append-system-prompt`; the same text at every start (NOTES, "Systeemprompt aanvullen").
     public var systemPrompt: String
@@ -31,11 +31,11 @@ public enum HostDecision: Sendable, Equatable {
     case answer(Decision, summary: String)
 }
 
-/// Drives sessions in worktrees that belong to it (`Worktree.isOrchestrator`): their launch, their tools and their
-/// permission requests. Everything else about the session (queue, statuses, resuming) is as for any session.
+/// Drives the sessions it hosts: their launch, their tools and their permission requests. Everything else about the
+/// session (queue, statuses, resuming) is as for any session.
 @MainActor
 public protocol SessionHost: AnyObject {
-    /// Launch options for a session in one of the host's worktrees; nil when it cannot start now.
+    /// Launch options for a session the host drives; nil = not one of its sessions, so it starts as any other.
     func launch(for session: Session, worktree: Worktree, repo: Repo) -> HostedLaunch?
     /// One MCP JSON-RPC message for one of the host's servers. Returns the reply; nil for a notification.
     func handleMCP(server: String, message: JSONValue, sessionId: Int64) async -> JSONValue?

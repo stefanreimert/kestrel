@@ -330,7 +330,7 @@ final class PromptNSTextView: NSTextView {
 
 // MARK: - Fields
 
-/// A multi-line prompt with a border, for a new session or a goal. With `images`, it takes images (SPEC, Besluiten
+/// A multi-line prompt with a border, for a new session. With `images`, it takes images (SPEC, Besluiten
 /// "Afbeeldingen en bestanden in een opdracht"); dragged files that are not images become their path.
 struct PromptEditor: View {
     @Binding var text: String

@@ -2,9 +2,8 @@ import Foundation
 import Observation
 
 /// Toezicht (decision X): watches every agent without doing work of its own. The signals come from Core, without
-/// tokens: an agent that is stuck, a budget at 80% or spent, two goals in the same files, a context that is almost
-/// full, an agent that has been quiet for long. It pauses on a stuck agent and a spent budget (decision Y), never
-/// stops one. A Claude session without tools (Sonnet by default) only explains, answers questions and writes the
+/// tokens: an agent that is stuck, two worktrees in the same files, a context that is almost full, an agent that
+/// has been quiet for long. It pauses on a stuck agent (decision Y), never stops one. A Claude session without tools (Sonnet by default) only explains, answers questions and writes the
 /// daily report.
 @MainActor @Observable
 public final class Supervisor {
@@ -29,7 +28,6 @@ public final class Supervisor {
     let database: AppDatabase
     let sessions: SessionManager
     @ObservationIgnored weak var signalMonitor: SignalMonitor?
-    @ObservationIgnored public weak var orchestrator: Orchestrator?
     @ObservationIgnored public var runner: (any SupervisorRunning)?
     @ObservationIgnored private var detectors: [Int64: StuckDetector] = [:]
     /// A session's cost at its last change to the code, for "Dat kostte $5,70".
@@ -52,7 +50,6 @@ public final class Supervisor {
     /// Hooks into the sessions and checks once a minute.
     public func start(every interval: Duration = .seconds(60)) {
         sessions.onEvent = { [weak self] id, event in self?.observe(event, sessionId: id) }
-        sessions.onCostRecorded = { [weak self] id in self?.checkBudgets(sessionId: id) }
         sessions.onContextUsage = { [weak self] id, usage in self?.observe(usage, sessionId: id) }
         sessions.mayLaunch = { [weak self] session in self?.mayLaunch(session) ?? true }
         reload()
@@ -87,10 +84,10 @@ public final class Supervisor {
     /// Records a signal unless one about the same subject is still open. Returns the new one.
     @discardableResult
     func raise(_ kind: SignalRecord.Kind, _ tone: SignalRecord.Tone, subject: String, title: String, text: String,
-               sessionId: Int64? = nil, goalId: Int64? = nil, worktreeId: Int64? = nil) -> SignalRecord? {
+               sessionId: Int64? = nil, worktreeId: Int64? = nil) -> SignalRecord? {
         guard (try? database.openSignal(subject: subject)) == nil else { return nil }
         let record = SignalRecord(kind: kind, tone: tone, subject: subject, title: title, text: text, sessionId: sessionId,
-                                  goalId: goalId, worktreeId: worktreeId, createdAt: now())
+                                  worktreeId: worktreeId, createdAt: now())
         guard let saved = try? database.insert(record) else { return nil }
         reload()
         if tone == .warn {
@@ -128,8 +125,7 @@ public final class Supervisor {
         let subject = "stuck:session:\(id)"
         raise(.stuck, .warn, subject: subject,
               title: settings.mayPause ? localized("Gepauzeerd: \(what)") : localized("Loopt vast: \(what)"),
-              text: text + " " + localized("Dat kostte \(Money.format(cost))."), sessionId: id,
-              goalId: goalId(ofSession: id), worktreeId: session.worktreeId)
+              text: text + " " + localized("Dat kostte \(Money.format(cost))."), sessionId: id, worktreeId: session.worktreeId)
         if settings.mayPause {
             sessions.pauseSession(id, SessionPause(
                 reason: .stuck, text: localized("\(stuck.repeats) keer dezelfde fout zonder wijziging (\(stuck.call))"),
@@ -137,115 +133,14 @@ public final class Supervisor {
         }
     }
 
-    // MARK: Budget
-
-    /// After a turn's cost: the budgets of the session's feature and goal (decision W).
-    func checkBudgets(sessionId id: Int64) {
-        guard let data = try? database.costData() else { return }
-        let report = CostReport(data)
-        let settings = data.settings.supervision
-        let place = report.place(ofSession: id)
-        if let session = sessions.session(id), let worktree = data.worktrees.first(where: { $0.id == session.worktreeId }),
-           !worktree.isOrchestrator, let status = report.budgetStatus(worktree: worktree), let worktreeId = worktree.id {
-            let title = data.tasks.first { $0.worktreeId == worktreeId }.map { "\($0.label) · \($0.title)" } ?? session.title
-            check(status, settings: settings, subject: "budget:worktree:\(worktreeId)", name: title,
-                  goalId: place.goalId, worktreeId: worktreeId)
-        }
-        if let goalId = place.goalId, let goal = data.goals.first(where: { $0.id == goalId }), goal.status.isActive {
-            check(report.budgetStatus(goal: goal), settings: settings, subject: "budget:goal:\(goalId)", name: goal.title,
-                  goalId: goalId, worktreeId: nil)
-        }
-    }
-
-    private func check(_ status: BudgetStatus, settings: SupervisionSettings, subject: String, name: String,
-                       goalId: Int64?, worktreeId: Int64?) {
-        // A new budget starts over: the amount is part of the subject.
-        let key = subject + "@" + String(format: "%.2f", status.budgetUsd)
-        switch status.level(warnPercent: settings.budgetWarnPercent, pausePercent: settings.budgetPausePercent) {
-        case .ok:
-            return
-        case .warning:
-            raise(.budgetWarning, .warn, subject: key + ":warn",
-                  title: localized("Budget \(status.percent)%: \(name)"),
-                  text: localized("\(Money.format(status.spentUsd)) van \(Money.format(status.budgetUsd)) (geschat). Bij \(settings.budgetPausePercent)% pauzeert Toezicht."),
-                  goalId: goalId, worktreeId: worktreeId)
-        case .spent:
-            resolve(key + ":warn")
-            let raised = raise(.budgetSpent, .warn, subject: key + ":spent",
-                               title: settings.mayPause ? localized("Budget op: \(name) is gepauzeerd") : localized("Budget op: \(name)"),
-                               text: localized("\(Money.format(status.spentUsd)) van \(Money.format(status.budgetUsd)) (geschat). Verhoog het budget of laat het afronden."),
-                               goalId: goalId, worktreeId: worktreeId)
-            guard raised != nil, settings.mayPause else { return }
-            let pause = SessionPause(reason: .budget, text: localized("Budget op: \(Money.format(status.spentUsd)) van \(Money.format(status.budgetUsd))"),
-                                     at: now(), costUsd: status.spentUsd)
-            for id in sessionIds(goalId: worktreeId == nil ? goalId : nil, worktreeId: worktreeId) {
-                sessions.pauseSession(id, pause)
-            }
-        }
-    }
-
-    /// The sessions that work for a goal (its orchestrator and features) or in a feature's worktree.
-    func sessionIds(goalId: Int64?, worktreeId: Int64?) -> [Int64] {
-        var ids: [Int64] = []
-        if let goalId {
-            if let goal = try? database.goal(id: goalId), let session = goal.sessionId { ids.append(session) }
-            for task in (try? database.tasks(goalId: goalId)) ?? [] {
-                if let worktree = task.worktreeId { ids += sessions.sessions(worktreeId: worktree).compactMap(\.id) }
-            }
-        }
-        if let worktreeId { ids += sessions.sessions(worktreeId: worktreeId).compactMap(\.id) }
-        return Array(Set(ids)).filter { sessions.session($0).map { $0.status != .done } ?? false }.sorted()
-    }
-
-    /// A new budget for a goal: the old signals go and what was paused for the budget goes on.
-    public func setBudget(_ amount: Double, goalId: Int64) {
-        guard var goal = try? database.goal(id: goalId) else { return }
-        goal.budgetUsd = amount
-        try? database.update(goal)
-        resolve("budget:goal:\(goalId)@")
-        resumeBudgetPauses(sessionIds(goalId: goalId, worktreeId: nil))
-        raise(.resumed, .done, subject: "budget-set:goal:\(goalId)@\(amount)", title: localized("Budget verhoogd: \(goal.title)"),
-              text: localized("Nu \(Money.format(amount)). Toezicht meldt zich weer bij \(settings.budgetWarnPercent)%."), goalId: goalId)
-        orchestrator?.budgetChanged(goalId: goalId, to: amount)
-        checkAll()
-    }
-
-    /// A new budget for an own feature or a goal's feature.
-    public func setBudget(_ amount: Double, worktreeId: Int64) {
-        if var task = (try? database.allTasks())?.first(where: { $0.worktreeId == worktreeId }) {
-            task.budgetUsd = amount
-            try? database.update(task)
-            orchestrator?.reloadTask(task)
-        } else if var worktree = try? database.worktree(id: worktreeId) {
-            worktree.budgetUsd = amount
-            try? database.update(worktree)
-        }
-        resolve("budget:worktree:\(worktreeId)@")
-        resumeBudgetPauses(sessionIds(goalId: nil, worktreeId: worktreeId))
-        checkAll()
-    }
-
-    private func resumeBudgetPauses(_ ids: [Int64]) {
-        for id in ids where sessions.session(id)?.pause?.reason == .budget { sessions.resumeSession(id) }
-    }
-
-    private func checkAll() {
-        for session in sessions.sessions where session.status != .done { if let id = session.id { checkBudgets(sessionId: id) } }
-    }
-
     // MARK: Pause and go on (decision Y)
 
-    /// *Pauzeren* by the user: the goal's orchestrator and features, or one session.
-    public func pause(goalId: Int64) {
-        let pause = SessionPause(reason: .user, text: localized("Gepauzeerd door jou"), at: now())
-        for id in sessionIds(goalId: goalId, worktreeId: nil) { sessions.pauseSession(id, pause) }
-    }
-
+    /// *Pauzeren* by the user.
     public func pause(sessionId: Int64) {
         sessions.pauseSession(sessionId, SessionPause(reason: .user, text: localized("Gepauzeerd door jou"), at: now()))
     }
 
-    /// *Alle agents pauzeren* (menu bar): every session whose turn runs or waits in the queue, orchestrators too.
+    /// *Alle agents pauzeren* (menu bar): every session whose turn runs or waits in the queue.
     /// Without a notification per agent; the number paused comes back.
     @discardableResult
     public func pauseAll() -> Int {
@@ -281,36 +176,27 @@ public final class Supervisor {
         resolve("stuck:session:\(id)")
         raise(.resumed, .done, subject: "resumed:session:\(id):\(Int(now().timeIntervalSince1970))",
               title: localized("Hervat door jou: \(session.title)"), text: localized("Toezicht blijft opletten of het nu wel vooruitgaat."),
-              sessionId: id, goalId: goalId(ofSession: id), worktreeId: session.worktreeId)
-    }
-
-    /// Lets every paused session of a goal go on.
-    public func resume(goalId: Int64) {
-        for id in sessionIds(goalId: goalId, worktreeId: nil) where sessions.session(id)?.pause != nil {
-            resume(sessionId: id)
-        }
+              sessionId: id, worktreeId: session.worktreeId)
     }
 
     /// *Fris beginnen*: a new session in the same worktree with the same work; the changes stay. The old session is
-    /// archived. For a goal's feature, the orchestrator goes on with the new session.
+    /// archived.
     @discardableResult
     public func freshStart(sessionId id: Int64, hint: String? = nil) throws -> Session? {
         guard let old = sessions.session(id) else { return nil }
-        let task = (try? database.tasks(sessionId: id))?.first
-        let work = task.map { "\($0.title)\n\n\($0.prompt)" } ?? sessions.firstPrompt(of: id) ?? old.title
+        let work = sessions.firstPrompt(of: id) ?? old.title
         var prompt = work + "\n\n" + localized("Een eerdere sessie in deze worktree liep vast (\(old.pause?.text ?? localized("gepauzeerd"))). Haar wijzigingen staan al in de worktree: bekijk ze met git status en git diff voordat je verdergaat, en probeer een andere aanpak.")
         if let hint = hint?.trimmingCharacters(in: .whitespacesAndNewlines), !hint.isEmpty {
             prompt += "\n\n" + localized("Hint van de gebruiker: \(hint)")
         }
         sessions.archive(id)
-        let fresh = try sessions.startSession(worktreeId: old.worktreeId, prompt: prompt, model: task?.model ?? old.model,
+        let fresh = try sessions.startSession(worktreeId: old.worktreeId, prompt: prompt, model: old.model,
                                               mode: old.permissionMode)
-        if let freshId = fresh.id { orchestrator?.sessionReplaced(id, by: freshId) }
         detectors[id] = nil
         resolve("stuck:session:\(id)")
         raise(.resumed, .done, subject: "fresh:session:\(id)", title: localized("Fris begonnen: \(old.title)"),
               text: localized("Een nieuwe sessie gaat verder met hetzelfde werk; de wijzigingen staan nog in de worktree."),
-              sessionId: fresh.id, goalId: goalId(ofSession: id), worktreeId: old.worktreeId)
+              sessionId: fresh.id, worktreeId: old.worktreeId)
         return fresh
     }
 
@@ -325,10 +211,10 @@ public final class Supervisor {
         guard let session = sessions.session(id) else { return }
         raise(.contextFull, .info, subject: subject, title: localized("Context \(usage.percentage)%: \(session.title)"),
               text: localized("Bijna vol. Laat de agent samenvatten (/compact) of begin fris; anders vat Claude Code het zelf samen."),
-              sessionId: id, goalId: goalId(ofSession: id), worktreeId: session.worktreeId)
+              sessionId: id, worktreeId: session.worktreeId)
     }
 
-    /// Once a minute: agents that have been quiet for long, overlap between goals, the limits, the daily report.
+    /// Once a minute: agents that have been quiet for long, overlap between worktrees, the limits, the daily report.
     public func check() async {
         let settings = settings
         let date = now()
@@ -340,7 +226,7 @@ public final class Supervisor {
                 raise(.quiet, .info, subject: "quiet:session:\(id):\(Int(runtime.turnStartedAt?.timeIntervalSince1970 ?? 0))",
                       title: localized("Lang stil: \(session.title)"),
                       text: localized("Al \(Int(quiet / 60)) minuten geen teken van leven in deze beurt. Kijk of hij op iets wacht."),
-                      sessionId: id, goalId: goalId(ofSession: id), worktreeId: session.worktreeId)
+                      sessionId: id, worktreeId: session.worktreeId)
             }
         }
         if settings.reportOverlap { checkOverlap() }
@@ -353,26 +239,19 @@ public final class Supervisor {
         }
     }
 
-    /// Two worktrees of different goals that change the same files (decision X; the overlap of fase 5).
+    /// Two worktrees that change the same files (decision X; the overlap of fase 5).
     func checkOverlap() {
         guard let monitor = signalMonitor else { return }
-        let tasks = (try? database.allTasks()) ?? []
-        let goalOf = Dictionary(tasks.compactMap { t in t.worktreeId.map { ($0, t.goalId) } }) { a, _ in a }
         var current: Set<String> = []
         for (_, repo) in monitor.signals {
             for pair in repo.overlaps {
-                let (a, b) = (goalOf[pair.first], goalOf[pair.second])
-                guard a != nil || b != nil, a != b else { continue }
                 let subject = "overlap:\(pair.first)-\(pair.second)"
                 current.insert(subject)
-                let names = [pair.first, pair.second].map { id in
-                    goalOf[id].flatMap { try? database.goal(id: $0) }?.title
-                        ?? (try? database.worktree(id: id))?.branch ?? "?"
-                }
+                let names = [pair.first, pair.second].map { id in (try? database.worktree(id: id))?.branch ?? "?" }
                 let files = pair.files.prefix(3).joined(separator: ", ")
                 raise(.overlap, .info, subject: subject, title: localized("Overlap: \(files)"),
                       text: localized("\(names[0]) en \(names[1]) wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen."),
-                      goalId: a ?? b, worktreeId: pair.first)
+                      worktreeId: pair.first)
             }
         }
         for signal in openSignals where signal.kind == .overlap && !current.contains(signal.subject) {
@@ -393,24 +272,17 @@ public final class Supervisor {
     }
 
     /// Near the limit: no new agents from `limitHoldPercent` of the 5-hour limit; above `weekHoldPercent` of the weekly
-    /// limit only pinned goals.
+    /// limit nothing starts.
     func mayLaunch(_ session: Session) -> Bool {
         guard let limit = sessions.rateLimit else { return true }
         let settings = settings
         if let used = limit.fiveHourUtilization, used * 100 >= Double(settings.limitHoldPercent), !session.cliStarted {
             return false
         }
-        if let used = limit.sevenDayUtilization, used * 100 >= Double(settings.weekHoldPercent), let id = session.id {
-            let goal = goalId(ofSession: id).flatMap { try? database.goal(id: $0) }
-            return goal?.pinned == true
+        if let used = limit.sevenDayUtilization, used * 100 >= Double(settings.weekHoldPercent) {
+            return false
         }
         return true
-    }
-
-    func goalId(ofSession id: Int64) -> Int64? {
-        if let goal = try? database.goal(sessionId: id) { return goal.id }
-        guard let session = sessions.session(id) else { return nil }
-        return (try? database.allTasks())?.first { $0.worktreeId == session.worktreeId }?.goalId
     }
 
     // MARK: Toezicht's session
@@ -498,9 +370,4 @@ public final class Supervisor {
             return nil
         }
     }
-}
-
-extension OrchestratorTask {
-    /// "1", or "1a" after a split.
-    public var label: String { "\(number)\(part ?? "")" }
 }

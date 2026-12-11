@@ -1,8 +1,7 @@
 import Foundation
 
-/// Reads what git can see about a repo's worktrees, without tokens (SPEC, "Orchestrator"; PLAN, fase 5 task 2):
-/// changed files and overlap, conflicts with the base branch and between worktrees, how far behind each one is, and
-/// the merge order.
+/// Reads what git can see about a repo's worktrees, without tokens (PLAN, fase 5 task 2): changed files and overlap,
+/// conflicts with the base branch and between worktrees, and how far behind each one is.
 ///
 /// Uncommitted work counts: each worktree is read through a snapshot commit of its working tree
 /// (`GitService.snapshot`), so the prediction is about the work as it is, not only what was committed. Nothing in
@@ -14,10 +13,10 @@ public struct SignalScanner: Sendable {
         self.git = git
     }
 
-    /// The worktrees the orchestrator looks at: not merged or removed, still on disk, and not the orchestrator's own.
+    /// The worktrees that are checked: not merged or removed, and still on disk.
     public static func watched(_ worktrees: [Worktree]) -> [Worktree] {
         worktrees.filter {
-            ($0.status == .active || $0.status == .prOpen) && $0.id != nil && !$0.isOrchestrator
+            ($0.status == .active || $0.status == .prOpen) && $0.id != nil
                 && FileManager.default.fileExists(atPath: $0.path)
         }
     }
@@ -59,12 +58,6 @@ public struct SignalScanner: Sendable {
                                                         files: shared.sorted(), conflicts: conflicts))
             }
         }
-
-        let candidates = watched.compactMap { w -> (id: Int64, pr: Int)? in
-            guard w.status == .prOpen, let id = w.id, let pr = w.prNumber else { return nil }
-            return (id, pr)
-        }
-        signals.mergeOrder = RepoSignals.mergeOrder(of: candidates, worktrees: signals.worktrees, overlaps: signals.overlaps)
         return signals
     }
 

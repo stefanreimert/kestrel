@@ -2,25 +2,16 @@ import SwiftUI
 import KestrelCore
 
 extension AppModel {
-    /// *Ophalen van GitHub…* for the project (and area) in view; with several projects the sheet lets you choose.
-    func openFetchFromGitHub(projectId: Int64? = nil, areaId: Int64? = nil) {
+    /// *Ophalen van GitHub…* for the project in view; with several projects the sheet lets you choose.
+    func openFetchFromGitHub(projectId: Int64? = nil) {
         guard !projects.isEmpty else {
             errorMessage = String(localized: "Maak eerst een project met een repo; daarna kun je ophalen van GitHub.")
             return
         }
         var project = projectId
-        var area = areaId
-        if project == nil {
-            switch scope {
-            case .project(let id): project = id
-            case .area(let id):
-                area = area ?? id
-                project = workspace.area(id)?.area.projectId
-            default: break
-            }
-        }
+        if project == nil, case .project(let id) = scope { project = id }
         showSearch = false
-        fetchFromGitHub = FetchFromGitHubRequest(projectId: project ?? projects.first?.id, areaId: area)
+        fetchFromGitHub = FetchFromGitHubRequest(projectId: project ?? projects.first?.id)
     }
 
     var remoteWork: RemoteWorkService? {
@@ -30,9 +21,9 @@ extension AppModel {
 
     /// Makes the worktrees, runs their setup scripts and follows their pull requests. Returns what went wrong, per
     /// branch; a notice tells what was fetched.
-    func fetchRemoteWork(_ items: [FetchableItem], repo: Repo, areaId: Int64?) async -> [FetchOutcome] {
+    func fetchRemoteWork(_ items: [FetchableItem], repo: Repo) async -> [FetchOutcome] {
         guard let remoteWork else { return [] }
-        let outcomes = await remoteWork.fetch(items, repo: repo, areaId: areaId)
+        let outcomes = await remoteWork.fetch(items, repo: repo)
         reload()
         if let repoId = repo.id { signalMonitor?.scheduleScan(repoId: repoId) }
         for outcome in outcomes {
@@ -57,7 +48,7 @@ extension AppModel {
 }
 
 /// *Ophalen van GitHub…*: the open pull requests and the branches on origin without a worktree on this Mac, with a
-/// checkbox each and the area the worktrees go to (PLAN, patch v0.10.1).
+/// checkbox each (PLAN, patch v0.10.1).
 struct FetchFromGitHubSheet: View {
     var request: FetchFromGitHubRequest
 
@@ -66,7 +57,6 @@ struct FetchFromGitHubSheet: View {
 
     @State private var projectId: Int64?
     @State private var repoId: Int64?
-    @State private var areaId: Int64?
     @State private var list: RemoteWorkList?
     @State private var loading = false
     @State private var loadError: String?
@@ -79,7 +69,6 @@ struct FetchFromGitHubSheet: View {
     }
     private var repos: [Repo] { projectId.map { model.repos(projectId: $0) } ?? [] }
     private var repo: Repo? { repos.first { $0.id == repoId } }
-    private var areas: [AreaBranch] { projectId.flatMap { model.workspace.project($0)?.areas } ?? [] }
     private var items: [FetchableItem] { (list?.pullRequests ?? []) + (list?.branches ?? []) }
     private var selected: [FetchableItem] { items.filter { $0.canFetch && chosen.contains($0.id) } }
 
@@ -139,16 +128,9 @@ struct FetchFromGitHubSheet: View {
                     .labelsHidden().frame(width: 170)
                 }
             }
-            FieldLabel(title: "In onderdeel") {
-                Picker("In onderdeel", selection: $areaId) {
-                    ForEach(areas) { area in Text(verbatim: area.area.displayName).tag(area.area.id) }
-                }
-                .labelsHidden().frame(width: 200)
-            }
             Spacer()
         }
-        // Not for the first project, set when the sheet appears: that keeps the area it was opened for.
-        .onChange(of: projectId) { old, _ in if old != nil { chooseDefaults(keepArea: false) } }
+        .onChange(of: projectId) { chooseRepo() }
     }
 
     @ViewBuilder private var content: some View {
@@ -249,7 +231,7 @@ struct FetchFromGitHubSheet: View {
             Button("Annuleren") { dismiss() }.keyboardShortcut(.cancelAction)
             Button(selected.count == 1 ? String(localized: "1 ophalen") : String(localized: "\(selected.count) ophalen"), action: fetch)
                 .keyboardShortcut(.defaultAction)
-                .disabled(selected.isEmpty || working || loading || areaId == nil)
+                .disabled(selected.isEmpty || working || loading)
         }
     }
 
@@ -258,17 +240,12 @@ struct FetchFromGitHubSheet: View {
     private func prepare() {
         let ids = projectsWithRepos.compactMap(\.id)
         projectId = request.projectId.flatMap { ids.contains($0) ? $0 : nil } ?? ids.first
-        areaId = request.areaId
-        chooseDefaults(keepArea: true)
+        chooseRepo()
     }
 
-    /// The first repo of the project, and its area: the one asked for, else *Meerdere onderdelen*.
-    private func chooseDefaults(keepArea: Bool) {
+    /// The first repo of the project, unless one of its repos is chosen already.
+    private func chooseRepo() {
         if !repos.contains(where: { $0.id == repoId }) { repoId = repos.first?.id }
-        let ids = areas.compactMap(\.area.id)
-        if !(keepArea && areaId.map(ids.contains) == true) {
-            areaId = areas.first { $0.area.isCross }?.area.id ?? ids.first
-        }
     }
 
     private func load() async {
@@ -288,16 +265,16 @@ struct FetchFromGitHubSheet: View {
     }
 
     private func fetch() {
-        guard let repo, let areaId, !selected.isEmpty else { return }
+        guard let repo, !selected.isEmpty else { return }
         let items = selected
         working = true
         failures = []
         Task {
-            let outcomes = await model.fetchRemoteWork(items, repo: repo, areaId: areaId)
+            let outcomes = await model.fetchRemoteWork(items, repo: repo)
             working = false
             failures = outcomes.compactMap { outcome in outcome.error.map { "\(outcome.item.branch): \($0)" } }
             if failures.isEmpty {
-                if let projectId = model.workspace.area(areaId)?.area.projectId { model.showInTree(areaId: areaId, projectId: projectId) }
+                if let projectId { model.showInTree(projectId: projectId) }
                 dismiss()
             } else {
                 chosen = []

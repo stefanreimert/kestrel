@@ -17,7 +17,7 @@ public final class SessionRuntime {
     public internal(set) var reportedModel: String?
     /// Context of the latest assistant message.
     public internal(set) var contextTokens: Int?
-    /// What `get_context_usage` reported after the latest turn; only asked for hosted sessions (the orchestrator).
+    /// What `get_context_usage` reported after the latest turn; only asked for hosted sessions or for Toezicht.
     public internal(set) var contextUsage: ContextUsage?
     /// Tokens of all turns of the session together.
     public internal(set) var totalUsage = TokenUsage()
@@ -49,7 +49,7 @@ public final class SessionRuntime {
     @ObservationIgnored var stderrTail: [String] = []
     @ObservationIgnored var turnNumber = 0
     @ObservationIgnored var loaded = false
-    /// The process runs for a `SessionHost` (the orchestrator).
+    /// The process runs for a `SessionHost`.
     @ObservationIgnored var hosted = false
 
     init(sessionId: Int64) {
@@ -115,8 +115,6 @@ public final class SessionManager {
     public internal(set) var rateLimit: RateLimitInfo?
     /// Every event of every session, for Toezicht (decision X).
     public var onEvent: ((Int64, StreamEvent) -> Void)?
-    /// A turn's cost was saved; Toezicht checks the budgets.
-    public var onCostRecorded: ((Int64) -> Void)?
     /// `get_context_usage` answered after a turn.
     public var onContextUsage: ((Int64, ContextUsage) -> Void)?
     /// Whether a queued session may start now; Toezicht holds new agents back near the limit.
@@ -127,11 +125,11 @@ public final class SessionManager {
     public var problem: String?
     /// Called for notifications: waiting requests, review, errors and the subscription limit.
     @ObservationIgnored public var onAttention: (@MainActor (Attention) -> Void)?
-    /// A turn ended, with the worktree it ran in (the orchestrator looks again).
+    /// A turn ended, with the worktree it ran in.
     @ObservationIgnored public var onTurnEnded: (@MainActor (_ worktreeId: Int64) -> Void)?
     /// A session's status changed: the session as it is now, and the status before.
     @ObservationIgnored public var onStatusChanged: (@MainActor (Session, _ previous: SessionStatus) -> Void)?
-    /// Drives sessions in orchestrator worktrees: their launch, tools and permission requests.
+    /// Drives the sessions it hosts: their launch, tools and permission requests.
     @ObservationIgnored public weak var host: (any SessionHost)?
     /// Callers of `ask` waiting for the end of a turn, by session.
     @ObservationIgnored private var turnWaiters: [Int64: [UUID: CheckedContinuation<String?, Never>]] = [:]
@@ -179,7 +177,7 @@ public final class SessionManager {
 
     /// The session that may write in this worktree, if any.
     public func writer(worktreeId: Int64) -> Session? {
-        sessions.first { $0.worktreeId == worktreeId && $0.status != .done && !$0.planOnly }
+        sessions.first { $0.worktreeId == worktreeId && $0.status != .done }
     }
 
     public func runtime(_ id: Int64) -> SessionRuntime? {
@@ -285,8 +283,7 @@ public final class SessionManager {
     // MARK: Actions
 
     /// Creates a session with `prompt` as its first message. It starts at once when a slot is free (or
-    /// `waitForSlot` is false), otherwise it waits in the queue. In a worktree that already has a writing
-    /// session, the new one may only plan.
+    /// `waitForSlot` is false), otherwise it waits in the queue.
     @discardableResult
     public func startSession(
         worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode,
@@ -294,11 +291,9 @@ public final class SessionManager {
     ) throws -> Session {
         let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let now = Date()
-        // Orchestrators share their checkout and never write there, so none of them is limited to planning.
-        let shared = (try? database.worktree(id: worktreeId))?.isOrchestrator ?? false
         var session = Session(
             worktreeId: worktreeId, title: Session.title(for: text), model: model, permissionMode: mode,
-            status: .queued, planOnly: !shared && writer(worktreeId: worktreeId) != nil, startedAt: now,
+            status: .queued, startedAt: now,
             pendingMessage: text.isEmpty ? nil : text, queuedAt: now)
         session = try database.insert(session)
         // The images wait with the first message until Claude Code has the session.
@@ -453,7 +448,7 @@ public final class SessionManager {
         }
     }
 
-    /// The first thing the user (or the orchestrator) asked of a session: for a fresh start with the same work.
+    /// The first thing the user asked of a session: for a fresh start with the same work.
     public func firstPrompt(of id: Int64) -> String? {
         guard let session = session(id) else { return nil }
         for item in runtimes[id]?.conversation.items ?? [] {
@@ -554,27 +549,15 @@ public final class SessionManager {
         }
     }
 
-    /// Changes the permission mode. A plan-only session can leave plan mode only once the worktree has no
-    /// other writing session.
+    /// Changes the permission mode.
     @discardableResult
     public func setMode(_ mode: PermissionMode, for id: Int64) -> Bool {
-        guard let session = session(id) else { return false }
-        var planOnly = session.planOnly
-        if planOnly, mode != .plan {
-            let other = sessions.first {
-                $0.id != id && $0.worktreeId == session.worktreeId && $0.status != .done && !$0.planOnly
-            }
-            guard other == nil else { return false }
-            planOnly = false
-        }
-        update(id) { s in
-            s.permissionMode = mode
-            s.planOnly = planOnly
-        }
-        guard let runtime = runtimes[id], let process = runtime.process, let updated = self.session(id) else { return true }
-        let line = StdinMessage.setPermissionMode("mode-\(UUID().uuidString.prefix(8))", updated.effectiveMode)
+        guard session(id) != nil else { return false }
+        update(id) { $0.permissionMode = mode }
+        guard let runtime = runtimes[id], let process = runtime.process else { return true }
+        let line = StdinMessage.setPermissionMode("mode-\(UUID().uuidString.prefix(8))", mode)
         if (try? process.write(line)) != nil {
-            runtime.log.add(.control, localized("modus → \(updated.effectiveMode.rawValue)"), json: JSONValue.parse(line))
+            runtime.log.add(.control, localized("modus → \(mode.rawValue)"), json: JSONValue.parse(line))
         }
         return true
     }
@@ -631,7 +614,7 @@ public final class SessionManager {
         close(record, runtime: runtime, state: state, answer: text)
         // A plan approved with a mode, or "Edits automatisch" for the rest of the session.
         if case .allow(_, let updates) = decision {
-            for case .setMode(let mode) in updates where session(record.sessionId)?.planOnly == false {
+            for case .setMode(let mode) in updates {
                 update(record.sessionId) { $0.permissionMode = mode }
             }
         }
@@ -664,10 +647,6 @@ public final class SessionManager {
 
     private func receive(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
         let id = runtime.sessionId
-        if permission.startsSubagent {
-            answerAgentCall(permission, runtime: runtime, process: process)
-            return
-        }
         if runtime.hosted, let host, case .answer(let decision, let summary) = host.decide(permission, sessionId: id) {
             let line = StdinMessage.permission(permission.requestId, decision)
             try? process.write(line)
@@ -711,91 +690,6 @@ public final class SessionManager {
               let session = session(sessionId), session.permissionMode != .default, session.permissionMode != .plan,
               let worktree = try? database.worktree(id: session.worktreeId) else { return false }
         return SafeCommandClassifier.classify(permission, worktree: worktree.path).isSafe
-    }
-
-    /// An `Agent` call that asks a heavier model than the agent that makes it, while the tightest budget of the work is
-    /// at or above the warning level, or always with *Altijd aan jou vragen* (Instellingen › Agents).
-    private func heavierModel(_ permission: PermissionRequest, runtime: SessionRuntime)
-        -> (requested: ModelChoice, current: ModelChoice, percent: Int?, note: String)? {
-        guard let requested = ModelChoice(cliModel: permission.input["model"]?.string),
-              let session = session(runtime.sessionId) else { return nil }
-        let current = permission.agentId.flatMap { runtime.agentTree.node($0)?.modelChoice } ?? session.model
-        guard requested.weight > current.weight else { return nil }
-        let data = try? database.costData()
-        let settings = data?.settings ?? (try? database.settings()) ?? AppSettings()
-        let budget = data.flatMap { CostReport($0).tightestBudget(ofSession: runtime.sessionId) }
-        let percent = budget?.status.percent
-        let nearBudget = percent.map { $0 >= settings.supervision.budgetWarnPercent } ?? false
-        guard nearBudget || settings.preferences.escalation == .alwaysAsk else { return nil }
-        let note = budget.map {
-            localized("Budget \($0.status.percent)%: \(Money.format($0.status.spentUsd)) van \(Money.format($0.status.budgetUsd)) (geschat)")
-        } ?? localized("Je kiest zelf als een hulpagent zwaarder wil (Instellingen › Agents).")
-        return (requested, current, percent, note)
-    }
-
-    /// Every `Agent` call comes here through the ask rule (decision AA). Kestrel answers it without a card:
-    /// allowed up to *Hulpagents diep*, refused deeper with a reason Claude reads.
-
-    /// The models the *Ander model* card offers: from the one asked for down to the agent's own.
-    public func modelOptions(_ record: PendingRequest) -> (requested: ModelChoice, current: ModelChoice, options: [ModelChoice])? {
-        guard record.kind == .model, let requested = ModelChoice(cliModel: record.request.input["model"]?.string),
-              let session = session(record.sessionId) else { return nil }
-        let current = record.agentId.flatMap { runtimes[record.sessionId]?.agentTree.node($0)?.modelChoice } ?? session.model
-        let options = ModelChoice.allCases.filter { $0.weight <= requested.weight && $0.weight >= current.weight }
-            .sorted { $0.weight > $1.weight }
-        return (requested, current, options)
-    }
-
-    /// *Naar Opus*, *Naar Sonnet*, *Bij Haiku houden*: the subagent starts with this model.
-    @discardableResult
-    public func chooseModel(_ requestId: Int64, _ model: ModelChoice) -> Bool {
-        guard let record = request(requestId), record.kind == .model else { return false }
-        guard case .object(var fields) = record.request.input else { return false }
-        fields["model"] = .string(model.rawValue)
-        return answer(requestId, .allow(updatedInput: .object(fields)), summary: localized("hulpagent op \(model.shortName)"))
-    }
-
-    private func answerAgentCall(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
-        let limit = max(1, ((try? database.settings()) ?? AppSettings()).maxSubagentDepth)
-        let depth = runtime.agentTree.depthOfNewAgent(startedBy: permission.agentId)
-        let decision: Decision
-        let summary: String
-        if depth > limit {
-            decision = .deny(message: localized("Kestrel staat hier maar \(limit) lagen hulpagents toe; deze zou laag \(depth) worden. Doe dit werk zelf of meld het aan wie jou de opdracht gaf."))
-            summary = localized("geweigerd: laag \(depth), het maximum is \(limit)")
-        } else if let heavier = heavierModel(permission, runtime: runtime) {
-            // *Ander model*: the user picks the model (PLAN, fase 9 task 9).
-            do {
-                var record = PendingRequest(sessionId: runtime.sessionId, request: permission)
-                record.kind = .model
-                record.details = heavier.note
-                record = try database.insert(record)
-                runtime.pending.append(record)
-                update(runtime.sessionId) { s in
-                    s.status = .waiting
-                    s.lastActivityAt = Date()
-                }
-                let wants = heavier.percent.map { localized("wil \(heavier.requested.shortName); budget \($0)%") }
-                    ?? localized("wil \(heavier.requested.shortName)")
-                runtime.log.add(.permission, "\(permission.toolName) · " + wants, isSubagent: true)
-                onAttention?(.request(sessionId: runtime.sessionId, requestId: record.id!))
-                return
-            } catch {
-                report(error)
-            }
-            decision = .allow()
-            summary = localized("toegestaan: laag \(depth)")
-        } else {
-            decision = .allow()
-            summary = localized("toegestaan: laag \(depth)")
-        }
-        let line = StdinMessage.permission(permission.requestId, decision)
-        do {
-            try process.write(line)
-            runtime.log.add(.permission, "\(permission.toolName) · \(summary)", json: JSONValue.parse(line), isSubagent: true)
-        } catch {
-            runtime.log.add(.error, localized("antwoord versturen mislukt: \(error.localizedDescription)"), isError: true)
-        }
     }
 
     /// Every rule the CLI suggests for this request is already allowed in the repo. The CLI splits compound
@@ -902,27 +796,16 @@ public final class SessionManager {
             return
         }
         let trusted = scanner.trustState(of: repo, at: worktree.url) == .trusted
-        var hosted: HostedLaunch?
-        if worktree.isOrchestrator {
-            hosted = host?.launch(for: session, worktree: worktree, repo: repo)
-            guard hosted != nil else {
-                fail(id, localized("De orchestrator kan deze sessie nu niet starten."))
-                return
-            }
-        }
+        let hosted = host?.launch(for: session, worktree: worktree, repo: repo)
         var options = LaunchConfig.Options(
             sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model,
-            mode: session.effectiveMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
-            repoRoot: repo.url, subagentModel: settings.subagentModel)
+            mode: session.permissionMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
+            repoRoot: repo.url)
         if let hosted {
             options.allowRules = hosted.allowedTools
             options.appendSystemPrompt = hosted.systemPrompt
             options.tools = hosted.tools
             options.additionalDirectories = hosted.additionalDirectories
-        } else {
-            // The notes of the worktree's area (PLAN, fase 7 task 3). They count from the conversation's first
-            // request; a resume keeps what that one had (NOTES, "Systeemprompt aanvullen").
-            options.appendSystemPrompt = try? database.agentNotes(for: worktree)
         }
         var config = LaunchConfig.make(claude: claude, worktree: worktree.url, options: options)
         config.environment.merge(configuration.extraEnvironment) { _, new in new }
@@ -943,7 +826,7 @@ public final class SessionManager {
         runtime.hosted = hosted != nil
         runtime.log.add(.system, [
             localized("proces gestart"), session.cliStarted ? localized("hervat") : localized("nieuw"), session.model.rawValue,
-            session.effectiveMode.rawValue, trusted ? localized("vertrouwd") : localized("beperkt (repo niet vertrouwd)"),
+            session.permissionMode.rawValue, trusted ? localized("vertrouwd") : localized("beperkt (repo niet vertrouwd)"),
         ].joined(separator: " · "), json: .object(["arguments": .array(config.arguments.map { .string($0) })]))
         consume(process, id)
         // Kestrel's own tools: announced before the first message, at every start and resume (NOTES).
@@ -1100,7 +983,7 @@ public final class SessionManager {
             turnEnded(info, runtime: runtime)
         case .systemStatus(let mode, _):
             // After a plan approval with another mode, or a mode switch the CLI made itself.
-            if let mode = PermissionMode(cli: mode), let session = session(id), !session.planOnly,
+            if let mode = PermissionMode(cli: mode), let session = session(id),
                session.permissionMode != mode {
                 update(id) { $0.permissionMode = mode }
             }
@@ -1180,8 +1063,6 @@ public final class SessionManager {
             if let tokens = runtime.contextTokens { s.contextTokens = tokens }
             if let window = info.contextWindow { s.contextWindow = window }
         }
-        // Toezicht checks the budgets; it may pause the session right here.
-        onCostRecorded?(id)
 
         switch runtime.stopReason {
         case .shutdown, .rateLimit, .failed, .idle:
@@ -1220,8 +1101,8 @@ public final class SessionManager {
             pump()
             return
         }
-        // How full the context is: the orchestrator keeps one conversation for a whole goal (PLAN, fase 6 task 8),
-        // and Toezicht watches every agent (decision X). Before the next message, so the answer never lands inside a
+        // How full the context is: a hosted session keeps one long conversation, and Toezicht watches every agent
+        // (decision X). Before the next message, so the answer never lands inside a
         // turn. It costs no tokens.
         if runtime.hosted || onContextUsage != nil, let process = runtime.process {
             try? process.write(StdinMessage.contextUsage(Self.contextPrefix + UUID().uuidString.prefix(8)))

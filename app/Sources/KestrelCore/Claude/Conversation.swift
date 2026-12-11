@@ -117,7 +117,7 @@ public struct Conversation: Sendable, Equatable {
 
     public var isEmpty: Bool { items.isEmpty }
 
-    /// The last text Claude wrote, e.g. for the orchestrator's `read_session`.
+    /// The last text Claude wrote.
     public var lastAssistantText: String? {
         for item in items.reversed() {
             if case .assistant(let text) = item.kind, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return text }

@@ -1,7 +1,6 @@
 import Foundation
 
-/// What *Nieuw project* collected in its three steps (PLAN, fase 7): name and colour, repos, areas, and per new repo
-/// its options and trust.
+/// What *Nieuw project* collected (PLAN, fase 7): name and colour, repos, and per new repo its options and trust.
 public struct ProjectSetup: Sendable {
     /// A repo that is not linked yet: its options as step 3 left them, and whether the user trusts it.
     public struct NewRepo: Sendable {
@@ -14,31 +13,17 @@ public struct ProjectSetup: Sendable {
         }
     }
 
-    /// An area to make, with the folders it covers.
-    public struct NewArea: Sendable {
-        public var name: String
-        public var folders: [AreaSuggestion.Folder]
-
-        public init(name: String, folders: [AreaSuggestion.Folder]) {
-            self.name = name
-            self.folders = folders
-        }
-    }
-
     public var name: String
     public var color: ProjectColor
     /// Repos that are linked already; they move into the new project.
     public var linkedRepoIds: [Int64]
     public var newRepos: [NewRepo]
-    public var areas: [NewArea]
 
-    public init(name: String, color: ProjectColor, linkedRepoIds: [Int64] = [], newRepos: [NewRepo] = [],
-                areas: [NewArea] = []) {
+    public init(name: String, color: ProjectColor, linkedRepoIds: [Int64] = [], newRepos: [NewRepo] = []) {
         self.name = name
         self.color = color
         self.linkedRepoIds = linkedRepoIds
         self.newRepos = newRepos
-        self.areas = areas
     }
 }
 
@@ -72,9 +57,8 @@ extension RepoService {
         return draft
     }
 
-    /// Makes the project of *Nieuw project*: moves the linked repos into it, links the new ones, and adds the areas
-    /// with their folders (folders of repos outside the project are left out). A project that a repo left and that
-    /// has nothing of the user's any more (no repos, no areas of its own, no notes) goes away.
+    /// Makes the project of *Nieuw project*: moves the linked repos into it and links the new ones. A project that a
+    /// repo left and that has no repos any more goes away.
     @discardableResult
     public func createProject(_ setup: ProjectSetup) throws -> Project {
         let name = setup.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -88,37 +72,13 @@ extension RepoService {
 
         let project = try database.createProject(name: name, color: setup.color, repoIds: setup.linkedRepoIds, now: now())
         guard let projectId = project.id else { return project }
-        var repoIds: [String: Int64] = [:]
-        for repo in linked where setup.linkedRepoIds.contains(repo.id ?? -1) {
-            repoIds[Self.key(repo.url)] = repo.id
-        }
         for new in setup.newRepos {
-            let repo = try link(new.draft, trusted: new.trusted, projectId: projectId)
-            repoIds[Self.key(repo.url)] = repo.id
-        }
-
-        for area in setup.areas {
-            let areaName = area.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !areaName.isEmpty else { continue }
-            // Each new area goes at the end, so they keep the order of the setup.
-            let saved = try database.insert(Area(projectId: projectId, name: areaName))
-            guard let areaId = saved.id else { continue }
-            var seen = Set<AreaPath>()
-            let paths = area.folders.compactMap { folder in
-                repoIds[Self.key(folder.repo)].map { AreaPath(areaId: areaId, repoId: $0, path: folder.path) }
-            }.filter { seen.insert($0).inserted }
-            try database.setPaths(paths, areaId: areaId)
+            try link(new.draft, trusted: new.trusted, projectId: projectId)
         }
 
         for id in leftProjects where id != projectId {
-            guard try database.repos(projectId: id).isEmpty else { continue }
-            let areas = try database.areas(projectId: id)
-            if areas.allSatisfy({ $0.isCross && $0.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
-                try database.deleteProject(id: id)
-            }
+            if try database.repos(projectId: id).isEmpty { try database.deleteProject(id: id) }
         }
         return project
     }
-
-    private static func key(_ url: URL) -> String { url.standardizedFileURL.resolvingSymlinksInPath().path }
 }

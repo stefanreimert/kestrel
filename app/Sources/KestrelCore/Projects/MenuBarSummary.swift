@@ -1,13 +1,13 @@
 import Foundation
 
 /// What the menu bar panel shows (Menubalk.dc.html; PLAN, fase 10 task 1): what waits for you, oldest first, and per
-/// goal or own feature how many agents work on it and what it cost so far.
+/// agent how many agents work on it and what it cost so far.
 public struct MenuBarSummary: Sendable {
     public struct Busy: Identifiable, Sendable, Hashable {
-        /// The goal's or feature's node in the tree.
+        /// The agent's node in the tree.
         public var nodeId: String
         public var title: String
-        /// Main agents and orchestrators whose turn runs or waits in the queue, plus their running subagents.
+        /// Main agents whose turn runs or waits in the queue, plus their running subagents.
         public var agents: Int
         public var costUsd: Double
 
@@ -24,7 +24,7 @@ public struct MenuBarSummary: Sendable {
     public var busyAgents: Int
 
     /// - Parameters:
-    ///   - cost: the estimated cost of a goal or own feature.
+    ///   - cost: the estimated cost of an agent.
     ///   - subagents: running subagents per session id.
     public init(_ workspace: Workspace, cost: (AgentNode) -> Double, subagents: [Int64: Int] = [:]) {
         waitingCount = workspace.waiting.count
@@ -32,10 +32,8 @@ public struct MenuBarSummary: Sendable {
         busyAgents = workspace.busyCount
         var busy: [Busy] = []
         for node in workspace.projects.flatMap(\.nodes) {
-            let agents = node.flattened.reduce(0) { total, member in
-                let working = member.state == .running || member.state == .queued ? 1 : 0
-                return total + working + (member.sessionId.flatMap { subagents[$0] } ?? 0)
-            }
+            let working = node.state == .running || node.state == .queued ? 1 : 0
+            let agents = working + (node.sessionId.flatMap { subagents[$0] } ?? 0)
             guard agents > 0 else { continue }
             busy.append(Busy(nodeId: node.id, title: node.title, agents: agents, costUsd: cost(node)))
         }

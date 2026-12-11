@@ -170,11 +170,6 @@ public struct GitService: Sendable {
         return Int(result.stdout.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    /// Adds a worktree with a detached HEAD at `ref`, for building a version without touching any branch.
-    public func addDetachedWorktree(repo: URL, path: URL, ref: String) async throws {
-        try await checked(["worktree", "add", "--detach", "--quiet", path.path, ref], in: repo)
-    }
-
     /// Removes a worktree Kestrel made for itself (such as an update build), changes and all.
     public func forceRemoveWorktree(repo: URL, path: URL) async throws {
         try await checked(["worktree", "remove", "--force", path.path], in: repo)
@@ -189,16 +184,6 @@ public struct GitService: Sendable {
     /// Adds a worktree for a branch that already exists locally.
     public func addWorktree(repo: URL, path: URL, existingBranch: String) async throws {
         try await checked(["worktree", "add", path.path, existingBranch], in: repo)
-    }
-
-    /// Adds a worktree without a branch of its own, at `ref` (the orchestrator's read-only checkout).
-    public func addDetachedWorktree(repo: URL, path: URL, at ref: String) async throws {
-        try await checked(["worktree", "add", "--detach", path.path, ref], in: repo)
-    }
-
-    /// Moves a detached worktree to `ref`; git refuses when local changes would be lost.
-    public func checkoutDetached(_ ref: String, in path: URL) async throws {
-        try await checked(["checkout", "--quiet", "--detach", ref], in: path)
     }
 
     /// Forgets worktrees whose folder no longer exists.

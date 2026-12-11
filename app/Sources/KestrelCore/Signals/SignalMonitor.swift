@@ -47,7 +47,7 @@ public struct UpdateResult: Sendable, Equatable {
     }
 }
 
-/// The signals of every repo (SPEC, "Orchestrator"; PLAN, fase 5): scans with `SignalScanner`, fetches the base branch
+/// The signals of every repo (PLAN, fase 5): scans with `SignalScanner`, fetches the base branch
 /// every 5 minutes and after a merge, notifies once per new conflict, and merges the base branch into worktrees.
 @MainActor @Observable
 public final class SignalMonitor {
@@ -73,8 +73,6 @@ public final class SignalMonitor {
     @ObservationIgnored public var onNewConflict: (@MainActor (Repo, ConflictKey, RepoSignals) -> Void)?
     /// Kestrel merged the base branch into a worktree by itself (automatic updating).
     @ObservationIgnored public var onAutoUpdated: (@MainActor (Worktree, UpdateResult) -> Void)?
-    /// The base branch of a repo was fetched (the orchestrator moves its checkout along).
-    @ObservationIgnored public var onFetched: (@MainActor (_ repoId: Int64) -> Void)?
 
     @ObservationIgnored public let configuration: Configuration
     private let database: AppDatabase
@@ -132,7 +130,6 @@ public final class SignalMonitor {
                 try await git.fetch(repo.url, branch: repo.defaultBranch)
                 fetchErrors[repoId] = nil
                 fetchedAt[repoId] = Date()
-                onFetched?(repoId)
             } catch {
                 fetchErrors[repoId] = SignalScanner.message(error)
             }
@@ -299,13 +296,6 @@ public final class SignalMonitor {
             sessions.send(text, to: id)
             return sessions.session(id)
         }
-        let settings = try database.settings()
-        return try sessions.startSession(worktreeId: worktreeId, prompt: text, model: repo.defaultModel,
-                                         mode: settings.defaultPermissionMode)
-    }
-
-    /// For tests and previews.
-    public func setSignals(_ value: RepoSignals?, for repoId: Int64) {
-        signals[repoId] = value
+        return try sessions.startSession(worktreeId: worktreeId, prompt: text, model: repo.defaultModel, mode: .standard)
     }
 }

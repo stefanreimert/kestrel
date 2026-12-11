@@ -239,23 +239,6 @@ final class SignalRepo {
         let signals = await r.scan()
         #expect(signals.worktrees.map(\.worktreeId) == [r.id("feat-a")])
     }
-
-    @Test @MainActor func mergeOrderPutsTheLeastConflictingPullRequestFirst() async throws {
-        let r = try await SignalRepo()
-        try await r.add("feat-a", status: .prOpen, pr: 11)
-        try await r.add("feat-b", status: .prOpen, pr: 12)
-        try await r.add("feat-c", status: .prOpen, pr: 13)
-        try await r.add("feat-d")
-        // a and b conflict with each other; c conflicts with nobody; d has no PR.
-        try r.edit("feat-a", "a.txt", line: 4, to: "A")
-        try r.edit("feat-b", "a.txt", line: 4, to: "B")
-        try r.edit("feat-c", "c.txt", line: 4, to: "C")
-        try r.edit("feat-d", "a.txt", line: 4, to: "D")
-        let signals = await r.scan()
-        #expect(signals.mergeOrder.first == r.id("feat-c"))
-        #expect(Set(signals.mergeOrder.dropFirst()) == [r.id("feat-a"), r.id("feat-b")])
-        #expect(!signals.mergeOrder.contains(r.id("feat-d")))
-    }
 }
 
 @Suite @MainActor struct SignalMonitorTests {
@@ -409,7 +392,7 @@ final class SignalRepo {
     }
 
     @Test func launchConfigCanStillAppendASystemPrompt() {
-        // Kept for the orchestrator's role (PLAN, fase 6); ordinary sessions do not use it.
+        // Kept for the main agent's role (PLAN, fase 6, revised); ordinary sessions do not use it.
         let options = LaunchConfig.Options(sessionId: "x", resume: true, model: .haiku, mode: .plan, trusted: true,
                                            appendSystemPrompt: "Regel")
         let args = LaunchConfig.make(claude: URL(fileURLWithPath: "/bin/claude"), worktree: URL(fileURLWithPath: "/tmp"), options: options).arguments

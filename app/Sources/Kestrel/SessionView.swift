@@ -17,8 +17,6 @@ struct SessionView: View {
     private var worktree: Worktree? { model.worktree(id: session.worktreeId) }
     private var repo: Repo? { model.repo(id: worktree?.repoId) }
     private var review: ReviewStore? { model.reviewStore(for: session.worktreeId) }
-    /// The orchestrator of a goal (PLAN, fase 6).
-    private var isOrchestrator: Bool { worktree?.isOrchestrator == true }
     /// Diff and terminal need the worktree folder.
     private var liveWorktree: Worktree? {
         guard let worktree, worktree.status != .removed, FileManager.default.fileExists(atPath: worktree.path) else { return nil }
@@ -51,11 +49,8 @@ struct SessionView: View {
                 banners.padding(.horizontal, 24)
                 Picker("Weergave", selection: $tab) {
                     Text("Gesprek").tag(Tab.conversation)
-                    // The orchestrator's worktree is a checkout of main without a branch: nothing to review there.
-                    if !isOrchestrator {
-                        Text(diffLabel).tag(Tab.diff)
-                        Text("Terminal").tag(Tab.terminal)
-                    }
+                    Text(diffLabel).tag(Tab.diff)
+                    Text("Terminal").tag(Tab.terminal)
                     Text("Logs").tag(Tab.logs)
                 }
                 .pickerStyle(.segmented)
@@ -127,11 +122,10 @@ struct SessionView: View {
                         .lineLimit(2)
                         .textSelection(.enabled)
                     // No fixedSize here: a status line wider than the column leaves the whole window blank.
-                    // Why a plan-only session may only plan is in the banner below.
                     HStack(spacing: 8) {
                         StatusBadge(status: session.status).fixedSize()
                         Text(session.model.displayName)
-                        Text(session.effectiveMode.displayName)
+                        Text(session.permissionMode.displayName)
                         if session.status == .running, let since = runtime?.turnStartedAt {
                             TimelineView(.periodic(from: .now, by: 30)) { context in
                                 Text(Format.elapsed(since: since, now: context.date))
@@ -195,37 +189,14 @@ struct SessionView: View {
             default:
                 EmptyView()
             }
-            if isOrchestrator {
-                Banner(style: .info, text: "Het gesprek van de orchestrator. Hij leest alleen en werkt met de tools van Kestrel; zijn plan en deeltaken staan bij het doel.") {
-                    if let goalId = goalId {
-                        Button("Open het doel") { model.selection = .goal(goalId) }
-                    }
-                }
-            } else if session.status != .done, let note = modeNote {
-                Banner(style: .info, text: note)
-            }
         }
         .padding(.bottom, 4)
-    }
-
-    /// The goal whose orchestrator this session is.
-    private var goalId: Int64? {
-        model.orchestrator?.goal(sessionId: id)?.id ?? (try? model.database?.goal(sessionId: id))?.flatMap(\.id)
     }
 
     private var queueText: String {
         let queue = manager?.queue ?? []
         let place = (queue.firstIndex { $0.id == id } ?? 0) + 1
         return String(localized: "In de wachtrij (plek \(place) van \(queue.count)): de sessie start zodra er een plek vrij is.")
-    }
-
-    /// A plan-only session says why it may only plan.
-    private var modeNote: String? {
-        guard session.planOnly else { return nil }
-        let writer = manager?.writer(worktreeId: session.worktreeId)?.title
-        return writer.map {
-            String(localized: "Eén schrijvende sessie per worktree: \($0) schrijft hier al. Deze sessie mag hier alleen plannen; na akkoord bouwt een nieuwe sessie het plan in een eigen worktree.")
-        } ?? String(localized: "Eén schrijvende sessie per worktree. Deze sessie mag hier alleen plannen; na akkoord bouwt een nieuwe sessie het plan in een eigen worktree.")
     }
 
     private func isLoginProblem(_ text: String) -> Bool {
@@ -235,7 +206,7 @@ struct SessionView: View {
     }
 }
 
-/// The message field with model, mode and context below it.
+/// The message field with model and context below it.
 private struct Composer: View {
     var session: Session
     var runtime: SessionRuntime
@@ -293,12 +264,6 @@ private struct Composer: View {
                 }
                 .labelsHidden()
                 .fixedSize()
-                Picker("Modus", selection: Binding(get: { session.effectiveMode }, set: changeMode)) {
-                    ForEach(PermissionMode.allCases) { Text($0.displayName).tag($0) }
-                }
-                .labelsHidden()
-                .fixedSize()
-                .help(session.effectiveMode.explanation)
                 Spacer()
                 if let context = contextText {
                     Text(context).font(.caption).foregroundStyle(.secondary).monospacedDigit()
@@ -356,12 +321,6 @@ private struct Composer: View {
     private func attach(_ inputs: [PromptImageInput]) {
         Task { problem = await attachImages(inputs, to: $images) }
     }
-
-    private func changeMode(_ mode: PermissionMode) {
-        if model.sessions?.setMode(mode, for: id) == false {
-            model.show(String(localized: "Deze worktree heeft al een schrijvende sessie; deze sessie mag alleen plannen."))
-        }
-    }
 }
 
 /// Right-hand panel: worktree, changes, context, tokens and other sessions here.
@@ -378,11 +337,8 @@ private struct SessionInspector: View {
             VStack(alignment: .leading, spacing: 22) {
                 if let worktree {
                     worktreeSection(worktree)
-                    // The orchestrator's worktree has no branch of its own: no signals, no pull request.
-                    if !worktree.isOrchestrator {
-                        SignalSection(worktree: worktree)
-                        PullRequestSection(session: session, worktree: worktree)
-                    }
+                    SignalSection(worktree: worktree)
+                    PullRequestSection(session: session, worktree: worktree)
                 }
                 contextSection
                 tokensSection

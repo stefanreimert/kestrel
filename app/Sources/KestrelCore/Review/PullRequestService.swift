@@ -232,16 +232,6 @@ public struct PullRequestService: Sendable {
         }
     }
 
-    /// Merges a pull request on GitHub (`gh pr merge`), as a squash or a merge commit. The branch stays: cleaning up
-    /// after the merge removes it with its worktree.
-    public func merge(_ number: Int, method: MergeMethod, in folder: URL) async throws {
-        let flag = method == .mergeCommit ? "--merge" : "--squash"
-        let result = try await gh.run(["pr", "merge", String(number), flag], in: folder, timeout: .seconds(120))
-        guard result.succeeded else {
-            throw GhError(message: Self.firstLine(result.stderr) ?? Self.firstLine(result.stdout) ?? localized("gh pr merge is mislukt."))
-        }
-    }
-
     public func view(_ number: Int, in worktree: URL) async throws -> PullRequestInfo {
         let result = try await gh.run(["pr", "view", String(number), "--json", "number,url,state,isDraft,mergedAt,title,headRefOid"], in: worktree, timeout: .seconds(60))
         guard result.succeeded else { throw GhError(message: Self.firstLine(result.stderr) ?? localized("gh pr view is mislukt.")) }

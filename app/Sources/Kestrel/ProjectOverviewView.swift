@@ -1,8 +1,8 @@
 import SwiftUI
 import KestrelCore
 
-/// *Project-overzicht*: the repos with their trust, all worktrees, the areas, what can be
-/// cleaned up and the finished goals.
+/// *Project-overzicht*: the repos with their trust, all worktrees and what can be cleaned
+/// up.
 struct ProjectOverviewView: View {
     var project: Project
     var workspace: Workspace
@@ -14,7 +14,7 @@ struct ProjectOverviewView: View {
     private var projectId: Int64 { project.id ?? -1 }
     private var branch: ProjectBranch? { workspace.project(projectId) }
     private var repos: [Repo] { model.repos(projectId: projectId) }
-    /// Worktrees of the project's repos (not the main checkouts or the orchestrator's), newest first.
+    /// Worktrees of the project's repos (not the main checkouts), newest first.
     private var rows: [WorktreeRow] {
         repos.flatMap { model.rows[$0.id ?? -1] ?? [] }
             .filter(ProjectCleanupSheet.isListed(model))
@@ -27,9 +27,7 @@ struct ProjectOverviewView: View {
                 header
                 repoSection
                 worktreeSection
-                areaSection
                 cleanupCard
-                finishedSection
             }
             .padding(24)
             .frame(maxWidth: 920, alignment: .leading)
@@ -59,13 +57,11 @@ struct ProjectOverviewView: View {
 
     private var summary: String {
         let repoCount = repos.count
-        let areaCount = branch?.areas.filter { !$0.area.isCross }.count ?? 0
-        let goalCount = branch?.nodes.filter(\.isGoal).count ?? 0
+        let agentCount = branch?.nodes.count ?? 0
         return [
             String(localized: "Project"),
             repoCount == 1 ? String(localized: "1 repo") : String(localized: "\(repoCount) repo’s"),
-            areaCount == 1 ? String(localized: "1 onderdeel") : String(localized: "\(areaCount) onderdelen"),
-            goalCount == 1 ? String(localized: "1 doel") : String(localized: "\(goalCount) doelen"),
+            agentCount == 1 ? String(localized: "1 agent") : String(localized: "\(agentCount) agents"),
         ].joined(separator: " · ")
     }
 
@@ -99,7 +95,6 @@ struct ProjectOverviewView: View {
                     SignalChip(text: Text(repo.isTrusted ? "Vertrouwd" : "Niet vertrouwd"),
                                tint: repo.isTrusted ? .green : .signalOrange).fixedSize()
                     Spacer(minLength: 6)
-                    Button("Botsingen") { model.selection = .orchestrator(repo.id ?? -1) }.controlSize(.small)
                     Button("Instellingen") { model.selection = .repo(repo.id ?? -1) }.controlSize(.small)
                 }
                 Text(verbatim: "\(Format.path(repo.path)) · \(repo.defaultBranch)")
@@ -155,18 +150,13 @@ struct ProjectOverviewView: View {
         }
     }
 
-    /// Line 1: branch and state; line 2: area, goal or feature, port, PR and changes.
+    /// Line 1: branch and state; line 2: the agent, port, PR and changes.
     private func worktreeRow(_ row: WorktreeRow) -> some View {
         let worktree = row.worktree
         let node = worktree?.id.flatMap { workspace.node(worktreeId: $0) }
         var details: [String] = []
         if let node {
-            if let area = workspace.area(node.areaId)?.area.displayName { details.append(area) }
-            if let goalId = node.goalId, !node.isGoal, let goal = workspace.node(id: "goal-\(goalId)") {
-                details.append("\(goal.title) › \(node.title)")
-            } else {
-                details.append(node.title)
-            }
+            details.append(node.title)
         }
         if let port = worktree?.port { details.append(":" + String(port)) }
         if let pr = worktree?.prNumber { details.append("#" + String(pr)) }
@@ -206,65 +196,6 @@ struct ProjectOverviewView: View {
         return status.isClean ? String(localized: "schoon") : String(localized: "\(status.changedFiles) niet gecommit")
     }
 
-    // MARK: Areas
-
-    private var areaSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Onderdelen").font(.headline)
-                Spacer()
-                Button("Onderdeel toevoegen…", systemImage: "plus") {
-                    model.editingArea = AreaEditRequest(area: Area(projectId: projectId, name: ""))
-                }
-                .controlSize(.small)
-            }
-            Card {
-                VStack(spacing: 0) {
-                    ForEach(Array((branch?.areas ?? []).enumerated()), id: \.element.id) { index, area in
-                        if index > 0 { Divider() }
-                        areaRow(area)
-                    }
-                }
-            }
-        }
-    }
-
-    private func areaRow(_ area: AreaBranch) -> some View {
-        let goals = area.nodes.filter(\.isGoal).count
-        let features = area.nodes.filter { if case .feature = $0.kind { true } else { false } }.count
-        let waiting = workspace.waiting(areaId: area.id).count
-        var counts: [String] = []
-        if goals > 0 { counts.append(goals == 1 ? String(localized: "1 doel") : String(localized: "\(goals) doelen")) }
-        if features > 0 {
-            counts.append(features == 1 ? String(localized: "1 eigen feature") : String(localized: "\(features) eigen features"))
-        }
-        let paths = area.area.isCross ? "" : area.paths.map(\.path).joined(separator: " · ")
-        return Button {
-            model.show(.area(area.id))
-        } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text(area.area.displayName).fontWeight(.medium).lineLimit(1)
-                    Spacer(minLength: 8)
-                    if waiting > 0 {
-                        Text(waiting == 1 ? String(localized: "1 wacht op jou") : String(localized: "\(waiting) wachten op jou"))
-                            .font(.callout).foregroundStyle(.signalOrange)
-                    }
-                }
-                HStack(spacing: 8) {
-                    Text(verbatim: paths).font(.caption.monospaced()).lineLimit(1).truncationMode(.tail)
-                    Spacer(minLength: 8)
-                    Text(counts.isEmpty ? String(localized: "stil") : counts.joined(separator: " · ")).font(.caption)
-                }
-                .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
     // MARK: Cleanup
 
     @ViewBuilder private var cleanupCard: some View {
@@ -297,31 +228,6 @@ struct ProjectOverviewView: View {
             }
         }
     }
-
-    // MARK: Finished goals
-
-    @ViewBuilder private var finishedSection: some View {
-        let goals = repos.flatMap { model.orchestrator?.history(repoId: $0.id ?? -1) ?? [] }
-            .sorted { ($0.endedAt ?? $0.createdAt) > ($1.endedAt ?? $1.createdAt) }
-        if !goals.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Afgeronde doelen").font(.headline)
-                ForEach(goals.prefix(12)) { goal in
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: goal.status == .done ? "checkmark" : "stop.circle")
-                            .foregroundStyle(goal.status == .done ? Color.signalGreen : Color.secondary)
-                        Text(goal.title).lineLimit(1)
-                        Text((goal.endedAt ?? goal.createdAt).formatted(date: .abbreviated, time: .omitted))
-                            .font(.caption).foregroundStyle(.secondary)
-                        if let id = model.areaId(of: goal), let area = model.area(id: id), !area.isCross {
-                            Text(area.displayName).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    .help(goal.summary ?? "")
-                }
-            }
-        }
-    }
 }
 
 /// *Opruimen*: merged work that still has a worktree. Clean ones go in one go; one with
@@ -343,12 +249,12 @@ struct ProjectCleanupSheet: View {
             .filter(Self.isListed(model))
     }
 
-    /// A worktree of Kestrel (not a main checkout or the orchestrator's) that is still there; the record is read
+    /// A worktree of Kestrel (not a main checkout) that is still there; the record is read
     /// fresh, because the rows only update with the next status check.
     @MainActor static func isListed(_ model: AppModel) -> (WorktreeRow) -> Bool {
         { row in
             guard let id = row.worktree?.id, let worktree = model.worktree(id: id) else { return false }
-            return !worktree.isOrchestrator && worktree.status != .removed
+            return worktree.status != .removed
         }
     }
 
@@ -552,8 +458,6 @@ struct ProjectSettingsSheet: View {
                 if let id = project.id { model.deleteProject(id: id) }
                 dismiss()
             }
-        } message: {
-            Text("Zijn onderdelen en hun notities gaan verloren.")
         }
     }
 }

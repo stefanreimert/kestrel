@@ -92,7 +92,7 @@ struct SubagentFocusView: View {
         }
     }
 
-    /// "Bus › Users › 1a · API › general-purpose › Explore".
+    /// "Bus › Inloggen › general-purpose › Explore".
     private func crumb(_ node: SubagentNode) -> [String] {
         var trail: [String] = []
         var parent = node.parentId.flatMap { tree.node($0) }
@@ -101,8 +101,7 @@ struct SubagentFocusView: View {
             parent = current.parentId.flatMap { tree.node($0) }
         }
         let project = feature.flatMap { workspace.project($0.projectId)?.project.name }
-        let area = feature.flatMap { workspace.area($0.areaId)?.area.displayName }
-        return [project, area, mainName].compactMap { $0 } + trail + [node.title]
+        return [project, mainName].compactMap { $0 } + trail + [node.title]
     }
 
     /// "subagent · Haiku 5.5 · 14k tokens · 6 tools".

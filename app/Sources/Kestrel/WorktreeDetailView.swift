@@ -112,26 +112,21 @@ struct WorktreeDetailView: View {
             PromptEditor(text: $task, images: $taskImages, placeholder: "Beschrijf de opdracht…", height: 110...110)
             HStack(spacing: 10) {
                 if let writer = model.sessions?.writer(worktreeId: id) {
-                    Label("‘\(writer.title)’ schrijft al hier: een nieuwe sessie mag alleen plannen.", systemImage: "exclamationmark.triangle.fill")
+                    Label("‘\(writer.title)’ werkt al in deze worktree.", systemImage: "exclamationmark.triangle.fill")
                         .font(.caption).foregroundStyle(.signalOrange)
                         .lineLimit(2)
                 } else {
-                    Text("\(repo?.defaultModel.displayName ?? "") · \(model.settings.defaultPermissionMode.displayName)")
+                    Text("\(repo?.defaultModel.displayName ?? "") · \(PermissionMode.standard.displayName)")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Meer opties…") {
-                    model.newSession = NewSessionRequest(worktreeId: worktree.id, prompt: task, images: taskImages)
-                }
                 Button("Start sessie", action: start)
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!canStart)
             }
-            if isRunning || model.pendingStarts[id] != nil {
-                Text(model.pendingStarts[id] != nil
-                     ? "De sessie start zodra het setup-script klaar is."
-                     : "Wacht tot het setup-script klaar is.")
+            if isRunning {
+                Text("Wacht tot het setup-script klaar is.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -139,7 +134,7 @@ struct WorktreeDetailView: View {
 
     private var canStart: Bool {
         (!task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !taskImages.isEmpty) && !isRunning
-            && model.pendingStarts[id] == nil
+            && model.sessions?.writer(worktreeId: id) == nil
             && row?.isMissing != true
     }
 
@@ -147,7 +142,7 @@ struct WorktreeDetailView: View {
         guard canStart else { return }
         let text = task.trimmingCharacters(in: .whitespacesAndNewlines)
         if model.startSession(worktree: worktree, prompt: text, images: taskImages, model: repo?.defaultModel ?? .opus,
-                              mode: model.settings.defaultPermissionMode) != nil {
+                              mode: .standard) != nil {
             task = ""
             taskImages = []
         }

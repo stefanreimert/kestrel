@@ -13,66 +13,9 @@ struct RequestCard: View {
         case .tool: ApprovalCard(record: record, session: session, worktreePath: worktreePath)
         case .question: QuestionCard(record: record)
         case .plan: PlanCard(record: record, session: session)
-        case .model: ModelCard(record: record)
+        // *Ander model* from before the revised design; such a request has expired.
+        case .model: EmptyView()
         }
-    }
-}
-
-// MARK: - Ander model
-
-/// A subagent wants a heavier model while the budget runs low (Kaarten.html, *Ander model*).
-private struct ModelCard: View {
-    var record: PendingRequest
-
-    @Environment(\.isPrimaryRequest) private var isPrimary
-    @Environment(AppModel.self) private var model
-
-    private var request: PermissionRequest { record.request }
-    private var choice: (requested: ModelChoice, current: ModelChoice, options: [ModelChoice])? {
-        model.sessions?.modelOptions(record)
-    }
-    private var agent: String {
-        request.input["subagent_type"]?.string ?? request.input["description"]?.string ?? "agent"
-    }
-
-    var body: some View {
-        RequestFrame(title: "Ander model", subtitle: "· \(agent) wil naar \(choice?.requested.shortName ?? "?")") {
-            if let choice {
-                HStack(spacing: 6) {
-                    Text(choice.current.shortName)
-                    Image(systemName: "arrow.right").foregroundStyle(.secondary)
-                    Text(choice.requested.shortName).fontWeight(.semibold)
-                }
-            }
-            if let reason = request.input["description"]?.string, !reason.isEmpty, reason != agent {
-                Text(reason).foregroundStyle(.secondary)
-            }
-            Text("Meestal kiest de agent dit zelf. Nu vraagt Kestrel het jou, omdat het budget bijna op is. \(record.details ?? "")")
-                .font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if let choice {
-                FlowLayout(spacing: 8) {
-                    ForEach(choice.options) { option in
-                        let label: LocalizedStringKey = option == choice.current ? "Bij \(option.shortName) houden" : "Naar \(option.shortName)"
-                        if option == choice.options.first {
-                            Button { choose(option) } label: { ShortcutLabel(title: label) }
-                                .buttonStyle(.borderedProminent)
-                                .keyboardShortcut(isPrimary ? .approve : nil)
-                        } else {
-                            Button(label) { choose(option) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func choose(_ option: ModelChoice) {
-        guard let id = record.id else { return }
-        if model.sessions?.chooseModel(id, option) != true {
-            model.show(String(localized: "Deze vraag is al beantwoord of vervallen."))
-        }
-        model.notifier.updateBadge()
     }
 }
 
@@ -170,7 +113,7 @@ private struct ApprovalCard: View {
                     Button("Altijd toestaan in deze repo") { model.allowAlways(record) }
                         .help("Bewaart \(rules.joined(separator: ", ")) voor deze repo; nieuwe sessies krijgen dit mee.")
                 }
-                if request.suggestsAcceptEdits && !session.planOnly {
+                if request.suggestsAcceptEdits {
                     Button("Edits automatisch") {
                         model.answer(record, .allow(updates: [.setMode(.acceptEdits)]), summary: String(localized: "Toegestaan · Edits automatisch"))
                     }
@@ -363,20 +306,14 @@ private struct PlanCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
                 .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-            if session.planOnly {
-                Text("Een andere sessie schrijft al in deze worktree. Na akkoord maakt Kestrel een eigen worktree waarin een nieuwe sessie het plan bouwt; deze sessie wordt dan gearchiveerd.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             FlowLayout(spacing: 8) {
                 Button {
                     approve()
                 } label: {
-                    ShortcutLabel(title: session.planOnly ? "Akkoord, bouw in eigen worktree" : "Akkoord")
+                    ShortcutLabel(title: "Akkoord")
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(isPrimary ? .approve : nil)
-                .disabled(model.buildingPlans.contains(record.id ?? -1))
                 Button("Aanpassen…") { revising = true }
                     .popover(isPresented: $revising, arrowEdge: .bottom) { reviseForm }
                 Button("Afwijzen") {
@@ -391,7 +328,7 @@ private struct PlanCard: View {
             }
         }
         .onAppear {
-            let preferred = session.permissionMode != .plan ? session.permissionMode : model.settings.defaultPermissionMode
+            let preferred = session.permissionMode != .plan ? session.permissionMode : PermissionMode.standard
             mode = preferred == .plan ? .acceptEdits : preferred
         }
     }
@@ -418,10 +355,6 @@ private struct PlanCard: View {
     }
 
     private func approve() {
-        if session.planOnly {
-            model.buildPlanInOwnWorktree(record, mode: mode)
-        } else {
-            model.answer(record, record.request.approvingPlan(mode: mode), summary: String(localized: "Plan akkoord · \(mode.displayName)"))
-        }
+        model.answer(record, record.request.approvingPlan(mode: mode), summary: String(localized: "Plan akkoord · \(mode.displayName)"))
     }
 }

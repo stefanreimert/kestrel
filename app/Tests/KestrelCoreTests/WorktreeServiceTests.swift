@@ -68,15 +68,6 @@ import Testing
         #expect(done.setupLog.contains("stuk"))
     }
 
-    @Test func aNewWorktreeRemembersItsArea() async throws {
-        let f = try await makeFixture()
-        let project = try f.db.createProject(name: "Winkel", color: .blue, repoIds: [f.repo.id!])
-        let area = try f.db.insert(Area(projectId: project.id!, name: "Kassa"))
-        let wt = try await f.service.create(repo: f.repo, branch: "feat/x", areaId: area.id).worktree
-        #expect(try f.db.worktree(id: wt.id!)?.areaId == area.id)
-        #expect(try f.db.area(of: wt)?.name == "Kassa")
-    }
-
     /// Opruimen: a dirty worktree is refused, unless the user chose to throw the changes away.
     @Test func discardingChangesRemovesADirtyWorktree() async throws {
         let f = try await makeFixture()

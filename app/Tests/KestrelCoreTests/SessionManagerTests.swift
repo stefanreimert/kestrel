@@ -90,7 +90,6 @@ final class SessionHarness {
         let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Zeg hallo\nmeer tekst", model: .haiku, mode: .acceptEdits)
         let id = try #require(session.id)
         #expect(session.title == "Zeg hallo")
-        #expect(!session.planOnly)
 
         try await h.wait("first turn") { h.status(id) == .idle }
         let runtime = try #require(h.manager.runtime(id))
@@ -147,20 +146,13 @@ final class SessionHarness {
         await h.manager.shutdown()
     }
 
-    @Test func secondSessionInAWorktreeMayOnlyPlan() async throws {
+    @Test func changingTheModeReachesTheProcess() async throws {
         let h = try await SessionHarness(fixture: basic)
-        let first = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "bouw", model: .haiku, mode: .acceptEdits).id!
-        let second = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "denk mee", model: .haiku, mode: .acceptEdits)
-        #expect(second.planOnly)
-        #expect(second.effectiveMode == .plan)
-        try await h.wait("both ran") { h.status(first) == .idle && h.status(second.id!) == .idle }
-        #expect(h.launches.contains { $0.contains("--session-id \(second.claudeSessionId)") && $0.contains("--permission-mode plan") })
-
-        #expect(h.manager.setMode(.acceptEdits, for: second.id!) == false)
-        h.manager.archive(first)
-        #expect(h.status(first) == .done)
-        #expect(h.manager.setMode(.acceptEdits, for: second.id!))
-        #expect(h.manager.session(second.id!)?.planOnly == false)
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "bouw", model: .haiku, mode: .plan).id!
+        try await h.wait("first turn") { h.status(id) == .idle }
+        #expect(h.launches.contains { $0.contains("--permission-mode plan") })
+        #expect(h.manager.setMode(.acceptEdits, for: id))
+        #expect(h.manager.session(id)?.permissionMode == .acceptEdits)
         try await h.wait("mode change sent") { h.sentLines.contains { $0.contains("set_permission_mode") && $0.contains("acceptEdits") } }
         await h.manager.shutdown()
     }
@@ -233,7 +225,11 @@ final class SessionHarness {
 
     @Test func backgroundAgentKeepsTheSessionBusyUntilClaudeContinues() async throws {
         let h = try await SessionHarness(fixture: basic, idleTimeout: .milliseconds(200))
-        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = try backgroundRun(h, pause: 1).path
+        let fixture = try backgroundRun(h, pause: 1)
+        // The fake starts Claude's own turn only once the test has looked, however slow the machine is.
+        let goOn = fixture.deletingLastPathComponent().appendingPathComponent("continue-\(UUID().uuidString)")
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = fixture.path
+        h.configuration.extraEnvironment["FAKE_CLAUDE_CONTINUE_FILE"] = goOn.path
         h.restart()
         h.manager.reload()
         let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "zoek banaan", model: .haiku, mode: .acceptEdits).id!
@@ -249,6 +245,7 @@ final class SessionHarness {
         #expect(runtime.hasProcess)
         #expect(await h.manager.ask("tekst?", sessionId: id) == nil)
 
+        try Data().write(to: goOn)
         try await h.wait("Claude's own turn ended") { h.status(id) == .idle && !runtime.isWorking }
         #expect(runtime.backgroundTasks.isEmpty)
         #expect(runtime.conversation.items.contains { $0.kind == .assistant("geel.txt") })
