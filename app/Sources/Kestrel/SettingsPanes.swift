@@ -191,7 +191,13 @@ struct AgentSettings: View {
                     ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
                 } label: {
                     Text("Nieuwe agents")
-                    Text("Voor nieuwe repo's; per repo aan te passen.")
+                    Text("Het model van een nieuwe agent; in de chat te wisselen.")
+                }
+                Picker(selection: preferenceBinding(model, \.delegateModel)) {
+                    ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
+                } label: {
+                    Text("Uitbestede agents")
+                    Text("Als een hoofdagent bij het uitbesteden geen model noemt.")
                 }
             } header: {
                 Text("Standaardmodel")

@@ -56,6 +56,8 @@ public enum QuitChoice: String, Codable, CaseIterable, Sendable, Identifiable {
 public struct AppPreferences: Codable, Hashable, Sendable {
     /// Standard model of a new agent.
     public var featureModel: ModelChoice = .sonnet
+    /// Standard model of a delegated agent, when `delegate` names none.
+    public var delegateModel: ModelChoice = .sonnet
     /// *Veilige commando's vanzelf toestaan*: a Bash command SafeCommandClassifier calls safe needs no card.
     public var autoAllowSafe = true
     /// *Goedkeuren vanuit een melding*: *Toestaan* on the notification of a safe command.
@@ -77,6 +79,7 @@ public struct AppPreferences: Codable, Hashable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = AppPreferences()
         featureModel = (try? c.decode(ModelChoice.self, forKey: .featureModel)) ?? d.featureModel
+        delegateModel = (try? c.decode(ModelChoice.self, forKey: .delegateModel)) ?? d.delegateModel
         autoAllowSafe = (try? c.decode(Bool.self, forKey: .autoAllowSafe)) ?? d.autoAllowSafe
         approveFromNotification = (try? c.decode(Bool.self, forKey: .approveFromNotification)) ?? d.approveFromNotification
         stayInMenuBar = (try? c.decode(Bool.self, forKey: .stayInMenuBar)) ?? d.stayInMenuBar

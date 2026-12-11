@@ -646,7 +646,7 @@ public final class SessionManager {
         }
         // What auto mode blocked 3 times in a row goes to the user, whatever the rules say (spec, *Blokkades van de
         // classifier*).
-        if !runtime.hosted, !permission.isClassifierBlock, let repo = repo(of: id), covered(permission, by: repo) {
+        if !permission.isClassifierBlock, let repo = repo(of: id), covered(permission, by: repo) {
             // The CLI still asks for some commands it was given with --allowedTools, e.g. with `>` (NOTES).
             let line = StdinMessage.permission(permission.requestId, .allow())
             try? process.write(line)
@@ -795,7 +795,7 @@ public final class SessionManager {
             mode: session.permissionMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
             repoRoot: repo.url)
         if let hosted {
-            options.allowRules = hosted.allowedTools
+            options.allowRules = repo.allowRules + hosted.allowedTools.filter { !repo.allowRules.contains($0) }
             options.appendSystemPrompt = hosted.systemPrompt
             options.tools = hosted.tools
             options.additionalDirectories = hosted.additionalDirectories

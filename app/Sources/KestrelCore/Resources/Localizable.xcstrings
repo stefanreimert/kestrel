@@ -59,6 +59,22 @@
         }
       }
     },
+    "%@ heeft geen sessie meer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no longer has a session."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ heeft geen sessie meer."
+          }
+        }
+      }
+    },
     "%@ in %@" : {
       "localizations" : {
         "en" : {
@@ -123,6 +139,54 @@
         }
       }
     },
+    "%@ is gestopt. Worktree en branch %@ blijven staan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ has stopped. Worktree and branch %2$@ stay."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is gestopt. Worktree en branch %2$@ blijven staan."
+          }
+        }
+      }
+    },
+    "%@ is klaar; worktree en branch %@ zijn opgeruimd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is done; worktree and branch %2$@ have been cleaned up."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is klaar; worktree en branch %2$@ zijn opgeruimd."
+          }
+        }
+      }
+    },
+    "%@ klaarmelden lukte niet: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not finish %1$@: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ klaarmelden lukte niet: %2$@"
+          }
+        }
+      }
+    },
     "%@ mislukt" : {
       "localizations" : {
         "en" : {
@@ -135,6 +199,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ mislukt"
+          }
+        }
+      }
+    },
+    "%@ zit nog niet in jouw branch. Voeg hem eerst samen met git merge %@ in je eigen worktree." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is not in your branch yet. Merge it first with git merge %2$@ in your own worktree."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ zit nog niet in jouw branch. Voeg hem eerst samen met git merge %2$@ in je eigen worktree."
           }
         }
       }
@@ -409,6 +489,22 @@
         }
       }
     },
+    ", poort %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", port %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", poort %lld"
+          }
+        }
+      }
+    },
     ".claude/settings.local.json (lokaal)" : {
       "localizations" : {
         "en" : {
@@ -647,6 +743,22 @@
         }
       }
     },
+    "Agent %@ gemaakt op branch %@%@, model %@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ made on branch %2$@%3$@, model %4$@. %5$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ gemaakt op branch %2$@%3$@, model %4$@. %5$@"
+          }
+        }
+      }
+    },
     "Agents" : {
       "localizations" : {
         "en" : {
@@ -693,6 +805,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause All Agents"
+          }
+        }
+      }
+    },
+    "Alleen een hoofdagent kan uitbesteden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only a main agent can delegate."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen een hoofdagent kan uitbesteden."
           }
         }
       }
@@ -853,6 +981,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bestanden bewerken mag, commando's vragen"
+          }
+        }
+      }
+    },
+    "Besteed een deel van het werk uit aan een nieuwe agent met een eigen worktree en branch, die afsplitst van je laatste commit. Commit eerst: met niet-gecommit werk weigert dit. De agent start meteen, of wacht in de wachtrij als er al genoeg agents lopen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delegate part of the work to a new agent with its own worktree and branch, split off from your last commit. Commit first: with uncommitted work this refuses. The agent starts right away, or waits in the queue when enough agents are running."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Besteed een deel van het werk uit aan een nieuwe agent met een eigen worktree en branch, die afsplitst van je laatste commit. Commit eerst: met niet-gecommit werk weigert dit. De agent start meteen, of wacht in de wachtrij als er al genoeg agents lopen."
           }
         }
       }
@@ -1251,6 +1395,22 @@
         }
       }
     },
+    "De opdracht, volledig: de agent weet verder niets van jouw gesprek" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The task, complete: the agent knows nothing else of your conversation"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De opdracht, volledig: de agent weet verder niets van jouw gesprek"
+          }
+        }
+      }
+    },
     "De sessie stopte met een fout." : {
       "localizations" : {
         "en" : {
@@ -1315,6 +1475,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The worktree of %@ no longer exists in Kestrel."
+          }
+        }
+      }
+    },
+    "De worktree van %@ heeft %lld niet-gecommitte wijzigingen. Laat hem die committen (send_to_agent), voeg zijn branch opnieuw samen en meld hem dan klaar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The worktree of %1$@ has %2$lld uncommitted changes. Have it commit them (send_to_agent), merge its branch again and then finish it."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De worktree van %1$@ heeft %2$lld niet-gecommitte wijzigingen. Laat hem die committen (send_to_agent), voeg zijn branch opnieuw samen en meld hem dan klaar."
           }
         }
       }
@@ -1661,6 +1837,22 @@
         }
       }
     },
+    "Geef een naam en een opdracht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give a name and a task."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef een naam en een opdracht."
+          }
+        }
+      }
+    },
     "Geef het project een naam." : {
       "localizations" : {
         "en" : {
@@ -1867,6 +2059,22 @@
         }
       }
     },
+    "Het bericht is leeg." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message is empty."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het bericht is leeg."
+          }
+        }
+      }
+    },
     "Het bouwen duurde te lang en is gestopt." : {
       "localizations" : {
         "en" : {
@@ -1989,6 +2197,54 @@
         }
       }
     },
+    "Hij begint na het setup-script." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It starts after the setup script."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hij begint na het setup-script."
+          }
+        }
+      }
+    },
+    "Hij is begonnen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It has started."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hij is begonnen."
+          }
+        }
+      }
+    },
+    "Hij wacht in de wachtrij tot er plek is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It waits in the queue until there is room."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hij wacht in de wachtrij tot er plek is."
+          }
+        }
+      }
+    },
     "Hint van de gebruiker: %@" : {
       "localizations" : {
         "en" : {
@@ -2083,12 +2339,156 @@
         }
       }
     },
+    "Je agents: per agent naam, branch, status, het laatste antwoord, het aantal gewijzigde bestanden, en hoeveel commits hij voor en achter loopt op jouw branch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your agents: per agent its name, branch, status, last answer, the number of changed files, and how many commits it is ahead of and behind your branch."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je agents: per agent naam, branch, status, het laatste antwoord, het aantal gewijzigde bestanden, en hoeveel commits hij voor en achter loopt op jouw branch."
+          }
+        }
+      }
+    },
     "Je bent Toezicht in Kestrel, een app die Claude Code-agents in git-worktrees laat werken, per project. Je doet zelf geen werk en hebt geen tools: alles wat je weet, staat in de berichten. Kestrel let zelf op vastlopers, overlap, volle context en stilte, en pauzeert waar nodig; jij legt uit, beantwoordt vragen van de gebruiker en schrijft het dagrapport. Bedragen zijn geschatte API-kosten (de gebruiker heeft een abonnement); noem ze altijd geschat. Antwoord kort en concreet, zonder opsmuk, in de taal van de vraag." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You are Oversight in Kestrel, an app that lets Claude Code agents work in git worktrees, per project. You do no work yourself and have no tools: everything you know is in the messages. Kestrel itself watches for stuck agents, overlap, full context, and silence, and pauses where needed; you explain, answer the user's questions, and write the daily report. Amounts are estimated API costs (the user has a subscription); always call them estimated. Answer briefly and concretely, without embellishment, in the language of the question."
+          }
+        }
+      }
+    },
+    "Je bent een hoofdagent in Kestrel. Je werkt in je eigen git-worktree op branch %@. Commit je werk regelmatig op die branch.\nIs het werk groot, dan kun je delen uitbesteden met de tool delegate. Een uitbestede agent krijgt een eigen worktree met een branch vanaf je laatste commit; commit dus eerst. Volg je agents met agents, stuur ze een bericht met send_to_agent en stop ze met stop_agent. Kestrel laat je weten als er bij een agent iets gebeurt.\nIs een agent klaar, voeg zijn branch dan samen in de jouwe met git merge in je eigen worktree (die moet daarvoor schoon zijn; conflicten los je zelf op) en meld hem dan klaar met finish_agent; Kestrel ruimt zijn worktree en branch op.\nHulpagents (de tool Agent) mag je ook gebruiken; die werken in jouw worktree. Aan het eind komt er één pull request van jouw branch; die maakt de gebruiker in Kestrel." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are a main agent in Kestrel. You work in your own git worktree on branch %@. Commit your work to that branch regularly.\nIf the work is big, you can delegate parts with the tool delegate. A delegated agent gets its own worktree with a branch from your last commit; so commit first. Follow your agents with agents, send them a message with send_to_agent and stop them with stop_agent. Kestrel lets you know when something happens with an agent.\nWhen an agent is done, merge its branch into yours with git merge in your own worktree (it must be clean for that; you resolve conflicts yourself) and then finish it with finish_agent; Kestrel cleans up its worktree and branch.\nYou may also use subagents (the tool Agent); they work in your worktree. At the end there is one pull request from your branch; the user makes it in Kestrel."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je bent een hoofdagent in Kestrel. Je werkt in je eigen git-worktree op branch %@. Commit je werk regelmatig op die branch.\nIs het werk groot, dan kun je delen uitbesteden met de tool delegate. Een uitbestede agent krijgt een eigen worktree met een branch vanaf je laatste commit; commit dus eerst. Volg je agents met agents, stuur ze een bericht met send_to_agent en stop ze met stop_agent. Kestrel laat je weten als er bij een agent iets gebeurt.\nIs een agent klaar, voeg zijn branch dan samen in de jouwe met git merge in je eigen worktree (die moet daarvoor schoon zijn; conflicten los je zelf op) en meld hem dan klaar met finish_agent; Kestrel ruimt zijn worktree en branch op.\nHulpagents (de tool Agent) mag je ook gebruiken; die werken in jouw worktree. Aan het eind komt er één pull request van jouw branch; die maakt de gebruiker in Kestrel."
+          }
+        }
+      }
+    },
+    "Je bent een uitbestede agent in Kestrel: een hoofdagent gaf je een deel van zijn werk. Je werkt in je eigen git-worktree op branch %@, afgesplitst van %@. Doe de opdracht die je kreeg en commit je werk op je eigen branch; de hoofdagent voegt het daarna samen in de zijne.\nBesteed zelf niets uit en maak geen pull request. Hulpagents (de tool Agent) mag je gebruiken; die werken in jouw worktree." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are a delegated agent in Kestrel: a main agent gave you part of its work. You work in your own git worktree on branch %1$@, split off from %2$@. Do the task you were given and commit your work to your own branch; the main agent then merges it into its own.\nDo not delegate anything yourself and do not make a pull request. You may use subagents (the tool Agent); they work in your worktree."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je bent een uitbestede agent in Kestrel: een hoofdagent gaf je een deel van zijn werk. Je werkt in je eigen git-worktree op branch %1$@, afgesplitst van %2$@. Doe de opdracht die je kreeg en commit je werk op je eigen branch; de hoofdagent voegt het daarna samen in de zijne.\nBesteed zelf niets uit en maak geen pull request. Hulpagents (de tool Agent) mag je gebruiken; die werken in jouw worktree."
+          }
+        }
+      }
+    },
+    "Je hebt %lld niet-gecommitte bestanden. Commit eerst: een uitbestede agent begint bij je laatste commit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have %lld uncommitted files. Commit first: a delegated agent starts at your last commit."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je hebt %lld niet-gecommitte bestanden. Commit eerst: een uitbestede agent begint bij je laatste commit."
+          }
+        }
+      }
+    },
+    "Je hebt 1 niet-gecommit bestand. Commit eerst: een uitbestede agent begint bij je laatste commit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have 1 uncommitted file. Commit first: a delegated agent starts at your last commit."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je hebt 1 niet-gecommit bestand. Commit eerst: een uitbestede agent begint bij je laatste commit."
+          }
+        }
+      }
+    },
+    "Je hebt al een agent %@. Kies een andere naam, of stuur hem een bericht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have an agent %@. Choose another name, or send it a message."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je hebt al een agent %@. Kies een andere naam, of stuur hem een bericht."
+          }
+        }
+      }
+    },
+    "Je hebt geen agent %@. Je agents: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have no agent %1$@. Your agents: %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je hebt geen agent %1$@. Je agents: %2$@."
+          }
+        }
+      }
+    },
+    "Je hebt geen agent %@; je hebt nog geen agents." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have no agent %@; you have no agents yet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je hebt geen agent %@; je hebt nog geen agents."
+          }
+        }
+      }
+    },
+    "Je hebt nog geen agents." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have no agents yet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je hebt nog geen agents."
           }
         }
       }
@@ -2179,6 +2579,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel kan niet schrijven in %@; er is niets gewisseld."
+          }
+        }
+      }
+    },
+    "Kestrel kent deze sessie niet meer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel no longer knows this session."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel kent deze sessie niet meer."
           }
         }
       }
@@ -2287,6 +2703,22 @@
         }
       }
     },
+    "Korte naam, uniek onder je agents, bijv. tests" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short name, unique among your agents, e.g. tests"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korte naam, uniek onder je agents, bijv. tests"
+          }
+        }
+      }
+    },
     "Lang stil: %@" : {
       "localizations" : {
         "en" : {
@@ -2319,6 +2751,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stuck: %@"
+          }
+        }
+      }
+    },
+    "Meld een agent klaar nadat je zijn branch in de jouwe hebt samengevoegd. Kestrel controleert dat zijn branch in de jouwe zit en zijn worktree schoon is, en ruimt dan worktree en branch op." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish an agent after you merged its branch into yours. Kestrel checks that its branch is in yours and its worktree is clean, then cleans up worktree and branch."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meld een agent klaar nadat je zijn branch in de jouwe hebt samengevoegd. Kestrel controleert dat zijn branch in de jouwe zit en zijn worktree schoon is, en ruimt dan worktree en branch op."
           }
         }
       }
@@ -2481,6 +2929,22 @@
         }
       }
     },
+    "Onbekend model %@; kies opus, sonnet of haiku." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown model %@; choose opus, sonnet or haiku."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onbekend model %@; kies opus, sonnet of haiku."
+          }
+        }
+      }
+    },
     "Onbekend waar de bron staat. Kies de map met je checkout van Kestrel." : {
       "localizations" : {
         "en" : {
@@ -2613,6 +3077,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opruimen mislukt: de repo is niet gevonden."
+          }
+        }
+      }
+    },
+    "Optioneel; anders het model voor uitbestede agents uit Instellingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional; otherwise the model for delegated agents from Settings"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optioneel; anders het model voor uitbestede agents uit Instellingen"
           }
         }
       }
@@ -2877,12 +3357,44 @@
         }
       }
     },
+    "Stop een van je agents. Zijn worktree en branch blijven staan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop one of your agents. Its worktree and branch stay."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop een van je agents. Zijn worktree en branch blijven staan."
+          }
+        }
+      }
+    },
     "Stoppen en later verder" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stop and Continue Later"
+          }
+        }
+      }
+    },
+    "Stuur een bericht naar een van je agents." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send a message to one of your agents."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuur een bericht naar een van je agents."
           }
         }
       }
@@ -3037,6 +3549,22 @@
         }
       }
     },
+    "Uitbesteden lukte niet: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delegating failed: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitbesteden lukte niet: %@"
+          }
+        }
+      }
+    },
     "Uitgecheckt in %@" : {
       "localizations" : {
         "en" : {
@@ -3059,6 +3587,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vandaag geschat %1$@, waarvan Toezicht %2$@."
+          }
+        }
+      }
+    },
+    "Verstuurd naar %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent to %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstuurd naar %@."
           }
         }
       }

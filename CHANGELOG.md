@@ -28,6 +28,12 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   plannen komen nog als kaart; na je akkoord op een plan gaat Claude verder in auto mode (de keuze *Daarna:* en de
   knop *Edits automatisch* zijn weg). Houdt auto mode iets tegen, dan zie je dat in het gesprek en in Logs, en Claude
   gaat verder zonder. Gebeurt het 3 keer op rij, dan vraagt Claude het je, met de reden erbij.
+- **Uitbesteden**: een agent kan delen van zijn werk uitbesteden aan nieuwe agents, elk met een eigen worktree,
+  branch (`<zijn branch>-<naam>`) en poort, afgesplitst van zijn laatste commit. Met niet-gecommit werk weigert dat,
+  met de reden erbij. Uitbestede agents staan in de boom onder hun hoofdagent, tellen mee in *Agents tegelijk* (anders
+  wachten ze in de wachtrij), besteden zelf niets uit en maken geen PR. De hoofdagent volgt ze, stuurt ze berichten,
+  stopt ze, en meldt ze klaar nadat hij hun branch in de zijne heeft samengevoegd; Kestrel ruimt dan hun worktree en
+  branch op. Het standaardmodel staat in Instellingen › Agents (*Uitbestede agents*, Sonnet).
 
 ## [0.10.1] - Ophalen van GitHub
 

@@ -99,6 +99,8 @@ final class AppModel {
     private(set) var repoService: RepoService?
     private(set) var worktreeService: WorktreeService?
     private(set) var sessions: SessionManager?
+    /// The role of every agent and the tools of a main agent; the session manager only holds it weakly.
+    private(set) var agentHost: AgentHost?
     /// Follows open pull requests: CI and merge (nil without gh).
     private(set) var pullRequests: PullRequestMonitor?
     /// Overlap and conflicts per repo, and updating worktrees with the base branch.
@@ -145,6 +147,9 @@ final class AppModel {
                 self.worktreeService = worktreeService
                 let sessions = SessionManager(database: database, git: git)
                 self.sessions = sessions
+                let agentHost = AgentHost(database: database, git: git, worktrees: worktreeService, sessions: sessions)
+                sessions.host = agentHost
+                self.agentHost = agentHost
                 let signalMonitor = SignalMonitor(database: database, git: git, sessions: sessions)
                 self.signalMonitor = signalMonitor
                 let pullRequests = gh.map { PullRequestMonitor(database: database, service: PullRequestService(git: git, gh: $0)) }
@@ -173,6 +178,8 @@ final class AppModel {
                 .map { CostReport($0).heaviestAgents(limit: 3).map(\.name) } ?? []
             self?.notifier.post(limitWarning: percent, heaviest: heaviest)
         }
+        agentHost?.runSetup = { [weak self] worktree in await self?.runSetup(worktree) }
+        agentHost?.onChange = { [weak self] in self?.reload() }
         // Before `restore`: Toezicht hears every session from its first event.
         supervisor?.start()
         sessions?.restore()

@@ -150,7 +150,11 @@ struct AgentTreeView: View {
             let text = project.nodes.isEmpty ? String(localized: "Geen lopend werk") : String(localized: "Niets dat loopt")
             return [.empty(id: "p\(project.id)", text: text)]
         }
-        return nodes.flatMap { [Row.node($0, depth: 0)] + subagentRows($0, depth: 1) }
+        let shown = Set(nodes.compactMap(\.worktreeId))
+        return nodes.flatMap { node -> [Row] in
+            let depth = node.parentWorktreeId.map(shown.contains) == true ? 1 : 0
+            return [Row.node(node, depth: depth)] + subagentRows(node, depth: depth + 1)
+        }
     }
 
     private func agentTree(_ node: AgentNode) -> AgentTree? {

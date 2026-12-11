@@ -95,6 +95,8 @@ public struct AgentNode: Identifiable, Sendable, Hashable {
     public var sessionId: Int64?
     public var branch: String?
     public var createdAt: Date
+    /// The main agent's worktree, for a delegated agent; it comes right under it in the tree.
+    public var parentWorktreeId: Int64? = nil
 
     public var id: String { kind.nodeId }
 }
@@ -232,9 +234,17 @@ private struct Builder {
         for draft in snapshot.drafts.sorted(by: { $0.createdAt > $1.createdAt }) {
             nodesByProject[draft.projectId, default: []].append(draftNode(draft))
         }
+        var agents: [AgentNode] = []
         for worktree in snapshot.worktrees.sorted(by: { $0.createdAt < $1.createdAt }) where worktree.status != .removed {
-            guard let node = featureNode(worktree) else { continue }
+            if let node = featureNode(worktree) { agents.append(node) }
+        }
+        // A delegated agent right under its main agent; without one in view it stands on its own.
+        let present = Set(agents.compactMap(\.worktreeId))
+        let children = Dictionary(grouping: agents.filter { $0.parentWorktreeId.map(present.contains) == true },
+                                  by: { $0.parentWorktreeId! })
+        for node in agents where node.parentWorktreeId.map(present.contains) != true {
             nodesByProject[node.projectId, default: []].append(node)
+            nodesByProject[node.projectId, default: []].append(contentsOf: children[node.worktreeId ?? -1] ?? [])
         }
         let reposByProject = Dictionary(grouping: snapshot.projectOfRepo, by: \.value).mapValues { $0.map(\.key).sorted() }
         return snapshot.projects
@@ -261,7 +271,8 @@ private struct Builder {
         return AgentNode(kind: .feature(worktreeId: id), title: title, model: session?.model,
                          state: featureState(worktree: worktree, session: session), now: now,
                          projectId: project, repoId: worktree.repoId, worktreeId: id, sessionId: session?.id,
-                         branch: worktree.branch, createdAt: worktree.createdAt)
+                         branch: worktree.branch, createdAt: worktree.createdAt,
+                         parentWorktreeId: worktree.parentWorktreeId)
     }
 
     func mainSession(_ worktree: Worktree) -> Session? {
