@@ -174,7 +174,7 @@ public final class SignalMonitor {
         signals[repoId] = result
         scanning.remove(repoId)
         report(result, repo: repo)
-        if (try? database.orchestratorSettings(repoId: repoId))?.autoUpdate == true {
+        if repo.autoUpdate {
             await autoUpdate(result)
         }
         if rescan.remove(repoId) != nil {

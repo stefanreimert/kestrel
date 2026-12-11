@@ -13,8 +13,6 @@ struct RequestCard: View {
         case .tool: ApprovalCard(record: record, session: session, worktreePath: worktreePath)
         case .question: QuestionCard(record: record)
         case .plan: PlanCard(record: record, session: session)
-        // *Ander model* from before the revised design; such a request has expired.
-        case .model: EmptyView()
         }
     }
 }

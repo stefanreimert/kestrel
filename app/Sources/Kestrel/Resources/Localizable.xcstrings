@@ -336,22 +336,6 @@
     "%@%@" : {
       "shouldTranslate" : false
     },
-    "%@: een hulpagent wil naar %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: a subagent wants to switch to %2$@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@: een hulpagent wil naar %2$@"
-          }
-        }
-      }
-    },
     "%@: goedkeuren kan alleen in de app, niet vanuit een melding." : {
       "localizations" : {
         "en" : {

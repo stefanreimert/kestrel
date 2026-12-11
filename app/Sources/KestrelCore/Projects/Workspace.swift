@@ -284,12 +284,12 @@ private struct Builder {
             guard let id = record.id, let owner = node(session: record.sessionId) else { continue }
             let request = record.request
             let kind: WaitingItem.Kind = switch record.kind {
-            case .tool, .model: .approval
+            case .tool: .approval
             case .question: .question
             case .plan: .plan
             }
             let detail: String = switch record.kind {
-            case .tool, .model: request.summary
+            case .tool: request.summary
             case .question: request.questions.first?.question ?? request.wantsTo
             case .plan: Self.firstLine(request.plan) ?? request.wantsTo
             }

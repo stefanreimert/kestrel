@@ -10,8 +10,6 @@ public struct PermissionRequest: Sendable, Equatable {
         case question
         /// `ExitPlanMode`: a plan waiting for approval.
         case plan
-        /// *Ander model* from before the revised design; only in old data (open requests expire at the start).
-        case model
     }
 
     public var requestId: String

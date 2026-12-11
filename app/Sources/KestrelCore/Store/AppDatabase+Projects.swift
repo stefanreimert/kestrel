@@ -4,7 +4,7 @@ import GRDB
 // MARK: - Projects (PLAN, fase 7)
 
 extension AppDatabase {
-    /// Inserts a project with its repos; returns the project's id. Plain SQL, because migration `v8` uses it too.
+    /// Inserts a project with its repos; returns the project's id. Plain SQL, because migration `v12` uses it too.
     static func insertProject(_ db: Database, name: String, color: ProjectColor, createdAt: Date,
                               repoIds: [Int64]) throws -> Int64 {
         try db.execute(sql: "INSERT INTO project (name, color, createdAt) VALUES (?, ?, ?)",

@@ -108,7 +108,6 @@ struct RepoSettingsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var error: String?
-    @State private var settings: OrchestratorSettings?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -133,7 +132,6 @@ struct RepoSettingsSheet: View {
         }
         .padding(20)
         .frame(width: 600)
-        .onAppear(perform: load)
     }
 
     @ViewBuilder private var repoFields: some View {
@@ -172,18 +170,11 @@ struct RepoSettingsSheet: View {
 
     @ViewBuilder private var updateFields: some View {
         Text("Bijwerken").font(.headline)
-        if let binding = Binding($settings) {
-            Toggle(isOn: binding.autoUpdate) {
-                Text("Worktrees automatisch bijwerken met \(repo.defaultBranch)")
-            }
-            Text("Als het zonder conflict kan, er geen beurt loopt en alles gecommit is. Staat standaard uit.")
-                .font(.caption).foregroundStyle(.secondary)
+        Toggle(isOn: $repo.autoUpdate) {
+            Text("Worktrees automatisch bijwerken met \(repo.defaultBranch)")
         }
-    }
-
-    private func load() {
-        guard let id = repo.id else { return }
-        settings = model.orchestratorSettings(repoId: id)
+        Text("Als het zonder conflict kan, er geen beurt loopt en alles gecommit is. Staat standaard uit.")
+            .font(.caption).foregroundStyle(.secondary)
     }
 
     private func save() {
@@ -200,7 +191,6 @@ struct RepoSettingsSheet: View {
             return
         }
         model.save(repo)
-        if let settings { model.save(settings) }
         dismiss()
     }
 }

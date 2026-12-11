@@ -29,6 +29,8 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public var claudeSessionId: String
     public var title: String
     public var model: ModelChoice
+    /// `--effort` at every start and resume; nil = the default of Claude Code.
+    public var effort: EffortLevel?
     /// The mode the process runs in.
     public var permissionMode: PermissionMode
     public var status: SessionStatus

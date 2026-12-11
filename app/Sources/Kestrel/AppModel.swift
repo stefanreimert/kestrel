@@ -501,10 +501,12 @@ final class AppModel {
         show(String(localized: "Project \(project.name) is gemaakt."))
     }
 
+    /// Saves a repo's options and looks at its worktrees again (*Worktrees automatisch bijwerken* may have changed).
     func save(_ repo: Repo) {
         guard let database else { return }
         do {
             try database.update(repo)
+            if let id = repo.id { signalMonitor?.scheduleScan(repoId: id) }
             reload()
         } catch {
             errorMessage = error.localizedDescription
@@ -728,20 +730,6 @@ final class AppModel {
         }
     }
 
-    func orchestratorSettings(repoId: Int64) -> OrchestratorSettings {
-        (try? database?.orchestratorSettings(repoId: repoId)) ?? OrchestratorSettings(repoId: repoId)
-    }
-
-    /// Saves a repo's signal options and looks again.
-    func save(_ settings: OrchestratorSettings) {
-        guard let database else { return }
-        do {
-            try database.save(settings)
-            signalMonitor?.scheduleScan(repoId: settings.repoId)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
 
     // MARK: Requests (approvals, questions, plans)
 
