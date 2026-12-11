@@ -12,9 +12,11 @@
 #   FAKE_CLAUDE_DELAY     seconds to wait before each printed line (optional, e.g. 0.05)
 #   FAKE_CLAUDE_EXIT      exit code to use when the fixture runs out (optional, default 0)
 #   FAKE_CLAUDE_STDERR    text to print on stderr at start (optional)
+#   FAKE_CLAUDE_CONTINUE_FILE  see below (optional)
 #
 # A `result` line with `"fake_continue_after":<seconds>` does not end the turn: after that pause the fake prints on
 # without waiting for stdin, like the real CLI when a subagent in the background finishes and it starts a turn itself.
+# With FAKE_CLAUDE_CONTINUE_FILE it waits until that file exists instead (at most 60 s), so a test decides when.
 set -u
 
 fixture="${FAKE_CLAUDE_FIXTURE:?FAKE_CLAUDE_FIXTURE is not set}"
@@ -55,7 +57,15 @@ while IFS= read -r input; do
     case "$out" in
       *'"type":"result"'*)
         pause=$(printf '%s' "$out" | sed -n 's/.*"fake_continue_after":\([0-9.]*\).*/\1/p')
-        if [ -n "$pause" ]; then sleep "$pause"; continue; fi
+        if [ -n "$pause" ]; then
+          if [ -n "${FAKE_CLAUDE_CONTINUE_FILE:-}" ]; then
+            waited=0
+            while [ ! -e "$FAKE_CLAUDE_CONTINUE_FILE" ] && [ "$waited" -lt 600 ]; do sleep 0.1; waited=$((waited + 1)); done
+          else
+            sleep "$pause"
+          fi
+          continue
+        fi
         ended=1; break ;;
       *'"subtype":"can_use_tool"'*|*'"subtype":"mcp_message"'*)
         while IFS= read -r answer; do

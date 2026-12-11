@@ -225,7 +225,11 @@ final class SessionHarness {
 
     @Test func backgroundAgentKeepsTheSessionBusyUntilClaudeContinues() async throws {
         let h = try await SessionHarness(fixture: basic, idleTimeout: .milliseconds(200))
-        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = try backgroundRun(h, pause: 1).path
+        let fixture = try backgroundRun(h, pause: 1)
+        // The fake starts Claude's own turn only once the test has looked, however slow the machine is.
+        let goOn = fixture.deletingLastPathComponent().appendingPathComponent("continue-\(UUID().uuidString)")
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = fixture.path
+        h.configuration.extraEnvironment["FAKE_CLAUDE_CONTINUE_FILE"] = goOn.path
         h.restart()
         h.manager.reload()
         let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "zoek banaan", model: .haiku, mode: .acceptEdits).id!
@@ -241,6 +245,7 @@ final class SessionHarness {
         #expect(runtime.hasProcess)
         #expect(await h.manager.ask("tekst?", sessionId: id) == nil)
 
+        try Data().write(to: goOn)
         try await h.wait("Claude's own turn ended") { h.status(id) == .idle && !runtime.isWorking }
         #expect(runtime.backgroundTasks.isEmpty)
         #expect(runtime.conversation.items.contains { $0.kind == .assistant("geel.txt") })
