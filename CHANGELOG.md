@@ -4,6 +4,19 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.13.0] - Gebruik en Toezicht zonder budget
+
+- **Gebruik per agent.** Een nieuwe tabel *Per agent* toont per project elke hoofdagent met zijn uitbestede agents
+  en hulpagents opgeteld, uitklapbaar tot op de hulpagent, met wat hij zelf gebruikte. Gemergde en opgeruimde agents
+  staan onder *Eerdere agents*. *Zwaarste agents* toont elke agent apart, met zijn project en status, en
+  *Per project* telt agents, wat bezig is en wat fout ging.
+- **Botsing tussen hoofdagents.** Toezicht meldt het als twee hoofdagents (of hun agents) in dezelfde bestanden
+  werken, zodat jij kiest wie eerst gaat. Overlap binnen één hoofdagent en zijn eigen agents is voor die hoofdagent.
+- **Instellingen › Agents** volgens het ontwerp: het model per rol, het maximum aantal agents tegelijk, uitbesteden
+  één laag, auto mode, en wat Kestrel doet bij het 5-uurslimiet. *Bij 80%* en *Bij 95%* kunnen uit, en bij het
+  limiet kun je kiezen: wachten tot de reset, of alle agents pauzeren tot jij ze hervat.
+- **Instellingen › Toezicht**: elk signaal (vastloper, botsing, context bijna vol, lang stil) kan uit.
+
 ## [0.12.0] - Projecten en het hoofdscherm
 
 - **Het nieuwe hoofdscherm.** Links per project een boom: hoofdagent › uitbestede agent › hulpagent, elke laag
