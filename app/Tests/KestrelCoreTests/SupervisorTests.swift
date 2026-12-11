@@ -129,7 +129,8 @@ actor FakeSupervisorRunner: SupervisorRunning {
         #expect(pause.text.hasPrefix("4 keer dezelfde fout"))
         #expect(h.status(id) == .waiting)
         #expect(attention.contains(.paused(sessionId: id)))
-        #expect(h.sentLines.contains { $0.contains(#""subtype":"interrupt""#) })
+        // The fake reads stdin only after it printed the rest of the turn, so the interrupt reaches its log later.
+        try await h.wait("interrupt sent") { h.sentLines.contains { $0.contains(#""subtype":"interrupt""#) } }
         let signal = try #require(raised.first)
         #expect(signal.kind == .stuck)
         #expect(signal.tone == .warn)
