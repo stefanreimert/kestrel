@@ -119,6 +119,16 @@ import Testing
         #expect(try db.settings().maxParallel == 4)
     }
 
+    /// The default went from 3 to 6 agents at once in 0.13.2; a database that has its settings keeps them, also 3.
+    @Test func anExistingDatabaseKeepsItsNumberOfAgents() throws {
+        let dir = try TempDir()
+        let paths = AppPaths(supportDirectory: dir.url)
+        try LegacyDatabase.make(at: paths.databaseFile.path).close()
+
+        let db = try AppDatabase.open(paths: paths)
+        #expect(try db.settings().maxParallel == 3)
+    }
+
     @Test func aDelegatedWorktreeKnowsItsMainAgent() throws {
         let db = try AppDatabase.inMemory()
         let repo = try db.insert(Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main", worktreeRoot: "/tmp/w",

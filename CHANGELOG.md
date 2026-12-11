@@ -13,6 +13,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - Instellingen › Agents toont alleen nog wat je kunt kiezen. Dat hulpagents zelf hun model kiezen, dat uitbesteden één
   laag diep gaat en dat elke agent in auto mode draait, staat nu als uitleg bij de sectie. *Grenzen* heet *Hoeveel
   tegelijk*.
+- Standaard mogen nu 6 agents tegelijk werken in plaats van 3, zoals de spec het wilde; uitbestede agents tellen mee,
+  hulpagents niet. Dat geldt voor een nieuwe installatie: wat je zelf hebt ingesteld, blijft staan.
 - Instellingen › Meldingen verwijst niet meer naar de schakelaar onder Agents › Toestemming, die er sinds 0.13.1 niet
   meer is.
 
