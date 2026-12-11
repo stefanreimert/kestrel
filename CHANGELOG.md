@@ -4,6 +4,32 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.12.0] - Projecten en het hoofdscherm
+
+- **Het nieuwe hoofdscherm.** Links per project een boom: hoofdagent › uitbestede agent › hulpagent, elke laag
+  uitklapbaar, met status, model, tijd en wat hij nu doet. Erboven *Voor jou* (J opent het volgende dat wacht), de
+  filters *Alles*, *Bezig* en *Wacht op jou*, en *Klaar inklappen*. Een agent die op je wacht heeft *Beantwoorden*
+  in de boom. De statusregel in de werkbalk telt wat bezig is, op je wacht of fout ging, met het 5-uurslimiet.
+- **Het agentscherm.** Bovenaan het project en wie hem startte (jij, of zijn hoofdagent), de status met de tijd,
+  *Onderbreken* en *Stop*, en in de review *Openen in editor* en *Commit en PR…* of *PR #n openen*. De tab *Claude*
+  toont wat Claude doet zoals in de terminal: je bericht na ">", elke stap met wat hij opleverde na "⎿", rustige
+  stappen (lezen, zoeken) ingeklapt, en de kaarten ertussen; *Alle events* toont de logs. Daarnaast *Wijzigingen* en
+  *Terminal*. Rechts zijn agents (of *Wat er gebeurde*), de dev-server met *Openen in browser*, *Starten* en *Stop*,
+  en de PR. Model en effort kies je in het invoerveld.
+- **Fout**: een agent die vastloopt toont de foutmelding met *Opnieuw proberen* en *Open de terminal*.
+- **De vraagkaart**: kopjes, uitleg per optie, meerkeuze, *Aanbevolen* bovenaan en altijd een eigen antwoord, ook
+  in het invoerveld. Eén vraag met één keuze gaat met één klik; anders met *Antwoord sturen*, met "1 van 2
+  beantwoord" erbij.
+- **Project-overzicht**: *Agents en worktrees* als tabel, met uitbestede agents onder hun hoofdagent, de PR en wat
+  niet gecommit is; *Repo toevoegen…* en *Nieuwe agent* bovenaan. Een niet-vertrouwde repo krijgt een balk boven het
+  project en boven elke agent erin.
+- **Menubalk**: wat op je wacht met het pad erbij, elke agent aan het werk (ook uitbestede agents en hulpagents),
+  reviews onder *Klaar*, en *Nieuwe agent…*.
+- **⌘K** toont per project hoeveel repo's, agents en wachtende dingen er zijn, bij een uitbestede agent zijn
+  hoofdagent, en kan een nieuwe agent in een project starten.
+- **Donker**: de accenten zijn de donkere systeemkleuren, en de terminal is in beide modi donker.
+- De eerste start legt projecten, agents, uitbesteden, Toezicht en *Voor jou* uit zoals in het nieuwe ontwerp.
+
 ## [0.11.0] - Hoofdagents en uitbesteden
 
 - Opgeruimd voor het herziene ontwerp: doelen, de orchestrator, onderdelen, budgetten, het bord, *+ Nieuw* en
