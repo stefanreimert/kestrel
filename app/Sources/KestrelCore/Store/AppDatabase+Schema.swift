@@ -25,10 +25,11 @@ extension AppDatabase {
             try carried.write(to: db)
         }
         if try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM settings") == 0 {
-            // Plain SQL: the record type grows with later migrations, this row must not.
+            // Plain SQL: the record type grows with later migrations, this row must not. Only a new database gets
+            // this row, so changing a default here (maxParallel 6 since 0.13.2) leaves existing settings alone.
             try db.execute(sql: """
                 INSERT INTO settings (id, maxParallel, theme, keepAwake, updateChannel, notificationsEnabled, worktreeBaseDir)
-                VALUES (1, 3, 'system', 1, 'releases', 1, '~/.worktrees')
+                VALUES (1, 6, 'system', 1, 'releases', 1, '~/.worktrees')
                 """)
         }
     }

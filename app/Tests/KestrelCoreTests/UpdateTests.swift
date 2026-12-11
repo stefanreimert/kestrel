@@ -256,6 +256,18 @@ struct FakeSource {
         #expect(UpdateService.githubURL(remote: "ssh://git@github.com/me/kestrel.git")?.absoluteString == "https://github.com/me/kestrel")
         #expect(UpdateService.githubURL(remote: "/tmp/origin.git") == nil)
         #expect(UpdateService.githubURL(remote: "git@gitlab.com:me/x.git") == nil)
+        // A token in the remote never ends up in the link.
+        #expect(UpdateService.githubURL(remote: "https://x-access-token:abc123@github.com/me/kestrel.git")?.absoluteString
+            == "https://github.com/me/kestrel")
+    }
+
+    @Test func theRepositoryLinkComesFromTheSourcesOrigin() async throws {
+        let dir = try TempDir()
+        let fake = try await FakeSource.make(in: dir)
+        #expect(await service.repositoryURL(fake.source) == nil)
+
+        try await TestTools.git(["remote", "set-url", "origin", "git@github.com:me/kestrel.git"], in: fake.source)
+        #expect(await service.repositoryURL(fake.source)?.absoluteString == "https://github.com/me/kestrel")
     }
 }
 

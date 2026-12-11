@@ -45,6 +45,9 @@ struct KestrelCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("Over Kestrel") { AboutPanel.show(model) }
+        }
         CommandGroup(replacing: .newItem) {
             Button("Nieuwe agent") {
                 openWindow(id: "main")

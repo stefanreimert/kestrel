@@ -135,6 +135,12 @@ public final class UpdateManager {
         }
     }
 
+    /// The GitHub page of the source, for *Over Kestrel*; nil without a source or when it isn't on GitHub.
+    public func repositoryURL() async -> URL? {
+        guard let source else { return nil }
+        return await service.repositoryURL(source)
+    }
+
     public func check(fetch: Bool = true) async {
         guard let installed, let source, !isChecking else { return }
         isChecking = true

@@ -68,6 +68,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>KestrelSource</key><string>$SOURCE_XML</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Stefan Reimert</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
 </dict>

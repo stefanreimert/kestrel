@@ -9,7 +9,8 @@ import Testing
         let db = try AppDatabase.open(paths: AppPaths(supportDirectory: dir.url))
         #expect(db.backupFile == nil)
         let settings = try db.settings()
-        #expect(settings.maxParallel == 3)
+        #expect(settings.maxParallel == 6)
+        #expect(settings.maxParallel == AppSettings().maxParallel)
         #expect(settings.theme == .system)
         #expect(settings.worktreeBaseDir == "~/.worktrees")
     }
@@ -53,7 +54,7 @@ import Testing
         let file = try db.backup(to: paths.backupDirectory, label: "voor-0.4.0")
         #expect(file.lastPathComponent.hasSuffix("-voor-0.4.0.sqlite"))
         let copy = try DatabaseQueue(path: file.path)
-        #expect(try copy.read { try Int.fetchOne($0, sql: "SELECT maxParallel FROM settings") } == 3)
+        #expect(try copy.read { try Int.fetchOne($0, sql: "SELECT maxParallel FROM settings") } == 6)
     }
 
     @Test func pendingMigrationOnExistingFileMakesBackupFirst() throws {

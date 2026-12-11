@@ -195,7 +195,8 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
 /// App-wide settings; always exactly one row with id 1.
 public struct AppSettings: Codable, Hashable, Sendable, FetchableRecord, PersistableRecord {
     public var id: Int64 = 1
-    public var maxParallel: Int = 3
+    /// Agents at once (Besluiten, *Grenzen agents*): main and delegated agents, not subagents.
+    public var maxParallel: Int = 6
     public var claudePath: String?
     public var theme: ThemeChoice = .system
     public var keepAwake: Bool = true
