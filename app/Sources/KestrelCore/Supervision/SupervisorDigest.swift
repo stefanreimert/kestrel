@@ -32,7 +32,7 @@ public enum SupervisorDigest {
         if !heaviest.isEmpty {
             lines.append(localized("Zwaarste agents vandaag:"))
             for agent in heaviest {
-                lines.append("  - \(agent.name) (\(agent.context)): \(Money.format(agent.costUsd)), \(agent.models.map(\.shortName).joined(separator: " → "))")
+                lines.append("  - \(agent.name) (\(agent.projectName)): \(Money.format(agent.own.cost)), \(agent.models.map(\.shortName).joined(separator: ", "))")
             }
         }
         lines.append(localized("Tijd: \(now.formatted(date: .abbreviated, time: .shortened))."))

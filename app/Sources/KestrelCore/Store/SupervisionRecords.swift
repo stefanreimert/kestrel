@@ -15,6 +15,19 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
         }
     }
 
+    /// Instellingen › Agents, *Limiet bereikt*: wait for the reset and go on by itself, or pause every agent until
+    /// you resume them.
+    public enum LimitAction: String, Codable, CaseIterable, Sendable, Identifiable {
+        case waitForReset, pauseAll
+        public var id: String { rawValue }
+        public var displayName: String {
+            switch self {
+            case .waitForReset: localized("Wachten tot de reset, dan vanzelf verder")
+            case .pauseAll: localized("Alle agents pauzeren tot jij ze hervat")
+            }
+        }
+    }
+
     public var model: ModelChoice = .sonnet
     public var wake: Wake = .signals
     /// Toezicht pauses on a stuck agent; off = it only reports it.
@@ -32,6 +45,7 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
     public var limitHoldPercent = 95
     /// …and above this much of the weekly limit no new agents either.
     public var weekHoldPercent = 90
+    public var atLimit: LimitAction = .waitForReset
 
     public init() {}
 
@@ -51,6 +65,7 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
         limitWarnPercent = (try? c.decode(Int.self, forKey: .limitWarnPercent)) ?? d.limitWarnPercent
         limitHoldPercent = (try? c.decode(Int.self, forKey: .limitHoldPercent)) ?? d.limitHoldPercent
         weekHoldPercent = (try? c.decode(Int.self, forKey: .weekHoldPercent)) ?? d.weekHoldPercent
+        atLimit = (try? c.decode(LimitAction.self, forKey: .atLimit)) ?? d.atLimit
     }
 }
 

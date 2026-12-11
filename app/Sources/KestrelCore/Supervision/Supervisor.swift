@@ -36,6 +36,8 @@ public final class Supervisor {
     @ObservationIgnored private var chat: (id: String, day: Date, started: Bool, total: Double)?
     @ObservationIgnored private var lastWake: Date?
     @ObservationIgnored private var limitWarnedFor: Date?
+    /// The limit at which *Limiet bereikt* paused everything, so it happens once.
+    @ObservationIgnored private var limitPausedFor: Date?
 
     public init(database: AppDatabase, sessions: SessionManager, signalMonitor: SignalMonitor? = nil,
                 runner: (any SupervisorRunning)? = nil) {
@@ -143,8 +145,8 @@ public final class Supervisor {
     /// *Alle agents pauzeren* (menu bar): every session whose turn runs or waits in the queue.
     /// Without a notification per agent; the number paused comes back.
     @discardableResult
-    public func pauseAll() -> Int {
-        let pause = SessionPause(reason: .user, text: localized("Gepauzeerd door jou (alle agents)"), at: now())
+    public func pauseAll(_ text: String? = nil) -> Int {
+        let pause = SessionPause(reason: .user, text: text ?? localized("Gepauzeerd door jou (alle agents)"), at: now())
         var count = 0
         for session in sessions.sessions where session.pause == nil && session.status != .done {
             guard let id = session.id else { continue }
@@ -238,20 +240,25 @@ public final class Supervisor {
         }
     }
 
-    /// Two worktrees that change the same files (decision X; the overlap of fase 5).
+    /// *Botsing tussen hoofdagents*: two main agents, or agents of two different main agents, change the same files.
+    /// Overlap within one main agent and its own agents is for that main agent (spec, *Toezicht en Gebruik*).
     func checkOverlap() {
         guard let monitor = signalMonitor else { return }
+        let worktrees = monitor.signals.keys.flatMap { (try? database.worktrees(repoId: $0)) ?? [] }
+        let byId = Dictionary(worktrees.compactMap { w in w.id.map { ($0, w) } }, uniquingKeysWith: { a, _ in a })
+        func name(_ id: Int64) -> String {
+            guard let worktree = byId[id] else { return "?" }
+            return worktree.name.isEmpty ? worktree.branch : worktree.name
+        }
+        let overlaps = monitor.signals.values.flatMap(\.overlaps)
         var current: Set<String> = []
-        for (_, repo) in monitor.signals {
-            for pair in repo.overlaps {
-                let subject = "overlap:\(pair.first)-\(pair.second)"
-                current.insert(subject)
-                let names = [pair.first, pair.second].map { id in (try? database.worktree(id: id))?.branch ?? "?" }
-                let files = pair.files.prefix(3).joined(separator: ", ")
-                raise(.overlap, .info, subject: subject, title: localized("Overlap: \(files)"),
-                      text: localized("\(names[0]) en \(names[1]) wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen."),
-                      worktreeId: pair.first)
-            }
+        for conflict in MainAgentConflicts.conflicts(overlaps, worktrees: worktrees) {
+            current.insert(conflict.subject)
+            let files = conflict.files.prefix(3).joined(separator: ", ")
+            let (first, second) = (name(conflict.first), name(conflict.second))
+            raise(.overlap, .info, subject: conflict.subject, title: localized("Botsing: \(first) en \(second)"),
+                  text: localized("\(first) en \(second) werken in dezelfde bestanden (\(files)). Kies wie eerst gaat; de ander werkt daarna bij met main."),
+                  worktreeId: conflict.first)
         }
         for signal in openSignals where signal.kind == .overlap && !current.contains(signal.subject) {
             resolve(signal.subject)
@@ -260,6 +267,11 @@ public final class Supervisor {
 
     /// Gebruik › Bij het limiet: a warning at 80% of the 5-hour limit, once per window.
     func checkLimits(_ settings: SupervisionSettings) {
+        // *Limiet bereikt* set to pause: once per limit, every agent waits for you instead of going on at the reset.
+        if settings.atLimit == .pauseAll, let until = sessions.pausedUntil, until > now(), limitPausedFor != until {
+            limitPausedFor = until
+            _ = pauseAll(localized("Gepauzeerd bij het 5-uurslimiet. Hervat als je weer wilt."))
+        }
         guard let limit = sessions.rateLimit, let used = limit.fiveHourUtilization else { return }
         let percent = Int((used * 100).rounded())
         if percent >= settings.limitWarnPercent, limitWarnedFor != limit.fiveHourResetsAt {

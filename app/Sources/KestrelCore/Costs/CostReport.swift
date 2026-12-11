@@ -136,50 +136,6 @@ public struct CostReport: Sendable {
         return result
     }
 
-    /// An agent in *Zwaarste agents*: a main agent (without its subagents) or a subagent.
-    public struct Agent: Sendable, Equatable, Identifiable {
-        public var sessionId: Int64
-        public var taskId: String?
-        public var name: String
-        /// Where it worked: its project for a main agent, its main agent for a subagent.
-        public var context: String
-        /// Models in the order they were first used: "Sonnet → Opus".
-        public var models: [ModelChoice]
-        public var costUsd: Double
-        public var tokens: Int
-
-        public var id: String { "\(sessionId)/\(taskId ?? "")" }
-    }
-
-    public func heaviestAgents(limit: Int = 5) -> [Agent] {
-        struct Sum {
-            var cost = 0.0
-            var tokens = 0
-            var models: [ModelChoice] = []
-        }
-        var sums: [String: Sum] = [:]
-        var keys: [String: (Int64, String?)] = [:]
-        for cost in data.costs {
-            let key = "\(cost.sessionId)/\(cost.taskId ?? "")"
-            keys[key] = (cost.sessionId, cost.taskId)
-            var sum = sums[key] ?? Sum()
-            sum.cost += cost.costUsd
-            sum.tokens += cost.tokens.total
-            if let model = cost.modelChoice, !sum.models.contains(model) { sum.models.append(model) }
-            sums[key] = sum
-        }
-        let runs = Dictionary(data.agentRuns.map { ("\($0.sessionId)/\($0.taskId)", $0) }) { a, _ in a }
-        return sums.sorted { $0.value.cost > $1.value.cost }.prefix(limit).compactMap { entry -> Agent? in
-            let (key, sum) = (entry.key, entry.value)
-            guard let (sessionId, taskId) = keys[key], let session = sessionById[sessionId] else { return nil }
-            let name = taskId == nil ? session.title : (runs[key]?.name ?? session.title)
-            let project = project(ofSession: sessionId).flatMap { id in data.projects.first { $0.id == id }?.name }
-            return Agent(sessionId: sessionId, taskId: taskId, name: name,
-                         context: taskId == nil ? (project ?? "") : session.title,
-                         models: sum.models, costUsd: sum.cost, tokens: sum.tokens)
-        }
-    }
-
     /// One line per turn, agent and model, for a spreadsheet.
     public func csv() -> String {
         let projectNames = Dictionary(data.projects.compactMap { p in p.id.map { ($0, p.name) } }) { a, _ in a }
