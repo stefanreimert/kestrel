@@ -211,6 +211,30 @@ public struct ResultInfo: Sendable, Equatable {
     }
 }
 
+/// A tool call auto mode's classifier blocked (NOTES, *Tools van Kestrel in auto mode*).
+public struct PermissionDenial: Sendable, Equatable {
+    public var toolName: String
+    public var toolUseId: String?
+    /// `classifier` for auto mode.
+    public var reasonType: String?
+    /// Why, e.g. `[Undermining Oversight]`.
+    public var reason: String?
+    /// What Claude got as the tool result.
+    public var message: String?
+    /// The subagent whose call it was; nil for the agent itself.
+    public var agentId: String?
+
+    public init(toolName: String, toolUseId: String? = nil, reasonType: String? = nil, reason: String? = nil,
+                message: String? = nil, agentId: String? = nil) {
+        self.toolName = toolName
+        self.toolUseId = toolUseId
+        self.reasonType = reasonType
+        self.reason = reason
+        self.message = message
+        self.agentId = agentId
+    }
+}
+
 /// One line of `claude --output-format stream-json`, read tolerantly: unknown types and fields are kept as
 /// `.unknown` / ignored, never an error.
 public enum StreamEvent: Sendable, Equatable {
@@ -221,6 +245,8 @@ public enum StreamEvent: Sendable, Equatable {
     case backgroundTasks([BackgroundTaskInfo])
     /// A subagent or background command started, made progress, changed status or finished.
     case task(TaskEvent)
+    /// Auto mode's classifier blocked a tool call (`system/permission_denied`); Claude got `message` as its result.
+    case permissionDenied(PermissionDenial)
     /// Any other `system` subtype (hooks, thinking tokens, tasks, compaction…).
     case system(subtype: String)
     /// `messageId` is the API message: the CLI sends one event per content block, each with the same usage.
@@ -304,6 +330,11 @@ public enum StreamEvent: Sendable, Equatable {
                                       description: task["description"]?.string,
                                       subagentType: task["subagent_type"]?.string)
             })
+        case "permission_denied":
+            return .permissionDenied(PermissionDenial(
+                toolName: json["tool_name"]?.string ?? "?", toolUseId: json["tool_use_id"]?.string,
+                reasonType: json["decision_reason_type"]?.string, reason: json["decision_reason"]?.string,
+                message: json["message"]?.string, agentId: json["agent_id"]?.string))
         case "task_started", "task_progress", "task_updated", "task_notification":
             guard let task = decodeTask(json, subtype: subtype) else { return .system(subtype: subtype) }
             return .task(task)
@@ -392,10 +423,6 @@ public enum StdinMessage {
     /// How full the context is (NOTES, "Context en compacteren"); costs no tokens.
     public static func contextUsage(_ requestId: String) -> String {
         control(requestId, ["subtype": "get_context_usage"])
-    }
-
-    public static func setPermissionMode(_ requestId: String, _ mode: PermissionMode) -> String {
-        control(requestId, ["subtype": "set_permission_mode", "mode": .string(mode.rawValue)])
     }
 
     /// Stops one subagent or background command without interrupting the turn (NOTES, "Agentboom").

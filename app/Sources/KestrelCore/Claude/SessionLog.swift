@@ -109,6 +109,9 @@ public struct SessionLog: Sendable, Equatable {
         case .backgroundTasks(let tasks):
             let names = tasks.map { $0.subagentType ?? $0.description ?? $0.type }
             return [(.system, ([localized("achtergrond")] + (names.isEmpty ? [localized("geen taken meer")] : names)).joined(separator: " · "), false)]
+        case .permissionDenied(let denial):
+            let parts = ["permission_denied", denial.toolName, denial.reason, denial.message.map { Self.short($0) }]
+            return [(.permission, ([localized("auto mode blokkeerde")] + parts.compactMap { $0 }).joined(separator: " · "), true)]
         case .system(let subtype):
             return [(.system, subtype.isEmpty ? "system" : subtype, false)]
         case .task(let task):

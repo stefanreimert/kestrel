@@ -288,7 +288,7 @@ public final class SessionManager {
     /// `waitForSlot` is false), otherwise it waits in the queue.
     @discardableResult
     public func startSession(
-        worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode,
+        worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode = .standard,
         waitForSlot: Bool = true, held: Bool = false
     ) throws -> Session {
         let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -559,19 +559,6 @@ public final class SessionManager {
         }
     }
 
-    /// Changes the permission mode.
-    @discardableResult
-    public func setMode(_ mode: PermissionMode, for id: Int64) -> Bool {
-        guard session(id) != nil else { return false }
-        update(id) { $0.permissionMode = mode }
-        guard let runtime = runtimes[id], let process = runtime.process else { return true }
-        let line = StdinMessage.setPermissionMode("mode-\(UUID().uuidString.prefix(8))", mode)
-        if (try? process.write(line)) != nil {
-            runtime.log.add(.control, localized("modus → \(mode.rawValue)"), json: JSONValue.parse(line))
-        }
-        return true
-    }
-
     /// Re-reads the worktree after a turn or outside changes: *Review* with changes, otherwise *Gereed*.
     public func refreshReview(_ id: Int64) async {
         guard let session = session(id), session.status == .idle || session.status == .review,
@@ -622,12 +609,6 @@ public final class SessionManager {
         let text = summary ?? Self.describe(decision)
         runtime.log.add(.permission, "\(record.tool) · \(text)", json: JSONValue.parse(line), isSubagent: record.agentId != nil)
         close(record, runtime: runtime, state: state, answer: text)
-        // A plan approved with a mode, or "Edits automatisch" for the rest of the session.
-        if case .allow(_, let updates) = decision {
-            for case .setMode(let mode) in updates {
-                update(record.sessionId) { $0.permissionMode = mode }
-            }
-        }
         return true
     }
 
@@ -663,7 +644,9 @@ public final class SessionManager {
             runtime.log.add(.permission, "\(permission.toolName) · \(summary)", json: JSONValue.parse(line))
             return
         }
-        if !runtime.hosted, let repo = repo(of: id), covered(permission, by: repo) {
+        // What auto mode blocked 3 times in a row goes to the user, whatever the rules say (spec, *Blokkades van de
+        // classifier*).
+        if !runtime.hosted, !permission.isClassifierBlock, let repo = repo(of: id), covered(permission, by: repo) {
             // The CLI still asks for some commands it was given with --allowedTools, e.g. with `>` (NOTES).
             let line = StdinMessage.permission(permission.requestId, .allow())
             try? process.write(line)
@@ -671,7 +654,7 @@ public final class SessionManager {
                             json: JSONValue.parse(line))
             return
         }
-        if isSafeCommandToAllow(permission, sessionId: id) {
+        if !permission.isClassifierBlock, isSafeCommandToAllow(permission, sessionId: id) {
             // *Veilige commando's vanzelf toestaan* (Instellingen › Agents): ls, cat, git status, tests and the like.
             let line = StdinMessage.permission(permission.requestId, .allow())
             try? process.write(line)
@@ -991,8 +974,11 @@ public final class SessionManager {
         case .result(let info):
             runtime.conversation.apply(event)
             turnEnded(info, runtime: runtime)
+        case .permissionDenied:
+            // Auto mode blocked a call; Claude goes on. A notice in the chat, the event in Logs.
+            runtime.conversation.apply(event)
         case .systemStatus(let mode, _):
-            // After a plan approval with another mode, or a mode switch the CLI made itself.
+            // Into plan mode (`EnterPlanMode`) and back to auto mode after a plan approval.
             if let mode = PermissionMode(cli: mode), let session = session(id),
                session.permissionMode != mode {
                 update(id) { $0.permissionMode = mode }

@@ -2014,6 +2014,70 @@
         }
       }
     },
+    "Auto mode hield %@ tegen. Claude gaat verder zonder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto mode blocked %@. Claude carries on without it."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto mode hield %@ tegen. Claude gaat verder zonder."
+          }
+        }
+      }
+    },
+    "Auto mode hield %@ tegen: %@. Claude gaat verder zonder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto mode blocked %1$@: %2$@. Claude carries on without it."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto mode hield %1$@ tegen: %2$@. Claude gaat verder zonder."
+          }
+        }
+      }
+    },
+    "Auto mode hield dit een paar keer op rij tegen en laat jou nu kiezen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto mode blocked this a few times in a row and now lets you decide."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto mode hield dit een paar keer op rij tegen en laat jou nu kiezen."
+          }
+        }
+      }
+    },
+    "Auto mode vraagt het je" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto mode asks you"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto mode vraagt het je"
+          }
+        }
+      }
+    },
     "Automatisch controleren" : {
       "localizations" : {
         "en" : {
@@ -3264,22 +3328,6 @@
         }
       }
     },
-    "Daarna:" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Then:"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daarna:"
-          }
-        }
-      }
-    },
     "Dag" : {
       "localizations" : {
         "en" : {
@@ -3522,22 +3570,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De map van deze worktree bestaat niet meer. Verwijder hem om git en Kestrel op te ruimen."
-          }
-        }
-      }
-    },
-    "De modus waarin Claude het plan uitvoert" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The mode Claude carries out the plan in"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De modus waarin Claude het plan uitvoert"
           }
         }
       }
@@ -4038,22 +4070,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editor and Worktrees"
-          }
-        }
-      }
-    },
-    "Edits automatisch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto-accept edits"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edits automatisch"
           }
         }
       }
@@ -6746,6 +6762,22 @@
         }
       }
     },
+    "Na je akkoord voert Claude het plan uit in auto mode." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After your approval Claude carries out the plan in auto mode."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na je akkoord voert Claude het plan uit in auto mode."
+          }
+        }
+      }
+    },
     "Na merge worktree en lokale branch opruimen" : {
       "localizations" : {
         "en" : {
@@ -8370,18 +8402,18 @@
         }
       }
     },
-    "Plan akkoord · %@" : {
+    "Plan akkoord" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plan approved · %@"
+            "value" : "Plan approved"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plan akkoord · %@"
+            "value" : "Plan akkoord"
           }
         }
       }
@@ -9318,22 +9350,6 @@
         }
       }
     },
-    "Sta dit toe en laat Claude in deze sessie voortaan zonder vragen bestanden bewerken" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow this and let Claude edit files without asking from now on in this session"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sta dit toe en laat Claude in deze sessie voortaan zonder vragen bestanden bewerken"
-          }
-        }
-      }
-    },
     "Standaardbranch" : {
       "localizations" : {
         "en" : {
@@ -9966,22 +9982,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toegestaan vanuit een melding"
-          }
-        }
-      }
-    },
-    "Toegestaan · Edits automatisch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allowed · Auto-accept edits"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toegestaan · Edits automatisch"
           }
         }
       }

@@ -730,12 +730,12 @@ final class AppModel {
     /// Starts a session in an existing worktree and shows it.
     @discardableResult
     func startSession(
-        worktree: Worktree, prompt: String, images: [PromptImage] = [], model: ModelChoice, mode: PermissionMode, waitForSlot: Bool = true
+        worktree: Worktree, prompt: String, images: [PromptImage] = [], model: ModelChoice, waitForSlot: Bool = true
     ) -> Session? {
         guard let sessions, let id = worktree.id else { return nil }
         do {
             let session = try sessions.startSession(
-                worktreeId: id, prompt: prompt, images: images, model: model, mode: mode, waitForSlot: waitForSlot)
+                worktreeId: id, prompt: prompt, images: images, model: model, waitForSlot: waitForSlot)
             if let sid = session.id { selection = .session(sid) }
             if session.status == .queued {
                 show(sessions.pausedUntil != nil ? String(localized: "Je abonnementslimiet is bereikt; de sessie wacht in de wachtrij.") : String(localized: "Alle plekken zijn bezet; de sessie staat in de wachtrij."))

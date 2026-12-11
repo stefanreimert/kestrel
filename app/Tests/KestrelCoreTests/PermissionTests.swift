@@ -35,15 +35,14 @@ import Testing
         #expect(request.description == "Write \"hallo\" to a.txt")
         #expect(request.toolUseId == "toolu_01H855j9bbEfsdhRD7DAnKqf")
         #expect(request.suggestedRules == ["Bash(echo hallo *)"])
-        #expect(!request.suggestsAcceptEdits)
+        #expect(!request.isClassifierBlock && request.decisionReason == nil)
     }
 
-    @Test func writeSuggestsAcceptEdits() throws {
+    @Test func readsAWriteRequest() throws {
         let request = try request(in: "stdio-write.jsonl")
         #expect(request.toolName == "Write")
         #expect(request.filePath == "/tmp/kestrel-probe/ws/w.txt")
         #expect(request.suggestedRules.isEmpty)
-        #expect(request.suggestsAcceptEdits)
     }
 
     @Test func denyMatchesWhatTheCLIAccepted() throws {
@@ -85,12 +84,35 @@ import Testing
                 == (try sentResponses("stdio-ask-multi.jsonl")).first)
     }
 
-    @Test func approvesAPlanWithAMode() throws {
+    /// Only `allow` with the plan as input: no mode (spec, *Plan-akkoord in auto mode*).
+    @Test func approvesAPlanWithoutAMode() throws {
         let request = try request(in: "stdio-plan-setmode.jsonl", tool: "ExitPlanMode")
         #expect(request.kind == .plan)
         #expect(request.plan?.contains("plan.txt") == true)
-        #expect(encoded(request.requestId, request.approvingPlan(mode: .acceptEdits))
-                == (try sentResponses("stdio-plan-setmode.jsonl")).first)
+        let response = try #require(encoded(request.requestId, request.approvingPlan())?["response"]?["response"])
+        #expect(response["behavior"]?.string == "allow")
+        #expect(response["updatedInput"] == request.input)
+        #expect(response["updatedPermissions"] == nil)
+    }
+
+    @Test func readsWhyAutoModeAsks() throws {
+        let json = try #require(JSONValue.parse(#"{"subtype":"can_use_tool","tool_name":"mcp__kestrel__stop_agent","input":{},"decision_reason_type":"classifier","decision_reason":"3 consecutive actions were blocked."}"#))
+        let request = try #require(PermissionRequest(requestId: "r1", request: json))
+        #expect(request.isClassifierBlock && request.decisionReason == "3 consecutive actions were blocked.")
+        let record = PendingRequest(sessionId: 1, request: request)
+        #expect(record.reason == "3 consecutive actions were blocked.")
+        #expect(record.request.isClassifierBlock)
+        #expect(PendingRequest(sessionId: 1, request: try self.request(in: "stdio-deny.jsonl")).reason == nil)
+    }
+
+    @Test func readsABlockOfAutoMode() throws {
+        let line = #"{"type":"system","subtype":"permission_denied","tool_name":"Bash","tool_use_id":"t1","decision_reason_type":"classifier","decision_reason":"[Undermining Oversight]","message":"Denied.","session_id":"s"}"#
+        #expect(StreamEvent.decode(line).event == .permissionDenied(PermissionDenial(
+            toolName: "Bash", toolUseId: "t1", reasonType: "classifier", reason: "[Undermining Oversight]", message: "Denied.")))
+        // Without a tool call it was about, the tool's name.
+        var conversation = Conversation()
+        conversation.apply(StreamEvent.decode(line).event)
+        #expect(conversation.items.map(\.kind) == [.notice(.blocked(action: "Bash", reason: "[Undermining Oversight]"))])
     }
 
     @Test func cancelRequestIsDecoded() throws {

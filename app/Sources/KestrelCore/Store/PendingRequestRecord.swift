@@ -28,6 +28,8 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
     /// `input` of the request, as JSON.
     public var input: String
     public var details: String?
+    /// Why auto mode asks after blocking the call 3 times in a row (`decision_reason`); nil for other requests.
+    public var reason: String?
     /// `permission_suggestions`, as JSON.
     public var suggestions: String
     public var createdAt: Date
@@ -47,6 +49,7 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
         tool = request.toolName
         input = request.input.compactText
         details = request.description
+        reason = request.isClassifierBlock ? request.decisionReason ?? "" : nil
         suggestions = JSONValue.array(request.suggestions).compactText
         self.createdAt = createdAt
         state = .open
@@ -62,6 +65,7 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
     public var request: PermissionRequest {
         PermissionRequest(requestId: requestId, toolName: tool, input: JSONValue.parse(input) ?? .object([:]),
                           description: details, toolUseId: toolUseId,
-                          suggestions: JSONValue.parse(suggestions)?.array ?? [], agentId: agentId)
+                          suggestions: JSONValue.parse(suggestions)?.array ?? [], agentId: agentId,
+                          decisionReasonType: reason == nil ? nil : "classifier", decisionReason: reason)
     }
 }

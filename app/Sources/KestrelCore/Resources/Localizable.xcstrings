@@ -3437,6 +3437,22 @@
         }
       }
     },
+    "auto mode blokkeerde" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "auto mode blocked"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "auto mode blokkeerde"
+          }
+        }
+      }
+    },
     "automatisch toegestaan (altijd toestaan in deze repo)" : {
       "localizations" : {
         "en" : {
@@ -3831,22 +3847,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "modus %@"
-          }
-        }
-      }
-    },
-    "modus → %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mode → %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "modus → %@"
           }
         }
       }

@@ -146,14 +146,13 @@ final class SessionHarness {
         await h.manager.shutdown()
     }
 
-    @Test func changingTheModeReachesTheProcess() async throws {
+    /// Every agent starts in auto mode (spec, *Toestemming*).
+    @Test func sessionsStartInAutoMode() async throws {
         let h = try await SessionHarness(fixture: basic)
-        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "bouw", model: .haiku, mode: .plan).id!
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "bouw", model: .haiku).id!
+        #expect(h.manager.session(id)?.permissionMode == .auto)
         try await h.wait("first turn") { h.status(id) == .idle }
-        #expect(h.launches.contains { $0.contains("--permission-mode plan") })
-        #expect(h.manager.setMode(.acceptEdits, for: id))
-        #expect(h.manager.session(id)?.permissionMode == .acceptEdits)
-        try await h.wait("mode change sent") { h.sentLines.contains { $0.contains("set_permission_mode") && $0.contains("acceptEdits") } }
+        #expect(h.launches.first?.contains("--permission-mode auto") == true)
         await h.manager.shutdown()
     }
 

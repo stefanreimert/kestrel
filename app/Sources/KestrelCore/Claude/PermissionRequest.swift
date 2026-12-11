@@ -25,10 +25,15 @@ public struct PermissionRequest: Sendable, Equatable {
     public var suggestions: [JSONValue]
     /// The subagent that asks (`agent_id`, its `task_id`); nil = the main agent (NOTES, "Agentboom op 2.1.311").
     public var agentId: String?
+    /// `decision_reason_type`: `classifier` when auto mode asks after blocking it 3 times in a row.
+    public var decisionReasonType: String?
+    /// `decision_reason`: why auto mode asks.
+    public var decisionReason: String?
 
     public init(requestId: String, toolName: String, displayName: String? = nil, input: JSONValue,
                 description: String? = nil, toolUseId: String? = nil, blockedPath: String? = nil,
-                suggestions: [JSONValue] = [], agentId: String? = nil) {
+                suggestions: [JSONValue] = [], agentId: String? = nil, decisionReasonType: String? = nil,
+                decisionReason: String? = nil) {
         self.requestId = requestId
         self.toolName = toolName
         self.displayName = displayName
@@ -38,6 +43,8 @@ public struct PermissionRequest: Sendable, Equatable {
         self.blockedPath = blockedPath
         self.suggestions = suggestions
         self.agentId = agentId
+        self.decisionReasonType = decisionReasonType
+        self.decisionReason = decisionReason
     }
 
     /// Reads the `request` object of a `can_use_tool` control request; nil for other subtypes.
@@ -46,7 +53,14 @@ public struct PermissionRequest: Sendable, Equatable {
         self.init(requestId: requestId, toolName: tool, displayName: request["display_name"]?.string,
                   input: request["input"] ?? .object([:]), description: request["description"]?.string,
                   toolUseId: request["tool_use_id"]?.string, blockedPath: request["blocked_path"]?.string,
-                  suggestions: request["permission_suggestions"]?.array ?? [], agentId: request["agent_id"]?.string)
+                  suggestions: request["permission_suggestions"]?.array ?? [], agentId: request["agent_id"]?.string,
+                  decisionReasonType: request["decision_reason_type"]?.string,
+                  decisionReason: request["decision_reason"]?.string)
+    }
+
+    /// Auto mode blocked this call 3 times in a row and now asks the user (spec, *Blokkades van de classifier*).
+    public var isClassifierBlock: Bool {
+        decisionReasonType == "classifier"
     }
 
     /// A call that starts a subagent; the stream names the tool `Agent`, `system/init` still `Task`.
@@ -109,11 +123,6 @@ public struct PermissionRequest: Sendable, Equatable {
         }
     }
 
-    /// The CLI suggests switching the session to *Edits automatisch* (e.g. for `Write` in *Handmatig*).
-    public var suggestsAcceptEdits: Bool {
-        suggestions.contains { $0["type"]?.string == "setMode" && $0["mode"]?.string == PermissionMode.acceptEdits.rawValue }
-    }
-
     // MARK: Questions and plans
 
     public var questions: [Question] {
@@ -134,9 +143,10 @@ public struct PermissionRequest: Sendable, Equatable {
         return .allow(updatedInput: .object(updated))
     }
 
-    /// Approves a plan; Claude continues in `mode` without a restart (NOTES, "Plannen").
-    public func approvingPlan(mode: PermissionMode) -> Decision {
-        .allow(updatedInput: input, updates: [.setMode(mode)])
+    /// Approves a plan. The CLI goes back to auto mode by itself; Kestrel sends no mode along (spec, *Plan-akkoord in
+    /// auto mode*).
+    public func approvingPlan() -> Decision {
+        .allow(updatedInput: input)
     }
 }
 
@@ -207,16 +217,12 @@ public enum Decision: Sendable, Equatable {
 public enum PermissionUpdate: Sendable, Equatable {
     /// Allow these rules for the rest of this process (`destination: session`).
     case addRules([String])
-    /// Switch the permission mode (e.g. after a plan approval).
-    case setMode(PermissionMode)
 
     public var json: JSONValue {
         switch self {
         case .addRules(let rules):
             return ["type": "addRules", "rules": .array(rules.map(PermissionRule.json(from:))),
                     "behavior": "allow", "destination": "session"]
-        case .setMode(let mode):
-            return ["type": "setMode", "mode": .string(mode.rawValue), "destination": "session"]
         }
     }
 }

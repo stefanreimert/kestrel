@@ -141,8 +141,7 @@ struct WorktreeDetailView: View {
     private func start() {
         guard canStart else { return }
         let text = task.trimmingCharacters(in: .whitespacesAndNewlines)
-        if model.startSession(worktree: worktree, prompt: text, images: taskImages, model: repo?.defaultModel ?? .opus,
-                              mode: .standard) != nil {
+        if model.startSession(worktree: worktree, prompt: text, images: taskImages, model: repo?.defaultModel ?? .opus) != nil {
             task = ""
             taskImages = []
         }

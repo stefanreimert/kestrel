@@ -146,6 +146,8 @@ extension AppDatabase {
             t.belongsTo("session", onDelete: .cascade).notNull()
             t.column("requestId", .text).notNull()
             t.column("toolUseId", .text)
+            // Why auto mode asks after 3 blocks in a row; nil for other requests.
+            t.column("reason", .text)
             // The subagent that asks; nil = the agent itself.
             t.column("agentId", .text)
             t.column("kind", .text).notNull()

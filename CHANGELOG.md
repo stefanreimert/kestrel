@@ -5,8 +5,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 ## [Unreleased]
 
 - Opgeruimd voor het herziene ontwerp: doelen, de orchestrator, onderdelen, budgetten, het bord, *+ Nieuw* en
-  *Nieuwe sessie…* (⌥⌘N) zijn weg. De boom is per project een lijst agents, één per worktree. Een nieuwe agent
-  start met *Edits automatisch*; de keuze van de modus per sessie en de standaardmodus in Instellingen zijn weg.
+  *Nieuwe sessie…* (⌥⌘N) zijn weg. De boom is per project een lijst agents, één per worktree. De keuze van de modus
+  per sessie en de standaardmodus in Instellingen zijn weg.
 - *Nieuw project* heeft twee stappen: naam en repo's, dan vertrouwen en worktrees.
 - Het scherm met botsingen en mergevolgorde per repo is weg. De signalen per worktree (achterstand, conflicten,
   bijwerken) staan nog in de inspector; Toezicht telt per repo wat aandacht vraagt.
@@ -24,6 +24,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   `kestrel/<naam>` (uit de naam, of anders uit het bericht; bestaat die al, dan `-2`, `-3`, …), een vrije poort, draait
   het setup-script en start dan de agent in auto mode. *Weggooien* haalt een lege agent weg; er is dan nog niets
   gemaakt.
+- **Auto mode** voor elke agent: Claude Code beoordeelt zelf wat veilig is en vraagt minder. Vragen van Claude en
+  plannen komen nog als kaart; na je akkoord op een plan gaat Claude verder in auto mode (de keuze *Daarna:* en de
+  knop *Edits automatisch* zijn weg). Houdt auto mode iets tegen, dan zie je dat in het gesprek en in Logs, en Claude
+  gaat verder zonder. Gebeurt het 3 keer op rij, dan vraagt Claude het je, met de reden erbij.
 
 ## [0.10.1] - Ophalen van GitHub
 

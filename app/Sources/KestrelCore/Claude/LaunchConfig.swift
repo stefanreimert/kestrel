@@ -27,9 +27,9 @@ public enum PermissionMode: String, Codable, CaseIterable, Sendable, Identifiabl
         }
     }
 
-    /// The mode every new session starts with; there is no choice per session. Becomes `auto` with phase 6 (revised),
-    /// task 4.
-    public static let standard = PermissionMode.acceptEdits
+    /// The mode every session starts with: auto mode, with no choice per session (spec, *Toestemming*). Claude can go
+    /// into plan mode itself; a plan approval brings it back to auto mode.
+    public static let standard = PermissionMode.auto
 
     /// Reads the mode from an event; the CLI also says `manual` for `default`.
     public init?(cli: String?) {

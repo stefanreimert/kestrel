@@ -296,6 +296,6 @@ public final class SignalMonitor {
             sessions.send(text, to: id)
             return sessions.session(id)
         }
-        return try sessions.startSession(worktreeId: worktreeId, prompt: text, model: repo.defaultModel, mode: .standard)
+        return try sessions.startSession(worktreeId: worktreeId, prompt: text, model: repo.defaultModel)
     }
 }
