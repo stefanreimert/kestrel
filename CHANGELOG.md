@@ -12,6 +12,12 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   bijwerken) staan nog in de inspector; Toezicht telt per repo wat aandacht vraagt.
 - Hulpagents kiezen zelf hun model en mogen zo diep als Claude wil; Kestrel vraagt niets meer bij een `Agent`-aanroep.
 - De overstap van de oude app-naam is weg uit de app en de scripts.
+- Nieuwe opslag voor het herziene ontwerp. Bij de eerste start na de update maakt Kestrel eerst een back-up van de
+  database (in `backups/`). Repo's, projecten en instellingen blijven, net als de worktrees die er nog zijn: die
+  staan in hun project als agent zonder gesprek. Doelen, onderdelen, budgetten, gesprekken, kosten, signalen en het
+  gesprek met Toezicht beginnen opnieuw; de back-up heeft ze nog. *Vorige versie terugzetten* opent deze database
+  niet meer: zet dan ook de back-up terug.
+- *Worktrees automatisch bijwerken* hoort nu bij de repo zelf.
 
 ## [0.10.1] - Ophalen van GitHub
 
