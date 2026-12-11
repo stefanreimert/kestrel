@@ -198,6 +198,7 @@ struct ProjectOverviewView: View {
                         .fixedSize()
                 }
             }
+            .layoutPriority(1)
             Text(verbatim: row.branch ?? "")
                 .font(.callout.monospaced())
                 .foregroundStyle(.secondary)
