@@ -4,6 +4,15 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.13.3] - Minder dubbele instellingen
+
+- Een repo heeft geen eigen standaardmodel meer. Elke nieuwe agent krijgt het model van Instellingen › Agents ›
+  *Nieuwe agents*, ook een sessie in een bestaande worktree en *Laat Claude oplossen*.
+- Een melding van een nieuw conflict komt alleen nog bij een conflict met main of tussen hoofdagents. Botst een
+  hoofdagent met zijn eigen agents, dan hoort alleen die hoofdagent het; hij voegt hun werk toch samen. In
+  Instellingen › Meldingen heet de schakelaar nu *Nieuw conflict met main of tussen hoofdagents*.
+- Instellingen › Toezicht: *Dagelijks overzicht* en het uur staan op één regel.
+
 ## [0.13.2] - Over Kestrel en rustiger instellingen
 
 - Kestrel is open source onder de MIT-licentie (`LICENSE`).

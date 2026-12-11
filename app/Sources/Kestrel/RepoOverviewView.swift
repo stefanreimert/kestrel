@@ -312,7 +312,6 @@ struct RepoOverviewView: View {
     private var settingsPanel: some View {
         VStack(alignment: .leading, spacing: 8) {
             PanelHeading(title: "Instellingen")
-            KeyValueRow(label: "Standaardmodel", value: repo.defaultModel.displayName)
             KeyValueRow(label: "Poortbereik", value: Format.ports(repo.portRange))
             Text("Setup-script").font(.callout).foregroundStyle(.secondary)
             Text(repo.setupScript.isEmpty ? String(localized: "Geen") : repo.setupScript)

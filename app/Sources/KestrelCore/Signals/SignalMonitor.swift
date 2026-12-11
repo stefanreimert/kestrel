@@ -305,6 +305,8 @@ public final class SignalMonitor {
             sessions.send(text, to: id)
             return sessions.session(id)
         }
-        return try sessions.startSession(worktreeId: worktreeId, prompt: text, model: repo.defaultModel)
+        // The model of a new agent (Instellingen › Agents); a repo has no model of its own (Besluiten, *Geen model per repo*).
+        let model = ((try? database.settings()) ?? AppSettings()).preferences.featureModel
+        return try sessions.startSession(worktreeId: worktreeId, prompt: text, model: model)
     }
 }

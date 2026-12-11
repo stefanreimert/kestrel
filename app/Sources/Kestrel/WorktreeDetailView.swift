@@ -116,7 +116,7 @@ struct WorktreeDetailView: View {
                         .font(.caption).foregroundStyle(.signalOrange)
                         .lineLimit(2)
                 } else {
-                    Text("\(repo?.defaultModel.displayName ?? "") · \(PermissionMode.standard.displayName)")
+                    Text("\(model.settings.preferences.featureModel.displayName) · \(PermissionMode.standard.displayName)")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -141,7 +141,7 @@ struct WorktreeDetailView: View {
     private func start() {
         guard canStart else { return }
         let text = task.trimmingCharacters(in: .whitespacesAndNewlines)
-        if model.startSession(worktree: worktree, prompt: text, images: taskImages, model: repo?.defaultModel ?? .opus) != nil {
+        if model.startSession(worktree: worktree, prompt: text, images: taskImages, model: model.settings.preferences.featureModel) != nil {
             task = ""
             taskImages = []
         }

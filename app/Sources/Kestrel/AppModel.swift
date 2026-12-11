@@ -191,8 +191,12 @@ final class AppModel {
         }
         supervisor?.onChange = { [weak self] in self?.refreshCosts() }
         signalMonitor?.onNewConflict = { [weak self] repo, key, signals in
-            self?.notifier.post(conflict: key, repo: repo, signals: signals)
-            self?.agentEvents?.conflict(key, signals: signals)
+            guard let self else { return }
+            let worktrees = (try? self.database?.worktrees(repoId: repo.id ?? -1)) ?? []
+            if MainAgentConflicts.notifies(key, worktrees: worktrees) {
+                self.notifier.post(conflict: key, repo: repo, signals: signals)
+            }
+            self.agentEvents?.conflict(key, signals: signals)
         }
         signalMonitor?.onBaseMoved = { [weak self] repo, from, to, signals in
             Task { await self?.agentEvents?.baseMoved(repo: repo, from: from, to: to, signals: signals) }

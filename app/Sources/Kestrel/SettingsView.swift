@@ -93,12 +93,9 @@ private struct SupervisionSettingsView: View {
                 Text("Signalen")
             }
             Section {
-                Toggle(isOn: binding(\.dailyReport)) {
-                    Text("Dagelijks overzicht")
-                    Text("Om \(settings.dailyReportHour):00: wat klaar is, wat wacht, wat het kostte.")
-                }
-                SettingRow(title: "Tijd", value: binding(\.dailyReportHour), range: 6...23, shown: "\(settings.dailyReportHour):00")
-                .disabled(!settings.dailyReport)
+                SettingRow(title: "Dagelijks overzicht", detail: "Wat klaar is, wat wacht, wat het kostte.",
+                           value: binding(\.dailyReportHour), range: 6...23, shown: "\(settings.dailyReportHour):00",
+                           isOn: binding(\.dailyReport))
             } header: {
                 Text("Rapport")
             }
