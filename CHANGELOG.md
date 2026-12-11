@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.11.0] - Hoofdagents en uitbesteden
+
 - Opgeruimd voor het herziene ontwerp: doelen, de orchestrator, onderdelen, budgetten, het bord, *+ Nieuw* en
   *Nieuwe sessie…* (⌥⌘N) zijn weg. De boom is per project een lijst agents, één per worktree. De keuze van de modus
   per sessie en de standaardmodus in Instellingen zijn weg.
