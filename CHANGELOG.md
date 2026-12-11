@@ -4,8 +4,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
-## [0.13.4] - Eenvoudiger bijwerken
+## [0.13.4] - Eenvoudiger installeren en bijwerken
 
+- `scripts/bootstrap.sh` zet Kestrel in één keer op een nieuwe Mac: het installeert wat ontbreekt (Command Line
+  Tools, Homebrew, Claude Code, gh), laat je inloggen bij GitHub en Claude, kloont de repo en draait `install.sh`.
+  Opnieuw draaien werkt Kestrel bij.
 - Instellingen › Updates werkt als een gewone update. Kestrel biedt alleen nog releases aan, geen commits op `main`;
   het kanaal is weg. Is er een nieuwe versie, dan zie je wat er nieuw is en één knop *Bijwerken*. Kestrel herstart
   zodra je agents klaar zijn, of meteen met *Nu herstarten*.

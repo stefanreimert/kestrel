@@ -6,6 +6,7 @@ server: the install script compiles the app, puts it in `/Applications` and open
 
 The whole install takes about 10 minutes, most of it the first build.
 
+- [Quick install](#quick-install)
 - [What you need](#what-you-need)
 - [1. Install the tools](#1-install-the-tools)
 - [2. Log in to Claude Code and GitHub](#2-log-in-to-claude-code-and-github)
@@ -16,6 +17,24 @@ The whole install takes about 10 minutes, most of it the first build.
 - [Going back to an earlier version](#going-back-to-an-earlier-version)
 - [Uninstalling](#uninstalling)
 - [Troubleshooting](#troubleshooting)
+
+## Quick install
+
+Open Terminal and run:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/stefanreimert/kestrel/main/scripts/bootstrap.sh)"
+```
+
+The script does the steps below for you:
+- It installs what is missing: the Xcode Command Line Tools, Homebrew, Claude Code and the GitHub CLI. It lists
+  them and asks first; Homebrew asks for your Mac password.
+- It opens your browser to log in to GitHub and to Claude.
+- It clones Kestrel to `~/Developer/kestrel`, then builds and installs it.
+
+Run it again later to update Kestrel. To put the clone somewhere else, start it with
+`KESTREL_DIR=~/somewhere/kestrel` in front. If you'd rather see each step, follow the rest of this guide: it does
+the same by hand.
 
 ## What you need
 
