@@ -34,15 +34,21 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
     public var mayPause = true
     /// The same error this many times without a change in between: stuck.
     public var stuckRepeats = 4
+    public var reportStuck = true
+    /// *Botsing tussen hoofdagents*.
     public var reportOverlap = true
     public var contextPercent = 90
+    public var reportContext = true
     public var quietMinutes = 15
+    public var reportQuiet = true
     public var dailyReport = true
     public var dailyReportHour = 17
-    /// Gebruik › Bij het limiet: a notification at this much of the 5-hour limit…
+    /// Instellingen › Agents, *Bij het 5-uurslimiet*: a notification at this much of the 5-hour limit…
     public var limitWarnPercent = 80
+    public var limitWarn = true
     /// …no new agents from this much on…
     public var limitHoldPercent = 95
+    public var limitHold = true
     /// …and above this much of the weekly limit no new agents either.
     public var weekHoldPercent = 90
     public var atLimit: LimitAction = .waitForReset
@@ -57,7 +63,12 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
         wake = (try? c.decode(Wake.self, forKey: .wake)) ?? d.wake
         mayPause = (try? c.decode(Bool.self, forKey: .mayPause)) ?? d.mayPause
         stuckRepeats = (try? c.decode(Int.self, forKey: .stuckRepeats)) ?? d.stuckRepeats
+        reportStuck = (try? c.decode(Bool.self, forKey: .reportStuck)) ?? d.reportStuck
         reportOverlap = (try? c.decode(Bool.self, forKey: .reportOverlap)) ?? d.reportOverlap
+        reportContext = (try? c.decode(Bool.self, forKey: .reportContext)) ?? d.reportContext
+        reportQuiet = (try? c.decode(Bool.self, forKey: .reportQuiet)) ?? d.reportQuiet
+        limitWarn = (try? c.decode(Bool.self, forKey: .limitWarn)) ?? d.limitWarn
+        limitHold = (try? c.decode(Bool.self, forKey: .limitHold)) ?? d.limitHold
         contextPercent = (try? c.decode(Int.self, forKey: .contextPercent)) ?? d.contextPercent
         quietMinutes = (try? c.decode(Int.self, forKey: .quietMinutes)) ?? d.quietMinutes
         dailyReport = (try? c.decode(Bool.self, forKey: .dailyReport)) ?? d.dailyReport

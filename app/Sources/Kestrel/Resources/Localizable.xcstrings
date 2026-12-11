@@ -307,6 +307,22 @@
         }
       }
     },
+    "%@ opgeteld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ added up"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ opgeteld"
+          }
+        }
+      }
+    },
     "%@ tokens" : {
       "localizations" : {
         "en" : {
@@ -346,11 +362,59 @@
     "%@ · %@" : {
       "shouldTranslate" : false
     },
+    "%@ · een hoofdagent telt zijn agents en hulpagents mee" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · a main agent counts its agents and subagents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · een hoofdagent telt zijn agents en hulpagents mee"
+          }
+        }
+      }
+    },
     "%@ › %@ › %@" : {
       "shouldTranslate" : false
     },
     "%@%@" : {
       "shouldTranslate" : false
+    },
+    "%@, %@ opgeteld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@ added up"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@ opgeteld"
+          }
+        }
+      }
+    },
+    "%@, per agent apart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, each agent on its own"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, per agent apart"
+          }
+        }
+      }
     },
     "%@: goedkeuren kan alleen in de app, niet vanuit een melding." : {
       "localizations" : {
@@ -639,6 +703,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld hooks"
+          }
+        }
+      }
+    },
+    "%lld hulpagents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld subagents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld hulpagents"
           }
         }
       }
@@ -1324,6 +1404,22 @@
         }
       }
     },
+    "1 hulpagent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 subagent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 hulpagent"
+          }
+        }
+      }
+    },
     "1 hulpcommando" : {
       "localizations" : {
         "en" : {
@@ -1336,6 +1432,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 hulpcommando"
+          }
+        }
+      }
+    },
+    "1 laag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 level"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 laag"
           }
         }
       }
@@ -1764,12 +1876,18 @@
         }
       }
     },
-    "Agents tegelijk" : {
+    "Agents starten in auto mode" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agents at once"
+            "value" : "Agents start in auto mode"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents starten in auto mode"
           }
         }
       }
@@ -2008,6 +2126,22 @@
         }
       }
     },
+    "Als auto mode na blokkades toch om toestemming vraagt: ls, cat, git status, tests en lint uit de repo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When auto mode asks for permission after all, after blocks: ls, cat, git status, tests and lint from the repo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als auto mode na blokkades toch om toestemming vraagt: ls, cat, git status, tests en lint uit de repo."
+          }
+        }
+      }
+    },
     "Als concept-PR openen" : {
       "localizations" : {
         "en" : {
@@ -2020,22 +2154,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Als concept-PR openen"
-          }
-        }
-      }
-    },
-    "Als een hoofdagent bij het uitbesteden geen model noemt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When a main agent names no model when delegating."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Als een hoofdagent bij het uitbesteden geen model noemt."
           }
         }
       }
@@ -2646,6 +2764,22 @@
         }
       }
     },
+    "Bij het 5-uurslimiet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At the 5-hour limit"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bij het 5-uurslimiet"
+          }
+        }
+      }
+    },
     "Bij het limiet" : {
       "localizations" : {
         "en" : {
@@ -2826,6 +2960,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Binair bestand; er is geen tekst-diff."
+          }
+        }
+      }
+    },
+    "Botsing tussen hoofdagents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collision between main agents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botsing tussen hoofdagents"
           }
         }
       }
@@ -3264,6 +3414,22 @@
         }
       }
     },
+    "Claude kiest zelf, vaak Haiku. Ze werken in dezelfde worktree als hun agent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude chooses, often Haiku. They work in the same worktree as their agent."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude kiest zelf, vaak Haiku. Ze werken in dezelfde worktree als hun agent."
+          }
+        }
+      }
+    },
     "Claude merget %@, lost de conflicten op en draait de tests" : {
       "localizations" : {
         "en" : {
@@ -3554,6 +3720,22 @@
         }
       }
     },
+    "Daarboven wacht een nieuwe agent tot er plek is. Hulpagents tellen niet mee." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Above this a new agent waits until there is room. Subagents don't count."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daarboven wacht een nieuwe agent tot er plek is. Hulpagents tellen niet mee."
+          }
+        }
+      }
+    },
     "Dag" : {
       "localizations" : {
         "en" : {
@@ -3590,6 +3772,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Daily Report · %@"
+          }
+        }
+      }
+    },
+    "Dat geldt voor elke agent, ook uitbestede agents en hulpagents; er is geen keuze per agent. Hooks en MCP-servers van een repo pas na vertrouwen, onder Projecten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This applies to every agent, delegated agents and subagents included; there is no choice per agent. A repo's hooks and MCP servers only after you trust it, under Projects."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat geldt voor elke agent, ook uitbestede agents en hulpagents; er is geen keuze per agent. Hooks en MCP-servers van een repo pas na vertrouwen, onder Projecten."
           }
         }
       }
@@ -3672,12 +3870,18 @@
         }
       }
     },
-    "De benutting komt uit de rate_limit_events van Claude Code. De grenzen stel je in bij Instellingen › Toezicht." : {
+    "De benutting komt uit de rate_limit_events van Claude Code. Dezelfde keuzes staan in Instellingen › Agents." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utilization comes from Claude Code's rate_limit_events. You set the thresholds in Settings › Oversight."
+            "value" : "Utilization comes from Claude Code's rate_limit_events. The same choices are in Settings › Agents."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De benutting komt uit de rate_limit_events van Claude Code. Dezelfde keuzes staan in Instellingen › Agents."
           }
         }
       }
@@ -4534,6 +4738,22 @@
         }
       }
     },
+    "Eerdere agents · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier agents · %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eerdere agents · %lld"
+          }
+        }
+      }
+    },
     "Eerst Claude Code installeren." : {
       "localizations" : {
         "en" : {
@@ -4750,6 +4970,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eén PR als zijn agents klaar zijn; hij voegt hun werk eerst samen in zijn branch."
+          }
+        }
+      }
+    },
+    "Eén laag: een uitbestede agent besteedt zelf niet uit, maar mag wel hulpagents starten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One level: a delegated agent does not delegate itself, but may start subagents."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eén laag: een uitbestede agent besteedt zelf niet uit, maar mag wel hulpagents starten."
           }
         }
       }
@@ -4984,12 +5220,18 @@
         }
       }
     },
-    "Geen nieuwe agents bij" : {
+    "Geen nieuwe agents starten; lopende maken hun beurt af." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No New Agents at"
+            "value" : "Don't start new agents; running ones finish their turn."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen nieuwe agents starten; lopende maken hun beurt af."
           }
         }
       }
@@ -5562,16 +5804,6 @@
         }
       }
     },
-    "Het 5-uurslimiet en de weeklimiet komen uit Claude Code. Lopende agents maken hun beurt altijd af." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The 5-hour limit and the weekly limit come from Claude Code. Running agents always finish their turn."
-          }
-        }
-      }
-    },
     "Het bericht gaat naar de sessie zodra deze beurt klaar is" : {
       "localizations" : {
         "en" : {
@@ -5600,22 +5832,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het gesprek, of alle stream-events van deze agent"
-          }
-        }
-      }
-    },
-    "Het model van een nieuwe agent; in de chat te wisselen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The model of a new agent; you can switch it in the chat."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het model van een nieuwe agent; in de chat te wisselen."
           }
         }
       }
@@ -5766,6 +5982,38 @@
         }
       }
     },
+    "Hulpagents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagents"
+          }
+        }
+      }
+    },
+    "Hulpagents op Haiku lezen veel voor weinig geld: %@ las %@ tokens voor %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagents on Haiku read a lot for little money: %1$@ read %2$@ tokens for %3$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagents op Haiku lezen veel voor weinig geld: %@ las %@ tokens voor %@."
+          }
+        }
+      }
+    },
     "Hulpagents werken in de worktree van hun agent. Agents van een agent zijn afgesplitst van zijn branch; hij voegt hun werk samen in één PR." : {
       "localizations" : {
         "en" : {
@@ -5778,16 +6026,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hulpagents werken in de worktree van hun agent. Agents van een agent zijn afgesplitst van zijn branch; hij voegt hun werk samen in één PR."
-          }
-        }
-      }
-    },
-    "Hulpagents: Claude kiest zelf. Geldt voor agents die daarna starten." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subagents: Claude chooses. Applies to agents that start afterwards."
           }
         }
       }
@@ -6880,16 +7118,6 @@
         }
       }
     },
-    "Limieten van je abonnement" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your subscription limits"
-          }
-        }
-      }
-    },
     "Live volgen" : {
       "localizations" : {
         "en" : {
@@ -7078,6 +7306,22 @@
         }
       }
     },
+    "Maximum aantal agents tegelijk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum agents at once"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum aantal agents tegelijk"
+          }
+        }
+      }
+    },
     "Meer" : {
       "localizations" : {
         "en" : {
@@ -7094,22 +7338,28 @@
         }
       }
     },
-    "Meer agents tegelijk maakt je abonnementslimiet sneller op; de rest wacht in de wachtrij." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More agents at once use up your subscription limit faster; the rest waits in the queue."
-          }
-        }
-      }
-    },
     "Melden bij" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notify at"
+          }
+        }
+      }
+    },
+    "Melding, en Toezicht noemt de zwaarste agents." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A notification, and Oversight names the heaviest agents."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melding, en Toezicht noemt de zwaarste agents."
           }
         }
       }
@@ -8110,6 +8360,38 @@
         }
       }
     },
+    "Of alleen bij signalen. Elke keer kost een korte beurt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or only at signals. Each time costs a short turn."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Of alleen bij signalen. Elke keer kost een korte beurt."
+          }
+        }
+      }
+    },
+    "Of elke 10 minuten. Tussendoor kost Toezicht niets." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or every 10 minutes. In between, Oversight costs nothing."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Of elke 10 minuten. Tussendoor kost Toezicht niets."
+          }
+        }
+      }
+    },
     "Of geef feedback op het plan…" : {
       "localizations" : {
         "en" : {
@@ -8122,6 +8404,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Of geef feedback op het plan…"
+          }
+        }
+      }
+    },
+    "Of: alle agents pauzeren tot jij ze hervat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or: pause all agents until you resume them."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Of: alle agents pauzeren tot jij ze hervat."
+          }
+        }
+      }
+    },
+    "Of: wachten tot de reset, dan vanzelf verder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or: wait for the reset, then continue on their own."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Of: wachten tot de reset, dan vanzelf verder."
           }
         }
       }
@@ -8776,16 +9090,6 @@
         }
       }
     },
-    "Overlap tussen worktrees" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overlap between worktrees"
-          }
-        }
-      }
-    },
     "PR" : {
       "localizations" : {
         "en" : {
@@ -8798,6 +9102,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PR"
+          }
+        }
+      }
+    },
+    "PR #%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR #%lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR #%lld"
           }
         }
       }
@@ -8862,6 +9182,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas het plan aan: %@"
+          }
+        }
+      }
+    },
+    "Per agent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per Agent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per agent"
           }
         }
       }
@@ -10570,6 +10906,22 @@
         }
       }
     },
+    "Toestemming" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toestemming"
+          }
+        }
+      }
+    },
     "Toestemming nodig" : {
       "localizations" : {
         "en" : {
@@ -10582,22 +10934,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toestemming nodig"
-          }
-        }
-      }
-    },
-    "Toestemmingen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permissions"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toestemmingen"
           }
         }
       }
@@ -10850,22 +11186,18 @@
         }
       }
     },
-    "Tussendoor kost Toezicht niets." : {
+    "Twee hoofdagents in dezelfde bestanden: melden, zodat jij kiest wie eerst gaat." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In between, Oversight costs nothing."
+            "value" : "Two main agents in the same files: report it, so you choose who goes first."
           }
-        }
-      }
-    },
-    "Twee worktrees die dezelfde bestanden wijzigen: melden." : {
-      "localizations" : {
-        "en" : {
+        },
+        "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Two worktrees that change the same files: report it."
+            "value" : "Twee hoofdagents in dezelfde bestanden: melden, zodat jij kiest wie eerst gaat."
           }
         }
       }
@@ -11402,22 +11734,28 @@
         }
       }
     },
-    "Verwijderen, pushen, installeren en netwerk keur je altijd zelf goed in de app." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You always approve deleting, pushing, installing and network access yourself in the app."
-          }
-        }
-      }
-    },
     "Volgende" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next"
+          }
+        }
+      }
+    },
+    "Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For agents an agent starts in a worktree of their own, split off from its branch."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch."
           }
         }
       }
@@ -11434,6 +11772,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voor de terminal van een worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT"
+          }
+        }
+      }
+    },
+    "Voor een agent die je start met de + achter een project. In de chat kies je per agent het model en de effort." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For an agent you start with the + next to a project. In the chat you choose the model and effort per agent."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor een agent die je start met de + achter een project. In de chat kies je per agent het model en de effort."
           }
         }
       }
@@ -11830,16 +12184,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weekly limit above %lld%%"
-          }
-        }
-      }
-    },
-    "Weeklimiet: geen nieuwe agents bij" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weekly limit: no new agents at"
           }
         }
       }
@@ -12502,18 +12846,18 @@
         }
       }
     },
-    "Zwaarste agents: %@. Bij %lld%% start Kestrel geen nieuwe agents meer." : {
+    "Zwaarste agents: %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Heaviest agents: %1$@. At %2$lld%%, Kestrel stops starting new agents."
+            "value" : "Heaviest agents: %@."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zwaarste agents: %1$@. Bij %2$lld%% start Kestrel geen nieuwe agents meer."
+            "value" : "Zwaarste agents: %@."
           }
         }
       }
@@ -12570,6 +12914,38 @@
         }
       }
     },
+    "agents zonder project" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agents without a project"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agents zonder project"
+          }
+        }
+      }
+    },
+    "alle agents pauzeren tot jij ze hervat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pause all agents until you resume them"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alle agents pauzeren tot jij ze hervat"
+          }
+        }
+      }
+    },
     "alleen kijken" : {
       "localizations" : {
         "en" : {
@@ -12592,6 +12968,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "all"
+          }
+        }
+      }
+    },
+    "auto mode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "auto mode"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "auto mode"
           }
         }
       }
@@ -12786,6 +13178,22 @@
         }
       }
     },
+    "door Claude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "by Claude"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "door Claude"
+          }
+        }
+      }
+    },
     "draait" : {
       "localizations" : {
         "en" : {
@@ -12954,6 +13362,22 @@
         }
       }
     },
+    "gemerged en opgeruimd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "merged and cleaned up"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gemerged en opgeruimd"
+          }
+        }
+      }
+    },
     "gestart door jou" : {
       "localizations" : {
         "en" : {
@@ -13096,6 +13520,22 @@
         }
       }
     },
+    "hulpagent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subagent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hulpagent"
+          }
+        }
+      }
+    },
     "in %@" : {
       "localizations" : {
         "en" : {
@@ -13214,6 +13654,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "checks every 10 minutes"
+          }
+        }
+      }
+    },
+    "klaar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "done"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "klaar"
           }
         }
       }
@@ -13346,16 +13802,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "losgekoppelde HEAD"
-          }
-        }
-      }
-    },
-    "ls, cat, git status, tests en lint uit de repo. Niet als Claude alleen een plan maakt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ls, cat, git status, tests and lint from the repo. Not while Claude is only making a plan."
           }
         }
       }
@@ -13538,6 +13984,22 @@
         }
       }
     },
+    "opgeruimd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cleaned up"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "opgeruimd"
+          }
+        }
+      }
+    },
     "origin: %@" : {
       "localizations" : {
         "en" : {
@@ -13550,6 +14012,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "origin: %@"
+          }
+        }
+      }
+    },
+    "overzicht en meldingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "overview and notifications"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "overzicht en meldingen"
           }
         }
       }
@@ -13776,6 +14254,38 @@
         }
       }
     },
+    "uit: geen melding" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "off: no notification"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uit: geen melding"
+          }
+        }
+      }
+    },
+    "uit: nieuwe agents starten gewoon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "off: new agents start as usual"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uit: nieuwe agents starten gewoon"
+          }
+        }
+      }
+    },
     "vanaf %@" : {
       "localizations" : {
         "en" : {
@@ -13888,6 +14398,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "worktree %@"
+          }
+        }
+      }
+    },
+    "zelf %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "itself %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zelf %@"
+          }
+        }
+      }
+    },
+    "zelf, zonder zijn agents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "itself, without its agents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zelf, zonder zijn agents"
           }
         }
       }

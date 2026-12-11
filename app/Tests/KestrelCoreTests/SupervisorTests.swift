@@ -215,6 +215,19 @@ actor FakeSupervisorRunner: SupervisorRunning {
         supervisor.checkLimits(supervisor.settings)
         #expect(warned == [96])
 
+        // Both can be switched off in Instellingen › Agents.
+        var off = supervisor.settings
+        off.limitHold = false
+        off.limitWarn = false
+        var stored = try h.database.settings()
+        stored.supervision = off
+        try h.database.save(stored)
+        #expect(supervisor.mayLaunch(fresh))
+        h.manager.rateLimit = RateLimitInfo(status: "allowed_warning", fiveHourUtilization: 0.97,
+                                            fiveHourResetsAt: reset.addingTimeInterval(3600))
+        supervisor.checkLimits(supervisor.settings)
+        #expect(warned == [96])
+
         h.manager.rateLimit = RateLimitInfo(status: "allowed", fiveHourUtilization: 0.2, sevenDayUtilization: 0.93)
         let own = try h.database.insert(Session(worktreeId: h.worktreeId, title: "eigen", model: .haiku,
                                                 permissionMode: .default, status: .queued, cliStarted: true))

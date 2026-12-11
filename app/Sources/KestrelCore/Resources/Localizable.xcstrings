@@ -137,18 +137,18 @@
         }
       }
     },
-    "%@ en %@ wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen." : {
+    "%@ en %@ werken in dezelfde bestanden (%@). Kies wie eerst gaat; de ander werkt daarna bij met main." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ and %2$@ change the same files. Agree on an order, or resolve it when merging."
+            "value" : "%1$@ and %2$@ work in the same files (%3$@). Choose who goes first; the other updates from main afterwards."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ en %2$@ wijzigen dezelfde bestanden. Spreek een volgorde af, of los het op bij mergen."
+            "value" : "%@ en %@ werken in dezelfde bestanden (%@). Kies wie eerst gaat; de ander werkt daarna bij met main."
           }
         }
       }
@@ -1247,6 +1247,22 @@
         }
       }
     },
+    "Alle agents pauzeren tot jij ze hervat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause all agents until you resume them"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle agents pauzeren tot jij ze hervat"
+          }
+        }
+      }
+    },
     "Alleen een hoofdagent kan uitbesteden." : {
       "localizations" : {
         "en" : {
@@ -1517,6 +1533,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blue"
+          }
+        }
+      }
+    },
+    "Botsing: %@ en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collision: %1$@ and %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botsing: %@ en %@"
           }
         }
       }
@@ -2399,6 +2431,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paused"
+          }
+        }
+      }
+    },
+    "Gepauzeerd bij het 5-uurslimiet. Hervat als je weer wilt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused at the 5-hour limit. Resume when you want to."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gepauzeerd bij het 5-uurslimiet. Hervat als je weer wilt."
           }
         }
       }
@@ -3837,16 +3885,6 @@
         }
       }
     },
-    "Overlap: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overlap: %@"
-          }
-        }
-      }
-    },
     "PR #%lld" : {
       "localizations" : {
         "en" : {
@@ -4523,6 +4561,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wacht op jou"
+          }
+        }
+      }
+    },
+    "Wachten tot de reset, dan vanzelf verder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait for the reset, then continue on their own"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wachten tot de reset, dan vanzelf verder"
           }
         }
       }

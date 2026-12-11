@@ -119,7 +119,7 @@ public final class Supervisor {
         let stuck = detector.apply(event)
         detectors[id] = detector
         if detector.progressed { costAtProgress[id] = (try? database.cost(sessionId: id)) ?? 0 }
-        guard let stuck, let session = sessions.session(id) else { return }
+        guard let stuck, settings.reportStuck, let session = sessions.session(id) else { return }
         let cost = ((try? database.cost(sessionId: id)) ?? 0) - (costAtProgress[id] ?? 0)
         let agent = stuck.agent.flatMap { sessions.agentTree(id).node(toolUseId: $0)?.name }
         let what = agent.map { localized("\($0) in \(session.title)") } ?? session.title
@@ -205,7 +205,7 @@ public final class Supervisor {
 
     func observe(_ usage: ContextUsage, sessionId id: Int64) {
         let subject = "context:session:\(id)"
-        guard usage.percentage >= settings.contextPercent else {
+        guard settings.reportContext, usage.percentage >= settings.contextPercent else {
             resolve(subject)
             return
         }
@@ -223,7 +223,7 @@ public final class Supervisor {
             guard let id = session.id, let runtime = sessions.runtime(id), runtime.turnActive,
                   let last = runtime.lastEventAt ?? runtime.turnStartedAt else { continue }
             let quiet = date.timeIntervalSince(last)
-            if quiet >= Double(settings.quietMinutes * 60) {
+            if settings.reportQuiet, quiet >= Double(settings.quietMinutes * 60) {
                 raise(.quiet, .info, subject: "quiet:session:\(id):\(Int(runtime.turnStartedAt?.timeIntervalSince1970 ?? 0))",
                       title: localized("Lang stil: \(session.title)"),
                       text: localized("Al \(Int(quiet / 60)) minuten geen teken van leven in deze beurt. Kijk of hij op iets wacht."),
@@ -274,7 +274,7 @@ public final class Supervisor {
         }
         guard let limit = sessions.rateLimit, let used = limit.fiveHourUtilization else { return }
         let percent = Int((used * 100).rounded())
-        if percent >= settings.limitWarnPercent, limitWarnedFor != limit.fiveHourResetsAt {
+        if settings.limitWarn, percent >= settings.limitWarnPercent, limitWarnedFor != limit.fiveHourResetsAt {
             limitWarnedFor = limit.fiveHourResetsAt
             onLimitWarning?(percent)
         }
@@ -287,7 +287,8 @@ public final class Supervisor {
     func mayLaunch(_ session: Session) -> Bool {
         guard let limit = sessions.rateLimit else { return true }
         let settings = settings
-        if let used = limit.fiveHourUtilization, used * 100 >= Double(settings.limitHoldPercent), !session.cliStarted {
+        if settings.limitHold, let used = limit.fiveHourUtilization, used * 100 >= Double(settings.limitHoldPercent),
+           !session.cliStarted {
             return false
         }
         if let used = limit.sevenDayUtilization, used * 100 >= Double(settings.weekHoldPercent) {
