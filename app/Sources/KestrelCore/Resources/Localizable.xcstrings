@@ -21,6 +21,42 @@
         }
       }
     },
+    "%@ (%lld niet-gecommitte wijzigingen)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$lld uncommitted changes)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$lld niet-gecommitte wijzigingen)"
+          }
+        }
+      }
+    },
+    "%@ (1 niet-gecommitte wijziging)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (1 uncommitted change)"
+          }
+        }
+      }
+    },
+    "%@ (niet samengevoegd)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (not merged)"
+          }
+        }
+      }
+    },
     "%@ bestaat al." : {
       "localizations" : {
         "en" : {
@@ -885,6 +921,26 @@
         }
       }
     },
+    "Agents die blijven staan: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents that stay: %@."
+          }
+        }
+      }
+    },
+    "Agents opgeruimd: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents cleaned up: %@."
+          }
+        }
+      }
+    },
     "Agents:" : {
       "localizations" : {
         "en" : {
@@ -1633,6 +1689,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De worktree van %1$@ heeft %2$lld niet-gecommitte wijzigingen. Laat hem die committen (send_to_agent), voeg zijn branch opnieuw samen en meld hem dan klaar."
+          }
+        }
+      }
+    },
+    "De worktree van %@ heeft 1 niet-gecommitte wijziging. Laat hem die committen (send_to_agent), voeg zijn branch opnieuw samen en meld hem dan klaar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The worktree of %@ has 1 uncommitted change. Have it commit it (send_to_agent), merge its branch again and then finish it."
           }
         }
       }
@@ -2779,6 +2845,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel ondersteunt '%@' niet."
+          }
+        }
+      }
+    },
+    "Kestrel ruimt %@ nog niet op: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel is not cleaning up %1$@ yet: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel ruimt %1$@ nog niet op: %2$@"
           }
         }
       }

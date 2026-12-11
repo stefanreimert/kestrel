@@ -39,6 +39,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   werken, de CI van zijn PR is rood, of zijn PR is gemerged. Wat binnen 10 seconden gebeurt, komt in één bericht;
   tijdens het limiet wacht het, en na een herstart van Kestrel gaat het alsnog. Een vraag van een agent aan jou
   blijft bij jou.
+- Is de PR van een hoofdagent gemerged, dan ruimt Kestrel ook de worktrees en branches op van zijn agents die in die
+  PR zitten en geen niet-gecommit werk hebben. Een agent die niet is samengevoegd of nog werk heeft, blijft staan;
+  de melding van de merge zegt welke en waarom. Weigert Kestrel een agent op te ruimen als de hoofdagent hem klaar
+  meldt, dan zie je de reden in het gesprek van allebei.
 
 ## [0.10.1] - Ophalen van GitHub
 

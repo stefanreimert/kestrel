@@ -1,7 +1,8 @@
 import Foundation
 
 /// What happens after a pull request is merged (SPEC, "Opruimen na merge"): archive the sessions of its worktree
-/// and remove the worktree with its branch, as the worktree asks. Never with uncommitted changes.
+/// and remove the worktree with its branch, as the worktree asks, and the worktrees of a main agent's delegated
+/// agents that are in it. Never with uncommitted changes.
 @MainActor
 public struct MergeCleanup {
     public let database: AppDatabase
@@ -20,6 +21,47 @@ public struct MergeCleanup {
 
     /// Returns a note for the user, or nil when there was nothing to do.
     public func run(_ worktree: Worktree, mergedHead: String?) async -> String? {
+        // His agents first, while his branch is still there to compare with.
+        let agents = worktree.cleanupAfterMerge ? await retireAgents(of: worktree, mergedHead: mergedHead) : nil
+        let own = await cleanUp(worktree, mergedHead: mergedHead)
+        let note = [own, agents].compactMap { $0 }.joined(separator: " ")
+        return note.isEmpty ? nil : note
+    }
+
+    /// The delegated agents of a main agent whose pull request was merged (spec, *Hoofdagent en uitbestede agents*,
+    /// step 5): those whose branch is in the merged pull request and whose worktree is clean go; the others stay.
+    func retireAgents(of main: Worktree, mergedHead: String?) async -> String? {
+        guard let id = main.id, main.parentWorktreeId == nil,
+              let repo = try? database.repo(id: main.repoId) else { return nil }
+        let agents = ((try? database.worktrees(repoId: main.repoId)) ?? [])
+            .filter { $0.parentWorktreeId == id && $0.status != .removed }
+            .sorted { $0.createdAt < $1.createdAt }
+        guard !agents.isEmpty else { return nil }
+        var cleanup = AgentCleanup(database: database, sessions: sessions, worktrees: worktrees, git: git)
+        cleanup.stopTimeout = stopTimeout
+        var removed: [String] = []
+        var kept: [String] = []
+        for agent in agents {
+            do {
+                switch try await cleanup.retire(agent, into: mergedHead ?? main.branch, repo: repo) {
+                case .removed: removed.append(agent.name)
+                case .notMerged: kept.append(localized("\(agent.name) (niet samengevoegd)"))
+                case .uncommitted(let count):
+                    kept.append(count == 1
+                        ? localized("\(agent.name) (1 niet-gecommitte wijziging)")
+                        : localized("\(agent.name) (\(count) niet-gecommitte wijzigingen)"))
+                }
+            } catch {
+                kept.append("\(agent.name) (\((error as? LocalizedError)?.errorDescription ?? String(describing: error)))")
+            }
+        }
+        var parts: [String] = []
+        if !removed.isEmpty { parts.append(localized("Agents opgeruimd: \(removed.joined(separator: ", ")).")) }
+        if !kept.isEmpty { parts.append(localized("Agents die blijven staan: \(kept.joined(separator: ", ")).")) }
+        return parts.joined(separator: " ")
+    }
+
+    private func cleanUp(_ worktree: Worktree, mergedHead: String?) async -> String? {
         guard let id = worktree.id, worktree.archiveAfterMerge || worktree.cleanupAfterMerge else { return nil }
 
         // Uncommitted work keeps the worktree, and then its sessions too unless the user asked to archive them.

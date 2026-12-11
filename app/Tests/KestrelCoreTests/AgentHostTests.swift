@@ -39,6 +39,13 @@ import Testing
                                 in: worktree)
     }
 
+    func notices(_ s: Setup, _ sessionId: Int64) -> [String] {
+        (s.h.manager.runtime(sessionId)?.conversation.items ?? []).compactMap {
+            if case .notice(.info(let text)) = $0.kind { return text }
+            return nil
+        }
+    }
+
     @Test func aMainAgentGetsTheToolsAndADelegatedAgentOnlyItsRole() async throws {
         let s = try await setup()
         let mainLaunch = try #require(s.host.launch(for: s.h.manager.session(s.sessionId)!, worktree: s.main, repo: s.repo))
@@ -140,6 +147,10 @@ import Testing
         let early = await call(s, "finish_agent", ["name": "tests"])
         #expect(early.isError && early.text.contains("git merge feat-0-tests"))
         #expect(FileManager.default.fileExists(atPath: child.path))
+        // He stays, with a notice in both conversations.
+        let notice = "Kestrel ruimt tests nog niet op: \(early.text)"
+        #expect(notices(s, s.sessionId).contains(notice))
+        #expect(notices(s, session.id!).contains(notice))
 
         try await TestTools.git(["merge", "-q", "feat-0-tests"], in: s.main.url)
         try "vergeten\n".write(to: child.url.appendingPathComponent("los.txt"), atomically: true, encoding: .utf8)
@@ -155,6 +166,42 @@ import Testing
         #expect(try await !TestTools.gitService.branchExists("feat-0-tests", in: URL(fileURLWithPath: s.repo.path)))
         #expect(s.h.manager.session(session.id!)?.status == .done)
         #expect(s.host.children(of: s.main).isEmpty)
+        await s.h.manager.shutdown()
+    }
+
+    @Test func aMergedPullRequestTakesHisAgentsThatAreInIt() async throws {
+        let s = try await setup()
+        var agents: [String: Worktree] = [:]
+        for name in ["klaar", "los", "vies"] {
+            _ = await call(s, "delegate", ["name": .string(name), "prompt": "Doe je deel"])
+            let agent = try #require(s.host.child(named: name, of: s.main))
+            let session = try #require(s.h.manager.sessions(worktreeId: agent.id!).first)
+            try await s.h.wait("\(name) ran") { s.h.status(session.id!) == .idle }
+            try await commit("\(name).txt", in: agent.url)
+            agents[name] = agent
+        }
+        // klaar and vies are merged into the main agent's branch; los is not, and vies has work left over.
+        try await TestTools.git(["merge", "-q", "feat-0-klaar", "feat-0-vies"], in: s.main.url)
+        try "vergeten\n".write(to: agents["vies"]!.url.appendingPathComponent("vergeten.txt"), atomically: true, encoding: .utf8)
+        let mergedHead = try await TestTools.gitService.headCommit(s.main.url)
+
+        var main = s.main
+        main.archiveAfterMerge = true
+        main.cleanupAfterMerge = true
+        let cleanup = MergeCleanup(database: s.h.database, sessions: s.h.manager, worktrees: s.host.worktrees,
+                                   git: TestTools.gitService)
+        let note = try #require(await cleanup.run(main, mergedHead: mergedHead))
+        #expect(note.contains("Agents opgeruimd: klaar."))
+        #expect(note.contains("Agents die blijven staan: los (niet samengevoegd), vies (1 niet-gecommitte wijziging)."))
+
+        let repo = URL(fileURLWithPath: s.repo.path)
+        #expect(try s.h.database.worktree(id: agents["klaar"]!.id!)?.status == .removed)
+        #expect(try await !TestTools.gitService.branchExists("feat-0-klaar", in: repo))
+        for name in ["los", "vies"] {
+            #expect(try s.h.database.worktree(id: agents[name]!.id!)?.status != .removed)
+            #expect(try await TestTools.gitService.branchExists("feat-0-\(name)", in: repo))
+            #expect(FileManager.default.fileExists(atPath: agents[name]!.path))
+        }
         await s.h.manager.shutdown()
     }
 

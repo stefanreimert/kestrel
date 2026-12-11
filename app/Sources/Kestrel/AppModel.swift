@@ -181,7 +181,10 @@ final class AppModel {
             self?.notifier.post(limitWarning: percent, heaviest: heaviest)
         }
         agentHost?.runSetup = { [weak self] worktree in await self?.runSetup(worktree) }
-        agentHost?.onChange = { [weak self] in self?.reload() }
+        agentHost?.onChange = { [weak self] in
+            self?.reload()
+            self?.closeRemovedWorktrees()
+        }
         // Before `restore`: Toezicht hears every session from its first event.
         supervisor?.start()
         sessions?.restore()
@@ -466,18 +469,31 @@ final class AppModel {
     }
 
     /// After GitHub merged the PR: archive and clean up as the worktree asks, then tell the user.
+    /// Terminals and review of worktrees that are gone, e.g. a delegated agent after `finish_agent`.
+    private func closeRemovedWorktrees() {
+        guard let database else { return }
+        for id in Array(terminals.tabs.keys) + Array(reviewStores.keys)
+        where (try? database.worktree(id: id))?.status ?? .removed == .removed {
+            terminals.closeAll(worktreeId: id)
+            reviewStores[id] = nil
+            if selection == .worktree(id), let repoId = try? database.worktree(id: id)?.repoId { selection = .repo(repoId) }
+        }
+    }
+
     private func afterMerge(_ worktree: Worktree, _ info: PullRequestInfo) async -> String? {
         guard let database, let sessions, let worktreeService, let git, let id = worktree.id else { return nil }
         let latest = sessions.sessions(worktreeId: id).last?.id
         // Before the cleanup: a main agent whose worktree stays (uncommitted work) hears it; one whose sessions
         // are archived is not told.
         agentEvents?.merged(worktree, info: info)
+        // His delegated agents may go too.
+        let agents = ((try? database.worktrees(repoId: worktree.repoId)) ?? []).filter { $0.parentWorktreeId == id }.compactMap(\.id)
         let note = await MergeCleanup(database: database, sessions: sessions, worktrees: worktreeService, git: git)
             .run(worktree, mergedHead: info.headRefOid)
-        if (try? database.worktree(id: id))?.status == .removed {
-            terminals.closeAll(worktreeId: id)
-            reviewStores[id] = nil
-            if selection == .worktree(id) { selection = .repo(worktree.repoId) }
+        for removed in [id] + agents where (try? database.worktree(id: removed))?.status == .removed {
+            terminals.closeAll(worktreeId: removed)
+            reviewStores[removed] = nil
+            if selection == .worktree(removed) { selection = .repo(worktree.repoId) }
         }
         reload()
         notifier.post(merged: info, worktree: worktree, note: note, sessionId: latest)

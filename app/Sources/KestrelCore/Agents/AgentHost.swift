@@ -239,30 +239,29 @@ public final class AgentHost: SessionHost {
     // MARK: finish_agent
 
     private func finish(_ agent: Worktree, main: Worktree, repo: Repo, sessions: SessionManager) async -> MCPToolServer.ToolResult {
+        let cleanup = AgentCleanup(database: database, sessions: sessions, worktrees: worktrees, git: git)
+        let refusal: String
         do {
-            guard try await git.isAncestor(agent.branch, of: main.branch, in: repo.url) else {
-                return .error(localized("\(agent.branch) zit nog niet in jouw branch. Voeg hem eerst samen met git merge \(agent.branch) in je eigen worktree."))
+            switch try await cleanup.retire(agent, into: main.branch, repo: repo) {
+            case .removed:
+                onChange?()
+                return MCPToolServer.ToolResult(localized("\(agent.name) is klaar; worktree en branch \(agent.branch) zijn opgeruimd."))
+            case .notMerged:
+                refusal = localized("\(agent.branch) zit nog niet in jouw branch. Voeg hem eerst samen met git merge \(agent.branch) in je eigen worktree.")
+            case .uncommitted(let count):
+                refusal = count == 1
+                    ? localized("De worktree van \(agent.name) heeft 1 niet-gecommitte wijziging. Laat hem die committen (send_to_agent), voeg zijn branch opnieuw samen en meld hem dan klaar.")
+                    : localized("De worktree van \(agent.name) heeft \(count) niet-gecommitte wijzigingen. Laat hem die committen (send_to_agent), voeg zijn branch opnieuw samen en meld hem dan klaar.")
             }
-            if FileManager.default.fileExists(atPath: agent.path) {
-                let status = try await git.status(agent.url, compareRef: nil)
-                guard status.isClean else {
-                    return .error(localized("De worktree van \(agent.name) heeft \(status.changedFiles) niet-gecommitte wijzigingen. Laat hem die committen (send_to_agent), voeg zijn branch opnieuw samen en meld hem dan klaar."))
-                }
-            }
-            for open in sessions.sessions(worktreeId: agent.id!) where open.status != .done {
-                sessions.archive(open.id!)
-            }
-            var finished = agent
-            finished.mergedIntoParentAt = Date()
-            try database.update(finished)
-            // The branch is in the main agent's branch, not yet in main: it may go at the commit that was checked.
-            let head = try await git.commit(agent.branch, in: repo.url)
-            try await worktrees.remove(finished, repo: repo, mergedHead: head)
-            onChange?()
-            return MCPToolServer.ToolResult(localized("\(agent.name) is klaar; worktree en branch \(agent.branch) zijn opgeruimd."))
         } catch {
-            return .error(localized("\(agent.name) klaarmelden lukte niet: \(error.localizedDescription)"))
+            refusal = localized("\(agent.name) klaarmelden lukte niet: \(error.localizedDescription)")
         }
+        // He stays, with a notice for the user in both conversations (spec, step 4).
+        let notice = localized("Kestrel ruimt \(agent.name) nog niet op: \(refusal)")
+        sessions.addNotice(notice, worktreeId: main.id!)
+        sessions.addNotice(notice, worktreeId: agent.id!)
+        onChange?()
+        return .error(refusal)
     }
 
     // MARK: Helpers
