@@ -120,7 +120,7 @@ struct MenuBarPanel: View {
             }
             if summary.waitingCount > summary.waiting.count {
                 MenuRow(String(localized: "En nog \(summary.waitingCount - summary.waiting.count) in Voor jou…")) {
-                    model.openInbox()
+                    model.openWaiting()
                     model.bringMainWindowForward()
                 }
             }

@@ -267,7 +267,7 @@ struct ProjectsSettings: View {
                     HStack {
                         Text(verbatim: project.name)
                         Spacer()
-                        Button("Tonen") { show { if let id = project.id { model.show(.project(id)) } } }
+                        Button("Tonen") { show { if let id = project.id { model.showProject(id) } } }
                             .buttonStyle(.link)
                     }
                 }

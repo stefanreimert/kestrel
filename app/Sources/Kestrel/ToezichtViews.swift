@@ -88,13 +88,13 @@ struct ToezichtView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     RoundedRectangle(cornerRadius: 3).fill(branch.project.color.tint).frame(width: 10, height: 10)
-                    Button(branch.project.name) { model.show(.project(branch.id)) }
+                    Button(branch.project.name) { model.showProject(branch.id) }
                         .buttonStyle(.link)
                         .font(.headline)
                     Spacer()
                     if waiting > 0 {
                         Button(waiting == 1 ? String(localized: "1 wacht op jou") : String(localized: "\(waiting) wachten op jou")) {
-                            model.openInbox(workspace.waiting(projectId: branch.id).first?.id)
+                            model.openWaiting(itemId: workspace.waiting(projectId: branch.id).first?.id)
                         }
                         .controlSize(.small)
                     }

@@ -22,15 +22,6 @@ final class AppModel {
         case draft(UUID)
     }
 
-    /// What the middle column shows (PLAN, fase 7): Toezicht, *Voor jou* or a project.
-    enum Scope: Hashable {
-        case toezicht
-        case inbox
-        /// Gebruik en limieten (PLAN, fase 9 task 8).
-        case usage
-        case project(Int64)
-    }
-
     // MARK: State
 
     private(set) var database: AppDatabase?
@@ -54,15 +45,8 @@ final class AppModel {
     private(set) var busyWorktrees: Set<Int64> = []
 
     var selection: Selection? = .toezicht
-    var scope: Scope = .toezicht
-    /// *Alleen wat loopt*: the tree hides what is done or quiet.
-    var onlyRunning = false
-    /// Agents whose subagents are folded away, by node id.
-    var collapsed: Set<String> = []
-    /// The item *Voor jou* shows big.
-    var inboxSelection: String?
-    /// What left *Voor jou* while it was open, newest first.
-    private(set) var recentlyHandled: [HandledItem] = []
+    /// The filter, *Klaar inklappen*, the search field and the folded rows of the tree (spec, *Het hoofdscherm*).
+    var treeOptions = TreeOptions()
     var showNewProject = false
     /// *Ophalen van GitHub…* (patch v0.10.1).
     var fetchFromGitHub: FetchFromGitHubRequest?
@@ -259,6 +243,25 @@ final class AppModel {
         repos.filter { projectOfRepo[$0.id ?? -1] == projectId }
     }
 
+    /// The left column: the tree with its filters and the helpers of every session.
+    func mainTree(_ workspace: Workspace) -> MainTree {
+        var helpers: [Int64: AgentTree] = [:]
+        if let sessions {
+            for node in workspace.allNodes {
+                guard let id = node.sessionId else { continue }
+                let tree = sessions.agentTree(id)
+                if !tree.isEmpty { helpers[id] = tree }
+            }
+        }
+        return MainTree(workspace: workspace, helpers: helpers, options: treeOptions)
+    }
+
+    /// Signals of Toezicht and conflicts in repos that ask for attention: a dot on the eye in the toolbar.
+    var toezichtAttention: Int {
+        (supervisor?.attentionCount ?? 0)
+            + repos.compactMap { $0.id.flatMap { signalMonitor?.signals[$0]?.attentionCount } }.reduce(0, +)
+    }
+
     /// The tree and *Voor jou*, from what the app knows now.
     var workspace: Workspace {
         var snapshot = WorkspaceSnapshot()
@@ -282,18 +285,11 @@ final class AppModel {
 
     // MARK: Moving around
 
-    /// A row of the sidebar: the middle column shows it, and the focus its overview.
-    func show(_ scope: Scope) {
-        self.scope = scope
-        switch scope {
-        case .toezicht: selection = .toezicht
-        case .usage: selection = .usage
-        case .inbox:
-            let waiting = workspace.waiting
-            if !waiting.contains(where: { $0.id == inboxSelection }) { inboxSelection = waiting.first?.id }
-        case .project(let id): selection = .project(id)
-        }
-    }
+    func showToezicht() { selection = .toezicht }
+
+    func showUsage() { selection = .usage }
+
+    func showProject(_ id: Int64) { selection = .project(id) }
 
     /// What the focus panel shows for a row of the tree.
     func selection(for node: AgentNode) -> Selection {
@@ -303,37 +299,46 @@ final class AppModel {
         }
     }
 
-    /// Opens a node in the tree: in its project.
+    /// Opens a node in the tree, with the rows above it unfolded.
     func reveal(_ node: AgentNode) {
-        showInTree(projectId: node.projectId)
+        unfold(node)
         selection = selection(for: node)
     }
 
-    /// The tree with this project in view.
-    func showInTree(projectId: Int64) {
-        if scope != .project(projectId) { scope = .project(projectId) }
+    /// A helper of a session in the tree, with the rows above it unfolded.
+    func reveal(sessionId: Int64, taskId: String) {
+        if let node = workspace.node(sessionId: sessionId) { unfold(node) }
+        var parent = sessions?.agentTree(sessionId).node(taskId)?.parentId
+        while let id = parent {
+            treeOptions.collapsed.remove(MainTree.helperRowId(sessionId: sessionId, taskId: id))
+            parent = sessions?.agentTree(sessionId).node(id)?.parentId
+        }
+        selection = .subagent(sessionId: sessionId, taskId: taskId)
     }
 
-    /// Items left *Voor jou*: they go to *Net afgehandeld*, and the one shown makes way for the next.
-    func waitingChanged(from old: [WaitingItem], to new: [WaitingItem]) {
-        let remaining = Set(new.map(\.id))
-        let gone = old.filter { !remaining.contains($0.id) }
-        guard !gone.isEmpty else { return }
-        recentlyHandled.insert(contentsOf: gone.reversed().map {
-            HandledItem(id: $0.id, kind: $0.kind, title: $0.title, nodeId: $0.nodeId)
-        }, at: 0)
-        recentlyHandled = Array(recentlyHandled.prefix(20))
-        if let selected = inboxSelection, !remaining.contains(selected) {
-            // The one that took its place: the next oldest that is still there.
-            let index = old.firstIndex { $0.id == selected } ?? 0
-            inboxSelection = old[index...].first { remaining.contains($0.id) }?.id ?? new.last?.id
+    /// Unfolds the agents above a node, up to its main agent.
+    private func unfold(_ node: AgentNode) {
+        let workspace = workspace
+        var parent = node.parentWorktreeId
+        treeOptions.collapsed.remove(node.id)
+        while let id = parent, let above = workspace.node(worktreeId: id) {
+            treeOptions.collapsed.remove(above.id)
+            parent = above.parentWorktreeId
         }
     }
 
-    /// *Voor jou* with this item big.
-    func openInbox(_ itemId: String? = nil) {
-        scope = .inbox
-        inboxSelection = itemId ?? workspace.waiting.first?.id
+    /// *Voor jou*: the agent it waits for, with its card in the conversation; nil = the oldest that waits.
+    func openWaiting(itemId: String? = nil) {
+        let workspace = workspace
+        guard let item = workspace.waiting.first(where: { $0.id == itemId }) ?? workspace.waiting.first else {
+            show(String(localized: "Niets wacht op jou."))
+            return
+        }
+        if case .request(let id) = item.reference, let agentId = sessions?.request(id)?.agentId, let sessionId = item.sessionId {
+            reveal(sessionId: sessionId, taskId: agentId)
+        } else if let node = workspace.node(id: item.nodeId) {
+            reveal(node)
+        }
     }
 
     var selectedSessionId: Int64? {
@@ -394,7 +399,6 @@ final class AppModel {
         if case .project(let id) = selection, project(id: id) == nil { selection = .toezicht }
         drafts.removeAll { draft in projectOfRepo[draft.repoId] != draft.projectId }
         if case .draft(let id) = selection, draft(id: id) == nil { selection = nil }
-        if case .project(let id) = scope, project(id: id) == nil { show(.toezicht) }
         updateWatchers()
         Task { await refreshStatus() }
     }
@@ -545,7 +549,7 @@ final class AppModel {
         guard let database else { return }
         do {
             try database.deleteProject(id: id)
-            show(.toezicht)
+            showToezicht()
             reload()
         } catch {
             errorMessage = error.localizedDescription
@@ -560,7 +564,7 @@ final class AppModel {
         for repo in repos where projectOfRepo[repo.id ?? -1] == project.id {
             if let id = repo.id { Task { await signalMonitor?.refresh(repoId: id) } }
         }
-        if let id = project.id { show(.project(id)) }
+        if let id = project.id { showProject(id) }
         show(String(localized: "Project \(project.name) is gemaakt."))
     }
 
@@ -708,7 +712,6 @@ final class AppModel {
 
     /// The project ⌘N makes a new agent in: the one in view, else the one of what is selected, else the first.
     var projectForNewAgent: Int64? {
-        if case .project(let id) = scope { return id }
         let workspace = workspace
         let selected: Int64? = switch selection {
         case .session(let id), .subagent(let id, _): workspace.node(sessionId: id)?.projectId
@@ -728,7 +731,6 @@ final class AppModel {
             errorMessage = String(localized: "Dit project heeft nog geen repo. Voeg er eerst een toe.")
             return
         }
-        showInTree(projectId: projectId)
         if let unused = drafts.last(where: { $0.projectId == projectId && $0.trimmedName.isEmpty && !$0.isStarting }) {
             selection = .draft(unused.id)
             return
@@ -1014,14 +1016,6 @@ struct FetchFromGitHubRequest: Identifiable {
 }
 
 /// Something that left *Voor jou*, for *Net afgehandeld*.
-struct HandledItem: Identifiable {
-    var id: String
-    var kind: WaitingItem.Kind
-    var title: String
-    var nodeId: String
-}
-
-/// A request to look at what a folder brings along and decide on trust.
 struct TrustReviewRequest: Identifiable {
     var repo: Repo
     var folder: URL

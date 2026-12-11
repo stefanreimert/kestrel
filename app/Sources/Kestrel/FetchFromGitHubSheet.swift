@@ -8,10 +8,8 @@ extension AppModel {
             errorMessage = String(localized: "Maak eerst een project met een repo; daarna kun je ophalen van GitHub.")
             return
         }
-        var project = projectId
-        if project == nil, case .project(let id) = scope { project = id }
         showSearch = false
-        fetchFromGitHub = FetchFromGitHubRequest(projectId: project ?? projects.first?.id)
+        fetchFromGitHub = FetchFromGitHubRequest(projectId: projectId ?? projectForNewAgent ?? projects.first?.id)
     }
 
     var remoteWork: RemoteWorkService? {
@@ -274,7 +272,6 @@ struct FetchFromGitHubSheet: View {
             working = false
             failures = outcomes.compactMap { outcome in outcome.error.map { "\(outcome.item.branch): \($0)" } }
             if failures.isEmpty {
-                if let projectId { model.showInTree(projectId: projectId) }
                 dismiss()
             } else {
                 chosen = []
