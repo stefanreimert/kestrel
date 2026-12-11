@@ -1,16 +1,8 @@
 import Foundation
 import Observation
 
-/// When a built update replaces the running app.
-public enum SwapMoment: String, CaseIterable, Sendable {
-    /// Once no session is busy or waiting for the user.
-    case whenIdle
-    /// At once: sessions stop with SIGINT and continue after the restart.
-    case now
-}
-
-/// The update flow of the running app: check, report, build, wait, back up, swap, restart
-/// (SPEC, "Hoe de app zichzelf bijwerkt"). The UI only shows this state and calls its actions.
+/// The update flow of the running app: check for a new release, report, build, wait for the agents, back up, swap,
+/// restart (SPEC, "Hoe de app zichzelf bijwerkt"). The UI only shows this state and calls its actions.
 @MainActor @Observable
 public final class UpdateManager {
     public enum Phase: Equatable, Sendable {
@@ -28,7 +20,6 @@ public final class UpdateManager {
     public private(set) var source: URL?
     /// Why there is no usable source folder.
     public private(set) var sourceProblem: String?
-    public private(set) var channel: UpdateChannel = .releases
     public private(set) var isChecking = false
     public private(set) var lastCheck: UpdateCheck?
     public private(set) var checkError: String?
@@ -37,8 +28,6 @@ public final class UpdateManager {
     public private(set) var buildLog: [String] = []
     /// A finished build that has not been swapped in yet.
     public private(set) var built: InstalledApp?
-    public private(set) var previous: [PreviousApp] = []
-    public var swapMoment: SwapMoment = .whenIdle
     /// A problem to show once (a failed swap, say).
     public var problem: String?
 
@@ -86,21 +75,18 @@ public final class UpdateManager {
             try swap.launch(scriptDirectory: updates, log: updates.appendingPathComponent("swap.log"))
         }
         resolveSource()
-        reloadPrevious()
     }
 
     // MARK: Settings
 
-    /// Takes the source folder and channel from the settings; a different channel checks again.
-    public func configure(sourcePath: String?, channel: UpdateChannel) {
-        let sourceChanged = sourcePath != sourceSetting
-        let channelChanged = channel != self.channel
+    /// Takes the source folder from the settings; a different one checks again.
+    public func configure(sourcePath: String?) {
+        guard sourcePath != sourceSetting else { return }
         sourceSetting = sourcePath
-        self.channel = channel
-        if sourceChanged { resolveSource() }
-        if (sourceChanged || channelChanged), loopTask != nil {
+        resolveSource()
+        if loopTask != nil {
             lastCheck = nil
-            Task { await check(fetch: sourceChanged) }
+            Task { await check() }
         }
     }
 
@@ -147,7 +133,7 @@ public final class UpdateManager {
         defer { isChecking = false }
         do {
             let before = lastCheck?.available?.commit
-            let result = try await service.check(source: source, channel: channel, installed: installed, fetch: fetch)
+            let result = try await service.check(source: source, installed: installed, fetch: fetch)
             lastCheck = result
             checkError = nil
             if let update = result.available, update.commit != before { onNewUpdate?(update) }
@@ -158,7 +144,8 @@ public final class UpdateManager {
 
     // MARK: Building and swapping
 
-    /// Builds the available update next to the running app, then swaps it in now or once the agents are done.
+    /// Builds the available update next to the running app, then swaps it in once the agents are done (or at once,
+    /// with `swapNow`).
     public func buildAndInstall() {
         guard let update = available, let installed, let source else { return }
         switch phase {
@@ -209,7 +196,7 @@ public final class UpdateManager {
     }
 
     private func proceed(with app: InstalledApp) {
-        if swapMoment == .now || activeAgents() == 0 {
+        if activeAgents() == 0 {
             swap(to: app.appURL, label: "voor-\(app.version)")
             return
         }
@@ -234,17 +221,11 @@ public final class UpdateManager {
         swap(to: app.appURL, label: "voor-\(app.version)")
     }
 
-    /// While waiting for the agents: do not swap. The build stays ready for the next *Bijwerken*.
+    /// While waiting for the agents: not now. The build stays ready for the next *Bijwerken*.
     public func cancelWaiting() {
         guard case .waitingForAgents = phase else { return }
         waitTask?.cancel()
         phase = .idle
-    }
-
-    /// Puts a saved earlier version back and restarts. The data stays as it is.
-    public func restore(_ previous: PreviousApp) {
-        guard !isBusy else { return }
-        swap(to: previous.app.appURL, label: "voor-terugzetten-\(previous.app.version)")
     }
 
     private func swap(to replacement: URL, label: String) {
@@ -267,10 +248,6 @@ public final class UpdateManager {
             return
         }
         quit()
-    }
-
-    public func reloadPrevious() {
-        previous = previousDirectory.map(UpdateService.previousApps(in:)) ?? []
     }
 
     static func message(_ error: Error) -> String {

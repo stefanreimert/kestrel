@@ -107,22 +107,6 @@
         }
       }
     },
-    "%@ is bewaard" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ is saved"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ is bewaard"
-          }
-        }
-      }
-    },
     "%@ is bijgewerkt met %@." : {
       "localizations" : {
         "en" : {
@@ -379,9 +363,6 @@
       }
     },
     "%@ › %@ › %@" : {
-      "shouldTranslate" : false
-    },
-    "%@%@" : {
       "shouldTranslate" : false
     },
     "%@, %@ opgeteld" : {
@@ -2200,22 +2181,6 @@
         }
       }
     },
-    "Andere…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Andere…"
-          }
-        }
-      }
-    },
     "Annuleer" : {
       "localizations" : {
         "en" : {
@@ -2344,22 +2309,6 @@
         }
       }
     },
-    "Automatisch controleren" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check automatically"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatisch controleren"
-          }
-        }
-      }
-    },
     "Beantwoorden" : {
       "localizations" : {
         "en" : {
@@ -2414,22 +2363,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bekijk"
-          }
-        }
-      }
-    },
-    "Bekijk op GitHub ↗" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View on GitHub ↗"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bekijk op GitHub ↗"
           }
         }
       }
@@ -2706,22 +2639,6 @@
         }
       }
     },
-    "Bij het 5-uurslimiet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At the 5-hour limit"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bij het 5-uurslimiet"
-          }
-        }
-      }
-    },
     "Bij het limiet" : {
       "localizations" : {
         "en" : {
@@ -2744,22 +2661,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bij je eerste bericht krijgt de agent een eigen worktree, branch en poort. De naam van de branch komt uit de naam of uit wat je schrijft."
-          }
-        }
-      }
-    },
-    "Bij opstarten en daarna elke 6 uur" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At startup and then every 6 hours"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bij opstarten en daarna elke 6 uur"
           }
         }
       }
@@ -2934,22 +2835,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Botst met %@"
-          }
-        }
-      }
-    },
-    "Bouwen en bijwerken" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Build and update"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bouwen en bijwerken"
           }
         }
       }
@@ -3780,18 +3665,18 @@
         }
       }
     },
-    "De benutting komt uit de rate_limit_events van Claude Code. Dezelfde keuzes staan in Instellingen › Agents." : {
+    "De benutting komt uit de rate_limit_events van Claude Code." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utilization comes from Claude Code's rate_limit_events. The same choices are in Settings › Agents."
+            "value" : "Usage comes from Claude Code's rate_limit_events."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De benutting komt uit de rate_limit_events van Claude Code. Dezelfde keuzes staan in Instellingen › Agents."
+            "value" : "De benutting komt uit de rate_limit_events van Claude Code."
           }
         }
       }
@@ -3962,22 +3847,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De nieuwe taal geldt na een herstart van Kestrel. Lopende sessies stoppen netjes en gaan daarna verder."
-          }
-        }
-      }
-    },
-    "De nieuwe versie wordt eerst naast de huidige gebouwd; mislukt dat, dan verandert er niets." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The new version is built next to the current one first; if that fails, nothing changes."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De nieuwe versie wordt eerst naast de huidige gebouwd; mislukt dat, dan verandert er niets."
           }
         }
       }
@@ -5130,22 +4999,6 @@
         }
       }
     },
-    "Geen nieuwe agents starten; lopende maken hun beurt af." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Don't start new agents; running ones finish their turn."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen nieuwe agents starten; lopende maken hun beurt af."
-          }
-        }
-      }
-    },
     "Geen open pull requests." : {
       "localizations" : {
         "en" : {
@@ -5258,22 +5111,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen wijzigingen"
-          }
-        }
-      }
-    },
-    "Geen wijzigingen beschreven." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No changes described."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen wijzigingen beschreven."
           }
         }
       }
@@ -6252,6 +6089,22 @@
         }
       }
     },
+    "Je hebt de nieuwste versie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have the latest version"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je hebt de nieuwste versie"
+          }
+        }
+      }
+    },
     "Je hebt deze agent gepauzeerd. Berichten wachten tot je hem verder laat gaan." : {
       "localizations" : {
         "en" : {
@@ -6290,22 +6143,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kan alleen zolang er geen niet-gecommitte wijzigingen zijn."
-          }
-        }
-      }
-    },
-    "Kanaal" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Channel"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kanaal"
           }
         }
       }
@@ -6352,34 +6189,18 @@
         }
       }
     },
-    "Kestrel %@ is gebouwd." : {
+    "Kestrel bouwt de nieuwe versie en herstart zodra je agents klaar zijn." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kestrel %@ has been built."
+            "value" : "Kestrel builds the new version and restarts as soon as your agents are done."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kestrel %@ is gebouwd."
-          }
-        }
-      }
-    },
-    "Kestrel %@ terugzetten?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore Kestrel %@?"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel %@ terugzetten?"
+            "value" : "Kestrel bouwt de nieuwe versie en herstart zodra je agents klaar zijn."
           }
         }
       }
@@ -6478,6 +6299,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel stops them cleanly. At the next start they continue where they were."
+          }
+        }
+      }
+    },
+    "Kestrel zoekt bij het opstarten en daarna elke 6 uur naar een nieuwe release." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel looks for a new release when it starts and every 6 hours after that."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel zoekt bij het opstarten en daarna elke 6 uur naar een nieuwe release."
           }
         }
       }
@@ -6690,6 +6527,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klaar · %lld"
+          }
+        }
+      }
+    },
+    "Klaar. Kestrel herstart zodra alle agents klaar zijn (nu %lld bezig)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready. Kestrel restarts as soon as all agents are done (%lld busy now)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klaar. Kestrel herstart zodra alle agents klaar zijn (nu %lld bezig)."
           }
         }
       }
@@ -6952,6 +6805,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laat Claude oplossen"
+          }
+        }
+      }
+    },
+    "Laatst gecontroleerd: %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last checked: %@ %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laatst gecontroleerd: %@ %@"
           }
         }
       }
@@ -7318,22 +7187,6 @@
         }
       }
     },
-    "Melding, en Toezicht noemt de zwaarste agents." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A notification, and Oversight names the heaviest agents."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Melding, en Toezicht noemt de zwaarste agents."
-          }
-        }
-      }
-    },
     "Meldingen" : {
       "localizations" : {
         "en" : {
@@ -7378,22 +7231,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meldingen werken alleen in de geïnstalleerde app, niet via swift run."
-          }
-        }
-      }
-    },
-    "Meteen: sessies netjes stoppen en na de herstart hervatten" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Right away: stop sessions cleanly and resume them after the restart"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Meteen: sessies netjes stoppen en na de herstart hervatten"
           }
         }
       }
@@ -7732,22 +7569,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niet vertrouwen? Dan starten sessies zonder hooks en MCP-servers. Je kunt dit later per repo aanpassen."
-          }
-        }
-      }
-    },
-    "Niet wisselen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Don't swap"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niet wisselen"
           }
         }
       }
@@ -8146,22 +7967,6 @@
         }
       }
     },
-    "Nog geen vorige versie bewaard. Na de eerste update staat de huidige versie hier." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No previous version saved yet. After the first update the current version appears here."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nog geen vorige versie bewaard. Na de eerste update staat de huidige versie hier."
-          }
-        }
-      }
-    },
     "Nog geen worktrees." : {
       "localizations" : {
         "en" : {
@@ -8184,6 +7989,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nog geen worktrees. Met + Worktree maak je er een vanaf origin/%@; het setup-script draait daarna vanzelf."
+          }
+        }
+      }
+    },
+    "Nog niet gecontroleerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not checked yet"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog niet gecontroleerd"
           }
         }
       }
@@ -8277,13 +8098,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restart now"
+            "value" : "Restart Now"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nu herstarten"
+          }
+        }
+      }
+    },
+    "Nu herstarten stopt de sessies netjes; ze gaan na de herstart verder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart Now stops the sessions cleanly; they continue after the restart."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu herstarten stopt de sessies netjes; ze gaan na de herstart verder."
           }
         }
       }
@@ -8300,22 +8137,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nu naar Claude sturen"
-          }
-        }
-      }
-    },
-    "Nu wisselen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swap now"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nu wisselen"
           }
         }
       }
@@ -8380,38 +8201,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Of geef feedback op het plan…"
-          }
-        }
-      }
-    },
-    "Of: alle agents pauzeren tot jij ze hervat." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Or: pause all agents until you resume them."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Of: alle agents pauzeren tot jij ze hervat."
-          }
-        }
-      }
-    },
-    "Of: wachten tot de reset, dan vanzelf verder." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Or: wait for the reset, then continue on their own."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Of: wachten tot de reset, dan vanzelf verder."
           }
         }
       }
@@ -9950,22 +9739,6 @@
         }
       }
     },
-    "Sessies stoppen netjes en gaan na de herstart verder. Je data blijft staan; de huidige versie wordt bewaard." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sessions stop cleanly and continue after the restart. Your data stays; the current version is saved."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sessies stoppen netjes en gaan na de herstart verder. Je data blijft staan; de huidige versie wordt bewaard."
-          }
-        }
-      }
-    },
     "Sessies voeren de hooks en MCP-servers uit die de repo meebrengt. Controleer ze voordat je ze toestaat." : {
       "localizations" : {
         "en" : {
@@ -10650,54 +10423,6 @@
         }
       }
     },
-    "Terugzetten en herstarten" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore and restart"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terugzetten en herstarten"
-          }
-        }
-      }
-    },
-    "Terugzetten herstart de app; je data blijft staan." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restoring restarts the app; your data stays."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terugzetten herstart de app; je data blijft staan."
-          }
-        }
-      }
-    },
-    "Terugzetten…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terugzetten…"
-          }
-        }
-      }
-    },
     "Testen" : {
       "localizations" : {
         "en" : {
@@ -11222,22 +10947,6 @@
         }
       }
     },
-    "Uit CHANGELOG.md" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From CHANGELOG.md"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uit CHANGELOG.md"
-          }
-        }
-      }
-    },
     "Uitbestede agents" : {
       "localizations" : {
         "en" : {
@@ -11758,22 +11467,6 @@
         }
       }
     },
-    "Vorige versie" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Previous version"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorige versie"
-          }
-        }
-      }
-    },
     "Vraag" : {
       "localizations" : {
         "en" : {
@@ -11900,22 +11593,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wake up"
-          }
-        }
-      }
-    },
-    "Wanneer wisselen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When to swap"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wanneer wisselen"
           }
         }
       }
@@ -12306,22 +11983,6 @@
         }
       }
     },
-    "Wisselen zodra alle agents klaar zijn (nu %lld bezig)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swapping as soon as all agents are done (%lld busy now)."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wisselen zodra alle agents klaar zijn (nu %lld bezig)."
-          }
-        }
-      }
-    },
     "Wisselen… Kestrel herstart en hervat je sessies." : {
       "localizations" : {
         "en" : {
@@ -12646,38 +12307,6 @@
         }
       }
     },
-    "Zodra alle agents klaar zijn" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As soon as all agents are done"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zodra alle agents klaar zijn"
-          }
-        }
-      }
-    },
-    "Zodra alle agents klaar zijn (nu %lld bezig)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As soon as all agents are done (%lld busy now)"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zodra alle agents klaar zijn (nu %lld bezig)"
-          }
-        }
-      }
-    },
     "Zoek een agent of project" : {
       "localizations" : {
         "en" : {
@@ -12888,22 +12517,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "agents zonder project"
-          }
-        }
-      }
-    },
-    "alle agents pauzeren tot jij ze hervat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pause all agents until you resume them"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "alle agents pauzeren tot jij ze hervat"
           }
         }
       }
@@ -13514,22 +13127,6 @@
         }
       }
     },
-    "je hebt de nieuwste versie" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "you have the latest version"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "je hebt de nieuwste versie"
-          }
-        }
-      }
-    },
     "kies er één" : {
       "localizations" : {
         "en" : {
@@ -13616,22 +13213,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "klaar (exit 0)"
-          }
-        }
-      }
-    },
-    "laatst: %@ %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "last: %@ %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "laatst: %@ %@"
           }
         }
       }
@@ -14180,38 +13761,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "uit"
-          }
-        }
-      }
-    },
-    "uit: geen melding" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "off: no notification"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "uit: geen melding"
-          }
-        }
-      }
-    },
-    "uit: nieuwe agents starten gewoon" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "off: new agents start as usual"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "uit: nieuwe agents starten gewoon"
           }
         }
       }

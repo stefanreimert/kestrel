@@ -64,7 +64,7 @@ struct SettingRow: View {
     }
 }
 
-private struct Caption: View {
+struct Caption: View {
     var text: LocalizedStringKey
 
     init(_ text: LocalizedStringKey) { self.text = text }
@@ -230,14 +230,13 @@ private struct EditorPicker: View {
 
 // MARK: - Agents
 
-/// Instellingen › Agents (Instellingen.dc.html): the model per role, how many agents at once and the 5-hour limit. What
-/// has no choice (helper models, one layer of delegation, auto mode) is said in the notes, not as rows (Besluiten,
-/// *Instellingen zonder vaste regels*).
+/// Instellingen › Agents (Instellingen.dc.html): the model per role and how many agents at once. What has no choice
+/// (helper models, one layer of delegation, auto mode, the 5-hour limit) is said in notes or in Gebruik, not as rows
+/// (Besluiten, *Instellingen zonder vaste regels*).
 struct AgentSettings: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let supervision = model.settings.supervision
         Form {
             Section {
                 Picker(selection: preferenceBinding(model, \.featureModel)) {
@@ -263,27 +262,6 @@ struct AgentSettings: View {
                            value: settingBinding(model, \.maxParallel), range: 1...16, shown: "\(model.settings.maxParallel)")
             } header: {
                 Text("Hoeveel tegelijk")
-            }
-            Section {
-                Toggle(isOn: supervisionBinding(model, \.limitWarn)) {
-                    Text("Bij \(supervision.limitWarnPercent)%")
-                    Text("Melding, en Toezicht noemt de zwaarste agents.")
-                }
-                Toggle(isOn: supervisionBinding(model, \.limitHold)) {
-                    Text("Bij \(supervision.limitHoldPercent)%")
-                    Text("Geen nieuwe agents starten; lopende maken hun beurt af.")
-                }
-                Picker(selection: supervisionBinding(model, \.atLimit)) {
-                    ForEach(SupervisionSettings.LimitAction.allCases) { Text($0.displayName).tag($0) }
-                } label: {
-                    Text("Limiet bereikt")
-                    switch supervision.atLimit {
-                    case .waitForReset: Text("Of: alle agents pauzeren tot jij ze hervat.")
-                    case .pauseAll: Text("Of: wachten tot de reset, dan vanzelf verder.")
-                    }
-                }
-            } header: {
-                Text("Bij het 5-uurslimiet")
             }
         }
         .formStyle(.grouped)

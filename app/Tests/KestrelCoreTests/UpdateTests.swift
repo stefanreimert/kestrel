@@ -17,14 +17,6 @@ import Testing
         #expect(AppVersion(0, 3, 1).tag == "v0.3.1")
     }
 
-    @Test func channelFromSettings() {
-        var settings = AppSettings()
-        #expect(settings.channel == .releases)
-        settings.channel = .latest
-        #expect(settings.updateChannel == "latest")
-        settings.updateChannel = "nonsense"
-        #expect(settings.channel == .releases)
-    }
 }
 
 @Suite struct ChangelogTests {
@@ -186,18 +178,17 @@ struct FakeSource {
         let fake = try await FakeSource.make(in: dir)
         let installed = fake.installed("0.3.0", commit: try await fake.shortCommit("v0.3.0"))
 
-        #expect(try await service.check(source: fake.source, channel: .releases, installed: installed).available == nil)
+        #expect(try await service.check(source: fake.source, installed: installed).available == nil)
 
         try await fake.publish(version: "0.3.1", changes: ["Bijwerken vanuit de app."], tag: true)
         try await fake.publish(version: "0.4.0", changes: ["Plankaarten.", "Gebruik."], tag: true)
         try await fake.commit(["later.txt": "x"], message: "Untagged work")
 
-        let check = try await service.check(source: fake.source, channel: .releases, installed: installed)
+        let check = try await service.check(source: fake.source, installed: installed)
         #expect(check.fetchError == nil)
         let update = try #require(check.available)
         #expect(update.version == AppVersion(0, 4, 0))
         #expect(update.ref == "v0.4.0")
-        #expect(update.channel == .releases)
         #expect(update.commitCount == 2)
         #expect(update.label == "tag v0.4.0 · 2 commits")
         #expect(update.changes.map(\.version) == [AppVersion(0, 4, 0), AppVersion(0, 3, 1)])
@@ -205,34 +196,16 @@ struct FakeSource {
         #expect(update.webURL == nil)
 
         let current = fake.installed("0.4.0", commit: try await fake.shortCommit("v0.4.0"))
-        #expect(try await service.check(source: fake.source, channel: .releases, installed: current).available == nil)
+        #expect(try await service.check(source: fake.source, installed: current).available == nil)
     }
 
-    @Test func latestFollowsMain() async throws {
+    /// Only releases: a newer commit on `main` without a tag is not offered.
+    @Test func mainWithoutATagIsNotOffered() async throws {
         let dir = try TempDir()
         let fake = try await FakeSource.make(in: dir)
         try await fake.publish(version: "0.3.1", changes: ["Updates."], unreleased: ["Iets op main."], tag: false)
         let installed = fake.installed("0.3.0", commit: try await fake.shortCommit("v0.3.0"))
-
-        let update = try #require(try await service.check(source: fake.source, channel: .latest, installed: installed).available)
-        #expect(update.channel == .latest)
-        #expect(update.ref == "main")
-        #expect(update.version == AppVersion(0, 3, 1))
-        #expect(update.commitCount == 1)
-        #expect(update.changes.map(\.version) == [nil, AppVersion(0, 3, 1)])
-        #expect(update.label.hasPrefix("main \(update.shortCommit)"))
-        // Releases has nothing new: 0.3.1 is not tagged.
-        #expect(try await service.check(source: fake.source, channel: .releases, installed: installed).available == nil)
-
-        // Installed from main itself, or from a branch ahead of main: nothing to do.
-        let onMain = fake.installed("0.3.1", commit: try await fake.shortCommit("HEAD"))
-        #expect(try await service.check(source: fake.source, channel: .latest, installed: onMain).available == nil)
-        try await TestTools.git(["checkout", "-q", "-b", "feature"], in: fake.dev)
-        try await fake.commit(["feature.txt": "x"], message: "Feature")
-        try await TestTools.git(["push", "-q", "origin", "feature"], in: fake.dev)
-        try await TestTools.git(["fetch", "-q", "origin"], in: fake.source)
-        let ahead = fake.installed("0.3.1", commit: try await fake.shortCommit("HEAD"))
-        #expect(try await service.check(source: fake.source, channel: .latest, installed: ahead).available == nil)
+        #expect(try await service.check(source: fake.source, installed: installed).available == nil)
     }
 
     @Test func aFailedFetchStillChecksWhatIsThere() async throws {
@@ -243,7 +216,7 @@ struct FakeSource {
         try await TestTools.git(["remote", "set-url", "origin", dir.url.appendingPathComponent("gone.git").path], in: fake.source)
 
         let installed = fake.installed("0.3.0", commit: nil)
-        let check = try await service.check(source: fake.source, channel: .releases, installed: installed)
+        let check = try await service.check(source: fake.source, installed: installed)
         #expect(check.fetchError != nil)
         #expect(check.available?.version == AppVersion(0, 4, 0))
         #expect(check.available?.commitCount == nil)
@@ -279,7 +252,7 @@ struct FakeSource {
         let fake = try await FakeSource.make(in: dir)
         try await fake.publish(version: "0.4.0", changes: ["Nieuw."], tag: true)
         let installed = fake.installed("0.3.0", commit: nil)
-        let update = try #require(try await service.check(source: fake.source, channel: .releases, installed: installed).available)
+        let update = try #require(try await service.check(source: fake.source, installed: installed).available)
 
         let buildDir = dir.url.appendingPathComponent("cache/update-build")
         let output = dir.url.appendingPathComponent("updates/ready")
@@ -304,7 +277,7 @@ struct FakeSource {
         try "x".write(to: buildDir.appendingPathComponent("stray.txt"), atomically: true, encoding: .utf8)
         try await fake.commit([".gitignore": ".build/\n"], message: "Ignore build")
         try await fake.publish(version: "0.5.0", changes: ["Meer."], tag: true)
-        let next = try #require(try await service.check(source: fake.source, channel: .releases, installed: installed).available)
+        let next = try #require(try await service.check(source: fake.source, installed: installed).available)
         let second = try await service.build(next, source: fake.source, buildDirectory: buildDir, output: output, bundleIdentifier: nil, log: log)
         #expect(second.version == AppVersion(0, 5, 0))
         #expect(!FileManager.default.fileExists(atPath: buildDir.appendingPathComponent("stray.txt").path))
@@ -316,7 +289,7 @@ struct FakeSource {
         let fake = try await FakeSource.make(in: dir)
         try await fake.publish(version: "0.4.0", changes: ["Kapot."], tag: true, extraFiles: ["FAIL": "1"])
         let installed = fake.installed("0.3.0", commit: nil)
-        let update = try #require(try await service.check(source: fake.source, channel: .releases, installed: installed).available)
+        let update = try #require(try await service.check(source: fake.source, installed: installed).available)
         let output = dir.url.appendingPathComponent("updates/ready")
         do {
             _ = try await service.build(
@@ -361,13 +334,15 @@ func makeFakeApp(at url: URL, version: String, commit: String = "abc1234", sourc
             environment: ProcessEnvironment.base(), timeout: .seconds(30))
     }
 
-    @Test func swapsAndKeepsThePreviousVersion() async throws {
+    @Test func swapsAndKeepsNoEarlierVersion() async throws {
         let dir = try TempDir()
         let current = dir.url.appendingPathComponent("Applications/Kestrel.app")
         let fresh = dir.url.appendingPathComponent("updates/ready/Kestrel.app")
         let previous = dir.url.appendingPathComponent("Applications/previous")
         try makeFakeApp(at: current, version: "0.3.0")
         try makeFakeApp(at: fresh, version: "0.4.0")
+        // Kept by an older Kestrel: goes as well.
+        try makeFakeApp(at: previous.appendingPathComponent("Kestrel-0.2.0.app"), version: "0.2.0")
 
         let swap = AppSwap(
             pid: try await exitedPid(), current: current, replacement: fresh, previousDirectory: previous,
@@ -376,36 +351,27 @@ func makeFakeApp(at url: URL, version: String, commit: String = "abc1234", sourc
         #expect(result.succeeded, "\(result.stdout)\(result.stderr)")
         #expect(InstalledApp(appURL: current)?.version == AppVersion(0, 4, 0))
         #expect(!FileManager.default.fileExists(atPath: fresh.path))
-        #expect(UpdateService.previousApps(in: previous).map(\.app.version) == [AppVersion(0, 3, 0)])
-
-        // Putting the previous version back is the same swap the other way round.
-        let saved = previous.appendingPathComponent("Kestrel-0.3.0.app")
-        let back = AppSwap(
-            pid: try await exitedPid(), current: current, replacement: saved, previousDirectory: previous,
-            currentVersion: "0.4.0", supportDirectory: nil, openAfterwards: false)
-        #expect(try await run(back, dir: dir).succeeded)
-        #expect(InstalledApp(appURL: current)?.version == AppVersion(0, 3, 0))
-        #expect(UpdateService.previousApps(in: previous).map(\.app.version) == [AppVersion(0, 4, 0)])
+        #expect(!FileManager.default.fileExists(atPath: previous.path))
     }
 
-    @Test func keepsThreePreviousVersions() async throws {
+    /// Only Kestrel's own copies go: anything else in the folder stays, and so does the folder.
+    @Test func aSwapLeavesOtherFilesAlone() async throws {
         let dir = try TempDir()
         let current = dir.url.appendingPathComponent("Applications/Kestrel.app")
+        let fresh = dir.url.appendingPathComponent("ready/Kestrel.app")
         let previous = dir.url.appendingPathComponent("Applications/previous")
-        try makeFakeApp(at: current, version: "0.1.0")
-        for (index, version) in ["0.2.0", "0.3.0", "0.4.0", "0.5.0"].enumerated() {
-            let fresh = dir.url.appendingPathComponent("ready-\(index)/Kestrel.app")
-            try makeFakeApp(at: fresh, version: version)
-            let installed = try #require(InstalledApp(appURL: current))
-            let swap = AppSwap(
-                pid: try await exitedPid(), current: current, replacement: fresh, previousDirectory: previous,
-                currentVersion: installed.version.description, supportDirectory: nil, openAfterwards: false)
-            #expect(try await run(swap, dir: dir).succeeded)
-            // `ls -t` has one-second resolution on some file systems.
-            try await Task.sleep(for: .milliseconds(1100))
-        }
-        #expect(InstalledApp(appURL: current)?.version == AppVersion(0, 5, 0))
-        #expect(Set(UpdateService.previousApps(in: previous).map(\.app.version.description)) == ["0.2.0", "0.3.0", "0.4.0"])
+        try makeFakeApp(at: current, version: "0.3.0")
+        try makeFakeApp(at: fresh, version: "0.4.0")
+        try FileManager.default.createDirectory(at: previous, withIntermediateDirectories: true)
+        let other = previous.appendingPathComponent("notes.txt")
+        try "mine".write(to: other, atomically: true, encoding: .utf8)
+
+        let swap = AppSwap(
+            pid: try await exitedPid(), current: current, replacement: fresh, previousDirectory: previous,
+            currentVersion: "0.3.0", supportDirectory: nil, openAfterwards: false)
+        #expect(try await run(swap, dir: dir).succeeded)
+        #expect(FileManager.default.fileExists(atPath: other.path))
+        #expect(!FileManager.default.fileExists(atPath: previous.appendingPathComponent("Kestrel-0.3.0.app").path))
     }
 
     @Test func aMissingReplacementChangesNothing() async throws {
@@ -495,7 +461,8 @@ func makeFakeApp(at url: URL, version: String, commit: String = "abc1234", sourc
         #expect(backups.contains { $0.hasSuffix("-voor-0.4.0.sqlite") })
     }
 
-    @Test func swapsAtOnceWhenAskedAndRestoresPrevious() async throws {
+    /// While agents work the build waits; *Nu herstarten* swaps at once and *Later* keeps the build for next time.
+    @Test func swapsAtOnceWhenAsked() async throws {
         let dir = try TempDir()
         let fake = try await FakeSource.make(in: dir)
         try await fake.publish(version: "0.4.0", changes: ["Nieuw."], tag: true)
@@ -504,20 +471,25 @@ func makeFakeApp(at url: URL, version: String, commit: String = "abc1234", sourc
         await manager.check()
 
         recorder.agents = 3
-        manager.swapMoment = .now
         manager.buildAndInstall()
         await manager.waitForBuild()
+        guard case .waitingForAgents = manager.phase else {
+            Issue.record("expected to wait for the agents, got \(manager.phase)")
+            return
+        }
+        manager.cancelWaiting()
+        #expect(manager.phase == .idle)
+        #expect(recorder.swaps.isEmpty)
+
+        // The build is kept: *Bijwerken* again goes straight to waiting, and *Nu herstarten* swaps.
+        manager.buildAndInstall()
+        guard case .waitingForAgents = manager.phase else {
+            Issue.record("expected the kept build, got \(manager.phase)")
+            return
+        }
+        manager.swapNow()
         #expect(recorder.swaps.count == 1)
         #expect(recorder.quits == 1)
-
-        // A saved earlier version can be put back.
-        let previous = dir.url.appendingPathComponent("Applications/previous/Kestrel-0.2.0.app")
-        try makeFakeApp(at: previous, version: "0.2.0")
-        let fresh = try makeManager(dir, fake: fake, recorder: recorder)
-        #expect(fresh.previous.map(\.app.version) == [AppVersion(0, 2, 0)])
-        fresh.restore(fresh.previous[0])
-        #expect(recorder.swaps.last?.replacement.lastPathComponent == "Kestrel-0.2.0.app")
-        #expect(recorder.quits == 2)
     }
 
     @Test func aFailedBuildChangesNothing() async throws {
@@ -544,7 +516,7 @@ func makeFakeApp(at url: URL, version: String, commit: String = "abc1234", sourc
             paths: AppPaths(supportDirectory: dir.url), database: nil)
         #expect(manager.source == nil)
         #expect(manager.sourceProblem != nil)
-        manager.configure(sourcePath: dir.url.path, channel: .releases)
+        manager.configure(sourcePath: dir.url.path)
         #expect(manager.source == nil, "not a git checkout")
         let none = UpdateManager(installed: nil, service: UpdateService(git: TestTools.gitService), paths: AppPaths(supportDirectory: dir.url), database: nil)
         #expect(none.sourceProblem == nil)

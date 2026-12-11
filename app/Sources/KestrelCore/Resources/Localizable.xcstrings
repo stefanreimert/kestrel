@@ -1247,22 +1247,6 @@
         }
       }
     },
-    "Alle agents pauzeren tot jij ze hervat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause all agents until you resume them"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle agents pauzeren tot jij ze hervat"
-          }
-        }
-      }
-    },
     "Alleen een hoofdagent kan uitbesteden." : {
       "localizations" : {
         "en" : {
@@ -2435,22 +2419,6 @@
         }
       }
     },
-    "Gepauzeerd bij het 5-uurslimiet. Hervat als je weer wilt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused at the 5-hour limit. Resume when you want to."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gepauzeerd bij het 5-uurslimiet. Hervat als je weer wilt."
-          }
-        }
-      }
-    },
     "Gepauzeerd door jou" : {
       "localizations" : {
         "en" : {
@@ -3597,22 +3565,6 @@
         }
       }
     },
-    "Nieuwste (main)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Latest (main)"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nieuwste (main)"
-          }
-        }
-      }
-    },
     "Nog niet uitgebracht" : {
       "localizations" : {
         "en" : {
@@ -3985,22 +3937,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pusht naar een remote"
-          }
-        }
-      }
-    },
-    "Releases (tags)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Releases (tags)"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Releases (tags)"
           }
         }
       }
@@ -4567,22 +4503,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wacht op jou"
-          }
-        }
-      }
-    },
-    "Wachten tot de reset, dan vanzelf verder" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wait for the reset, then continue on their own"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wachten tot de reset, dan vanzelf verder"
           }
         }
       }

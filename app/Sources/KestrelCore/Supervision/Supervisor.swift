@@ -36,8 +36,6 @@ public final class Supervisor {
     @ObservationIgnored private var chat: (id: String, day: Date, started: Bool, total: Double)?
     @ObservationIgnored private var lastWake: Date?
     @ObservationIgnored private var limitWarnedFor: Date?
-    /// The limit at which *Limiet bereikt* paused everything, so it happens once.
-    @ObservationIgnored private var limitPausedFor: Date?
 
     public init(database: AppDatabase, sessions: SessionManager, signalMonitor: SignalMonitor? = nil,
                 runner: (any SupervisorRunning)? = nil) {
@@ -265,16 +263,12 @@ public final class Supervisor {
         }
     }
 
-    /// Gebruik › Bij het limiet: a warning at 80% of the 5-hour limit, once per window.
+    /// Gebruik › Bij het limiet: a warning at 80% of the 5-hour limit, once per window. At the limit itself agents wait
+    /// for the reset and go on by themselves (`SessionManager.pausedUntil`); there is no setting for it.
     func checkLimits(_ settings: SupervisionSettings) {
-        // *Limiet bereikt* set to pause: once per limit, every agent waits for you instead of going on at the reset.
-        if settings.atLimit == .pauseAll, let until = sessions.pausedUntil, until > now(), limitPausedFor != until {
-            limitPausedFor = until
-            _ = pauseAll(localized("Gepauzeerd bij het 5-uurslimiet. Hervat als je weer wilt."))
-        }
         guard let limit = sessions.rateLimit, let used = limit.fiveHourUtilization else { return }
         let percent = Int((used * 100).rounded())
-        if settings.limitWarn, percent >= settings.limitWarnPercent, limitWarnedFor != limit.fiveHourResetsAt {
+        if percent >= settings.limitWarnPercent, limitWarnedFor != limit.fiveHourResetsAt {
             limitWarnedFor = limit.fiveHourResetsAt
             onLimitWarning?(percent)
         }
@@ -287,7 +281,7 @@ public final class Supervisor {
     func mayLaunch(_ session: Session) -> Bool {
         guard let limit = sessions.rateLimit else { return true }
         let settings = settings
-        if settings.limitHold, let used = limit.fiveHourUtilization, used * 100 >= Double(settings.limitHoldPercent),
+        if let used = limit.fiveHourUtilization, used * 100 >= Double(settings.limitHoldPercent),
            !session.cliStarted {
             return false
         }
