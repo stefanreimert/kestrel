@@ -6,9 +6,10 @@ worktree en per sessie. Alleen voor persoonlijk gebruik.
 Lees eerst:
 
 1. `docs/SPEC.md` — de spec. Begin bij de sectie **Besluiten**: die gaat voor op alles.
-2. `docs/PLAN.md` — het uitvoeringsplan en de stand per fase (maak je in de eerste sessie).
+2. `docs/PLAN.md` — het uitvoeringsplan en de stand per fase. Hoe fasen 1–10 zijn gebouwd staat in
+   `docs/GESCHIEDENIS.md`; lees dat alleen als je de achtergrond nodig hebt.
 3. `docs/NOTES.md` — geverifieerde feiten over de `claude`-CLI (flags, events, antwoordformaten).
-4. `docs/design/` — de schermontwerpen als HTML (zie de README daar).
+4. `docs/design/` — de schermontwerpen als HTML, licht en donker (zie de README daar).
 
 ## Kern van de architectuur
 
