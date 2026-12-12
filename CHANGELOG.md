@@ -4,6 +4,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- De rol van een hoofdagent zegt nu hoe hij werk verdeelt zonder dubbel werk: zijn agents werken in verschillende
+  bestanden, wat meer agents nodig hebben zet hij eerst zelf neer, en in elke opdracht noemt hij wat de agent kan
+  hergebruiken. Een uitbestede agent kijkt eerst wat er al is en meldt wat hij maakt dat ook elders van pas komt.
+  Maakten twee agents toch hetzelfde, dan houdt de hoofdagent bij het samenvoegen één versie over.
+
 - README, handleiding en `scripts/bootstrap.sh` zeggen niet meer dat Kestrel met je abonnement werkt, maar dat het je
   eigen Claude Code start, waarin je zelf inlogt onder de voorwaarden van Anthropic. De app verandert niet.
 
