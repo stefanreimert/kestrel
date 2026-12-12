@@ -83,7 +83,10 @@ struct ToezichtView: View {
     private func projectCard(_ branch: ProjectBranch) -> some View {
         let nodes = branch.nodes
         let busy = workspace.busyCount(nodes)
-        let waiting = workspace.waiting(projectId: branch.id).count
+        // The same two numbers as everywhere: what an agent stands still for, and what is ready for review.
+        let blocking = workspace.blocking.filter { $0.projectId == branch.id }
+        let reviews = workspace.reviews.filter { $0.projectId == branch.id }
+        let waiting = blocking.count
         return Card {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
@@ -94,9 +97,13 @@ struct ToezichtView: View {
                     Spacer()
                     if waiting > 0 {
                         Button(waiting == 1 ? String(localized: "1 wacht op jou") : String(localized: "\(waiting) wachten op jou")) {
-                            model.openWaiting(itemId: workspace.waiting(projectId: branch.id).first?.id)
+                            model.openWaiting(itemId: blocking.first?.id)
                         }
                         .controlSize(.small)
+                    }
+                    if !reviews.isEmpty {
+                        Button("\(reviews.count) klaar voor review") { model.openWaiting(itemId: reviews.first?.id) }
+                            .controlSize(.small)
                     }
                 }
                 Text(busy == 1 ? String(localized: "1 agent bezig") : String(localized: "\(busy) agents bezig"))

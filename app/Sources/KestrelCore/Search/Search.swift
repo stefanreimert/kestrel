@@ -103,14 +103,16 @@ public struct SearchIndex: Sendable {
         self.projectActions = projectActions
     }
 
-    /// "1 repo · 5 agents · 2 wachten op jou".
-    private static func projectDetail(_ project: ProjectBranch, workspace: Workspace) -> String {
+    /// "1 repo · 5 agents · 2 wachten op jou · 1 klaar voor review".
+    static func projectDetail(_ project: ProjectBranch, workspace: Workspace) -> String {
         let repos = project.repoIds.count, agents = project.nodes.count
         let ids = Set(project.nodes.map(\.id))
-        let waiting = workspace.waiting.filter { ids.contains($0.nodeId) }.count
+        let waiting = workspace.blocking.filter { ids.contains($0.nodeId) }.count
+        let reviews = workspace.reviews.filter { ids.contains($0.nodeId) }.count
         var parts = [repos == 1 ? localized("1 repo") : localized("\(repos) repo’s"),
                      agents == 1 ? localized("1 agent") : localized("\(agents) agents")]
         if waiting > 0 { parts.append(waiting == 1 ? localized("1 wacht op jou") : localized("\(waiting) wachten op jou")) }
+        if reviews > 0 { parts.append(localized("\(reviews) klaar voor review")) }
         return parts.joined(separator: " · ")
     }
 
