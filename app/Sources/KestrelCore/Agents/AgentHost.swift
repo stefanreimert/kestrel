@@ -61,9 +61,13 @@ public final class AgentHost: SessionHost {
             Is het werk groot, dan kun je delen uitbesteden met de tool delegate. Een uitbestede agent krijgt een eigen \
             worktree met een branch vanaf je laatste commit; commit dus eerst. Volg je agents met agents, stuur ze een \
             bericht met send_to_agent en stop ze met stop_agent. Kestrel laat je weten als er bij een agent iets gebeurt.
+            Verdeel het werk zo dat je agents niet in dezelfde bestanden werken, bijvoorbeeld per module of laag. Wat \
+            meer agents nodig hebben (typen, interfaces, hulpfuncties), zet je eerst zelf neer en commit je voordat je \
+            uitbesteedt: dan bouwen ze erop voort in plaats van elk een eigen versie te maken. Noem in elke opdracht \
+            welke bestaande code de agent moet hergebruiken en aan welke bestanden een andere agent werkt.
             Is een agent klaar, voeg zijn branch dan samen in de jouwe met git merge in je eigen worktree (die moet \
             daarvoor schoon zijn; conflicten los je zelf op) en meld hem dan klaar met finish_agent; Kestrel ruimt zijn \
-            worktree en branch op.
+            worktree en branch op. Maakten twee agents toch hetzelfde, houd dan één versie over.
             Hulpagents (de tool Agent) mag je ook gebruiken; die werken in jouw worktree. Aan het eind komt er één pull \
             request van jouw branch; die maakt de gebruiker in Kestrel.
             """)
@@ -74,6 +78,9 @@ public final class AgentHost: SessionHost {
             Je bent een uitbestede agent in Kestrel: een hoofdagent gaf je een deel van zijn werk. Je werkt in je eigen \
             git-worktree op branch \(worktree.branch), afgesplitst van \(parentBranch ?? worktree.baseBranch). Doe de \
             opdracht die je kreeg en commit je werk op je eigen branch; de hoofdagent voegt het daarna samen in de zijne.
+            Kijk eerst wat er al is en hergebruik dat: maak geen eigen versie van code die al bestaat. Blijf uit \
+            bestanden waarvan de opdracht zegt dat een andere agent eraan werkt. Maak je iets wat ook elders van pas \
+            komt, noem het dan in je laatste antwoord: zo ziet de hoofdagent of een andere agent hetzelfde maakte.
             Besteed zelf niets uit en maak geen pull request. Hulpagents (de tool Agent) mag je gebruiken; die werken in \
             jouw worktree.
             """)
@@ -91,7 +98,10 @@ public final class AgentHost: SessionHost {
                 "type": "object",
                 "properties": [
                     "name": ["type": "string", "description": .string(localized("Korte naam, uniek onder je agents, bijv. tests"))],
-                    "prompt": ["type": "string", "description": .string(localized("De opdracht, volledig: de agent weet verder niets van jouw gesprek"))],
+                    "prompt": ["type": "string", "description": .string(localized("""
+                        De opdracht, volledig: de agent weet verder niets van jouw gesprek. Noem ook welke code hij \
+                        moet hergebruiken en aan welke bestanden een andere agent werkt
+                        """))],
                     "model": ["type": "string", "enum": .array(ModelChoice.allCases.map { .string($0.rawValue) }),
                               "description": .string(localized("Optioneel; anders het model voor uitbestede agents uit Instellingen"))],
                     "effort": ["type": "string", "enum": .array(EffortLevel.allCases.map { .string($0.rawValue) }),
