@@ -4,6 +4,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- De rol van een hoofdagent zegt nu hoe hij werk verdeelt zonder dubbel werk: zijn agents werken in verschillende
+  bestanden, wat meer agents nodig hebben zet hij eerst zelf neer, en in elke opdracht noemt hij wat de agent kan
+  hergebruiken. Een uitbestede agent kijkt eerst wat er al is en meldt wat hij maakt dat ook elders van pas komt.
+  Maakten twee agents toch hetzelfde, dan houdt de hoofdagent bij het samenvoegen één versie over.
+
 - Elke pull request met code krijgt nu een controle op GitHub (CI): `scripts/lint.sh`, `swift build` en `swift test`,
   met Xcode 27.2. `scripts/lint.sh` draait `swift format lint` (zit in Swift zelf) met de regels uit `.swift-format`;
   alleen de regels tellen, niet de opmaak, dus de code houdt haar eigen uitlijning. De app verandert niet.
