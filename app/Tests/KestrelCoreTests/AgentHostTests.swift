@@ -151,7 +151,10 @@ import Testing
         #expect(rows[0]["changed_files"]?.int == 0)
 
         #expect(!(await call(s, "send_to_agent", ["name": "tests", "message": "En nu?"])).isError)
-        try await s.h.wait("message sent") { s.h.sentLines.contains { $0.contains("En nu?") } }
+        // The agent reads who it is from: to Claude it is otherwise a message like yours.
+        try await s.h.wait("message sent") {
+            s.h.sentLines.contains { $0.contains("Bericht van je hoofdagent") && $0.contains("En nu?") }
+        }
         let unknown = await call(s, "send_to_agent", ["name": "docs", "message": "Hoi"])
         #expect(unknown.isError && unknown.text.contains("Je agents: tests"))
 
@@ -163,6 +166,10 @@ import Testing
         let notice = "Kestrel ruimt tests nog niet op: \(early.text)"
         #expect(notices(s, s.sessionId).contains(notice))
         #expect(notices(s, session.id!).contains(notice))
+        // Kept for after a restart and for *Wat er gebeurde*, and never sent to the main agent as an event.
+        let kept = try s.h.database.agentEvents(worktreeId: s.main.id!).filter { $0.kind == .notice }
+        #expect(kept.map(\.text) == [notice])
+        #expect(try s.h.database.undeliveredAgentEvents(worktreeId: s.main.id!).allSatisfy { $0.kind != .notice })
 
         try await TestTools.git(["merge", "-q", "feat-0-tests"], in: s.main.url)
         try "vergeten\n".write(to: child.url.appendingPathComponent("los.txt"), atomically: true, encoding: .utf8)

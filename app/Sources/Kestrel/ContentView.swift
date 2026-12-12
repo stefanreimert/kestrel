@@ -22,7 +22,7 @@ struct ContentView: View {
                 } detail: {
                     FocusView(workspace: workspace)
                 }
-                .toolbar { toolbar(tree) }
+                .toolbar { toolbar(tree, workspace) }
             }
         }
         .frame(minWidth: 1100, minHeight: 660)
@@ -61,9 +61,10 @@ struct ContentView: View {
         }
     }
 
-    @ToolbarContentBuilder private func toolbar(_ tree: MainTree) -> some ToolbarContent {
+    @ToolbarContentBuilder private func toolbar(_ tree: MainTree, _ workspace: Workspace) -> some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            StatusLine(counts: tree.counts)
+            StatusLine(busy: tree.counts.busy, waiting: workspace.blocking.count, failed: workspace.failedCount,
+                       reviews: workspace.reviews.count)
         }
         ToolbarItemGroup(placement: .primaryAction) {
             Button {
@@ -108,9 +109,14 @@ struct ContentView: View {
     }
 }
 
-/// "● 4 bezig ● 2 wachten op jou ● 1 fout · 5 uur 42%" in the toolbar; a click goes to what waits.
+/// "● 4 bezig ● 2 wachten op jou ● 1 klaar voor review · 5 uur 42%" in the toolbar; a click goes to what waits.
+/// *Wachten op jou* is what an agent stands still for, failed agents included: the same number as *Voor jou*, the
+/// menu bar and the Dock.
 private struct StatusLine: View {
-    var counts: TreeCounts
+    var busy: Int
+    var waiting: Int
+    var failed: Int
+    var reviews: Int
 
     @Environment(AppModel.self) private var model
 
@@ -119,17 +125,20 @@ private struct StatusLine: View {
             model.openWaiting()
         } label: {
             HStack(spacing: 10) {
-                part(counts.busy == 1 ? String(localized: "1 bezig") : String(localized: "\(counts.busy) bezig"),
-                     color: counts.busy > 0 ? .signalGreen : .secondary)
+                part(busy == 1 ? String(localized: "1 bezig") : String(localized: "\(busy) bezig"),
+                     color: busy > 0 ? .signalGreen : .secondary)
                 if let queued = model.sessions?.queue.count, queued > 0 {
                     part(String(localized: "\(queued) in wachtrij"), color: .secondary)
                 }
-                if counts.waiting > 0 {
-                    part(counts.waiting == 1 ? String(localized: "1 wacht op jou") : String(localized: "\(counts.waiting) wachten op jou"),
+                if waiting > 0 {
+                    part(waiting == 1 ? String(localized: "1 wacht op jou") : String(localized: "\(waiting) wachten op jou"),
                          color: .signalOrange)
                 }
-                if counts.failed > 0 {
-                    part(String(localized: "\(counts.failed) fout"), color: .signalRed)
+                if failed > 0 {
+                    part(String(localized: "waarvan \(failed) fout"), color: .signalRed)
+                }
+                if reviews > 0 {
+                    part(String(localized: "\(reviews) klaar voor review"), color: .signalPurple)
                 }
                 if let five = model.sessions?.rateLimit?.fiveHourUtilization {
                     Text("5 uur \(Int((five * 100).rounded()))%")

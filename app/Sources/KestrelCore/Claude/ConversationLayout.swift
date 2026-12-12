@@ -18,7 +18,9 @@ public enum ConversationBlock: Identifiable, Sendable, Equatable {
 public enum ConversationLayout {
     /// Tools that only read or search: their steps say little one by one.
     public static let quietTools: Set<String> = ["Read", "Grep", "Glob", "LS", "WebFetch", "WebSearch",
-                                                 "NotebookRead", "ToolSearch"]
+                                                 "NotebookRead", "ToolSearch",
+                                                 // Claude's task list: it shows beside the conversation.
+                                                 "TaskCreate", "TaskUpdate", "TaskList", "TaskGet", "TodoWrite"]
 
     /// Runs of at least `minimum` finished, successful quiet steps become one folded block; the rest stays.
     public static func blocks(_ items: [ConversationItem], minimum: Int = 2) -> [ConversationBlock] {

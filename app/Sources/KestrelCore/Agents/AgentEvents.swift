@@ -157,7 +157,7 @@ public final class AgentEvents {
     }
 
     static func message(_ lines: [String]) -> String {
-        localized("Kestrel: er is iets gebeurd bij jou of je agents.") + "\n"
+        MessageSender.kestrelHeader() + "\n"
             + lines.map { "- " + $0 }.joined(separator: "\n") + "\n\n"
             + localized("Bekijk wat nodig is (de tool agents geeft de stand) en kies je volgende stap. Is er niets te doen, sluit je beurt dan af.")
     }

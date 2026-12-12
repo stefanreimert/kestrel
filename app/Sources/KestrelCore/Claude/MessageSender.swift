@@ -1,0 +1,63 @@
+import Foundation
+
+/// Who wrote a message in an agent's conversation. To Claude every message is a user message; in Kestrel three
+/// parties send them: you, the agent's main agent (`send_to_agent`, and the assignment of `delegate`) and Kestrel
+/// itself (what happened at a main agent's agents). The sender is in the text, so the agent that gets the message can
+/// tell them apart too and it survives a rebuild from the transcript.
+public enum MessageSender: Sendable, Equatable {
+    case you
+    /// The main agent, with its name when the message carries it.
+    case mainAgent(String?)
+    case kestrel
+
+    /// "Jij", "Hoofdagent Valuta", "Kestrel": the label above a message.
+    public var displayName: String {
+        switch self {
+        case .you: localized("Jij")
+        case .mainAgent(let name?): localized("Hoofdagent \(name)")
+        case .mainAgent(nil): localized("Hoofdagent")
+        case .kestrel: "Kestrel"
+        }
+    }
+
+    /// The line Kestrel puts above a message a main agent sends to one of its agents.
+    static func mainAgentHeader(_ name: String, language: String = Localization.language) -> String {
+        Localization.string("Bericht van je hoofdagent \(name):", language: language)
+    }
+
+    /// What a main agent's `send_to_agent` puts on the agent's stdin: its message under a line that says who it is
+    /// from.
+    public static func fromMainAgent(_ text: String, name: String) -> String {
+        mainAgentHeader(name) + "\n\n" + text
+    }
+
+    /// The first line of the message Kestrel sends a main agent about its agents (`AgentEvents`).
+    static func kestrelHeader(language: String = Localization.language) -> String {
+        Localization.string("Kestrel: er is iets gebeurd bij jou of je agents.", language: language)
+    }
+
+    /// Who sent `text`, and the text without the line that says so. Recognised in every supported language, so a
+    /// transcript from before a language switch still shows the sender.
+    public static func split(_ text: String) -> (sender: MessageSender, body: String) {
+        let lines = text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
+        let first = lines.first.map(String.init) ?? text
+        let rest = lines.count > 1 ? String(lines[1]).trimmingCharacters(in: .newlines) : ""
+        for language in Localization.supported {
+            if first == kestrelHeader(language: language) { return (.kestrel, rest) }
+            // The header with a placeholder for the name tells what stands before and after it.
+            let parts = mainAgentHeader("\u{1}", language: language).components(separatedBy: "\u{1}")
+            guard parts.count == 2, first.hasPrefix(parts[0]), first.hasSuffix(parts[1]),
+                  first.count > parts[0].count + parts[1].count else { continue }
+            let name = String(first.dropFirst(parts[0].count).dropLast(parts[1].count))
+            return (.mainAgent(name), rest)
+        }
+        return (.you, text)
+    }
+}
+
+extension Conversation {
+    /// The first message of the conversation: for an agent a main agent delegated to, that is its assignment.
+    public var firstUserItemId: Int? {
+        items.first { if case .user = $0.kind { true } else { false } }?.id
+    }
+}

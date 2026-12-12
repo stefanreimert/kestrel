@@ -83,6 +83,11 @@ public struct CostReport: Sendable {
         (sessionsOfWorktree[id] ?? []).reduce(0) { $0 + session($1) }
     }
 
+    /// What the agents a main agent delegated to cost together, also the ones that are merged in and removed.
+    public func delegated(of worktreeId: Int64) -> Double {
+        data.worktrees.filter { $0.parentWorktreeId == worktreeId }.compactMap(\.id).reduce(0) { $0 + worktree($1) }
+    }
+
     /// The project a session works in, through its worktree's repo.
     public func project(ofSession id: Int64) -> Int64? {
         guard let session = sessionById[id], let worktree = worktreeById[session.worktreeId] else { return nil }

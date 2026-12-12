@@ -598,6 +598,22 @@
         }
       }
     },
+    "%lld commits achter op %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld commits behind %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld commits achter op %2$@"
+          }
+        }
+      }
+    },
     "%lld commits op %@" : {
       "localizations" : {
         "en" : {
@@ -748,6 +764,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld klaar"
+          }
+        }
+      }
+    },
+    "%lld klaar voor review" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ready for review"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld klaar voor review"
           }
         }
       }
@@ -1016,6 +1048,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld van %lld bekeken"
+          }
+        }
+      }
+    },
+    "%lld van %lld taken klaar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld tasks done"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld van %2$lld taken klaar"
           }
         }
       }
@@ -1365,6 +1413,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 bezig"
+          }
+        }
+      }
+    },
+    "1 commit achter op %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 commit behind %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 commit achter op %@"
           }
         }
       }
@@ -6515,18 +6579,18 @@
         }
       }
     },
-    "Klaar · %lld" : {
+    "Klaar voor review · %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Done · %lld"
+            "value" : "Ready for review · %lld"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klaar · %lld"
+            "value" : "Klaar voor review · %lld"
           }
         }
       }
@@ -10349,6 +10413,22 @@
         }
       }
     },
+    "Taken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasks"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taken"
+          }
+        }
+      }
+    },
     "Teksten voorgesteld door Claude op basis van de diff. Pas gerust aan." : {
       "localizations" : {
         "en" : {
@@ -12953,6 +13033,38 @@
         }
       }
     },
+    "geschat %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "estimated %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "geschat %@"
+          }
+        }
+      }
+    },
+    "geschat %@, met agents %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "estimated %1$@, with agents %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "geschat %1$@, met agents %2$@"
+          }
+        }
+      }
+    },
     "gestart door jou" : {
       "localizations" : {
         "en" : {
@@ -13261,6 +13373,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "klaar (exit 0)"
+          }
+        }
+      }
+    },
+    "klaar voor review" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ready for review"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "klaar voor review"
           }
         }
       }
@@ -13867,6 +13995,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "volgende"
+          }
+        }
+      }
+    },
+    "waarvan %lld fout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of which %lld failed"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "waarvan %lld fout"
           }
         }
       }

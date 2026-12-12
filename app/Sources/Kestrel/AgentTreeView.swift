@@ -17,7 +17,7 @@ struct TreeColumn: View {
             VStack(spacing: 10) {
                 SearchField(text: $model.treeOptions.query)
                 if !workspace.waiting.isEmpty {
-                    WaitingBox(items: workspace.waiting)
+                    WaitingBox(blocking: workspace.blocking, reviews: workspace.reviews)
                 }
                 filterBar
             }
@@ -208,9 +208,9 @@ struct TreeColumn: View {
         return .ignored
     }
 
-    /// J: the next thing that waits for you, after the one selected.
+    /// J: the next thing that waits for you, after the one selected. What blocks an agent comes before the reviews.
     private func nextWaiting() {
-        let items = workspace.waiting
+        let items = workspace.blocking + workspace.reviews
         guard !items.isEmpty else { return }
         let current = selectedRowId
         let index = items.firstIndex { $0.nodeId == current }.map { ($0 + 1) % items.count } ?? 0
@@ -256,54 +256,70 @@ private struct SearchField: View {
     }
 }
 
-/// *Voor jou · 3*: what waits for you, oldest first. A click opens the agent with its card.
+/// *Voor jou · 3*: what stands still until you act, oldest first, and under it what is ready for review. The number
+/// is the same one as in the status line, the menu bar and the Dock. A click opens the agent with its card.
 struct WaitingBox: View {
-    var items: [WaitingItem]
+    var blocking: [WaitingItem]
+    var reviews: [WaitingItem]
 
     @Environment(AppModel.self) private var model
+
+    private var accent: Color { blocking.isEmpty ? .signalPurple : .signalOrange }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Text("Voor jou · \(items.count)")
+                Text(blocking.isEmpty ? String(localized: "Voor jou") : String(localized: "Voor jou · \(blocking.count)"))
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
-                    .foregroundStyle(Color.signalOrange)
+                    .foregroundStyle(accent)
                 Spacer()
                 HStack(spacing: 4) {
                     KeyCap(text: "J")
                     Text("volgende").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            ForEach(items.prefix(5)) { item in
-                Button {
-                    model.openWaiting(itemId: item.id)
-                } label: {
-                    HStack(spacing: 6) {
-                        Circle().fill(item.kind.tint).frame(width: 6, height: 6)
-                        Text(item.kind.displayName).fontWeight(.semibold)
-                        Text(item.title).lineLimit(1).truncationMode(.tail)
-                        Spacer(minLength: 4)
-                        TimelineView(.periodic(from: .now, by: 30)) { context in
-                            Text(Format.age(since: item.since, now: context.date))
-                                .foregroundStyle(item.kind == .failed ? Color.signalRed : Color.signalOrange)
-                                .monospacedDigit()
-                        }
-                    }
-                    .font(.caption)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(item.detail)
-            }
-            if items.count > 5 {
-                Text("en nog \(items.count - 5)").font(.caption).foregroundStyle(.secondary)
+            rows(blocking, limit: 5)
+            if !reviews.isEmpty {
+                Text("Klaar voor review · \(reviews.count)")
+                    .font(.caption2.weight(.semibold))
+                    .textCase(.uppercase)
+                    .foregroundStyle(Color.signalPurple)
+                    .padding(.top, blocking.isEmpty ? 0 : 3)
+                rows(reviews, limit: 3)
             }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(Color.signalOrange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.signalOrange.opacity(0.35)))
+        .background(accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(accent.opacity(0.35)))
+    }
+
+    @ViewBuilder private func rows(_ items: [WaitingItem], limit: Int) -> some View {
+        ForEach(items.prefix(limit)) { item in
+            Button {
+                model.openWaiting(itemId: item.id)
+            } label: {
+                HStack(spacing: 6) {
+                    Circle().fill(item.kind.tint).frame(width: 6, height: 6)
+                    Text(item.kind.displayName).fontWeight(.semibold)
+                    Text(item.title).lineLimit(1).truncationMode(.tail)
+                    Spacer(minLength: 4)
+                    TimelineView(.periodic(from: .now, by: 30)) { context in
+                        Text(Format.age(since: item.since, now: context.date))
+                            .foregroundStyle(item.kind.isBlocking ? item.kind.tint : Color.secondary)
+                            .monospacedDigit()
+                    }
+                }
+                .font(.caption)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(item.detail)
+        }
+        if items.count > limit {
+            Text("en nog \(items.count - limit)").font(.caption).foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -344,10 +360,20 @@ private struct TreeRowView: View {
                     if let choice = row.model {
                         ModelChip(model: choice)
                     }
+                    if let marks = row.node?.marks, !marks.isEmpty {
+                        MarkGlyph(marks: marks)
+                    }
                     if row.hasChildren {
                         CountDots(counts: row.below, showsFailed: false, showsDone: true)
                     }
                     Spacer(minLength: 4)
+                    if let progress = row.node?.progress, progress.done < progress.total || row.state == .running {
+                        // How far it is in its own task list.
+                        Text(verbatim: progress.label)
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .help("\(progress.done) van \(progress.total) taken klaar")
+                    }
                     trailing
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -458,6 +484,7 @@ struct CountDots: View {
             dot(counts.busy, .signalGreen, help: "bezig")
             dot(showsFailed ? counts.waiting : counts.waiting + counts.failed, .signalOrange, help: "wacht op jou")
             if showsFailed { dot(counts.failed, .signalRed, help: "fout") }
+            dot(counts.reviews, .signalPurple, help: "klaar voor review")
             if showsDone, counts.done > 0 {
                 Text("\(counts.done) klaar")
                     .font(.caption2)
@@ -508,15 +535,32 @@ struct StateDot: View {
 
     var body: some View {
         Group {
-            if state == .idle || state == .stopped || state == .new {
-                // Waits for your message, or stopped: a ring, as in the design.
-                Circle().strokeBorder(state == .idle ? Color.signalGreen : Color.secondary, lineWidth: 1.5)
+            if state == .idle || state == .awaitingAgents || state == .stopped || state == .new {
+                // Waits for your message or for its agents, or stopped: a ring, as in the design.
+                Circle().strokeBorder(state == .idle || state == .awaitingAgents ? Color.signalGreen : Color.secondary,
+                                      lineWidth: 1.5)
             } else {
                 Circle().fill(state.tint)
             }
         }
         .frame(width: 8, height: 8)
         .accessibilityHidden(true)
+    }
+}
+
+/// A small mark beside an agent's name when something stands out: a conflict, or what Toezicht saw. Orange when it
+/// needs you, blue for information; what it is shows on hover and in the agent's screen.
+struct MarkGlyph: View {
+    var marks: [AgentMark]
+
+    private var warns: Bool { marks.contains { $0.tone == .warn } }
+
+    var body: some View {
+        Image(systemName: warns ? "exclamationmark.triangle.fill" : "info.circle.fill")
+            .font(.caption2)
+            .foregroundStyle(warns ? Color.signalOrange : Color.signalBlue)
+            .help(marks.map(\.text).joined(separator: "\n"))
+            .accessibilityLabel(marks.map(\.text).joined(separator: ", "))
     }
 }
 
@@ -539,8 +583,8 @@ extension AgentState {
     var tint: Color {
         switch self {
         case .new, .queued: .secondary
-        case .idle, .done, .merged, .stopped: .gray
-        case .running: .signalGreen
+        case .idle, .done, .merged, .stopped, .handedIn: .gray
+        case .running, .awaitingAgents: .signalGreen
         case .waiting: .signalOrange
         case .review: .signalPurple
         case .prOpen: .signalBlue

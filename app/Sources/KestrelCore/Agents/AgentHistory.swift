@@ -1,7 +1,8 @@
 import Foundation
 
-/// *Wat er gebeurde* beside an agent without agents of its own (Wacht.html, Fout.html): when it started and by whom,
-/// its helpers, what it asks, and how it stands now. Oldest first.
+/// *Wat er gebeurde* beside an agent (Wacht.html, Fout.html): when it started and by whom, its helpers, what it
+/// asks, and how it stands now. For a main agent also what went on with its agents: delegated, done, merged in and
+/// cleaned up, and what Kestrel told it or wrote in its conversation. Oldest first.
 public struct AgentHistory: Sendable, Equatable {
     public struct Event: Sendable, Equatable, Identifiable {
         public enum Tone: Sendable, Equatable { case plain, waiting, failed, done }
@@ -14,12 +15,33 @@ public struct AgentHistory: Sendable, Equatable {
 
     public private(set) var events: [Event]
 
-    /// `delegatedBy` is the main agent's name for a delegated agent; nil when the user started it.
+    /// - Parameters:
+    ///   - delegatedBy: the main agent's name for a delegated agent; nil when the user started it.
+    ///   - agents: the agents it delegated to, removed ones included (`AppDatabase.delegatedAgents`).
+    ///   - records: what happened at its worktree (`AppDatabase.agentEvents`): what Kestrel told it about its agents,
+    ///     and Kestrel's own lines in its conversation.
+    ///   - handover: whose move it is when it is done, for the last line.
     public init(session: Session, delegatedBy: String?, helpers: [SubagentNode], requests: [PendingRequest],
+                agents: [Worktree] = [], records: [AgentEventRecord] = [], handover: Handover = .main,
                 limit: Int = 8) {
         var events = [Event(at: session.startedAt,
                             text: delegatedBy.map { localized("Opdracht van \($0)") } ?? localized("Gestart door jou"),
                             tone: .plain)]
+        for agent in agents {
+            let name = agent.name.isEmpty ? agent.branch : agent.name
+            events.append(Event(at: agent.createdAt, text: localized("Uitbesteed: \(name)"), tone: .plain))
+            if let merged = agent.mergedIntoParentAt {
+                events.append(Event(at: merged, text: localized("Samengevoegd en opgeruimd: \(name)"), tone: .done))
+            }
+        }
+        for record in records {
+            let tone: Event.Tone = switch record.kind {
+            case .failed: .failed
+            case .conflict: .waiting
+            default: .plain
+            }
+            events.append(Event(at: record.createdAt, text: record.text, tone: tone))
+        }
         for helper in helpers where helper.kind == .agent && helper.parentId == nil {
             let name = helper.subject.isEmpty ? helper.name : helper.subject
             let model = helper.modelChoice.map { " (\($0.displayName))" } ?? ""
@@ -45,7 +67,12 @@ public struct AgentHistory: Sendable, Equatable {
                                 text: line.map { localized("Fout: \($0)") } ?? localized("Gestopt met een fout"),
                                 tone: .failed))
         case .review:
-            events.append(Event(at: session.lastActivityAt, text: localized("Klaar, wacht op jouw review"), tone: .done))
+            let text = switch handover {
+            case .main: localized("Klaar, wacht op jouw review")
+            case .delegated: localized("Klaar, wacht op samenvoegen")
+            case .awaitingAgents: localized("Klaar; het werk van zijn agents is nog niet samengevoegd")
+            }
+            events.append(Event(at: session.lastActivityAt, text: text, tone: .done))
         case .done:
             events.append(Event(at: session.endedAt ?? session.lastActivityAt, text: localized("Gearchiveerd"), tone: .done))
         default:

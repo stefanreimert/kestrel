@@ -561,6 +561,22 @@
         }
       }
     },
+    "%lld klaar voor review" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ready for review"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld klaar voor review"
+          }
+        }
+      }
+    },
     "%lld omgevingsvariabelen" : {
       "localizations" : {
         "en" : {
@@ -1385,6 +1401,22 @@
         }
       }
     },
+    "Bericht van je hoofdagent %@:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message from your main agent %@:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bericht van je hoofdagent %@:"
+          }
+        }
+      }
+    },
     "Berichten" : {
       "localizations" : {
         "en" : {
@@ -1537,6 +1569,38 @@
         }
       }
     },
+    "Botst met %@ in %lld bestanden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicts with %1$@ in %2$lld files"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botst met %1$@ in %2$lld bestanden"
+          }
+        }
+      }
+    },
+    "Botst met %@ in 1 bestand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicts with %@ in 1 file"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botst met %@ in 1 bestand"
+          }
+        }
+      }
+    },
     "Brengt niets mee" : {
       "localizations" : {
         "en" : {
@@ -1659,6 +1723,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit eerst je huidige werk."
+          }
+        }
+      }
+    },
+    "Conflict met %@ in %lld bestanden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict with %1$@ in %2$lld files"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict met %1$@ in %2$lld bestanden"
+          }
+        }
+      }
+    },
+    "Conflict met %@ in 1 bestand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict with %@ in 1 file"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict met %@ in 1 bestand"
           }
         }
       }
@@ -2801,6 +2897,38 @@
         }
       }
     },
+    "Hoofdagent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main agent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoofdagent"
+          }
+        }
+      }
+    },
+    "Hoofdagent %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Main agent %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoofdagent %@"
+          }
+        }
+      }
+    },
     "Hooguit %lld afbeeldingen per bericht." : {
       "localizations" : {
         "en" : {
@@ -2903,6 +3031,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installeert software"
+          }
+        }
+      }
+    },
+    "Is het werk meer dan een paar stappen, houd dan je takenlijst bij (TaskCreate en TaskUpdate): Kestrel toont de gebruiker daarmee hoe ver je bent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the work takes more than a few steps, keep your task list up to date (TaskCreate and TaskUpdate): Kestrel uses it to show the user how far along you are."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is het werk meer dan een paar stappen, houd dan je takenlijst bij (TaskCreate en TaskUpdate): Kestrel toont de gebruiker daarmee hoe ver je bent."
           }
         }
       }
@@ -3077,6 +3221,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You were paused. Continue where you left off."
+          }
+        }
+      }
+    },
+    "Jij" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jij"
           }
         }
       }
@@ -3293,6 +3453,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klaar, wacht op jouw review"
+          }
+        }
+      }
+    },
+    "Klaar, wacht op samenvoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done, waiting to be merged in"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klaar, wacht op samenvoegen"
+          }
+        }
+      }
+    },
+    "Klaar; het werk van zijn agents is nog niet samengevoegd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done; the work of its agents is not merged in yet"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klaar; het werk van zijn agents is nog niet samengevoegd"
           }
         }
       }
@@ -3957,6 +4149,22 @@
         }
       }
     },
+    "Samengevoegd en opgeruimd: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merged in and cleaned up: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samengevoegd en opgeruimd: %@"
+          }
+        }
+      }
+    },
     "Schrijf het dagrapport: wat is vandaag klaar gekomen, wat wacht op de gebruiker, wat kostte het (geschat) en wat valt op. Kort, met kopjes Klaar, Wacht, Kosten." : {
       "localizations" : {
         "en" : {
@@ -4281,6 +4489,22 @@
         }
       }
     },
+    "Uitbesteed: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delegated: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitbesteed: %@"
+          }
+        }
+      }
+    },
     "Uitgecheckt in %@" : {
       "localizations" : {
         "en" : {
@@ -4507,6 +4731,22 @@
         }
       }
     },
+    "Werk bij agents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work with agents"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werk bij agents"
+          }
+        }
+      }
+    },
     "Werk deze branch bij met %@." : {
       "localizations" : {
         "en" : {
@@ -4709,6 +4949,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "agent van %@"
+          }
+        }
+      }
+    },
+    "agents klaar, nog niet samengevoegd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agents done, not merged in yet"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agents klaar, nog niet samengevoegd"
           }
         }
       }
@@ -5261,6 +5517,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "klaar, wacht op jouw review"
+          }
+        }
+      }
+    },
+    "klaar, wacht op samenvoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "done, waiting to be merged in"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "klaar, wacht op samenvoegen"
           }
         }
       }

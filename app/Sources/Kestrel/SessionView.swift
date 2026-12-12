@@ -27,6 +27,15 @@ struct SessionView: View {
         return worktree
     }
 
+    /// The main agent, when this is the conversation it started with `delegate`: its first message is the
+    /// assignment, not something you typed.
+    private var assignedBy: MessageSender? {
+        guard let worktree, let parent = worktree.parentWorktreeId,
+              manager?.sessions(worktreeId: session.worktreeId).min(by: { $0.startedAt < $1.startedAt })?.id == session.id
+        else { return nil }
+        return .mainAgent(model.workspace.node(worktreeId: parent)?.title)
+    }
+
     /// Below this width the side column stays away, so the conversation keeps its room.
     private static let sideColumnMinWidth: CGFloat = 740
 
@@ -61,7 +70,7 @@ struct SessionView: View {
                             SessionLogsView(session: session, runtime: runtime)
                         } else {
                             ConversationView(runtime: runtime, session: session, worktreePath: worktree?.path ?? "",
-                                             openTerminal: { tab = .terminal })
+                                             openTerminal: { tab = .terminal }, assignedBy: assignedBy)
                             Composer(session: session, runtime: runtime, worktreeGone: liveWorktree == nil)
                         }
                     case .changes:
@@ -266,7 +275,8 @@ private struct AgentHeader: View {
                     if let number = worktree.prNumber, worktree.status == .prOpen,
                        let url = worktree.prUrl.flatMap(URL.init(string:)) {
                         Button("PR #\(number) openen") { NSWorkspace.shared.open(url) }
-                    } else if session.status == .review {
+                    } else if node?.state == .review {
+                        // Only once its agents are merged in: until then the menu still has it.
                         Button("Commit en PR…", action: commitAndPR)
                             .buttonStyle(.borderedProminent)
                     }
@@ -307,7 +317,7 @@ private struct AgentHeader: View {
         .help("Meer")
     }
 
-    /// "Sonnet · high · 42 min · worktree valuta-omrekening · poort 3002".
+    /// "Sonnet · high · 42 min · worktree valuta-omrekening · poort 3002 · geschat $1,20".
     private var meta: String {
         var parts = [session.effort.map { "\(session.model.shortName) · \($0.rawValue)" } ?? session.model.shortName]
         parts.append(Format.age(since: session.startedAt))
@@ -315,7 +325,20 @@ private struct AgentHeader: View {
             parts.append(String(localized: "worktree \(URL(fileURLWithPath: worktree.path).lastPathComponent)"))
             if let port = worktree.port { parts.append(String(localized: "poort \(String(port))")) }
         }
+        if let cost { parts.append(cost) }
         return parts.joined(separator: " · ")
+    }
+
+    /// What the agent cost so far, estimated as in Gebruik; for a main agent also with its agents.
+    private var cost: String? {
+        guard let worktreeId = worktree?.id else { return nil }
+        let own = model.costs.worktree(worktreeId)
+        let agents = model.costs.delegated(of: worktreeId)
+        guard own + agents > 0 else { return nil }
+        if agents > 0 {
+            return String(localized: "geschat \(Money.format(own)), met agents \(Money.format(own + agents))")
+        }
+        return String(localized: "geschat \(Money.format(own))")
     }
 }
 
@@ -338,7 +361,7 @@ struct StateChip: View {
 
     private var tint: Color {
         switch state {
-        case .idle, .done, .merged, .stopped, .new, .queued: .secondary
+        case .idle, .done, .merged, .stopped, .new, .queued, .handedIn: .secondary
         default: state.tint
         }
     }
@@ -346,7 +369,7 @@ struct StateChip: View {
 
 // MARK: - Side column
 
-/// Beside *Claude*: its agents (or what happened), the dev server and the pull request.
+/// Beside *Claude*: what stands out, its agents, its task list, what happened, the dev server and the pull request.
 private struct AgentSideColumn: View {
     var session: Session
     var worktree: Worktree?
@@ -360,12 +383,16 @@ private struct AgentSideColumn: View {
         let delegated = rows.contains { if case .agent = $0.row.item { true } else { false } }
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                if let worktree, worktree.status != .removed, AgentSignalsBox.hasSomething(worktree, model: model) {
+                    SideBox { AgentSignalsBox(worktree: worktree) }
+                }
                 if !rows.isEmpty {
                     SideBox { TheirAgents(rows: rows) }
                 }
-                if !delegated {
-                    SideBox { HistoryList(session: session, mainAgent: mainAgentName(workspace)) }
+                if let tasks = model.sessions?.runtime(session.id ?? -1)?.conversation.tasks, !tasks.isEmpty {
+                    SideBox { TaskListBox(tasks: tasks) }
                 }
+                SideBox { HistoryList(session: session, worktree: worktree, mainAgent: mainAgentName(workspace)) }
                 if let worktree, worktree.status != .removed {
                     SideBox { DevServerBox(worktree: worktree) }
                     SideBox { PullRequestBox(session: session, worktree: worktree, hasAgents: delegated) }
@@ -468,18 +495,105 @@ private struct TheirAgents: View {
     }
 }
 
-/// *Wat er gebeurde*: when it started, its helpers, what it asks and how it stands.
+/// *Signalen*: what Toezicht saw at this agent, how far it is behind and what conflicts, with the buttons to bring
+/// it up to date. Only there when there is something.
+private struct AgentSignalsBox: View {
+    var worktree: Worktree
+
+    @Environment(AppModel.self) private var model
+
+    /// Something to show: a signal of Toezicht, a conflict, commits to catch up with, or a worktree that cannot be read.
+    static func hasSomething(_ worktree: Worktree, model: AppModel) -> Bool {
+        let id = worktree.id ?? -1
+        if !supervision(id, model: model).isEmpty { return true }
+        guard let signals = model.signalMonitor?.signals[worktree.repoId], let item = signals.worktree(id) else { return false }
+        return item.error != nil || item.behind > 0 || signals.hasConflict(id)
+    }
+
+    static func supervision(_ worktreeId: Int64, model: AppModel) -> [SignalRecord] {
+        AgentMarks.signals(about: worktreeId, in: model.supervisor?.openSignals ?? [], sessions: model.sessions?.sessions ?? [])
+    }
+
+    var body: some View {
+        let id = worktree.id ?? -1
+        SideHeading(title: "Signalen", trailing: nil)
+        ForEach(Self.supervision(id, model: model)) { signal in
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Circle().fill(signal.tone == .warn ? Color.signalOrange : Color.signalBlue).frame(width: 7, height: 7)
+                    Text(signal.title).font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                }
+                Text(signal.text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button("Gezien") { model.supervisor?.dismiss(signal) }
+                    .controlSize(.small)
+                    .help("Haal dit signaal weg; Toezicht meldt het opnieuw als het weer gebeurt")
+            }
+        }
+        if let signals = model.signalMonitor?.signals[worktree.repoId], let item = signals.worktree(id) {
+            if let error = item.error {
+                Text(error).font(.caption).foregroundStyle(Color.signalRed)
+            } else if item.behind > 0 || signals.hasConflict(id) {
+                if item.behind > 0 {
+                    Text(item.behind == 1 ? "1 commit achter op \(signals.baseName)" : "\(item.behind) commits achter op \(signals.baseName)")
+                        .font(.callout)
+                }
+                if signals.hasConflict(id) {
+                    SignalList(worktreeId: id, signals: signals)
+                }
+                SignalActions(worktree: worktree, base: model.repo(id: worktree.repoId)?.defaultBranch ?? "main",
+                              alignment: .leading)
+                    .controlSize(.small)
+            }
+        }
+    }
+}
+
+/// *Taken*: Claude's own task list in this conversation, with how far it is.
+private struct TaskListBox: View {
+    var tasks: TaskList
+
+    var body: some View {
+        SideHeading(title: "Taken", trailing: tasks.progress?.label)
+        ForEach(tasks.items) { item in
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: symbol(item.status))
+                    .font(.caption)
+                    .foregroundStyle(item.status == .pending ? Color.secondary : Color.signalGreen)
+                Text(item.subject)
+                    .font(.callout)
+                    .fontWeight(item.status == .inProgress ? .medium : .regular)
+                    .foregroundStyle(item.status == .completed ? Color.secondary : Color.primary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func symbol(_ status: TaskList.Item.Status) -> String {
+        switch status {
+        case .pending: "circle"
+        case .inProgress: "circle.lefthalf.filled"
+        case .completed: "checkmark.circle.fill"
+        }
+    }
+}
+
+/// *Wat er gebeurde*: when it started, its helpers and its agents, what it asks and how it stands.
 private struct HistoryList: View {
     var session: Session
+    var worktree: Worktree?
     var mainAgent: String?
 
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let id = session.id ?? -1
+        let story = model.story(of: worktree)
         let history = AgentHistory(session: session, delegatedBy: mainAgent,
                                    helpers: model.sessions?.agentTree(id).nodes ?? [],
-                                   requests: model.sessions?.runtime(id)?.pending ?? [])
+                                   requests: model.sessions?.runtime(id)?.pending ?? [],
+                                   agents: story.agents, records: story.records, handover: story.handover,
+                                   limit: story.agents.isEmpty && story.records.isEmpty ? 8 : 14)
         SideHeading(title: "Wat er gebeurde", trailing: nil)
         ForEach(history.events) { event in
             HStack(alignment: .firstTextBaseline, spacing: 8) {

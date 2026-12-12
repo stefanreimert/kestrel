@@ -199,7 +199,21 @@ public final class SessionManager {
         runtime.agentTree = AgentTree(restoring: ((try? database.agentRuns(sessionId: id)) ?? []).map(\.node))
         savedAgentTrees[id] = nil
         guard session.cliStarted, let url = transcriptURL(for: session) else { return }
-        runtime.conversation = Conversation.from(transcript: TranscriptReader.read(url))
+        runtime.conversation = Conversation.from(transcript: TranscriptReader.read(url), notices: keptNotices(for: session))
+    }
+
+    /// Kestrel's own lines in the conversation of a session, kept in the database: Claude Code's transcript does not
+    /// have them.
+    private func keptNotices(for session: Session) -> [(at: Date, text: String)] {
+        ((try? database.agentEvents(worktreeId: session.worktreeId)) ?? [])
+            .filter { $0.kind == .notice && $0.createdAt >= session.startedAt }
+            .map { ($0.createdAt, $0.text) }
+    }
+
+    private func keepNotice(_ text: String, worktreeId: Int64) {
+        let now = Date()
+        _ = try? database.insert(AgentEventRecord(worktreeId: worktreeId, kind: .notice, text: text, createdAt: now,
+                                                  deliveredAt: now))
     }
 
     /// The subagents and background commands of a session: live once its runtime has loaded, otherwise as saved.
@@ -392,14 +406,15 @@ public final class SessionManager {
         for continuation in waiters.values { continuation.resume(returning: text) }
     }
 
-    /// A line in the conversation of the worktree's open sessions, e.g. that Kestrel merged the base branch in.
-    /// Only for this run of the app: the conversation is rebuilt from Claude Code's transcript.
+    /// A line in the conversation of the worktree's open sessions, e.g. that Kestrel merged the base branch in. It
+    /// is kept, so it is still there when the conversation is rebuilt from Claude Code's transcript after a restart,
+    /// and it shows in *Wat er gebeurde*.
     public func addNotice(_ text: String, worktreeId: Int64) {
-        for session in sessions(worktreeId: worktreeId) where session.status != .done {
-            guard let id = session.id else { continue }
-            prepare(id)
-            runtimeFor(id).conversation.appendNotice(.info(text))
-        }
+        let open = sessions(worktreeId: worktreeId).filter { $0.status != .done }.compactMap(\.id)
+        // Load first: a conversation that loads after the notice is kept would get it twice.
+        for id in open { prepare(id) }
+        keepNotice(text, worktreeId: worktreeId)
+        for id in open { runtimeFor(id).conversation.appendNotice(.info(text)) }
     }
 
     /// Ends the current turn; the process stays, so you can type on (⌘.).
@@ -424,6 +439,8 @@ public final class SessionManager {
             s.pause = pause
             s.status = .waiting
         }
+        prepare(id)
+        keepNotice(localized("Gepauzeerd: \(pause.text)"), worktreeId: session.worktreeId)
         if let runtime = runtimes[id] {
             runtime.conversation.appendNotice(.info(localized("Gepauzeerd: \(pause.text)")))
             runtime.log.add(.system, localized("gepauzeerd: \(pause.text)"))
@@ -442,6 +459,8 @@ public final class SessionManager {
             s.pause = nil
             if runtime.pending.isEmpty { s.status = .idle }
         }
+        prepare(id)
+        keepNotice(localized("Hervat."), worktreeId: session.worktreeId)
         runtime.conversation.appendNotice(.info(localized("Hervat.")))
         runtime.log.add(.system, localized("hervat"))
         if let message, !message.trimmed.isEmpty {
@@ -1134,9 +1153,16 @@ public final class SessionManager {
             guard runtime.turnNumber == turn, !runtime.isWorking,
                   let current = self.session(id), current.status == .running else { return }
             update(id) { $0.status = status }
-            if status == .review { onAttention?(.review(sessionId: id)) }
+            if status == .review, reviewIsYours(worktree) { onAttention?(.review(sessionId: id)) }
             pump()
         }
+    }
+
+    /// Whether a finished turn with changes is for the user to review: only at a main agent with none of its agents
+    /// still out (`Handover`). A delegated agent's work goes to its main agent, who hears it from `AgentEvents`.
+    private func reviewIsYours(_ worktree: Worktree) -> Bool {
+        let worktrees = (try? database.worktrees(repoId: worktree.repoId)) ?? [worktree]
+        return Handovers(worktrees).of(worktree) == .main
     }
 
     private func reviewStatus(_ worktree: Worktree) async -> SessionStatus {

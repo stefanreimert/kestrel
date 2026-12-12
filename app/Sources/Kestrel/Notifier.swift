@@ -250,9 +250,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         return String(localized: "\(names.prefix(2).joined(separator: ", ")) en \(names.count - 2) meer")
     }
 
-    /// The number of waiting requests on the Dock icon.
+    /// On the Dock icon: what an agent stands still for, the same number as *Voor jou*, the status line and the
+    /// menu bar.
     func updateBadge() {
-        let count = model?.sessions?.openRequests.count ?? 0
+        let count = model?.workspace.blocking.count ?? 0
         NSApp?.dockTile.badgeLabel = count > 0 ? String(count) : nil
     }
 

@@ -126,6 +126,27 @@ final class SessionHarness {
         await h.manager.shutdown()
     }
 
+    @Test func aReviewIsOnlyYoursAtAMainAgentWithNothingOut() async throws {
+        let h = try await SessionHarness(fixture: basic, worktreeCount: 3)
+        // feat-1 is an agent of feat-0; feat-2 stands on its own.
+        var agent = h.worktrees[1]
+        agent.parentWorktreeId = h.worktrees[0].id
+        try h.database.update(agent)
+        for worktree in h.worktrees {
+            try "nieuw\n".write(to: worktree.url.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
+        }
+        var reviews: [Int64] = []
+        h.manager.onAttention = { if case .review(let id) = $0 { reviews.append(id) } }
+        let main = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "hoi", model: .haiku).id!
+        let delegated = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "hoi", model: .haiku).id!
+        let alone = try h.manager.startSession(worktreeId: h.worktrees[2].id!, prompt: "hoi", model: .haiku).id!
+        try await h.wait("review") { [main, delegated, alone].allSatisfy { h.status($0) == .review } }
+        // All three have changes, but only the agent on its own is for you: the delegated agent hands in to its main
+        // agent, and that one still has an agent out.
+        #expect(reviews == [alone])
+        await h.manager.shutdown()
+    }
+
     @Test func queueRespectsMaxParallel() async throws {
         let h = try await SessionHarness(fixture: basic, environment: ["FAKE_CLAUDE_DELAY": "0.15"], maxParallel: 1, worktreeCount: 2)
         let first = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku).id!

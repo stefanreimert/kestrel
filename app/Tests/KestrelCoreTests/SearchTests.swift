@@ -103,6 +103,20 @@ struct SearchTests {
         #expect(titles(results, .work) == ["Vertraging live tonen"])
     }
 
+    @Test func aProjectTellsWhatWaitsAndWhatIsReadyForReviewApart() {
+        var s = WorkspaceSnapshot()
+        s.projects = [Project(id: 1, name: "Busmaatschappij")]
+        s.repos = [repo(1, "bus")]
+        s.projectOfRepo = [1: 1]
+        s.worktrees = [worktree(100, branch: "feat/a", minutes: 1), worktree(101, branch: "feat/b", minutes: 2),
+                       worktree(102, branch: "feat/c", minutes: 3)]
+        s.sessions = [session(1, worktree: 100, title: "A", status: .failed, minutes: 1),
+                      session(2, worktree: 101, title: "B", status: .review, minutes: 2),
+                      session(3, worktree: 102, title: "C", status: .review, minutes: 3)]
+        let results = SearchIndex(Workspace(s)).search("busmaat")
+        #expect(results.first { $0.section == .places }?.detail == "1 repo · 3 agents · 1 wacht op jou · 2 klaar voor review")
+    }
+
     @Test func generalActionsMatchByName() {
         let index = SearchIndex(workspace())
         #expect(titles(index.search("pauz"), .actions) == ["Alle agents pauzeren"])
