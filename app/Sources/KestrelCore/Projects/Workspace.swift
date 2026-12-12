@@ -193,7 +193,9 @@ public struct Workspace: Sendable {
     public let snapshot: WorkspaceSnapshot
     /// Projects by name.
     public let projects: [ProjectBranch]
-    /// Everything in *Voor jou*, oldest first: what waits on you and what is ready for review.
+    /// Everything in *Voor jou*: first what an agent stands still for, then what is ready for review, each oldest
+    /// first. *Voor jou*, J, ⌘3 and the menu bar all walk it in this order, so an old review never comes before a
+    /// fresh question.
     public let waiting: [WaitingItem]
     /// *Wacht op jou*: questions, approvals, plans, paused and failed agents. An agent stands still until you act.
     /// This is the one number of the status line, *Voor jou*, the menu bar and the Dock.
@@ -404,7 +406,7 @@ private struct Builder {
                                   since: session.lastActivityAt, sessionId: sessionId))
             }
         }
-        return items.sorted { ($0.since, $0.id) < ($1.since, $1.id) }
+        return items.sorted { ($0.kind.isBlocking ? 0 : 1, $0.since, $0.id) < ($1.kind.isBlocking ? 0 : 1, $1.since, $1.id) }
     }
 
     func item(_ kind: WaitingItem.Kind, _ reference: WaitingItem.Reference, _ owner: AgentNode, detail: String,

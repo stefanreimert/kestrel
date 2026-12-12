@@ -82,7 +82,7 @@ struct WorkspaceTests {
         #expect(workspace.busyCount(workspace.project(2)?.nodes ?? []) == 0)
     }
 
-    @Test func waitingIsOldestFirst() throws {
+    @Test func whatBlocksAnAgentComesBeforeTheReviewsEachOldestFirst() throws {
         var s = busy()
         s.requests = [
             request(1, session: 2, tool: "Bash", input: .object(["command": .string("npm install x")]), minutes: 20),
@@ -91,9 +91,11 @@ struct WorkspaceTests {
             ])])]), minutes: 8),
         ]
         let workspace = Workspace(s)
-        #expect(workspace.waiting.map(\.kind) == [.review, .question, .approval])
-        #expect(workspace.waiting.map(\.detail) == ["fix/delay", "Welke diensten?", "npm install x"])
-        #expect(workspace.waiting.map(\.nodeId) == ["feature-101", "feature-200", "feature-100"])
+        // The review is the oldest, but nothing stands still for it: the question and the approval come first.
+        #expect(workspace.waiting.map(\.kind) == [.question, .approval, .review])
+        #expect(workspace.waiting.map(\.detail) == ["Welke diensten?", "npm install x", "fix/delay"])
+        #expect(workspace.waiting.map(\.nodeId) == ["feature-200", "feature-100", "feature-101"])
+        #expect(workspace.waiting == workspace.blocking + workspace.reviews)
         #expect(workspace.waiting(projectId: 1).count == 2)
         #expect(workspace.waiting(projectId: 2).map(\.kind) == [.question])
     }

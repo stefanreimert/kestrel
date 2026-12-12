@@ -3,7 +3,7 @@ import Testing
 @testable import KestrelCore
 
 /// The left column of the main screen (PLAN, fase 7 herzien, task 1): main agent › delegated agent › helper, the
-/// filters, *Klaar inklappen*, the search field and the counts.
+/// filters, *Klaar verbergen*, the search field and the counts.
 struct MainTreeTests {
     let start = Date(timeIntervalSince1970: 1_800_000_000)
 
