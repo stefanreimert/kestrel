@@ -4,7 +4,7 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
-- De repository heet nu `stefanreimert/kestrel` (was `kestrel`). Handleiding, README en `scripts/bootstrap.sh`
+- De repository heet nu `stefanreimert/kestrel`. Handleiding, README en `scripts/bootstrap.sh`
   wijzen ernaar. Een bestaande kloon werkt via de doorverwijzing van GitHub; `git remote set-url origin
   git@github.com:stefanreimert/kestrel.git` zet hem om.
 
