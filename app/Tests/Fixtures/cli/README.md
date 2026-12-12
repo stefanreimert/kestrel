@@ -10,6 +10,9 @@ en conclusies: [docs/NOTES.md](../../../../docs/NOTES.md).
   (`decision`) dat de proefbridge gaf. Regels met `rpc` loggen een binnenkomend verzoek; regels met `call`
   een `tools/call` met het antwoord.
 - Opgeschoond: paden zijn `/tmp/kestrel-probe/…` en `/Users/user`, e-mailadressen `user@example.com`.
+  De connectors van het account in `init` zijn vervangen: in `mcp_servers` staat per status één
+  `claude.ai Example…`, in `tools` één `mcp__claude_ai_Example__read`. Doe dat ook bij een nieuwe opname;
+  `StreamEventTests` bewaakt het.
   Session-ID's, tool-ID's en de handtekeningen van denkblokken zijn echt (geen geheimen).
 
 Elke run startte met:

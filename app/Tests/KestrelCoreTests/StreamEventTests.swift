@@ -19,6 +19,24 @@ import Testing
         #expect(!results.isEmpty, "\(name): every recorded run ends a turn")
     }
 
+    /// The recordings are public. The connectors of the account they were recorded with (`claude.ai …` in
+    /// `mcp_servers`, their `mcp__claude_ai_…` tools) are replaced by stand-ins before a recording is committed.
+    @Test func recordingsNameNoConnectorsOfAnAccount() {
+        let standIns = ["\"claude.ai ": "Example", "\"mcp__claude_ai_": "Example__"]
+        let files = FileManager.default.enumerator(at: Fixtures.directory, includingPropertiesForKeys: nil)
+        var standInsSeen = 0
+        while let file = files?.nextObject() as? URL {
+            guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
+            for (prefix, standIn) in standIns {
+                let named = text.components(separatedBy: prefix).dropFirst()
+                let real = named.filter { !$0.hasPrefix(standIn) }.map { prefix + $0.prefix(24) }
+                #expect(real.isEmpty, "\(file.lastPathComponent) names \(real)")
+                standInsSeen += named.count - real.count
+            }
+        }
+        #expect(standInsSeen > 0)
+    }
+
     @Test func backgroundTasksComeAndGo() throws {
         let lists = try Fixtures.lines("background-agent.jsonl").compactMap { line -> [BackgroundTaskInfo]? in
             if case .backgroundTasks(let tasks) = StreamEvent.decode(line).event { return tasks }
