@@ -154,13 +154,105 @@ struct MainTreeTests {
         #expect(try #require(tree.row(id: MainTree.helperRowId(sessionId: 2, taskId: "b"))).line == "Read src/a.ts")
     }
 
-    @Test func whenItsAgentsAreDoneItWaitsForYourMessage() throws {
+    @Test func whenItsAgentsAreDoneTheirWorkIsNotMergedYet() throws {
         var s = snapshot()
         s.sessions = s.sessions.map { var session = $0; if session.id == 2 || session.id == 3 { session.status = .idle }; return session }
         s.working = []
         s.requests = []
         let tree = MainTree(workspace: Workspace(s), helpers: [:])
-        #expect(try #require(tree.row(id: "feature-10")).line == "wacht op je bericht")
+        let valuta = try #require(tree.row(id: "feature-10"))
+        #expect(valuta.state == .awaitingAgents)
+        #expect(valuta.line == "agents klaar, nog niet samengevoegd")
+        // Once they are merged in and cleaned up, it is back to you.
+        s.worktrees.removeAll { $0.parentWorktreeId == 10 }
+        let after = MainTree(workspace: Workspace(s), helpers: [:])
+        #expect(try #require(after.row(id: "feature-10")).line == "wacht op je bericht")
+    }
+
+    // MARK: Who reviews (Besluiten, *Review alleen waar het hoort*)
+
+    /// Valuta and its two agents all finished a turn with changes.
+    func allDone() -> WorkspaceSnapshot {
+        var s = snapshot()
+        s.sessions = s.sessions.map { var session = $0; if [1, 2, 3].contains(session.id) { session.status = .review }; return session }
+        s.working = []
+        s.requests = []
+        return s
+    }
+
+    @Test func aDelegatedAgentHandsItsWorkToItsMainAgent() throws {
+        let workspace = Workspace(allDone())
+        let tree = MainTree(workspace: workspace, helpers: [:])
+        let koersen = try #require(tree.row(id: "feature-11"))
+        #expect(koersen.state == .handedIn)
+        #expect(koersen.line == "klaar, wacht op samenvoegen")
+        // Not yours to review, and neither is the main agent while their work is not in its branch.
+        #expect(workspace.reviews.isEmpty)
+        #expect(workspace.waiting.allSatisfy { $0.nodeId == "feature-20" })
+        let valuta = try #require(tree.row(id: "feature-10"))
+        #expect(valuta.state == .awaitingAgents)
+        #expect(valuta.line == "agents klaar, nog niet samengevoegd")
+        #expect(valuta.below == TreeCounts(done: 2))
+        #expect(tree.projects[1].counts.reviews == 0)
+    }
+
+    @Test func aMainAgentIsForReviewOnceItsAgentsAreMergedIn() throws {
+        var s = allDone()
+        // Koersen is merged in and cleaned up; Euro still stands.
+        s.worktrees.removeAll { $0.id == 11 }
+        #expect(Workspace(s).reviews.isEmpty)
+        s.worktrees.removeAll { $0.id == 12 }
+        let workspace = Workspace(s)
+        #expect(workspace.reviews.map(\.nodeId) == ["feature-10"])
+        let tree = MainTree(workspace: workspace, helpers: [:])
+        let valuta = try #require(tree.row(id: "feature-10"))
+        #expect(valuta.state == .review)
+        #expect(valuta.line == "klaar, wacht op jouw review")
+        #expect(tree.projects[1].counts.reviews == 1)
+    }
+
+    @Test func whileAnAgentStillWorksTheMainAgentWaitsOnIt() throws {
+        var s = allDone()
+        s.sessions[1].status = .running
+        s.working = [2]
+        let tree = MainTree(workspace: Workspace(s), helpers: [:])
+        let valuta = try #require(tree.row(id: "feature-10"))
+        #expect(valuta.state == .awaitingAgents)
+        #expect(valuta.line == "wacht op zijn agents")
+        // An agent that asks you something is not done either.
+        s.sessions[1].status = .waiting
+        s.working = []
+        #expect(try #require(MainTree(workspace: Workspace(s), helpers: [:]).row(id: "feature-10")).line == "wacht op zijn agents")
+    }
+
+    @Test func aDelegatedAgentWithoutItsMainAgentStandsOnItsOwn() throws {
+        var s = allDone()
+        s.worktrees.removeAll { $0.id == 10 }
+        let workspace = Workspace(s)
+        #expect(workspace.node(worktreeId: 11)?.state == .review)
+        #expect(Set(workspace.reviews.map(\.nodeId)) == ["feature-11", "feature-12"])
+    }
+
+    // MARK: Time and progress
+
+    @Test func theTimeIsHowLongTheTurnRunsOrSinceItLastDidSomething() throws {
+        var s = snapshot()
+        s.turnStarted = [2: at(40)]
+        s.sessions[0].lastActivityAt = at(30)
+        let tree = tree(snapshot: s)
+        // Koersen was made at 5 and works since 40; Valuta's last turn ended at 30.
+        #expect(try #require(tree.row(id: "feature-11")).trailing == .since(at(40)))
+        #expect(try #require(tree.row(id: "feature-10")).trailing == .since(at(30)))
+    }
+
+    @Test func aRowCarriesProgressAndMarks() throws {
+        var s = snapshot()
+        s.progress = [2: TaskProgress(done: 3, total: 7)]
+        s.marks = [11: [AgentMark(kind: .conflict, tone: .warn, text: "Conflict met main in 2 bestanden")]]
+        let koersen = try #require(tree(snapshot: s).row(id: "feature-11")?.node)
+        #expect(koersen.progress?.label == "3/7")
+        #expect(koersen.marks.map(\.text) == ["Conflict met main in 2 bestanden"])
+        #expect(try #require(tree(snapshot: s).row(id: "feature-12")?.node).progress == nil)
     }
 
     @Test func aHelperThatAsksWaitsForYou() throws {
@@ -219,7 +311,9 @@ struct MainTreeTests {
         #expect(export.state == .review)
         #expect(export.line == "klaar, wacht op jouw review")
         #expect(!export.canAnswer)
-        #expect(tree.projects[1].counts.waiting == 2)
+        // A review is not something an agent stands still for: it has its own count.
+        #expect(tree.projects[1].counts.waiting == 1)
+        #expect(tree.projects[1].counts.reviews == 1)
         #expect(self.tree(TreeOptions(filter: .waiting), snapshot: s).rows.map(\.title) == ["iOS", "Valuta", "Euro", "Export"])
     }
 
@@ -278,5 +372,9 @@ struct MenuBarListTests {
         let summary = MenuBarSummary(Workspace(snapshot), cost: { _ in 0 })
         #expect(summary.done.map(\.title) == ["Export"])
         #expect(!summary.forYou.contains { $0.kind == .review })
+        // The number on the icon is what an agent stands still for: Euro's question and the failed iOS, not the review.
+        #expect(summary.waitingCount == 2)
+        #expect(summary.badge == "2")
+        #expect(summary.reviewCount == 1)
     }
 }

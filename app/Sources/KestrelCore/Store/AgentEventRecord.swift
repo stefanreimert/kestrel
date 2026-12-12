@@ -2,7 +2,9 @@ import Foundation
 import GRDB
 
 /// Something that happened to the agents of a main agent, kept until Kestrel has told him in a message (spec,
-/// *Hoofdagent en uitbestede agents*, step 3). Stored, so nothing is lost when the app restarts.
+/// *Hoofdagent en uitbestede agents*, step 3). Stored, so nothing is lost when the app restarts. Once told it stays,
+/// for *Wat er gebeurde* beside the agent. A `notice` is a line Kestrel wrote in a worktree's conversation: it is
+/// never sent to the agent and only kept, so the line is still there after a restart.
 public struct AgentEventRecord: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public enum Kind: String, Codable, Sendable, CaseIterable {
         /// A turn of one of his agents ended.
@@ -17,6 +19,9 @@ public struct AgentEventRecord: Codable, Hashable, Sendable, Identifiable, Fetch
         case ci
         /// His pull request was merged or closed.
         case pullRequest
+        /// A line of Kestrel in the conversation of this worktree's agent ("Kestrel heeft main gemerged"). Stored as
+        /// told (`deliveredAt` set), so it never goes out in a message.
+        case notice
     }
 
     public var id: Int64?
@@ -58,6 +63,16 @@ extension AppDatabase {
         try writer.read { db in
             try AgentEventRecord
                 .filter(Column("worktreeId") == worktreeId && Column("deliveredAt") == nil)
+                .order(Column("createdAt"), Column("id"))
+                .fetchAll(db)
+        }
+    }
+
+    /// Everything that happened at a worktree, told or not, with Kestrel's notices, oldest first.
+    public func agentEvents(worktreeId: Int64) throws -> [AgentEventRecord] {
+        try writer.read { db in
+            try AgentEventRecord
+                .filter(Column("worktreeId") == worktreeId)
                 .order(Column("createdAt"), Column("id"))
                 .fetchAll(db)
         }

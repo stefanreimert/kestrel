@@ -70,7 +70,7 @@ public final class AgentHost: SessionHost {
             worktree en branch op. Maakten twee agents toch hetzelfde, houd dan één versie over.
             Hulpagents (de tool Agent) mag je ook gebruiken; die werken in jouw worktree. Aan het eind komt er één pull \
             request van jouw branch; die maakt de gebruiker in Kestrel.
-            """)
+            """) + "\n" + taskListLine
     }
 
     static func delegatedRole(worktree: Worktree, parentBranch: String?) -> String {
@@ -83,6 +83,14 @@ public final class AgentHost: SessionHost {
             komt, noem het dan in je laatste antwoord: zo ziet de hoofdagent of een andere agent hetzelfde maakte.
             Besteed zelf niets uit en maak geen pull request. Hulpagents (de tool Agent) mag je gebruiken; die werken in \
             jouw worktree.
+            """) + "\n" + taskListLine
+    }
+
+    /// Asks an agent to keep Claude Code's task list for work of more than a few steps: Kestrel shows how far it is.
+    static var taskListLine: String {
+        localized("""
+            Is het werk meer dan een paar stappen, houd dan je takenlijst bij (TaskCreate en TaskUpdate): Kestrel toont \
+            de gebruiker daarmee hoe ver je bent.
             """)
     }
 
@@ -153,7 +161,9 @@ public final class AgentHost: SessionHost {
                 guard let target = mainSession(of: agent, in: sessions)?.id else {
                     return .error(localized("\(agent.name) heeft geen sessie meer."))
                 }
-                sessions.send(text, to: target)
+                // Under a line that says who it is from: to the agent it is otherwise a message like yours.
+                let sender = main.name.isEmpty ? main.branch : main.name
+                sessions.send(MessageSender.fromMainAgent(text, name: sender), to: target)
                 return MCPToolServer.ToolResult(localized("Verstuurd naar \(agent.name)."))
             case "stop_agent":
                 for running in sessions.sessions(worktreeId: agent.id!) where running.status != .done {

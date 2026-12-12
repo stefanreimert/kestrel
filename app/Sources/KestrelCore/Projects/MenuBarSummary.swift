@@ -1,7 +1,7 @@
 import Foundation
 
-/// What the menu bar panel shows (Menubalk.dc.html; PLAN, fase 10 task 1): what waits for you, oldest first, and per
-/// agent how many agents work on it and what it cost so far.
+/// What the menu bar panel shows (Menubalk.dc.html; PLAN, fase 10 task 1): what waits on you and what is ready for
+/// review, oldest first, and per agent how many agents work on it and what it cost so far.
 public struct MenuBarSummary: Sendable {
     public struct Busy: Identifiable, Sendable, Hashable {
         /// The agent's node in the tree.
@@ -14,11 +14,16 @@ public struct MenuBarSummary: Sendable {
         public var id: String { nodeId }
     }
 
-    /// At most this many waiting items and busy rows; the rest is in Kestrel.
+    /// At most this many waiting items, reviews and busy rows; the rest is in Kestrel.
     public static let limit = 6
 
+    /// *Wacht op jou*: the first few things an agent stands still for.
     public var waiting: [WaitingItem]
+    /// All of them: the number on the icon, the same one as *Voor jou* and the status line (`Workspace.blocking`).
     public var waitingCount: Int
+    /// *Klaar voor review*: the first few, and how many there are.
+    public var reviews: [WaitingItem]
+    public var reviewCount: Int
     public var busy: [Busy]
     /// Agents at work, as in the status line.
     public var busyAgents: Int
@@ -27,8 +32,10 @@ public struct MenuBarSummary: Sendable {
     ///   - cost: the estimated cost of an agent.
     ///   - subagents: running subagents per session id.
     public init(_ workspace: Workspace, cost: (AgentNode) -> Double, subagents: [Int64: Int] = [:]) {
-        waitingCount = workspace.waiting.count
-        waiting = Array(workspace.waiting.prefix(Self.limit))
+        waitingCount = workspace.blocking.count
+        waiting = Array(workspace.blocking.prefix(Self.limit))
+        reviewCount = workspace.reviews.count
+        reviews = Array(workspace.reviews.prefix(Self.limit))
         busyAgents = workspace.busyCount
         var busy: [Busy] = []
         for node in workspace.projects.flatMap(\.nodes) {
@@ -41,7 +48,8 @@ public struct MenuBarSummary: Sendable {
         self.busy = Array(busy.prefix(Self.limit))
     }
 
-    /// The count on the menu bar icon: what waits for you, or nothing.
+    /// The count on the menu bar icon: what waits on you, or nothing. A review does not count: nothing stands still
+    /// for it.
     public var badge: String? { waitingCount > 0 ? String(waitingCount) : nil }
 }
 
@@ -95,7 +103,7 @@ extension MenuBarSummary {
     }
 
     /// *Wacht op jou* in the panel: questions, plans, errors; reviews go under *Klaar*.
-    public var forYou: [WaitingItem] { waiting.filter { $0.kind != .review } }
+    public var forYou: [WaitingItem] { waiting }
     /// *Klaar*: agents done that wait for your review.
-    public var done: [WaitingItem] { waiting.filter { $0.kind == .review } }
+    public var done: [WaitingItem] { reviews }
 }

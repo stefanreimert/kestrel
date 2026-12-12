@@ -78,6 +78,14 @@ tools `Agent` en `Bash`, `inner` met `Bash`). Elke `can_use_tool` is toegestaan,
 | `agent-tree-async.jsonl` (+ `.stdin.jsonl`) | `--agents` (`inner` op Sonnet) | 1 bericht | `outer` op de achtergrond (`result` vóór hij klaar is); van `inner` alleen `task_*`-events en zijn vraag (`agent_id`); de CLI begint zelf een tweede beurt |
 
 
+Takenlijst (12 december 2026, Claude Code 2.1.332), met `claude -p --model haiku --output-format stream-json --verbose
+--permission-mode auto` en `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`, in een tijdelijke map (paden vervangen door
+`/tmp/kestrel-probe/tasks`).
+
+| Bestand | Extra flags | Stdin | Wat het laat zien |
+| --- | --- | --- | --- |
+| `task-list.jsonl` | – | de prompt als argument: maak drie taken, zet a op bezig, rond a af, zet b op bezig | `ToolSearch` haalt `TaskCreate` en `TaskUpdate` op; drie keer `TaskCreate` (`Task #N created successfully`) en drie keer `TaskUpdate` met `taskId` en `status` |
+
 Fase 9 (10 december 2026, Claude Code 2.1.311), met `--model haiku --permission-mode acceptEdits
 --setting-sources user --strict-mcp-config`, in een tijdelijke map (paden vervangen door `/tmp/kestrel-probe/stuck`).
 

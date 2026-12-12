@@ -23,6 +23,8 @@ import Testing
             "--forward-subagent-text",
         ])
         #expect(config.environment["CLAUDE_CODE_SUBAGENT_MODEL"] == nil)
+        // The task list, for the progress in the tree (NOTES, "Takenlijst").
+        #expect(config.environment["CLAUDE_CODE_ENABLE_TODO_TOOLS"] == "1")
         #expect(config.environment["WORKTREE"] == worktree.path)
         #expect(config.environment["PORT"] == "3004")
         #expect(config.environment["HOME"] == "/Users/user")

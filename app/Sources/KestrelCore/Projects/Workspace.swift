@@ -21,6 +21,12 @@ public struct WorkspaceSnapshot: Sendable {
     public var drafts: [AgentDraft] = []
     /// Worktrees whose setup script runs now.
     public var settingUp: Set<Int64> = []
+    /// When the turn that runs now began, by session id.
+    public var turnStarted: [Int64: Date] = [:]
+    /// How far a session is in Claude's task list, by session id.
+    public var progress: [Int64: TaskProgress] = [:]
+    /// What stands out at a worktree (a conflict, something Toezicht saw), by worktree id.
+    public var marks: [Int64: [AgentMark]] = [:]
 
     public init() {}
 }
@@ -32,7 +38,12 @@ public enum AgentState: String, Sendable, CaseIterable {
     case queued
     case running
     case waiting
+    /// A main agent that is done and has changes for you to look at.
     case review
+    /// A delegated agent that is done and has changes: its main agent merges them, not you (`Handover`).
+    case handedIn
+    /// A main agent whose own turn is over while its agents still work or are not merged into its branch yet.
+    case awaitingAgents
     /// The turn is over without changes to look at, or there is no session yet.
     case idle
     case prOpen
@@ -48,6 +59,8 @@ public enum AgentState: String, Sendable, CaseIterable {
         case .running: localized("Bezig")
         case .waiting: localized("Wacht op jou")
         case .review: localized("Review")
+        case .handedIn: localized("Klaar")
+        case .awaitingAgents: localized("Werk bij agents")
         case .idle: localized("Gereed")
         case .prOpen: localized("PR open")
         case .merged: localized("Gemerged")
@@ -100,6 +113,12 @@ public struct AgentNode: Identifiable, Sendable, Hashable {
     /// The open or merged pull request of its worktree.
     public var prNumber: Int? = nil
     public var port: Int? = nil
+    /// Since when it stands as it does: the start of the turn that runs, else when it last did something.
+    public var since: Date? = nil
+    /// How far it is in its task list, while it has one.
+    public var progress: TaskProgress? = nil
+    /// Conflicts and what Toezicht saw, orange ones first.
+    public var marks: [AgentMark] = []
 
     public var id: String { kind.nodeId }
 }
@@ -138,6 +157,9 @@ public struct WaitingItem: Identifiable, Sendable, Hashable {
             case .failed: localized("Fout")
             }
         }
+
+        /// An agent stands still until you act. A review does not block anything: the work is done.
+        public var isBlocking: Bool { self != .review }
     }
 
     public enum Reference: Hashable, Sendable {
@@ -171,15 +193,25 @@ public struct Workspace: Sendable {
     public let snapshot: WorkspaceSnapshot
     /// Projects by name.
     public let projects: [ProjectBranch]
-    /// Oldest first.
+    /// Everything in *Voor jou*, oldest first: what waits on you and what is ready for review.
     public let waiting: [WaitingItem]
+    /// *Wacht op jou*: questions, approvals, plans, paused and failed agents. An agent stands still until you act.
+    /// This is the one number of the status line, *Voor jou*, the menu bar and the Dock.
+    public let blocking: [WaitingItem]
+    /// *Klaar voor review*: main agents that are done, with nothing of their agents still out.
+    public let reviews: [WaitingItem]
 
     public init(_ snapshot: WorkspaceSnapshot) {
         self.snapshot = snapshot
         let builder = Builder(snapshot)
         projects = builder.projects()
         waiting = builder.waiting(in: projects)
+        blocking = waiting.filter(\.kind.isBlocking)
+        reviews = waiting.filter { !$0.kind.isBlocking }
     }
+
+    /// How many of `blocking` are agents that stopped with an error.
+    public var failedCount: Int { blocking.filter { $0.kind == .failed }.count }
 
     // MARK: Finding
 
@@ -223,9 +255,11 @@ private struct Builder {
     let snapshot: WorkspaceSnapshot
     let sessionsByWorktree: [Int64: [Session]]
     let sessionById: [Int64: Session]
+    let handovers: Handovers
 
     init(_ snapshot: WorkspaceSnapshot) {
         self.snapshot = snapshot
+        handovers = Handovers(snapshot.worktrees)
         sessionsByWorktree = Dictionary(grouping: snapshot.sessions, by: \.worktreeId)
         sessionById = Dictionary(snapshot.sessions.compactMap { s in s.id.map { ($0, s) } }, uniquingKeysWith: { a, _ in a })
     }
@@ -272,10 +306,31 @@ private struct Builder {
         let title = worktree.name.isEmpty ? session?.title ?? worktree.branch : worktree.name
         let now = snapshot.settingUp.contains(id) ? localized("setup-script loopt") : now(session)
         return AgentNode(kind: .feature(worktreeId: id), title: title, model: session?.model,
-                         state: featureState(worktree: worktree, session: session), now: now,
+                         state: state(worktree: worktree, session: session), now: now,
                          projectId: project, repoId: worktree.repoId, worktreeId: id, sessionId: session?.id,
                          branch: worktree.branch, createdAt: worktree.createdAt,
-                         parentWorktreeId: worktree.parentWorktreeId, prNumber: worktree.prNumber, port: worktree.port)
+                         parentWorktreeId: worktree.parentWorktreeId, prNumber: worktree.prNumber, port: worktree.port,
+                         since: since(worktree: worktree, session: session),
+                         progress: session?.id.flatMap { snapshot.progress[$0] }, marks: snapshot.marks[id] ?? [])
+    }
+
+    /// The state for the tree: a session that is done means something else for a delegated agent and for a main
+    /// agent whose agents are still out (`Handover`).
+    func state(worktree: Worktree, session: Session?) -> AgentState {
+        let state = featureState(worktree: worktree, session: session)
+        switch handovers.of(worktree) {
+        case .delegated: return state == .review ? .handedIn : state
+        case .awaitingAgents: return state == .review || (state == .idle && session != nil) ? .awaitingAgents : state
+        case .main: return state
+        }
+    }
+
+    func since(worktree: Worktree, session: Session?) -> Date {
+        guard let session, let id = session.id else { return worktree.createdAt }
+        if snapshot.working.contains(id) || session.status == .running, let started = snapshot.turnStarted[id] {
+            return started
+        }
+        return session.lastActivityAt
     }
 
     func mainSession(_ worktree: Worktree) -> Session? {

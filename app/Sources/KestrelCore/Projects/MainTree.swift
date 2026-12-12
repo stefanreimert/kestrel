@@ -36,26 +36,31 @@ public struct TreeOptions: Sendable, Equatable {
     }
 }
 
-/// How many agents are busy, wait for you, failed or are done: under one row (every layer) or in a project.
+/// How many agents are busy, wait for you, failed, are ready for review or are done: under one row (every layer)
+/// or in a project.
 public struct TreeCounts: Sendable, Equatable {
     public var busy = 0
-    /// Waiting for an answer, an approval or a review; not the failed ones.
+    /// Standing still until you answer, approve or let it go on; not the failed ones and not the reviews.
     public var waiting = 0
     public var failed = 0
+    /// Main agents that are done and ready for your review.
+    public var reviews = 0
+    /// Done, merged, or handed in to their main agent.
     public var done = 0
 
-    public init(busy: Int = 0, waiting: Int = 0, failed: Int = 0, done: Int = 0) {
+    public init(busy: Int = 0, waiting: Int = 0, failed: Int = 0, reviews: Int = 0, done: Int = 0) {
         self.busy = busy
         self.waiting = waiting
         self.failed = failed
+        self.reviews = reviews
         self.done = done
     }
 
-    public var isEmpty: Bool { busy + waiting + failed + done == 0 }
+    public var isEmpty: Bool { busy + waiting + failed + reviews + done == 0 }
 
     static func + (a: TreeCounts, b: TreeCounts) -> TreeCounts {
         TreeCounts(busy: a.busy + b.busy, waiting: a.waiting + b.waiting, failed: a.failed + b.failed,
-                   done: a.done + b.done)
+                   reviews: a.reviews + b.reviews, done: a.done + b.done)
     }
 }
 
@@ -225,7 +230,8 @@ private struct TreeBuilder {
             let waiting = waitingByNode[node.id]
             let row = TreeRow(item: .agent(node), depth: depth, state: state,
                               hasChildren: !delegated.isEmpty || !helperBranches.isEmpty, isOpen: true, below: below,
-                              line: line(node, waiting: waiting, agentsBusy: delegated.contains { isBusy($0) }),
+                              line: line(node, waiting: waiting, agentsBusy: delegated.contains { isBusy($0) },
+                                         agentsSettled: delegated.allSatisfy { isSettled($0) }),
                               trailing: trailing(node, waiting: waiting),
                               canAnswer: waiting.map { $0.kind == .question || $0.kind == .approval || $0.kind == .plan } ?? false,
                               id: node.id)
@@ -242,8 +248,16 @@ private struct TreeBuilder {
         branch.row.state == .running || branch.row.state == .queued || branch.row.below.busy > 0
     }
 
+    /// A delegated agent has nothing more to do and nothing under it works or waits: its work can be merged.
+    func isSettled(_ branch: Branch) -> Bool {
+        switch branch.row.state {
+        case .handedIn, .idle, .stopped, .done, .merged: branch.row.below.busy + branch.row.below.waiting == 0
+        default: false
+        }
+    }
+
     /// "vraagt: ook in de detailweergave?", "wacht op zijn agents", "klaar, wacht op jouw review".
-    func line(_ node: AgentNode, waiting: WaitingItem?, agentsBusy: Bool) -> String {
+    func line(_ node: AgentNode, waiting: WaitingItem?, agentsBusy: Bool, agentsSettled: Bool) -> String {
         if let waiting, node.state != .failed {
             switch waiting.kind {
             case .question: return localized("vraagt: \(waiting.detail)")
@@ -260,11 +274,14 @@ private struct TreeBuilder {
         case .running: return node.now ?? (agentsBusy ? localized("wacht op zijn agents") : localized("aan het werk"))
         case .waiting: return localized("wacht op jou")
         case .failed: return waiting?.detail ?? localized("De sessie stopte met een fout.")
-        case .review, .idle, .prOpen, .merged, .done, .stopped: break
+        case .review, .handedIn, .awaitingAgents, .idle, .prOpen, .merged, .done, .stopped: break
         }
         if agentsBusy { return localized("wacht op zijn agents") }
         switch node.state {
         case .review: return localized("klaar, wacht op jouw review")
+        case .handedIn: return localized("klaar, wacht op samenvoegen")
+        case .awaitingAgents:
+            return agentsSettled ? localized("agents klaar, nog niet samengevoegd") : localized("wacht op zijn agents")
         case .prOpen: return localized("PR open, wacht op jouw review")
         case .merged: return localized("gemerged")
         case .done: return localized("klaar")
@@ -282,7 +299,7 @@ private struct TreeBuilder {
         default: break
         }
         if let waiting { return .since(waiting.since) }
-        return node.state == .new ? nil : .since(node.createdAt)
+        return node.state == .new ? nil : .since(node.since ?? node.createdAt)
     }
 
     // MARK: Helpers
@@ -345,13 +362,14 @@ private struct TreeBuilder {
         case .more: return counts
         case .agent:
             if row.state == .failed { counts.failed = 1 }
-            else if waitingByNode[row.id] != nil || row.state == .waiting { counts.waiting = 1 }
+            else if row.state == .waiting || waitingByNode[row.id]?.kind.isBlocking == true { counts.waiting = 1 }
+            else if row.state == .review { counts.reviews = 1 }
         case .helper:
             if row.state == .waiting { counts.waiting = 1 }
         }
         switch row.state {
         case .running: counts.busy = 1
-        case .done, .merged: counts.done = 1
+        case .done, .merged, .handedIn: counts.done = 1
         default: break
         }
         return counts
@@ -369,7 +387,7 @@ private struct TreeBuilder {
         case .busy: return row.state == .running
         case .waiting:
             let own = own(row)
-            return own.waiting + own.failed > 0
+            return own.waiting + own.failed + own.reviews > 0
         }
     }
 
@@ -412,7 +430,7 @@ extension AgentState {
     /// Something still happens or waits for the user.
     var isOpenWork: Bool {
         switch self {
-        case .running, .waiting, .queued, .new: true
+        case .running, .waiting, .queued, .new, .awaitingAgents: true
         default: false
         }
     }

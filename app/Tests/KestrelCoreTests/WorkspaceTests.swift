@@ -98,6 +98,20 @@ struct WorkspaceTests {
         #expect(workspace.waiting(projectId: 2).map(\.kind) == [.question])
     }
 
+    @Test func whatBlocksAnAgentAndWhatIsReadyForReviewAreCountedApart() {
+        var s = busy()
+        s.requests = [
+            request(1, session: 2, tool: "Bash", input: .object(["command": .string("npm install x")]), minutes: 20),
+        ]
+        s.sessions[3].status = .failed
+        let workspace = Workspace(s)
+        // One number for *Wacht op jou* everywhere: the approval and the failed agent. The review is apart.
+        #expect(workspace.blocking.map(\.kind) == [.failed, .approval])
+        #expect(workspace.reviews.map(\.kind) == [.review])
+        #expect(workspace.failedCount == 1)
+        #expect(workspace.waiting.count == workspace.blocking.count + workspace.reviews.count)
+    }
+
     @Test func aFailedAgentWaits() {
         var s = busy()
         s.sessions[0].status = .failed

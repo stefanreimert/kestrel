@@ -95,6 +95,8 @@ public struct ConversationItem: Identifiable, Sendable, Equatable {
 /// Subagent messages (`parent_tool_use_id`) and synthetic messages stay out; they are in the logs.
 public struct Conversation: Sendable, Equatable {
     public private(set) var items: [ConversationItem] = []
+    /// Claude's own task list, as its task tools built it up in this conversation.
+    public private(set) var tasks = TaskList()
     private var toolIndex: [String: Int] = [:]
     private var nextId = 0
 
@@ -190,10 +192,18 @@ public struct Conversation: Sendable, Equatable {
         }
     }
 
-    /// Rebuilds a conversation from transcript entries.
-    public static func from(transcript entries: [TranscriptEntry]) -> Conversation {
+    /// Rebuilds a conversation from transcript entries. `notices` are the lines Kestrel itself wrote in it, which
+    /// Claude Code's transcript does not have: each comes back before the first entry after its moment.
+    public static func from(transcript entries: [TranscriptEntry], notices: [(at: Date, text: String)] = []) -> Conversation {
         var conversation = Conversation()
+        var waiting = notices.sorted { $0.at < $1.at }[...]
         for entry in entries {
+            if let moment = entry.timestamp {
+                while let notice = waiting.first, notice.at <= moment {
+                    conversation.append(.notice(.info(notice.text)))
+                    waiting.removeFirst()
+                }
+            }
             switch entry.role {
             case .assistant:
                 guard !entry.isSynthetic else { continue }
@@ -222,6 +232,7 @@ public struct Conversation: Sendable, Equatable {
                 if !images.isEmpty { conversation.appendUser(UserMessage(images: images)) }
             }
         }
+        for notice in waiting { conversation.append(.notice(.info(notice.text))) }
         return conversation
     }
 
@@ -257,6 +268,7 @@ public struct Conversation: Sendable, Equatable {
         call.isError = isError
         call.finishedAt = now
         items[index].kind = .tool(call)
+        tasks.apply(call)
     }
 
     private mutating func addInterrupted() {
