@@ -4,8 +4,8 @@ A native macOS app for running several Claude Code agents at once.
 
 Per project, Kestrel shows a tree of agents. Each agent works in its own git worktree, branch and port, so agents
 never get in each other's way. An agent can hand work to other agents and brings it together in one pull request.
-Questions, plans and approvals from every agent come together in one place, *For you*. Kestrel runs the `claude`
-command line tool with your own Claude subscription; it has no server and no account of its own.
+Questions, plans and approvals from every agent come together in one place, *For you*. Kestrel runs the Claude Code
+you installed and logged in to yourself; it has no server, no account and no login of its own.
 
 ![Kestrel with a tree of agents on the left, an agent asking a question in the middle, and its subagents, dev server and pull request on the right](docs/images/kestrel.png)
 
@@ -24,14 +24,14 @@ command line tool with your own Claude subscription; it has no server and no acc
 
 ## Install
 
-You need macOS 14 or newer and a Claude subscription. In Terminal:
+You need macOS 14 or newer and Claude Code. In Terminal:
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/stefanreimert/kestrel/main/scripts/bootstrap.sh)"
 ```
 
 The script installs what is missing (the Xcode Command Line Tools, Homebrew, Claude Code and the GitHub CLI), asks
-you to log in to GitHub and Claude, then builds Kestrel on your Mac, puts it in `/Applications` and opens it. See
+you to log in to GitHub and to Claude Code, then builds Kestrel on your Mac, puts it in `/Applications` and opens it. See
 **[docs/INSTALL.md](docs/INSTALL.md)** for the full guide: the tools, logging in, the first start, updating,
 going back to an earlier version, uninstalling and troubleshooting.
 
@@ -61,4 +61,5 @@ database in `/tmp`. The project's own documents are in Dutch:
 Kestrel is released under the [MIT License](LICENSE).
 
 Claude Code is Anthropic's software and comes with Anthropic's own terms. Kestrel doesn't include it: it runs the
-`claude` you installed yourself, with your own login.
+`claude` you installed yourself, with your own login. How you log in to Claude Code and use it is up to you, under
+Anthropic's terms.

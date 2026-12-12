@@ -4,6 +4,9 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- README, handleiding en `scripts/bootstrap.sh` zeggen niet meer dat Kestrel met je abonnement werkt, maar dat het je
+  eigen Claude Code start, waarin je zelf inlogt onder de voorwaarden van Anthropic. De app verandert niet.
+
 - De repository heet nu `stefanreimert/kestrel`. Handleiding, README en `scripts/bootstrap.sh`
   wijzen ernaar. Een bestaande kloon werkt via de doorverwijzing van GitHub; `git remote set-url origin
   git@github.com:stefanreimert/kestrel.git` zet hem om.

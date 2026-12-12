@@ -1,8 +1,8 @@
 # Installing Kestrel
 
 Kestrel is a native macOS app for running several Claude Code agents at once. You build it yourself from this
-repository on your own Mac, and it works with your own Claude subscription. There is no download, account or
-server: the install script compiles the app, puts it in `/Applications` and opens it.
+repository on your own Mac, and it runs the Claude Code you installed and logged in to yourself. There is no
+download, account or server: the install script compiles the app, puts it in `/Applications` and opens it.
 
 The whole install takes about 10 minutes, most of it the first build.
 
@@ -29,7 +29,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/stefanreimert/kestrel/ma
 The script does the steps below for you:
 - It installs what is missing: the Xcode Command Line Tools, Homebrew, Claude Code and the GitHub CLI. It lists
   them and asks first; Homebrew asks for your Mac password.
-- It opens your browser to log in to GitHub and to Claude.
+- It opens your browser to log in to GitHub and to Claude Code.
 - It clones Kestrel to `~/Developer/kestrel`, then builds and installs it.
 
 Run it again later to update Kestrel. To put the clone somewhere else, start it with
@@ -41,7 +41,7 @@ the same by hand.
 | | |
 | --- | --- |
 | **Mac** | macOS 14 Sonoma or newer. Kestrel is developed and tested on Apple silicon. |
-| **Claude** | A Claude subscription (Pro or Max) that you use with Claude Code. Kestrel uses Claude Code's own login and never sees or stores it. |
+| **Claude** | Claude Code, logged in with your Claude account. How you log in and use it is up to you, under Anthropic's terms. Kestrel has no login of its own and never sees or stores yours. |
 | **Claude Code** | The `claude` command line tool, installed with Homebrew. |
 | **Developer tools** | The Xcode Command Line Tools (Swift 6, `git`). Full Xcode isn't needed. |
 | **GitHub CLI** | `gh`, logged in. Kestrel uses it to open pull requests and follow their checks. |
@@ -81,7 +81,7 @@ gh auth login
 ```
 
 > [!NOTE]
-> Kestrel runs Claude Code with your subscription login. If `ANTHROPIC_API_KEY` is set in your shell, Kestrel
+> Kestrel runs Claude Code with the login you gave it. If `ANTHROPIC_API_KEY` is set in your shell, Kestrel
 > leaves it out of the agents' environment, so your agents never bill an API key by accident.
 
 ## 3. Get the source

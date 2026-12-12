@@ -120,14 +120,15 @@ fi
 gh auth setup-git --hostname github.com >/dev/null 2>&1 || warn "gh auth setup-git lukte niet; bijwerken vanuit de app kan dan om een login vragen."
 ok "GitHub: ingelogd"
 
-# The subscription login, so without API keys from the environment (Kestrel leaves those out as well).
+# Claude Code's own login (`claude auth login`, the Claude account by default). Checked without API keys from the
+# environment, as Kestrel runs it.
 claude_logged_in() {
   env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN claude auth status 2>/dev/null | grep -q '"loggedIn": *true'
 }
 if ! claude_logged_in; then
   if [ "$INTERACTIVE" = 1 ]; then
-    step "Inloggen bij Claude met je abonnement (er opent een browser)"
-    env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN claude auth login --claudeai
+    step "Inloggen bij Claude Code (er opent een browser)"
+    env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN claude auth login
     claude_logged_in || warn "Claude Code is nog niet ingelogd. Kestrel vraagt het bij de eerste start opnieuw."
   else
     warn "Claude Code is niet ingelogd. Draai: claude auth login"
