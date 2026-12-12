@@ -49,8 +49,7 @@ swift test --package-path app
 database in `/tmp`. The project's own documents are in Dutch:
 
 - [docs/SPEC.md](docs/SPEC.md): the specification, starting with the decisions (*Besluiten*).
-- [docs/PLAN.md](docs/PLAN.md): the plan and where it stands; [docs/GESCHIEDENIS.md](docs/GESCHIEDENIS.md): how
-  it was built so far.
+- [docs/GESCHIEDENIS.md](docs/GESCHIEDENIS.md): how it was built so far.
 - [docs/NOTES.md](docs/NOTES.md): verified facts about the `claude` CLI.
 - [docs/design/](docs/design/): the screen designs, light and dark.
 - [CLAUDE.md](CLAUDE.md): the working agreements for Claude Code.

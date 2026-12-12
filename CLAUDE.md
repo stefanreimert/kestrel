@@ -5,11 +5,13 @@ worktree en per sessie. Open source onder de MIT-licentie (`LICENSE`); ieder bou
 
 Lees eerst:
 
-1. `docs/SPEC.md` — de spec. Begin bij de sectie **Besluiten**: die gaat voor op alles.
-2. `docs/PLAN.md` — het uitvoeringsplan en de stand per fase. Hoe fasen 1–10 zijn gebouwd staat in
+1. `docs/SPEC.md` — de spec. Begin bij de sectie **Besluiten**: die gaat voor op alles. De stand per fase staat
+   onder **Bouwplan**; wat er per versie is veranderd in `CHANGELOG.md`. Hoe fasen 1–10 zijn gebouwd staat in
    `docs/GESCHIEDENIS.md`; lees dat alleen als je de achtergrond nodig hebt.
-3. `docs/NOTES.md` — geverifieerde feiten over de `claude`-CLI (flags, events, antwoordformaten).
-4. `docs/design/` — de schermontwerpen als HTML, licht en donker (zie de README daar).
+2. `docs/NOTES.md` — geverifieerde feiten over de `claude`-CLI (flags, events, antwoordformaten).
+3. `docs/design/` — de schermontwerpen als HTML, licht en donker (zie de README daar).
+
+Staat er in code of docs "(PLAN, …)", dan verwijst dat naar het bouwplan, dat niet meer in de repository staat.
 
 ## Kern van de architectuur
 
@@ -52,7 +54,7 @@ Lees eerst:
 
 - Per fase uit het bouwplan een branch (`fase-1-fundament`, …), kleine commits en een PR via `gh`.
 - Na elke fase: `swift build` en `swift test` groen, `scripts/lint.sh` zonder bevindingen, `scripts/install.sh` werkt,
-  `CHANGELOG.md` bijgewerkt, fase afgevinkt in `docs/PLAN.md` en `docs/SPEC.md`. Dan stoppen en de gebruiker laten
+  `CHANGELOG.md` bijgewerkt, fase afgevinkt in `docs/SPEC.md`. Dan stoppen en de gebruiker laten
   testen.
 - Na akkoord: mergen en taggen (`v0.1.0` na fase 1, `v0.2.0` na fase 2, …).
 - Houd de commando's hieronder actueel.
