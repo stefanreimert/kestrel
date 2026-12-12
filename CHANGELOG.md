@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.13.7] - Werk verdelen zonder dubbel werk
+
 - De rol van een hoofdagent zegt nu hoe hij werk verdeelt zonder dubbel werk: zijn agents werken in verschillende
   bestanden, wat meer agents nodig hebben zet hij eerst zelf neer, en in elke opdracht noemt hij wat de agent kan
   hergebruiken. Een uitbestede agent kijkt eerst wat er al is en meldt wat hij maakt dat ook elders van pas komt.
