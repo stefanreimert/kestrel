@@ -4,6 +4,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- De repository heet nu `stefanreimert/kestrel` (was `kestrel`). Handleiding, README en `scripts/bootstrap.sh`
+  wijzen ernaar. Een bestaande kloon werkt via de doorverwijzing van GitHub; `git remote set-url origin
+  git@github.com:stefanreimert/kestrel.git` zet hem om.
+
 ## [0.13.6] - Fable als keuze
 
 - Fable 5.2 staat nu tussen de modellen: in Instellingen › Agents en › Toezicht, en per agent in de chat. Het is het
