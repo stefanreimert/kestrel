@@ -74,6 +74,13 @@ struct KestrelCommands: Commands {
             Button("Voor jou") { model.openWaiting() }
                 .keyboardShortcut("3")
             Divider()
+            // The tabs of the agent on screen.
+            ForEach(AgentTab.allCases) { tab in
+                Button(tab.title) { model.showAgentTab(tab) }
+                    .keyboardShortcut(KeyEquivalent(tab.key))
+                    .disabled(model.selectedSessionId == nil)
+            }
+            Divider()
         }
         CommandMenu("Sessie") {
             Button("Onderbreek") {

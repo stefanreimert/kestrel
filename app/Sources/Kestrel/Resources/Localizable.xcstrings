@@ -6563,18 +6563,18 @@
         }
       }
     },
-    "Klaar inklappen" : {
+    "Klaar verbergen" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fold done"
+            "value" : "Hide done"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klaar inklappen"
+            "value" : "Klaar verbergen"
           }
         }
       }

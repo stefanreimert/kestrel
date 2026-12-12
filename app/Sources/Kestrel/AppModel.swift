@@ -45,7 +45,10 @@ final class AppModel {
     private(set) var busyWorktrees: Set<Int64> = []
 
     var selection: Selection? = .toezicht
-    /// The filter, *Klaar inklappen*, the search field and the folded rows of the tree (spec, *Het hoofdscherm*).
+    /// The tab of the agent on screen, when it is not *Claude*. It belongs to that agent: another agent, or the same
+    /// one after you looked elsewhere, starts at *Claude*.
+    private(set) var agentTab: (sessionId: Int64, tab: AgentTab)?
+    /// The filter, *Klaar verbergen*, the search field and the folded rows of the tree (spec, *Het hoofdscherm*).
     var treeOptions = TreeOptions()
     var showNewProject = false
     /// *Ophalen van GitHub…* (patch v0.10.1).
@@ -371,6 +374,21 @@ final class AppModel {
     var selectedSessionId: Int64? {
         if case .session(let id) = selection { return id }
         return nil
+    }
+
+    func agentTab(of sessionId: Int64) -> AgentTab {
+        agentTab?.sessionId == sessionId ? agentTab?.tab ?? .claude : .claude
+    }
+
+    /// Shows a tab of an agent; without an id, of the agent on screen (⌘4, ⌘5 and ⌘6).
+    func showAgentTab(_ tab: AgentTab, sessionId: Int64? = nil) {
+        guard let id = sessionId ?? selectedSessionId else { return }
+        agentTab = tab == .claude ? nil : (id, tab)
+    }
+
+    /// The agent left the screen: next time it starts at *Claude* again.
+    func leaveAgent(_ sessionId: Int64) {
+        if agentTab?.sessionId == sessionId { agentTab = nil }
     }
 
     func session(id: Int64) -> Session? {

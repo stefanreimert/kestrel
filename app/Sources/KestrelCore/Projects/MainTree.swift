@@ -13,10 +13,10 @@ public enum TreeFilter: String, Sendable, CaseIterable {
     }
 }
 
-/// How the user looks at the tree: the filter, *Klaar inklappen*, the search field and what they folded.
+/// How the user looks at the tree: the filter, *Klaar verbergen*, the search field and what they folded.
 public struct TreeOptions: Sendable, Equatable {
     public var filter: TreeFilter
-    /// *Klaar inklappen*: what is done stays out of view, unless something under it still shows.
+    /// *Klaar verbergen*: what is done stays out of view, unless something under it still shows.
     public var hideDone: Bool
     /// The search field above the tree: agents by name or branch, or a whole project by its name.
     public var query: String
@@ -130,7 +130,7 @@ public struct ProjectTree: Identifiable, Sendable {
 }
 
 /// The left column of the main screen (spec, *Het hoofdscherm*; Prototype.html): per project the tree of main
-/// agent › delegated agent › helper, every layer foldable (decision AD), with the filters, *Klaar inklappen* and the
+/// agent › delegated agent › helper, every layer foldable (decision AD), with the filters, *Klaar verbergen* and the
 /// search field. Counts are over everything, whatever is shown.
 public struct MainTree: Sendable {
     public let projects: [ProjectTree]
@@ -198,7 +198,7 @@ private struct TreeBuilder {
     final class Branch {
         var row: TreeRow
         var children: [Branch] = []
-        /// It passes the filter and *Klaar inklappen* itself.
+        /// It passes the filter and *Klaar verbergen* itself.
         var passesFilter = false
         /// Its name or branch has the search in it (true without a search).
         var passesQuery = false

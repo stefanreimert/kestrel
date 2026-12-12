@@ -22,16 +22,13 @@ struct ProjectOverviewView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                header
-                repoSection
-                worktreeSection
-                cleanupCard
-            }
-            .padding(24)
-            .frame(maxWidth: 920, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        // Wide: the project and its repos left, the table of agents and worktrees right.
+        AdaptivePage(single: 920, minimums: (520, 660)) {
+            header
+            repoSection
+        } secondary: {
+            worktreeSection
+            cleanupCard
         }
         .sheet(isPresented: $showCleanup) { ProjectCleanupSheet(project: project, workspace: workspace) }
         .sheet(isPresented: $showSettings) { ProjectSettingsSheet(project: project) }

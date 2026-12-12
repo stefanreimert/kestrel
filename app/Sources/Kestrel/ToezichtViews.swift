@@ -11,16 +11,13 @@ struct ToezichtView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                header
-                signals
-                SupervisorChat()
-                projects
-            }
-            .padding(24)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        // Wide: the signals and the conversation left, the projects right.
+        AdaptivePage(single: 760, minimums: (520, 520)) {
+            header
+            signals
+            SupervisorChat()
+        } secondary: {
+            projects
         }
     }
 

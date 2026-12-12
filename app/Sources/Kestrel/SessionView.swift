@@ -9,13 +9,13 @@ struct SessionView: View {
     var session: Session
 
     @Environment(AppModel.self) private var model
-    @State private var tab: Tab = .claude
     @State private var showsEvents = false
     @State private var showPullRequest = false
 
-    enum Tab: Hashable { case claude, changes, terminal }
-
     private var id: Int64 { session.id ?? -1 }
+    /// The tab lives in the model, so the menu (⌘4, ⌘5 and ⌘6) can choose it too.
+    private var tab: AgentTab { model.agentTab(of: id) }
+    private func show(_ tab: AgentTab) { model.showAgentTab(tab, sessionId: id) }
     private var manager: SessionManager? { model.sessions }
     private var runtime: SessionRuntime? { manager?.runtime(id) }
     private var worktree: Worktree? { model.worktree(id: session.worktreeId) }
@@ -47,6 +47,7 @@ struct SessionView: View {
             manager?.prepare(id)
             if let review, review.changes == nil, liveWorktree != nil { Task { await review.refresh() } }
         }
+        .onDisappear { model.leaveAgent(id) }
         .sheet(isPresented: $showPullRequest) {
             if let worktree { PullRequestSheet(session: session, worktree: worktree) }
         }
@@ -70,21 +71,21 @@ struct SessionView: View {
                             SessionLogsView(session: session, runtime: runtime)
                         } else {
                             ConversationView(runtime: runtime, session: session, worktreePath: worktree?.path ?? "",
-                                             openTerminal: { tab = .terminal }, assignedBy: assignedBy)
+                                             openTerminal: { show(.terminal) }, assignedBy: assignedBy)
                             Composer(session: session, runtime: runtime, worktreeGone: liveWorktree == nil)
                         }
                     case .changes:
                         if let worktree = liveWorktree, let review {
                             DiffView(session: session, worktree: worktree, store: review, runInTerminal: { command in
                                 _ = model.terminals.open(.command(command), worktree: worktree, repo: repo)
-                                tab = .terminal
+                                show(.terminal)
                             }, commitAndPR: { showPullRequest = true })
                         } else {
                             worktreeGone
                         }
                     case .terminal:
                         if let worktree = liveWorktree {
-                            TerminalPane(session: session, worktree: worktree, onShared: { tab = .claude })
+                            TerminalPane(session: session, worktree: worktree, onShared: { show(.claude) })
                         } else {
                             worktreeGone
                         }
@@ -106,10 +107,10 @@ struct SessionView: View {
 
     private var tabBar: some View {
         HStack(spacing: 18) {
-            TabButton(title: String(localized: "Claude"), count: nil, selected: tab == .claude) { tab = .claude }
-            TabButton(title: String(localized: "Wijzigingen"), count: review?.changes?.files.count,
-                      selected: tab == .changes) { tab = .changes }
-            TabButton(title: String(localized: "Terminal"), count: nil, selected: tab == .terminal) { tab = .terminal }
+            ForEach(AgentTab.allCases) { item in
+                TabButton(title: item.title, count: item == .changes ? review?.changes?.files.count : nil,
+                          shortcut: item.shortcut, selected: tab == item) { show(item) }
+            }
             Spacer()
             if tab == .claude {
                 CompactSegments(options: [false, true], selection: $showsEvents) { events in
@@ -161,6 +162,8 @@ struct SessionView: View {
 private struct TabButton: View {
     var title: String
     var count: Int?
+    /// "⌘4": shown when you rest the pointer on the tab.
+    var shortcut: String
     var selected: Bool
     var action: () -> Void
 
@@ -188,8 +191,36 @@ private struct TabButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(Text(verbatim: "\(title) (\(shortcut))"))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
+}
+
+/// The tabs of an agent: what Claude does, what changed and the terminal. ⌘4, ⌘5 and ⌘6 choose them, after ⌘1, ⌘2 and
+/// ⌘3 for Toezicht, Gebruik and *Voor jou*.
+enum AgentTab: Int, CaseIterable, Identifiable, Hashable {
+    case claude, changes, terminal
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .claude: String(localized: "Claude")
+        case .changes: String(localized: "Wijzigingen")
+        case .terminal: String(localized: "Terminal")
+        }
+    }
+
+    /// The key that chooses it, with ⌘.
+    var key: Character {
+        switch self {
+        case .claude: "4"
+        case .changes: "5"
+        case .terminal: "6"
+        }
+    }
+
+    var shortcut: String { "⌘" + String(key) }
 }
 
 // MARK: - Header

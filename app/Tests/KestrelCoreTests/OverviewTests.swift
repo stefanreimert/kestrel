@@ -251,3 +251,35 @@ struct MainAgentHistoryTests {
         #expect(last(.delegated) == "Klaar, wacht op samenvoegen")
     }
 }
+
+/// A page beside the tree: one column, or two once the window is wide enough for both.
+struct PageColumnsTests {
+    @Test func aNarrowPageIsOneColumnUpToItsWidestLine() {
+        // Narrower than the widest line: the column takes what there is.
+        #expect(PageColumns.fit(width: 600, single: 760, primaryMinimum: 520, secondaryMinimum: 520) == PageColumns(primary: 600))
+        // Wider, but not wide enough for two: the column stops at its widest line.
+        #expect(PageColumns.fit(width: 1000, single: 760, primaryMinimum: 520, secondaryMinimum: 520) == PageColumns(primary: 760))
+        #expect(PageColumns.fit(width: 1067, single: 760, primaryMinimum: 520, secondaryMinimum: 520).isSplit == false)
+    }
+
+    @Test func aWidePageIsTwoColumnsThatShareTheRoom() {
+        // Just wide enough: both at their narrowest.
+        #expect(PageColumns.fit(width: 1068, single: 760, primaryMinimum: 520, secondaryMinimum: 520)
+            == PageColumns(primary: 520, secondary: 520))
+        #expect(PageColumns.fit(width: 1528, single: 760, primaryMinimum: 520, secondaryMinimum: 520)
+            == PageColumns(primary: 750, secondary: 750))
+    }
+
+    @Test func theColumnThatNeedsMoreGetsMore() {
+        let columns = PageColumns.fit(width: 1428, single: 920, primaryMinimum: 480, secondaryMinimum: 640)
+        #expect(columns == PageColumns(primary: 600, secondary: 800))
+    }
+
+    @Test func noColumnGrowsPastItsWidestLine() {
+        let columns = PageColumns.fit(width: 2400, single: 760, primaryMinimum: 520, secondaryMinimum: 520)
+        #expect(columns == PageColumns(primary: 760, secondary: 760))
+        // What one column cannot use goes to the other.
+        #expect(PageColumns.fit(width: 1628, single: 900, primaryMinimum: 400, secondaryMinimum: 1200)
+            == PageColumns(primary: 700, secondary: 900))
+    }
+}
