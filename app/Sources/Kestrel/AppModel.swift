@@ -177,6 +177,8 @@ final class AppModel {
         // After `restore`: what a main agent was not told yet before the app quit goes now.
         sessions?.onStatusChanged = { [weak self] session, previous in
             self?.agentEvents?.sessionChanged(session, previous: previous)
+            // A failed or paused agent waits on you too.
+            self?.notifier.updateBadge()
         }
         agentEvents?.start()
         pullRequests?.onMerged = { [weak self] worktree, info in await self?.afterMerge(worktree, info) }
@@ -293,12 +295,18 @@ final class AppModel {
         if let sessions {
             snapshot.sessions = sessions.sessions
             snapshot.requests = sessions.openRequests
-            for session in sessions.sessions where session.status.isActive {
+            for session in sessions.sessions where session.status != .done {
                 guard let id = session.id, let runtime = sessions.runtime(id) else { continue }
+                snapshot.progress[id] = runtime.conversation.tasks.progress
+                guard session.status.isActive else { continue }
                 if runtime.isWorking { snapshot.working.insert(id) }
                 snapshot.activity[id] = runtime.conversation.currentActivity
+                if runtime.turnActive { snapshot.turnStarted[id] = runtime.turnStartedAt }
             }
         }
+        snapshot.marks = AgentMarks.marks(signals: signalMonitor.map { Array($0.signals.values) } ?? [],
+                                          supervision: supervisor?.openSignals ?? [],
+                                          worktrees: snapshot.worktrees, sessions: snapshot.sessions)
         return Workspace(snapshot)
     }
 
@@ -367,6 +375,15 @@ final class AppModel {
 
     func session(id: Int64) -> Session? {
         sessions?.session(id)
+    }
+
+    /// What *Wat er gebeurde* needs beside an agent: the agents it delegated to (removed ones included), what
+    /// happened at its worktree, and whose move it is when it is done.
+    func story(of worktree: Worktree?) -> (agents: [Worktree], records: [AgentEventRecord], handover: Handover) {
+        guard let worktree, let id = worktree.id else { return ([], [], .main) }
+        let agents = (try? database?.delegatedAgents(of: id)) ?? []
+        let records = (try? database?.agentEvents(worktreeId: id)) ?? []
+        return (agents, records, Handovers(worktrees.values.flatMap { $0 }).of(worktree))
     }
 
     /// Open sessions of a worktree, oldest first.

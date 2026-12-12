@@ -11,6 +11,8 @@ struct ConversationView: View {
     var worktreePath: String
     /// *Open de terminal* on the error card.
     var openTerminal: () -> Void = {}
+    /// Who gave the first message, when it was not you: the main agent that delegated to this agent.
+    var assignedBy: MessageSender?
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -50,7 +52,8 @@ struct ConversationView: View {
                         BackgroundRow(agents: runtime.backgroundAgents)
                     }
                     ForEach(Array(runtime.outbox.enumerated()), id: \.offset) { _, message in
-                        UserMessageRow(text: message.text, images: message.images, waiting: true)
+                        let sent = MessageSender.split(message.text)
+                        UserMessageRow(text: sent.body, images: message.images, sender: sent.sender, waiting: true)
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
@@ -80,7 +83,10 @@ struct ConversationView: View {
     @ViewBuilder private func row(_ item: ConversationItem) -> some View {
         switch item.kind {
         case .user(let text, let images):
-            UserMessageRow(text: text, images: images)
+            // The sender is in the text: a main agent's message and Kestrel's own start with a line that says so.
+            let sent = MessageSender.split(text)
+            let assignment = assignedBy != nil && item.id == runtime.conversation.firstUserItemId
+            UserMessageRow(text: sent.body, images: images, sender: assignment ? assignedBy ?? sent.sender : sent.sender)
         case .assistant(let text):
             Bullet(color: .primary) { MarkdownText(text: text) }
         case .thinking(let text):
@@ -114,10 +120,16 @@ private struct Bullet<Content: View>: View {
 private struct UserMessageRow: View {
     var text: String
     var images: [PromptImage] = []
+    /// You, the agent's main agent, or Kestrel itself.
+    var sender: MessageSender = .you
     var waiting = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
+            Text(sender.displayName)
+                .font(.caption2.weight(.semibold))
+                .textCase(.uppercase)
+                .foregroundStyle(senderColor)
             if !images.isEmpty {
                 FlowLayout(spacing: 6, lineSpacing: 6) {
                     ForEach(images) { image in
@@ -144,6 +156,14 @@ private struct UserMessageRow: View {
         .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
         .opacity(waiting ? 0.7 : 1)
         .padding(.top, 4)
+    }
+
+    private var senderColor: Color {
+        switch sender {
+        case .you: .secondary
+        case .mainAgent: .signalPurple
+        case .kestrel: .signalBlue
+        }
     }
 }
 

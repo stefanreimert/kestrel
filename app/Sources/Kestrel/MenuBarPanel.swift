@@ -8,7 +8,8 @@ struct MenuBarLabel: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        let waiting = model.workspace.waiting.count
+        // What an agent stands still for: the same number as *Voor jou* and the status line.
+        let waiting = model.workspace.blocking.count
         HStack(spacing: 3) {
             Image(systemName: "bird")
             if waiting > 0 {
@@ -37,8 +38,8 @@ struct MenuBarPanel: View {
             if !summary.forYou.isEmpty { waiting(summary, workspace: workspace) }
             let agents = MenuBarSummary.agentsAtWork(model.fullTree(workspace))
             if !agents.isEmpty { busy(agents) }
-            if !summary.done.isEmpty { done(summary.done, workspace: workspace) }
-            if summary.waiting.isEmpty, agents.isEmpty {
+            if !summary.done.isEmpty { done(summary, workspace: workspace) }
+            if summary.waiting.isEmpty, summary.done.isEmpty, agents.isEmpty {
                 Text(model.projects.isEmpty ? "Nog geen projecten." : "Niets bezig en niets voor jou.")
                     .font(.callout).foregroundStyle(.secondary)
                     .padding(.horizontal, 12).padding(.top, 12)
@@ -95,9 +96,8 @@ struct MenuBarPanel: View {
     }
 
     private func waiting(_ summary: MenuBarSummary, workspace: Workspace) -> some View {
-        let reviews = summary.done.count
-        return VStack(alignment: .leading, spacing: 0) {
-            sectionTitle(String(localized: "Wacht op jou · \(summary.waitingCount - reviews)"))
+        VStack(alignment: .leading, spacing: 0) {
+            sectionTitle(String(localized: "Wacht op jou · \(summary.waitingCount)"))
             ForEach(summary.forYou) { item in
                 HStack(spacing: 10) {
                     Circle().fill(item.kind == .failed ? Color.signalRed : Color.signalOrange).frame(width: 8, height: 8)
@@ -168,11 +168,11 @@ struct MenuBarPanel: View {
         }
     }
 
-    /// *Klaar*: done, waiting for your review.
-    private func done(_ items: [WaitingItem], workspace: Workspace) -> some View {
+    /// *Klaar voor review*: main agents that are done, with all of their agents' work merged in.
+    private func done(_ summary: MenuBarSummary, workspace: Workspace) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            sectionTitle(String(localized: "Klaar · \(items.count)"))
-            ForEach(items) { item in
+            sectionTitle(String(localized: "Klaar voor review · \(summary.reviewCount)"))
+            ForEach(summary.done) { item in
                 HStack(spacing: 10) {
                     Circle().fill(Color.signalPurple).frame(width: 8, height: 8)
                     VStack(alignment: .leading, spacing: 1) {
