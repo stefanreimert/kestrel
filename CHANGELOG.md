@@ -4,6 +4,27 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.14.0] - Overzicht: wat is echt voor jou
+
+- *Review* staat alleen nog in *Voor jou* als het werk echt klaar is voor jou: bij een hoofdagent waarvan geen agent
+  meer werkt of nog moet worden samengevoegd. Een uitbestede agent die klaar is heet nu *Klaar* ("klaar, wacht op
+  samenvoegen") en geeft geen melding meer; zijn hoofdagent voegt samen. Een hoofdagent die op zijn agents wacht
+  heet *Werk bij agents*, met "wacht op zijn agents" of "agents klaar, nog niet samengevoegd".
+- *Wacht op jou* is overal hetzelfde getal: wat een agent laat stilstaan (vraag, toestemming, plan, pauze, fout). Het
+  staat in de statusregel, in *Voor jou*, op het menubalk-icoon en op het Dock-icoon. *Klaar voor review* is een
+  tweede getal, paars, en staat als eigen deel onder in *Voor jou*.
+- Een conflict of een signaal van Toezicht zie je nu bij de agent zelf: een klein teken naast zijn naam in de boom en
+  het blok *Signalen* naast het gesprek, met *Bijwerken met main* en *Laat Claude oplossen*.
+- Boven elk bericht staat wie het stuurde: *Jij*, *Hoofdagent* of *Kestrel*. Een bericht van een hoofdagent aan zijn
+  agent begint met een regel die dat zegt, zodat ook de agent het verschil ziet. De regels die Kestrel zelf in een
+  gesprek zet (gemerged, gepauzeerd, hervat) blijven staan na een herstart.
+- *Wat er gebeurde* staat nu ook naast een hoofdagent met agents: uitbesteed, wat er bij zijn agents gebeurde,
+  samengevoegd en opgeruimd.
+- Voortgang: agents houden de takenlijst van Claude Code bij; de boom toont hoe ver een agent is ("3/7") en naast het
+  gesprek staat de lijst onder *Taken*. Kestrel zet daarvoor de takenlijst aan bij het starten van Claude Code en
+  vraagt het in de rol van de agent. De kop van een agent toont wat hij tot nu toe kostte (geschat), bij een
+  hoofdagent ook met zijn agents. De tijd in de boom is hoe lang de beurt loopt, of sinds wanneer de agent stilstaat.
+
 ## [0.13.7] - Werk verdelen zonder dubbel werk
 
 - De rol van een hoofdagent zegt nu hoe hij werk verdeelt zonder dubbel werk: zijn agents werken in verschillende
