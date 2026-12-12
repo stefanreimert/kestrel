@@ -19,10 +19,13 @@ import Testing
         #expect(!results.isEmpty, "\(name): every recorded run ends a turn")
     }
 
-    /// The recordings are public. The connectors of the account they were recorded with (`claude.ai …` in
-    /// `mcp_servers`, their `mcp__claude_ai_…` tools) are replaced by stand-ins before a recording is committed.
-    @Test func recordingsNameNoConnectorsOfAnAccount() {
-        let standIns = ["\"claude.ai ": "Example", "\"mcp__claude_ai_": "Example__"]
+    /// The recordings are public. What they say about the account they were recorded with is replaced by stand-ins
+    /// before a recording is committed: its connectors (`claude.ai …` in `mcp_servers`, their `mcp__claude_ai_…`
+    /// tools) and its subscription.
+    @Test func recordingsCarryNoDetailsOfAnAccount() {
+        let standIns = [
+            "\"claude.ai ": "Example", "\"mcp__claude_ai_": "Example__", "\"subscriptionType\":\"": "Claude Example",
+        ]
         let files = FileManager.default.enumerator(at: Fixtures.directory, includingPropertiesForKeys: nil)
         var standInsSeen = 0
         while let file = files?.nextObject() as? URL {
