@@ -4,6 +4,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- Elke pull request met code krijgt nu een controle op GitHub (CI): `scripts/lint.sh`, `swift build` en `swift test`,
+  met Xcode 27.2. `scripts/lint.sh` draait `swift format lint` (zit in Swift zelf) met de regels uit `.swift-format`;
+  alleen de regels tellen, niet de opmaak, dus de code houdt haar eigen uitlijning. De app verandert niet.
+
 - README, handleiding en `scripts/bootstrap.sh` zeggen niet meer dat Kestrel met je abonnement werkt, maar dat het je
   eigen Claude Code start, waarin je zelf inlogt onder de voorwaarden van Anthropic. De app verandert niet.
 

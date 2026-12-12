@@ -51,8 +51,9 @@ Lees eerst:
 ## Werkafspraken
 
 - Per fase uit het bouwplan een branch (`fase-1-fundament`, …), kleine commits en een PR via `gh`.
-- Na elke fase: `swift build` en `swift test` groen, `scripts/install.sh` werkt, `CHANGELOG.md` bijgewerkt, fase
-  afgevinkt in `docs/PLAN.md` en `docs/SPEC.md`. Dan stoppen en de gebruiker laten testen.
+- Na elke fase: `swift build` en `swift test` groen, `scripts/lint.sh` zonder bevindingen, `scripts/install.sh` werkt,
+  `CHANGELOG.md` bijgewerkt, fase afgevinkt in `docs/PLAN.md` en `docs/SPEC.md`. Dan stoppen en de gebruiker laten
+  testen.
 - Na akkoord: mergen en taggen (`v0.1.0` na fase 1, `v0.2.0` na fase 2, …).
 - Houd de commando's hieronder actueel.
 
@@ -68,10 +69,14 @@ scripts/dev.sh --temp-data                     # idem, met een lege database in 
 scripts/install.sh                             # release bouwen, naar /Applications, openen
 scripts/bootstrap.sh                           # nieuwe Mac: tools, logins, kloon en install.sh in één keer
 scripts/sync-strings.sh                        # nieuwe teksten in de String Catalogs zetten en vertalingen controleren
+scripts/lint.sh                                # swift format lint met de regels uit .swift-format (niet de opmaak)
 scripts/release.sh 0.10.0                      # tag v0.10.0 maken en pushen (op main, na de merge)
 KESTREL_INSTALL_DIR=/tmp/x scripts/install.sh --no-open   # installatiescript proberen zonder /Applications
 ```
 
+- CI (`.github/workflows/ci.yml`) draait bij elke PR met code en op `main` `scripts/lint.sh`, `swift build` en
+  `swift test`, met Xcode 27.2. Een PR met alleen docs slaat hem over. Zet je een lint-regel uit in `.swift-format`,
+  noem dan in `scripts/lint.sh` waarom.
 - `scripts/bundle.sh <debug|release> <map>` maakt `Kestrel.app` (Info.plist uit `VERSION`, ad-hoc
   gesigneerd); `dev.sh`, `install.sh` en de updater in de app gebruiken het. `KESTREL_SOURCE` (bronmap voor
   updates) en `KESTREL_BUNDLE_ID` (bijv. een eigen id voor een proefinstallatie) sturen het.
