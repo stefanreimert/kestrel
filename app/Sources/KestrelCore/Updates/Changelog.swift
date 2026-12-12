@@ -81,7 +81,7 @@ public enum Changelog {
             switch (a.version, b.version) {
             case (nil, _): true
             case (_, nil): false
-            case let (x?, y?): x > y
+            case (let x?, let y?): x > y
             }
         }
     }
