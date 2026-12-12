@@ -4,6 +4,16 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.14.1] - Vier kleine punten in het overzicht
+
+- ⌘3 en *Voor jou* in het menu openen nu eerst wat een agent laat stilstaan en pas daarna wat klaar is voor review,
+  net als het vak *Voor jou* en de toets J. Een oude review komt zo niet meer vóór een verse vraag.
+- *Klaar inklappen* boven de boom heet nu *Klaar verbergen*: het verbergt agents die klaar of gemerged zijn.
+- Sneltoetsen voor de tabs van een agent: ⌘4 *Claude*, ⌘5 *Wijzigingen* en ⌘6 *Terminal*. Ze staan ook in het menu
+  Weergave en in de tooltip van elke tab.
+- In een breed venster gebruiken Toezicht, Gebruik en het project-overzicht de hele breedte, met twee kolommen naast
+  elkaar. In een smal venster verandert er niets.
+
 ## [0.14.0] - Overzicht: wat is echt voor jou
 
 - *Review* staat alleen nog in *Voor jou* als het werk echt klaar is voor jou: bij een hoofdagent waarvan geen agent
