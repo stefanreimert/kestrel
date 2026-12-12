@@ -1,0 +1,51 @@
+name: CI
+
+# Lint, build and test on every pull request and on main. Only when code or its tooling changes: docs-only changes
+# skip it, because macOS minutes are expensive.
+on:
+  pull_request:
+    paths: ["app/**", "scripts/lint.sh", ".swift-format", ".github/workflows/ci.yml"]
+  push:
+    branches: [main]
+    paths: ["app/**", "scripts/lint.sh", ".swift-format", ".github/workflows/ci.yml"]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      # The same Xcode (and Swift) as on the Macs that build Kestrel.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versions
+        run: |
+          swift --version
+          swift format --version
+
+      - name: Lint
+        run: scripts/lint.sh
+
+      - uses: actions/cache@v4
+        with:
+          path: app/.build
+          key: build-${{ runner.os }}-xcode-27.2-${{ hashFiles('app/Package.resolved') }}
+          restore-keys: build-${{ runner.os }}-xcode-27.2-
+
+      # Also after a lint finding, so one run shows both.
+      - name: Build
+        id: build
+        if: ${{ !cancelled() }}
+        run: swift build --package-path app
+
+      - name: Test
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: swift test --package-path app
