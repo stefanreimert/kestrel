@@ -13,6 +13,47 @@ struct Card<Content: View>: View {
     }
 }
 
+/// A page beside the tree (Toezicht, Gebruik, a project): its parts in one column, or in two side by side once the
+/// window is wide enough for both (`PageColumns`), so a wide window does not leave its right half empty. Narrow, the
+/// second part follows the first, as one column.
+struct AdaptivePage<Primary: View, Secondary: View>: View {
+    /// The widest a column gets.
+    var single: CGFloat
+    /// The narrowest the first and the second part can be.
+    var minimums: (primary: CGFloat, secondary: CGFloat)
+    var spacing: CGFloat = 22
+    @ViewBuilder var primary: Primary
+    @ViewBuilder var secondary: Secondary
+
+    private static var padding: CGFloat { 24 }
+    private static var gap: CGFloat { 28 }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let columns = PageColumns.fit(width: proxy.size.width - 2 * Self.padding, single: single,
+                                          primaryMinimum: minimums.primary, secondaryMinimum: minimums.secondary,
+                                          gap: Self.gap)
+            // One layout that changes, not two views: what you typed in a field stays when the window crosses the width.
+            let layout = columns.isSplit
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: Self.gap))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
+            ScrollView {
+                layout {
+                    VStack(alignment: .leading, spacing: spacing) { primary }
+                        .frame(width: columns.isSplit ? columns.primary : nil, alignment: .leading)
+                        .frame(maxWidth: columns.isSplit ? nil : .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: spacing) { secondary }
+                        .frame(width: columns.secondary.map { CGFloat($0) }, alignment: .leading)
+                        .frame(maxWidth: columns.isSplit ? nil : .infinity, alignment: .leading)
+                }
+                .frame(maxWidth: columns.isSplit ? nil : single, alignment: .leading)
+                .padding(Self.padding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+}
+
 /// Small uppercase-ish heading for the right-hand panels.
 struct PanelHeading: View {
     var title: LocalizedStringKey

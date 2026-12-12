@@ -47,33 +47,32 @@ struct UsageView: View {
     @State private var toggled: Set<String> = []
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                header
-                Text("Bedragen zijn geschat: wat het werk via de API gekost zou hebben, uit total_cost_usd van Claude Code. Met een abonnement betaal je dat niet per beurt, maar zo zie je wat zwaar en licht werk is.")
-                    .font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let report, let today {
-                    let projects = report.perAgent()
-                    tiles(report, today: today)
-                    chart(report)
-                    HStack(alignment: .top, spacing: 16) {
-                        places(report, projects: projects)
-                        heaviest(report)
-                    }
-                    perAgent(projects)
-                    limits
-                } else if let loadError {
-                    Label(loadError, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                } else {
-                    ProgressView().frame(maxWidth: .infinity)
+        let projects = report?.perAgent() ?? []
+        // Wide: the totals and the chart left, the table per agent and the limits right.
+        return AdaptivePage(single: 1000, minimums: (660, 600), spacing: 18) {
+            header
+            Text("Bedragen zijn geschat: wat het werk via de API gekost zou hebben, uit total_cost_usd van Claude Code. Met een abonnement betaal je dat niet per beurt, maar zo zie je wat zwaar en licht werk is.")
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let report, let today {
+                tiles(report, today: today)
+                chart(report)
+                HStack(alignment: .top, spacing: 16) {
+                    places(report, projects: projects)
+                    heaviest(report)
                 }
+            } else if let loadError {
+                Label(loadError, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            } else {
+                ProgressView().frame(maxWidth: .infinity)
             }
-            .padding(24)
-            .frame(maxWidth: 1000, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        } secondary: {
+            if report != nil, today != nil {
+                perAgent(projects)
+                limits
+            }
         }
         .task(id: Reload(range: range, total: model.costs.total)) { load() }
     }

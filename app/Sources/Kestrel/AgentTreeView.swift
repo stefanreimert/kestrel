@@ -71,10 +71,10 @@ struct TreeColumn: View {
     private var filterBar: some View {
         @Bindable var model = model
         return HStack(spacing: 8) {
-            // Segments as wide as their labels, so *Klaar inklappen* fits beside them (Prototype.html).
+            // Segments as wide as their labels, so *Klaar verbergen* fits beside them (Prototype.html).
             CompactSegments(options: TreeFilter.allCases, selection: $model.treeOptions.filter) { $0.displayName }
             Spacer(minLength: 4)
-            Toggle("Klaar inklappen", isOn: $model.treeOptions.hideDone)
+            Toggle("Klaar verbergen", isOn: $model.treeOptions.hideDone)
                 .toggleStyle(.button)
                 .fixedSize()
                 .help("Verberg agents die klaar of gemerged zijn")
@@ -210,7 +210,7 @@ struct TreeColumn: View {
 
     /// J: the next thing that waits for you, after the one selected. What blocks an agent comes before the reviews.
     private func nextWaiting() {
-        let items = workspace.blocking + workspace.reviews
+        let items = workspace.waiting
         guard !items.isEmpty else { return }
         let current = selectedRowId
         let index = items.firstIndex { $0.nodeId == current }.map { ($0 + 1) % items.count } ?? 0
