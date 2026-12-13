@@ -24,7 +24,7 @@ jobs:
       # The same Xcode (and Swift) as on the Macs that build Kestrel.
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Versions
         run: |
@@ -34,7 +34,7 @@ jobs:
       - name: Lint
         run: scripts/lint.sh
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: app/.build
           key: build-${{ runner.os }}-xcode-27.2-${{ hashFiles('app/Package.resolved') }}
