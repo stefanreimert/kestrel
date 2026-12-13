@@ -71,4 +71,55 @@ import Testing
         #expect(RepoService.cloneDestination(for: "me/app", in: parent).path == "/Users/x/Code/app")
         #expect(RepoService.cloneDestination(for: "https://github.com/me/app.git", in: parent).path == "/Users/x/Code/app")
     }
+
+    /// *Uit Kestrel verwijderen*: only without agents that still have a worktree; the folder stays, the project goes
+    /// with its last repo.
+    @Test func removesARepoOnlyWithoutAgents() throws {
+        let dir = try TempDir()
+        let db = try AppDatabase.inMemory()
+        let service = RepoService(database: db, git: TestTools.gitService)
+        let app = try db.insert(Repo(name: "app", path: dir.url.path, remote: nil, defaultBranch: "main",
+                                     worktreeRoot: "/tmp/wt/app", portRangeStart: 3001, portRangeEnd: 3010))
+        let api = try db.insert(ProjectTests.draft("api"))
+        let project = try db.createProject(name: "Klant", color: .blue, repoIds: [app.id!, api.id!])
+        var worktree = try db.insert(Worktree(repoId: app.id!, path: "/tmp/wt/app/a", branch: "kestrel/a",
+                                              baseBranch: "origin/main", port: 3001))
+
+        let blocked = try service.removalCheck(app)
+        #expect(blocked == RepoRemovalCheck(openWorktrees: 1, pastAgents: 0))
+        #expect(blocked.blocker == "Kan pas als de agent van deze repo is opgeruimd of verwijderd.")
+        #expect(throws: RepoError.hasAgents(1)) { try service.remove(app) }
+        #expect(try db.repo(id: app.id!) != nil)
+
+        worktree.status = .removed
+        try db.update(worktree)
+        let check = try service.removalCheck(app)
+        #expect(check == RepoRemovalCheck(openWorktrees: 0, pastAgents: 1))
+        #expect(check.canRemove && check.blocker == nil)
+
+        try service.remove(app)
+        #expect(try db.repo(id: app.id!) == nil)
+        #expect(try db.worktreeCount(repoId: app.id!) == 0)
+        #expect(try db.repos(projectId: project.id!).map(\.name) == ["api"])
+        #expect(FileManager.default.fileExists(atPath: dir.url.path))
+
+        // The last repo takes its project along.
+        #expect(try service.removalCheck(api).projectThatGoes == "Klant")
+        try service.remove(api)
+        #expect(try db.project(id: project.id!) == nil)
+    }
+
+    @Test func confirmationSaysWhatGoes() {
+        let repo = Repo(name: "atlas", path: "/tmp/atlas", remote: nil, defaultBranch: "main",
+                        worktreeRoot: "/tmp/wt", portRangeStart: 3001, portRangeEnd: 3010)
+        let start = "Kestrel vergeet de repo. De map /tmp/atlas en zijn branches blijven staan. Met Repo toevoegen… zet je hem later terug."
+        #expect(RepoRemovalCheck(openWorktrees: 0, pastAgents: 0).confirmation(for: repo) == start)
+        #expect(RepoRemovalCheck(openWorktrees: 0, pastAgents: 1).confirmation(for: repo)
+            == start + " Het gesprek en de kosten van 1 eerdere agent verdwijnen ook uit Gebruik.")
+        #expect(RepoRemovalCheck(openWorktrees: 0, pastAgents: 3, projectThatGoes: "Dagboek").confirmation(for: repo)
+            == start + " De gesprekken en kosten van 3 eerdere agents verdwijnen ook uit Gebruik."
+            + " Het project Dagboek verdwijnt ook, want het heeft dan geen repo meer.")
+        #expect(RepoRemovalCheck(openWorktrees: 2, pastAgents: 0).blocker
+            == "Kan pas als de 2 agents van deze repo zijn opgeruimd of verwijderd.")
+    }
 }
