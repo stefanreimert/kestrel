@@ -4,13 +4,49 @@ public enum RepoError: Error, LocalizedError, Equatable {
     case notARepository(String)
     case alreadyLinked(String)
     case folderExists(String)
+    /// The repo still has agents with a worktree, so it cannot leave Kestrel yet.
+    case hasAgents(Int)
 
     public var errorDescription: String? {
         switch self {
         case .notARepository(let path): localized("\(PathFormatting.abbreviate(path)) is geen git-repo.")
         case .alreadyLinked(let name): localized("Deze repo is al gekoppeld als \(name).")
         case .folderExists(let path): localized("\(PathFormatting.abbreviate(path)) bestaat al.")
+        case .hasAgents(1): localized("Kan pas als de agent van deze repo is opgeruimd of verwijderd.")
+        case .hasAgents(let count): localized("Kan pas als de \(count) agents van deze repo zijn opgeruimd of verwijderd.")
         }
+    }
+}
+
+/// What removing a repo from Kestrel means (spec, Besluiten, *Repo uit Kestrel verwijderen*). The folder and its
+/// branches stay; Kestrel forgets the repo with its worktree records and sessions.
+public struct RepoRemovalCheck: Equatable, Sendable {
+    /// Worktrees that are still there (not cleaned up). While there are any, the repo stays.
+    public var openWorktrees: Int
+    /// Agents of the repo whose worktree is already gone: their conversations and costs go with the repo.
+    public var pastAgents: Int
+    /// The project that goes too, because this is its last repo.
+    public var projectThatGoes: String?
+
+    public var canRemove: Bool { openWorktrees == 0 }
+
+    /// Why it cannot be done yet; nil when it can.
+    public var blocker: String? {
+        canRemove ? nil : RepoError.hasAgents(openWorktrees).errorDescription
+    }
+
+    /// The message of the confirmation.
+    public func confirmation(for repo: Repo) -> String {
+        var parts = [localized("Kestrel vergeet de repo. De map \(PathFormatting.abbreviate(repo.path)) en zijn branches blijven staan. Met Repo toevoegen… zet je hem later terug.")]
+        switch pastAgents {
+        case 0: break
+        case 1: parts.append(localized("Het gesprek en de kosten van 1 eerdere agent verdwijnen ook uit Gebruik."))
+        default: parts.append(localized("De gesprekken en kosten van \(pastAgents) eerdere agents verdwijnen ook uit Gebruik."))
+        }
+        if let projectThatGoes {
+            parts.append(localized("Het project \(projectThatGoes) verdwijnt ook, want het heeft dan geen repo meer."))
+        }
+        return parts.joined(separator: " ")
     }
 }
 
@@ -112,6 +148,28 @@ public struct RepoService: Sendable {
         }
         try database.update(copy)
         return copy
+    }
+
+    /// Whether the repo can leave Kestrel, and what goes with it.
+    public func removalCheck(_ repo: Repo) throws -> RepoRemovalCheck {
+        guard let id = repo.id else { return RepoRemovalCheck(openWorktrees: 0, pastAgents: 0) }
+        let open = try database.worktrees(repoId: id).count
+        let all = try database.worktreeCount(repoId: id)
+        var goes: String?
+        if let project = try database.project(repoId: id), let projectId = project.id,
+           try database.repos(projectId: projectId).count == 1 {
+            goes = project.name
+        }
+        return RepoRemovalCheck(openWorktrees: open, pastAgents: all - open, projectThatGoes: goes)
+    }
+
+    /// Removes the repo from Kestrel, with its worktree records and sessions, and its project when that is left
+    /// without repos. Refuses while the repo has agents with a worktree. Leaves the folder alone.
+    public func remove(_ repo: Repo) throws {
+        guard let id = repo.id else { return }
+        let check = try removalCheck(repo)
+        guard check.canRemove else { throw RepoError.hasAgents(check.openWorktrees) }
+        try database.deleteRepo(id: id)
     }
 
     /// Where a clone of `nameWithOwner` would go inside `parent`.

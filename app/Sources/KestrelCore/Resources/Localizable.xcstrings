@@ -1933,6 +1933,16 @@
         }
       }
     },
+    "De gesprekken en kosten van %lld eerdere agents verdwijnen ook uit Gebruik." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The conversations and costs of %lld earlier agents also disappear from Usage."
+          }
+        }
+      }
+    },
     "De lokale branch %@ heeft commits die nog niet op origin staan; de worktree begint daar." : {
       "localizations" : {
         "en" : {
@@ -2803,12 +2813,32 @@
         }
       }
     },
+    "Het gesprek en de kosten van 1 eerdere agent verdwijnen ook uit Gebruik." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The conversation and costs of 1 earlier agent also disappear from Usage."
+          }
+        }
+      }
+    },
     "Het klembord bevat geen afbeelding die Kestrel kan lezen." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The clipboard holds no image Kestrel can read."
+          }
+        }
+      }
+    },
+    "Het project %@ verdwijnt ook, want het heeft dan geen repo meer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project %@ goes too, because it will have no repo left."
           }
         }
       }
@@ -3241,6 +3271,26 @@
         }
       }
     },
+    "Kan pas als de %lld agents van deze repo zijn opgeruimd of verwijderd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible once the %lld agents of this repo are cleaned up or removed."
+          }
+        }
+      }
+    },
+    "Kan pas als de agent van deze repo is opgeruimd of verwijderd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible once the agent of this repo is cleaned up or removed."
+          }
+        }
+      }
+    },
     "Kan wijzigingen weggooien" : {
       "localizations" : {
         "en" : {
@@ -3381,6 +3431,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel ruimt %1$@ nog niet op: %2$@"
+          }
+        }
+      }
+    },
+    "Kestrel vergeet de repo. De map %@ en zijn branches blijven staan. Met Repo toevoegen… zet je hem later terug." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel forgets the repo. The folder %@ and its branches stay. Use Add Repo… to bring it back later."
           }
         }
       }

@@ -634,6 +634,40 @@ final class AppModel {
         }
     }
 
+    /// What *Uit Kestrel verwijderen…* would mean for a repo.
+    func removalCheck(_ repo: Repo) -> RepoRemovalCheck? {
+        try? repoService?.removalCheck(repo)
+    }
+
+    /// *Uit Kestrel verwijderen…*, after the user confirmed: Kestrel forgets the repo, its folder stays. A new agent
+    /// that has not started yet moves to another repo of the project; without one it goes with the project.
+    func removeFromKestrel(_ repo: Repo) {
+        guard let repoService, let id = repo.id else { return }
+        if drafts.contains(where: { $0.repoId == id && $0.isStarting }) {
+            errorMessage = String(localized: "Er start net een agent in \(repo.name). Probeer het zo nog eens.")
+            return
+        }
+        let other = repos(projectId: projectOfRepo[id] ?? -1).first { $0.id != id }?.id
+        do {
+            try repoService.remove(repo)
+        } catch {
+            errorMessage = error.localizedDescription
+            return
+        }
+        if let other {
+            for index in drafts.indices where drafts[index].repoId == id {
+                drafts[index].repoId = other
+                drafts[index].base = nil
+            }
+        }
+        rows[id] = nil
+        trustReports[id] = nil
+        sessions?.reload()
+        reload()
+        signalMonitor?.scheduleScan(repoId: id)
+        show(String(localized: "\(repo.name) is uit Kestrel verwijderd. De map staat er nog."))
+    }
+
     /// Trusts the repo as it is in `folder` (main checkout by default), or revokes trust.
     func setTrusted(_ repo: Repo, _ trusted: Bool, folder: URL? = nil) {
         guard let repoService else { return }
