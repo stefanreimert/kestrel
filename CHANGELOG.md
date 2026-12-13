@@ -4,6 +4,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- *Worktree verwijderen…* haalt nu ook de lokale branch weg, ook als die nog niet gemerged is. De bevestiging zegt
+  hoeveel commits alleen op die branch staan en verloren gaan, of dat er niets verloren gaat omdat alles ook op een
+  andere branch of op de remote staat. De standaardbranch blijft altijd staan, en *Opruimen* haalt zoals voorheen
+  alleen gemergde branches weg.
+
 ## [0.14.1] - Vier kleine punten in het overzicht
 
 - ⌘3 en *Voor jou* in het menu openen nu eerst wat een agent laat stilstaan en pas daarna wat klaar is voor review,
