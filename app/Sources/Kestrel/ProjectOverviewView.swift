@@ -12,6 +12,8 @@ struct ProjectOverviewView: View {
     @State private var showSettings = false
     /// The repo of *Uit Kestrel verwijderen…*, with what that means.
     @State private var repoToRemove: (repo: Repo, check: RepoRemovalCheck)?
+    /// What *Project verwijderen…* means, while its confirmation is open.
+    @State private var projectRemoval: ProjectRemovalCheck?
 
     private var projectId: Int64 { project.id ?? -1 }
     private var branch: ProjectBranch? { workspace.project(projectId) }
@@ -44,6 +46,7 @@ struct ProjectOverviewView: View {
         } message: { target in
             Text(target.check.confirmation(for: target.repo))
         }
+        .modifier(ProjectRemovalDialog(project: project, check: $projectRemoval))
         .task { await model.refreshStatus() }
     }
 
@@ -70,6 +73,15 @@ struct ProjectOverviewView: View {
                     .disabled(repos.isEmpty)
                 Menu {
                     Button("Project-instellingen…") { showSettings = true }
+                    Divider()
+                    let open = model.openWorktreeCount(projectId: projectId)
+                    Button("Project verwijderen…", role: .destructive) {
+                        projectRemoval = model.projectRemovalCheck(project)
+                    }
+                    .disabled(open > 0)
+                    if open > 0, let reason = RepoError.projectHasAgents(open).errorDescription {
+                        Text(reason)
+                    }
                 } label: {
                     Image(systemName: "ellipsis")
                 }
@@ -483,9 +495,10 @@ struct ProjectSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var color: ProjectColor = .blue
-    @State private var confirmDelete = false
+    @State private var projectRemoval: ProjectRemovalCheck?
 
     private var hasRepos: Bool { !model.repos(projectId: project.id ?? -1).isEmpty }
+    private var openWorktrees: Int { model.openWorktreeCount(projectId: project.id ?? -1) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -505,12 +518,14 @@ struct ProjectSettingsSheet: View {
             }
             if !hasRepos {
                 Text("Dit project heeft geen repo meer.").font(.callout).foregroundStyle(.secondary)
+            } else if openWorktrees > 0, let reason = RepoError.projectHasAgents(openWorktrees).errorDescription {
+                Text("Verwijderen: \(reason)").font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             HStack {
-                if !hasRepos {
-                    Button("Project verwijderen…", role: .destructive) { confirmDelete = true }
-                }
+                Button("Project verwijderen…", role: .destructive) { projectRemoval = model.projectRemovalCheck(project) }
+                    .disabled(openWorktrees > 0)
                 Spacer()
                 Button("Annuleren") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Bewaren") {
@@ -530,11 +545,31 @@ struct ProjectSettingsSheet: View {
             name = project.name
             color = project.color
         }
-        .confirmationDialog("\(project.name) verwijderen?", isPresented: $confirmDelete) {
+        .modifier(ProjectRemovalDialog(project: project, check: $projectRemoval) { dismiss() })
+    }
+}
+
+/// The confirmation of *Project verwijderen…*: the project goes with its repos; the folders stay.
+private struct ProjectRemovalDialog: ViewModifier {
+    var project: Project
+    @Binding var check: ProjectRemovalCheck?
+    var onRemoved: () -> Void = {}
+
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            "\(project.name) verwijderen?",
+            isPresented: Binding(get: { check != nil }, set: { if !$0 { check = nil } }),
+            presenting: check
+        ) { _ in
             Button("Verwijderen", role: .destructive) {
-                if let id = project.id { model.deleteProject(id: id) }
-                dismiss()
+                model.removeProject(project)
+                onRemoved()
             }
+            Button("Annuleren", role: .cancel) {}
+        } message: { check in
+            Text(check.confirmation)
         }
     }
 }

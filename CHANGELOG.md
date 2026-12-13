@@ -11,6 +11,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - Een repo die je per ongeluk aan een project toevoegde, haal je weg met *Uit Kestrel verwijderen…* in het menu ⋯
   op de repo-kaart in het project-overzicht. Kestrel vergeet de repo; de map en de branches blijven staan. Dat kan
   pas als de repo geen agents met een worktree meer heeft. Was het de laatste repo, dan verdwijnt het project ook.
+- *Nieuw project…* staat nu ook in het menu Archief (⇧⌘N).
+- *Project verwijderen…* werkt nu ook voor een project met repo's: het project gaat met zijn repo's uit Kestrel, de
+  mappen en branches blijven staan. Je vindt het in het menu ⋯ van het project-overzicht en in
+  *Project-instellingen…*. Het kan pas als geen repo van het project nog agents met een worktree heeft.
 
 ## [0.14.1] - Vier kleine punten in het overzicht
 

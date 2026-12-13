@@ -9385,6 +9385,16 @@
         }
       }
     },
+    "Project %@ is uit Kestrel verwijderd. De mappen staan er nog." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project %@ was removed from Kestrel. The folders are still there."
+          }
+        }
+      }
+    },
     "Project maken" : {
       "localizations" : {
         "en" : {
@@ -11539,6 +11549,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verwijderen"
+          }
+        }
+      }
+    },
+    "Verwijderen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove: %@"
           }
         }
       }

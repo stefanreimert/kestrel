@@ -56,6 +56,12 @@ struct KestrelCommands: Commands {
             }
             .keyboardShortcut("n")
             .disabled(model.projects.isEmpty)
+            Button("Nieuw project…") {
+                openWindow(id: "main")
+                NSApp.activate()
+                model.showNewProject = true
+            }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
             Button("Repo koppelen…") { model.showLinkRepo = true }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
         }

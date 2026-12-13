@@ -58,6 +58,15 @@ extension AppDatabase {
         _ = try writer.write { db in try Project.deleteOne(db, key: id) }
     }
 
+    /// Removes the project with its repos, and so their worktree records and sessions.
+    public func deleteProjectAndRepos(id: Int64) throws {
+        try writer.write { db in
+            let repoIds = try Int64.fetchAll(db, sql: "SELECT repoId FROM projectRepo WHERE projectId = ?", arguments: [id])
+            for repoId in repoIds { _ = try Repo.deleteOne(db, key: repoId) }
+            _ = try Project.deleteOne(db, key: id)
+        }
+    }
+
     /// Repos of a project by name.
     public func repos(projectId: Int64) throws -> [Repo] {
         try writer.read { db in

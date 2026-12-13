@@ -598,16 +598,40 @@ final class AppModel {
         }
     }
 
-    /// Removes a project without repos.
-    func deleteProject(id: Int64) {
-        guard let database else { return }
+    /// Worktrees that are still there in the repos of a project; while there are any, the project cannot go.
+    func openWorktreeCount(projectId: Int64) -> Int {
+        repos(projectId: projectId).reduce(0) { $0 + (worktrees[$1.id ?? -1]?.count ?? 0) }
+    }
+
+    /// What *Project verwijderen…* would mean.
+    func projectRemovalCheck(_ project: Project) -> ProjectRemovalCheck? {
+        try? repoService?.removalCheck(project: project)
+    }
+
+    /// *Project verwijderen…*, after the user confirmed: the project and its repos leave Kestrel; the folders stay.
+    func removeProject(_ project: Project) {
+        guard let repoService, let id = project.id else { return }
+        if drafts.contains(where: { $0.projectId == id && $0.isStarting }) {
+            errorMessage = String(localized: "Er start net een agent in \(project.name). Probeer het zo nog eens.")
+            return
+        }
+        let repoIds = repos(projectId: id).compactMap(\.id)
         do {
-            try database.deleteProject(id: id)
-            showToezicht()
-            reload()
+            try repoService.remove(project: project)
         } catch {
             errorMessage = error.localizedDescription
+            return
         }
+        for repoId in repoIds {
+            rows[repoId] = nil
+            trustReports[repoId] = nil
+        }
+        drafts.removeAll { $0.projectId == id }
+        sessions?.reload()
+        showToezicht()
+        reload()
+        for repoId in repoIds { signalMonitor?.scheduleScan(repoId: repoId) }
+        show(String(localized: "Project \(project.name) is uit Kestrel verwijderd. De mappen staan er nog."))
     }
 
     /// Makes the project of *Nieuw project* and shows it.

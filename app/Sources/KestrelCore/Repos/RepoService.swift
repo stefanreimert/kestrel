@@ -6,6 +6,8 @@ public enum RepoError: Error, LocalizedError, Equatable {
     case folderExists(String)
     /// The repo still has agents with a worktree, so it cannot leave Kestrel yet.
     case hasAgents(Int)
+    /// The project's repos still have agents with a worktree, so the project cannot go yet.
+    case projectHasAgents(Int)
 
     public var errorDescription: String? {
         switch self {
@@ -14,6 +16,8 @@ public enum RepoError: Error, LocalizedError, Equatable {
         case .folderExists(let path): localized("\(PathFormatting.abbreviate(path)) bestaat al.")
         case .hasAgents(1): localized("Kan pas als de agent van deze repo is opgeruimd of verwijderd.")
         case .hasAgents(let count): localized("Kan pas als de \(count) agents van deze repo zijn opgeruimd of verwijderd.")
+        case .projectHasAgents(1): localized("Kan pas als de agent van dit project is opgeruimd of verwijderd.")
+        case .projectHasAgents(let count): localized("Kan pas als de \(count) agents van dit project zijn opgeruimd of verwijderd.")
         }
     }
 }
@@ -38,14 +42,50 @@ public struct RepoRemovalCheck: Equatable, Sendable {
     /// The message of the confirmation.
     public func confirmation(for repo: Repo) -> String {
         var parts = [localized("Kestrel vergeet de repo. De map \(PathFormatting.abbreviate(repo.path)) en zijn branches blijven staan. Met Repo toevoegen… zet je hem later terug.")]
-        switch pastAgents {
-        case 0: break
-        case 1: parts.append(localized("Het gesprek en de kosten van 1 eerdere agent verdwijnen ook uit Gebruik."))
-        default: parts.append(localized("De gesprekken en kosten van \(pastAgents) eerdere agents verdwijnen ook uit Gebruik."))
-        }
+        if let past = Self.pastAgentsLine(pastAgents) { parts.append(past) }
         if let projectThatGoes {
             parts.append(localized("Het project \(projectThatGoes) verdwijnt ook, want het heeft dan geen repo meer."))
         }
+        return parts.joined(separator: " ")
+    }
+
+    /// "De gesprekken en kosten van 3 eerdere agents verdwijnen ook uit Gebruik."; nil for none.
+    static func pastAgentsLine(_ count: Int) -> String? {
+        switch count {
+        case ...0: nil
+        case 1: localized("Het gesprek en de kosten van 1 eerdere agent verdwijnen ook uit Gebruik.")
+        default: localized("De gesprekken en kosten van \(count) eerdere agents verdwijnen ook uit Gebruik.")
+        }
+    }
+}
+
+/// What removing a project from Kestrel means: its repos go too, as with *Uit Kestrel verwijderen…* for each of
+/// them (spec, Besluiten, *Project verwijderen*). Folders and branches stay.
+public struct ProjectRemovalCheck: Equatable, Sendable {
+    public var repoNames: [String]
+    /// Worktrees of its repos that are still there. While there are any, the project stays.
+    public var openWorktrees: Int
+    /// Agents whose worktree is already gone: their conversations and costs go with the repos.
+    public var pastAgents: Int
+
+    public var canRemove: Bool { openWorktrees == 0 }
+
+    /// Why it cannot be done yet; nil when it can.
+    public var blocker: String? {
+        canRemove ? nil : RepoError.projectHasAgents(openWorktrees).errorDescription
+    }
+
+    /// The message of the confirmation.
+    public var confirmation: String {
+        var parts: [String]
+        switch repoNames.count {
+        case 0: parts = [localized("Er zitten geen repo's in dit project.")]
+        case 1: parts = [localized("Kestrel vergeet ook de repo \(repoNames[0]). De map en zijn branches blijven staan.")]
+        default:
+            let names = repoNames.joined(separator: ", ")
+            parts = [localized("Kestrel vergeet ook de repo's \(names). De mappen en hun branches blijven staan.")]
+        }
+        if let past = RepoRemovalCheck.pastAgentsLine(pastAgents) { parts.append(past) }
         return parts.joined(separator: " ")
     }
 }
@@ -170,6 +210,28 @@ public struct RepoService: Sendable {
         let check = try removalCheck(repo)
         guard check.canRemove else { throw RepoError.hasAgents(check.openWorktrees) }
         try database.deleteRepo(id: id)
+    }
+
+    /// Whether the project can leave Kestrel, with its repos.
+    public func removalCheck(project: Project) throws -> ProjectRemovalCheck {
+        guard let id = project.id else { return ProjectRemovalCheck(repoNames: [], openWorktrees: 0, pastAgents: 0) }
+        var check = ProjectRemovalCheck(repoNames: [], openWorktrees: 0, pastAgents: 0)
+        for repo in try database.repos(projectId: id) {
+            let repoCheck = try removalCheck(repo)
+            check.repoNames.append(repo.name)
+            check.openWorktrees += repoCheck.openWorktrees
+            check.pastAgents += repoCheck.pastAgents
+        }
+        return check
+    }
+
+    /// Removes the project and its repos from Kestrel, with their worktree records and sessions. Refuses while a
+    /// repo has agents with a worktree. Leaves the folders alone.
+    public func remove(project: Project) throws {
+        guard let id = project.id else { return }
+        let check = try removalCheck(project: project)
+        guard check.canRemove else { throw RepoError.projectHasAgents(check.openWorktrees) }
+        try database.deleteProjectAndRepos(id: id)
     }
 
     /// Where a clone of `nameWithOwner` would go inside `parent`.
