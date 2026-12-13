@@ -10,6 +10,8 @@ struct ProjectOverviewView: View {
     @Environment(AppModel.self) private var model
     @State private var showCleanup = false
     @State private var showSettings = false
+    /// The repo of *Uit Kestrel verwijderen…*, with what that means.
+    @State private var repoToRemove: (repo: Repo, check: RepoRemovalCheck)?
 
     private var projectId: Int64 { project.id ?? -1 }
     private var branch: ProjectBranch? { workspace.project(projectId) }
@@ -32,6 +34,16 @@ struct ProjectOverviewView: View {
         }
         .sheet(isPresented: $showCleanup) { ProjectCleanupSheet(project: project, workspace: workspace) }
         .sheet(isPresented: $showSettings) { ProjectSettingsSheet(project: project) }
+        .confirmationDialog(
+            "\(repoToRemove?.repo.name ?? "") uit Kestrel verwijderen?",
+            isPresented: Binding(get: { repoToRemove != nil }, set: { if !$0 { repoToRemove = nil } }),
+            presenting: repoToRemove
+        ) { target in
+            Button("Verwijderen", role: .destructive) { model.removeFromKestrel(target.repo) }
+            Button("Annuleren", role: .cancel) {}
+        } message: { target in
+            Text(target.check.confirmation(for: target.repo))
+        }
         .task { await model.refreshStatus() }
     }
 
@@ -101,6 +113,7 @@ struct ProjectOverviewView: View {
                                tint: repo.isTrusted ? .green : .signalOrange).fixedSize()
                     Spacer(minLength: 6)
                     Button("Instellingen") { model.selection = .repo(repo.id ?? -1) }.controlSize(.small)
+                    repoMenu(repo)
                 }
                 Text(verbatim: "\(Format.path(repo.path)) · \(repo.defaultBranch)")
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
@@ -111,6 +124,26 @@ struct ProjectOverviewView: View {
             }
             .padding(12)
         }
+    }
+
+    /// More for a repo: *Uit Kestrel verwijderen…*, off while the repo has agents with a worktree.
+    private func repoMenu(_ repo: Repo) -> some View {
+        let open = model.worktrees[repo.id ?? -1]?.count ?? 0
+        return Menu {
+            Button("Uit Kestrel verwijderen…", role: .destructive) {
+                if let check = model.removalCheck(repo) { repoToRemove = (repo, check) }
+            }
+            .disabled(open > 0)
+            if open > 0, let reason = RepoError.hasAgents(open).errorDescription {
+                Text(reason)
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .controlSize(.small)
+        .help("Meer voor \(repo.name)")
     }
 
     // MARK: Agents en worktrees

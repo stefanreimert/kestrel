@@ -249,6 +249,16 @@
         }
       }
     },
+    "%@ is uit Kestrel verwijderd. De map staat er nog." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was removed from Kestrel. The folder is still there."
+          }
+        }
+      }
+    },
     "%@ is vertrouwd." : {
       "localizations" : {
         "en" : {
@@ -319,6 +329,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ tokens"
+          }
+        }
+      }
+    },
+    "%@ uit Kestrel verwijderen?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@ from Kestrel?"
           }
         }
       }
@@ -4765,6 +4785,16 @@
         }
       }
     },
+    "Er start net een agent in %@. Probeer het zo nog eens." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An agent is starting in %@. Try again in a moment."
+          }
+        }
+      }
+    },
     "Er werken nog %lld agents" : {
       "localizations" : {
         "en" : {
@@ -7221,6 +7251,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meer"
+          }
+        }
+      }
+    },
+    "Meer voor %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More for %@"
           }
         }
       }
@@ -11023,6 +11063,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Typ wat je wilt, of plak een link, een issue of tekst van een collega."
+          }
+        }
+      }
+    },
+    "Uit Kestrel verwijderen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from Kestrel…"
           }
         }
       }
