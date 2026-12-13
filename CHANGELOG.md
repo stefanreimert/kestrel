@@ -4,6 +4,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- Een repo die je per ongeluk aan een project toevoegde, haal je weg met *Uit Kestrel verwijderen…* in het menu ⋯
+  op de repo-kaart in het project-overzicht. Kestrel vergeet de repo; de map en de branches blijven staan. Dat kan
+  pas als de repo geen agents met een worktree meer heeft. Was het de laatste repo, dan verdwijnt het project ook.
+
 ## [0.14.1] - Vier kleine punten in het overzicht
 
 - ⌘3 en *Voor jou* in het menu openen nu eerst wat een agent laat stilstaan en pas daarna wat klaar is voor review,
