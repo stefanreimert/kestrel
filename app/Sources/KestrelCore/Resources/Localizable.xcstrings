@@ -2321,6 +2321,16 @@
         }
       }
     },
+    "Er zitten geen repo's in dit project." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This project has no repos."
+          }
+        }
+      }
+    },
     "Fout" : {
       "localizations" : {
         "en" : {
@@ -3281,12 +3291,32 @@
         }
       }
     },
+    "Kan pas als de %lld agents van dit project zijn opgeruimd of verwijderd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible once the %lld agents of this project are cleaned up or removed."
+          }
+        }
+      }
+    },
     "Kan pas als de agent van deze repo is opgeruimd of verwijderd." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Possible once the agent of this repo is cleaned up or removed."
+          }
+        }
+      }
+    },
+    "Kan pas als de agent van dit project is opgeruimd of verwijderd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible once the agent of this project is cleaned up or removed."
           }
         }
       }
@@ -3441,6 +3471,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel forgets the repo. The folder %@ and its branches stay. Use Add Repo… to bring it back later."
+          }
+        }
+      }
+    },
+    "Kestrel vergeet ook de repo %@. De map en zijn branches blijven staan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel also forgets the repo %@. Its folder and branches stay."
+          }
+        }
+      }
+    },
+    "Kestrel vergeet ook de repo's %@. De mappen en hun branches blijven staan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel also forgets the repos %@. Their folders and branches stay."
           }
         }
       }
