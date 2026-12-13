@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.15.1] - Nieuw project in de zijbalk
+
 - *Nieuw project…* staat nu ook onderin de zijbalk, onder de projecten.
 
 ## [0.15.0] - Branches, repo's en projecten weghalen
