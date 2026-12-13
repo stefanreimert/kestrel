@@ -217,13 +217,15 @@ import Testing
     @Test func waitsUntilTheAppHasQuit() async throws {
         let dir = try TempDir()
         let (opener, log) = try fakeOpener(in: dir)
-        let running = try start(["/bin/sleep", "1.5"])
+        // Runs until the test quits it, so the check below does not depend on how fast the machine is.
+        let running = try start(["/bin/sleep", "60"])
+        defer { if running.isRunning { running.interrupt() } }
 
         try AppRelaunch(pid: running.processIdentifier, app: URL(fileURLWithPath: "/Applications/Kestrel.app"),
                         supportDirectory: nil, opener: opener).launch()
         try await Task.sleep(for: .milliseconds(500))
-        #expect(running.isRunning)
         #expect(!FileManager.default.fileExists(atPath: log.path))
+        running.interrupt()
         #expect(try await waitForFile(log) == ["/Applications/Kestrel.app"])
     }
 }

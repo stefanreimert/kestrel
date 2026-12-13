@@ -94,9 +94,13 @@ final class OutputCollector: @unchecked Sendable {
     }
 
     @Test func stopDuringATurnUsesSIGINT() async throws {
-        let (process, out) = try launch("basic-two-turns.jsonl", extra: ["FAKE_CLAUDE_DELAY": "0.3"])
+        // The fake waits at the permission request until it gets an answer, so the turn cannot end before the stop,
+        // however slow the machine is.
+        let (process, out) = try launch("permission-stdio.jsonl")
         try process.write(StdinMessage.user("lang verhaal"))
-        try await out.wait { !out.events.isEmpty }
+        try await out.wait {
+            out.events.contains { if case .controlRequest(_, "can_use_tool", _) = $0 { true } else { false } }
+        }
         let start = ContinuousClock.now
         process.stop(grace: .seconds(30))
         try await out.wait { out.exitCode != nil }
