@@ -227,6 +227,24 @@ public struct GitService: Sendable {
         return try await run(["branch", "-D", name], in: repo).succeeded
     }
 
+    /// Deletes a local branch whether or not it is merged (`git branch -D`), for *Verwijderen* after the user
+    /// confirmed. A branch that is already gone counts as deleted.
+    public func deleteBranchEvenIfUnmerged(_ name: String, in repo: URL) async throws {
+        guard try await branchExists(name, in: repo) else { return }
+        try await checked(["branch", "-D", name], in: repo)
+    }
+
+    /// The commits of a local branch that no other ref has: no other branch, remote-tracking branch, tag or stash.
+    /// They are lost when the branch is deleted. `--single-worktree`, because `--all` would otherwise count the HEAD
+    /// of the branch's own worktree as another ref (NOTES, *Commits alleen op één branch*). 0 when the branch is gone.
+    public func commitsOnlyOn(_ branch: String, in repo: URL) async throws -> Int {
+        guard try await branchExists(branch, in: repo) else { return 0 }
+        let ref = "refs/heads/" + branch
+        let out = try await checked(
+            ["rev-list", "--count", ref, "--not", "--single-worktree", "--exclude=\(ref)", "--all"], in: repo)
+        return Int(out.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
+    }
+
     /// The git folder of a checkout; for a worktree the folder under the repo's `.git/worktrees/` with its HEAD
     /// and index.
     public func gitDirectory(_ path: URL) async throws -> URL {

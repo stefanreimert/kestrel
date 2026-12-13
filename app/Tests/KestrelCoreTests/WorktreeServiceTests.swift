@@ -206,6 +206,76 @@ import Testing
         #expect(try f.db.worktrees(repoId: f.repo.id!).isEmpty)
     }
 
+    /// *Verwijderen*, after the user confirmed: the branch goes too, even when it is not merged.
+    @Test func removeCanDeleteUnmergedBranch() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try await commit("werk", in: wt.url)
+
+        let result = try await f.service.remove(wt, repo: f.repo, evenIfUnmerged: true)
+        #expect(result.branchDeleted)
+        #expect(!FileManager.default.fileExists(atPath: wt.path))
+        #expect(try await !TestTools.gitService.branchExists("feat/x", in: f.checkout))
+        #expect(try f.db.worktree(id: wt.id!)?.status == .removed)
+    }
+
+    /// A worktree whose folder is gone still loses its branch, and a branch that is already gone is no error.
+    @Test func removeDeletesUnmergedBranchOfMissingFolder() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try await commit("werk", in: wt.url)
+        try FileManager.default.removeItem(at: wt.url)
+
+        let result = try await f.service.remove(wt, repo: f.repo, evenIfUnmerged: true)
+        #expect(result.branchDeleted)
+        #expect(try await !TestTools.gitService.branchExists("feat/x", in: f.checkout))
+        #expect(try await TestTools.gitService.listWorktrees(f.checkout).count == 1)
+
+        try await TestTools.gitService.deleteBranchEvenIfUnmerged("feat/x", in: f.checkout)
+    }
+
+    /// Never the repo's default branch, whatever a worktree record says.
+    @Test func removeKeepsTheDefaultBranch() async throws {
+        let f = try await makeFixture()
+        var wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try FileManager.default.removeItem(at: wt.url)
+        wt.branch = f.repo.defaultBranch
+
+        let result = try await f.service.remove(wt, repo: f.repo, evenIfUnmerged: true)
+        #expect(!result.branchDeleted)
+        #expect(try await TestTools.gitService.branchExists(f.repo.defaultBranch, in: f.checkout))
+    }
+
+    /// The count in the confirmation of *Verwijderen*: commits that only this branch has.
+    @Test func countsCommitsThatOnlyOneBranchHas() async throws {
+        let f = try await makeFixture()
+        let git = TestTools.gitService
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        #expect(try await git.commitsOnlyOn("feat/x", in: f.checkout) == 0)
+
+        try await commit("een", in: wt.url)
+        try await commit("twee", in: wt.url)
+        // The worktree's own HEAD does not count as another ref.
+        #expect(try await git.commitsOnlyOn("feat/x", in: f.checkout) == 2)
+
+        try await TestTools.git(["push", "-q", "origin", "feat/x"], in: wt.url)
+        #expect(try await git.commitsOnlyOn("feat/x", in: f.checkout) == 0)
+
+        try await commit("drie", in: wt.url)
+        #expect(try await git.commitsOnlyOn("feat/x", in: f.checkout) == 1)
+
+        try await TestTools.git(["branch", "kopie", "feat/x"], in: f.checkout)
+        #expect(try await git.commitsOnlyOn("feat/x", in: f.checkout) == 0)
+
+        #expect(try await git.commitsOnlyOn("bestaat/niet", in: f.checkout) == 0)
+    }
+
+    private func commit(_ message: String, in dir: URL) async throws {
+        try message.write(to: dir.appendingPathComponent("\(message).txt"), atomically: true, encoding: .utf8)
+        try await TestTools.git(["add", "-A"], in: dir)
+        try await TestTools.git(["-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", message], in: dir)
+    }
+
     @Test func mergedWorktreeCanBeCleanedUp() async throws {
         let f = try await makeFixture()
         let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
