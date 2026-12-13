@@ -630,6 +630,16 @@
         }
       }
     },
+    "%lld commits staan nergens anders en gaan verloren." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld commits exist nowhere else and will be lost."
+          }
+        }
+      }
+    },
     "%lld d" : {
       "localizations" : {
         "en" : {
@@ -1429,6 +1439,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 commit achter op %@"
+          }
+        }
+      }
+    },
+    "1 commit staat nergens anders en gaat verloren." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 commit exists nowhere else and will be lost."
           }
         }
       }
@@ -3527,6 +3547,16 @@
         }
       }
     },
+    "Commits die niet gemerged of gepusht zijn, gaan verloren." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commits that are not merged or pushed will be lost."
+          }
+        }
+      }
+    },
     "Concept" : {
       "localizations" : {
         "en" : {
@@ -3835,34 +3865,18 @@
         }
       }
     },
-    "De map %@ wordt verwijderd. Dat kan alleen zonder niet-gecommitte wijzigingen; de branch blijft bestaan zolang die niet gemerged is." : {
+    "De map %@ en de branch %@ worden verwijderd. Dat kan alleen zonder niet-gecommitte wijzigingen." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The folder %@ will be removed. That only works without uncommitted changes; the branch stays as long as it is not merged."
+            "value" : "The folder %1$@ and the branch %2$@ will be removed. This only works without uncommitted changes."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De map %@ wordt verwijderd. Dat kan alleen zonder niet-gecommitte wijzigingen; de branch blijft bestaan zolang die niet gemerged is."
-          }
-        }
-      }
-    },
-    "De map %@ wordt verwijderd. De branch blijft bestaan zolang die niet gemerged is." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The folder %@ will be removed. The branch stays as long as it is not merged."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De map %@ wordt verwijderd. De branch blijft bestaan zolang die niet gemerged is."
+            "value" : "De map %1$@ en de branch %2$@ worden verwijderd. Dat kan alleen zonder niet-gecommitte wijzigingen."
           }
         }
       }
@@ -4677,6 +4691,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "And %lld more in For You…"
+          }
+        }
+      }
+    },
+    "Er gaan geen commits verloren: ze staan ook op een andere branch of op de remote." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No commits will be lost: they are also on another branch or on the remote."
           }
         }
       }

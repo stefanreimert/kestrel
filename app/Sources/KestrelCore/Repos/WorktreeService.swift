@@ -282,8 +282,12 @@ public struct WorktreeService: Sendable {
 
     /// Removes the worktree folder (never with uncommitted changes) and deletes its branch when it is merged.
     /// `mergedHead`: the head commit of the pull request GitHub merged; with it a squash-merged branch can go too.
+    /// `evenIfUnmerged`: *Verwijderen*, after the user confirmed; the branch goes as well, merged or not, except the
+    /// repo's default branch.
     @discardableResult
-    public func remove(_ worktree: Worktree, repo: Repo, mergedHead: String? = nil) async throws -> RemovalResult {
+    public func remove(
+        _ worktree: Worktree, repo: Repo, mergedHead: String? = nil, evenIfUnmerged: Bool = false
+    ) async throws -> RemovalResult {
         if FileManager.default.fileExists(atPath: worktree.path) {
             let status = try await git.status(worktree.url, compareRef: nil)
             guard status.isClean else { throw WorktreeError.uncommittedChanges(status.changedFiles) }
@@ -291,7 +295,13 @@ public struct WorktreeService: Sendable {
         } else {
             try await git.pruneWorktrees(repo.url)
         }
-        var deleted = try await git.deleteMergedBranch(worktree.branch, in: repo.url)
+        var deleted: Bool
+        if evenIfUnmerged, worktree.branch != repo.defaultBranch {
+            try await git.deleteBranchEvenIfUnmerged(worktree.branch, in: repo.url)
+            deleted = true
+        } else {
+            deleted = try await git.deleteMergedBranch(worktree.branch, in: repo.url)
+        }
         if !deleted, let mergedHead {
             deleted = try await git.deleteBranch(worktree.branch, ifAt: mergedHead, in: repo.url)
         }
