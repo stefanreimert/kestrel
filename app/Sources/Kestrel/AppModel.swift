@@ -716,8 +716,9 @@ final class AppModel {
         reload()
     }
 
-    /// Removes a worktree; refuses (with a message) when it has uncommitted changes.
-    func remove(_ worktree: Worktree) async {
+    /// Removes a worktree; refuses (with a message) when it has uncommitted changes. `evenIfUnmerged`: *Verwijderen*,
+    /// after the user confirmed; the branch goes too, merged or not. Otherwise only a merged branch goes.
+    func remove(_ worktree: Worktree, evenIfUnmerged: Bool = false) async {
         guard let worktreeService, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
         if openSessions(worktreeId: id).contains(where: { $0.status.isActive || $0.status == .queued }) {
             errorMessage = String(localized: "Er loopt nog een sessie in deze worktree. Stop of archiveer die eerst.")
@@ -726,7 +727,7 @@ final class AppModel {
         busyWorktrees.insert(id)
         defer { busyWorktrees.remove(id) }
         do {
-            let result = try await worktreeService.remove(worktree, repo: repo)
+            let result = try await worktreeService.remove(worktree, repo: repo, evenIfUnmerged: evenIfUnmerged)
             signalMonitor?.scheduleScan(repoId: worktree.repoId)
             terminals.closeAll(worktreeId: id)
             reviewStores[id] = nil
@@ -739,6 +740,13 @@ final class AppModel {
             errorMessage = error.localizedDescription
             await refreshStatus()
         }
+    }
+
+    /// The commits on the branch of a worktree that no other branch, remote or tag has: *Verwijderen* loses them.
+    /// Nil when git cannot tell.
+    func commitsLostByRemoving(_ worktree: Worktree) async -> Int? {
+        guard let git, let repo = repo(id: worktree.repoId) else { return nil }
+        return try? await git.commitsOnlyOn(worktree.branch, in: repo.url)
     }
 
     /// *Toch weggooien* in Opruimen, after the user confirmed: the uncommitted changes go with the worktree.

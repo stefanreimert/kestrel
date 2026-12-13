@@ -212,6 +212,19 @@ enum Format {
         return parts.joined(separator: " · ")
     }
 
+    /// The message under *Worktree … verwijderen?*: the folder and the branch go, and what that costs in commits.
+    static func removal(_ worktree: Worktree, lostCommits: Int?) -> String {
+        let what = String(localized: "De map \(path(worktree.path)) en de branch \(worktree.branch) worden verwijderd. Dat kan alleen zonder niet-gecommitte wijzigingen.")
+        let commits: String
+        switch lostCommits {
+        case nil: commits = String(localized: "Commits die niet gemerged of gepusht zijn, gaan verloren.")
+        case 0?: commits = String(localized: "Er gaan geen commits verloren: ze staan ook op een andere branch of op de remote.")
+        case 1?: commits = String(localized: "1 commit staat nergens anders en gaat verloren.")
+        case let count?: commits = String(localized: "\(count) commits staan nergens anders en gaan verloren.")
+        }
+        return what + " " + commits
+    }
+
     static func path(_ path: String) -> String {
         PathFormatting.abbreviate(path)
     }

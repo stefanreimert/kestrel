@@ -10,6 +10,7 @@ struct WorktreeDetailView: View {
     @State private var task = ""
     @State private var taskImages: [PromptImage] = []
     @State private var confirmRemove = false
+    @State private var lostCommits: Int?
 
     private var id: Int64 { worktree.id ?? -1 }
     private var repo: Repo? { model.repo(id: worktree.repoId) }
@@ -35,10 +36,10 @@ struct WorktreeDetailView: View {
             .frame(width: 320)
         }
         .confirmationDialog("Worktree \(worktree.branch) verwijderen?", isPresented: $confirmRemove) {
-            Button("Verwijderen", role: .destructive) { Task { await model.remove(worktree) } }
+            Button("Verwijderen", role: .destructive) { Task { await model.remove(worktree, evenIfUnmerged: true) } }
             Button("Annuleren", role: .cancel) {}
         } message: {
-            Text("De map \(Format.path(worktree.path)) wordt verwijderd. De branch blijft bestaan zolang die niet gemerged is.")
+            Text(Format.removal(worktree, lostCommits: lostCommits))
         }
     }
 
@@ -203,7 +204,12 @@ struct WorktreeDetailView: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 PanelHeading(title: "Niet meer nodig?")
-                Button("Worktree verwijderen…") { confirmRemove = true }
+                Button("Worktree verwijderen…") {
+                    Task {
+                        lostCommits = await model.commitsLostByRemoving(worktree)
+                        confirmRemove = true
+                    }
+                }
                     .disabled(isRunning || model.busyWorktrees.contains(id))
                 Text("Kan alleen zolang er geen niet-gecommitte wijzigingen zijn.")
                     .font(.caption).foregroundStyle(.secondary)

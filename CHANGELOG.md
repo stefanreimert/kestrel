@@ -4,6 +4,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- *Worktree verwijderen…* haalt nu ook de lokale branch weg, ook als die nog niet gemerged is. De bevestiging zegt
+  hoeveel commits alleen op die branch staan en verloren gaan, of dat er niets verloren gaat omdat alles ook op een
+  andere branch of op de remote staat. De standaardbranch blijft altijd staan, en *Opruimen* haalt zoals voorheen
+  alleen gemergde branches weg.
 - Een repo die je per ongeluk aan een project toevoegde, haal je weg met *Uit Kestrel verwijderen…* in het menu ⋯
   op de repo-kaart in het project-overzicht. Kestrel vergeet de repo; de map en de branches blijven staan. Dat kan
   pas als de repo geen agents met een worktree meer heeft. Was het de laatste repo, dan verdwijnt het project ook.
