@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- *Nieuw project…* staat nu ook onderin de zijbalk, onder de projecten.
+
 ## [0.15.0] - Branches, repo's en projecten weghalen
 
 - *Worktree verwijderen…* haalt nu ook de lokale branch weg, ook als die nog niet gemerged is. De bevestiging zegt

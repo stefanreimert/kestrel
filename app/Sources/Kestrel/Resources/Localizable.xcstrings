@@ -7801,6 +7801,16 @@
         }
       }
     },
+    "Nieuw project (⇧⌘N)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Project (⇧⌘N)"
+          }
+        }
+      }
+    },
     "Nieuw project · stap %lld van 2" : {
       "localizations" : {
         "en" : {
