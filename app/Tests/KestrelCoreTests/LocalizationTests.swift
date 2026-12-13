@@ -192,7 +192,7 @@ import Testing
         return process
     }
 
-    private func waitForFile(_ url: URL, timeout: Duration = .seconds(10)) async throws -> [String] {
+    private func waitForFile(_ url: URL, timeout: Duration = TestTools.patience) async throws -> [String] {
         let deadline = ContinuousClock.now + timeout
         while !FileManager.default.fileExists(atPath: url.path) {
             guard ContinuousClock.now < deadline else { throw CancellationError() }

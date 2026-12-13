@@ -58,7 +58,7 @@ final class SessionHarness {
 
     func status(_ id: Int64) -> SessionStatus? { manager.session(id)?.status }
 
-    func wait(_ what: String, timeout: Duration = .seconds(15), until condition: () -> Bool) async throws {
+    func wait(_ what: String, timeout: Duration = TestTools.patience, until condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + timeout
         while !condition() {
             guard ContinuousClock.now < deadline else { throw TestError("timed out waiting for \(what)") }
@@ -224,7 +224,7 @@ final class SessionHarness {
         h.restart()
         h.manager.restore()
         #expect(h.status(id) == .running)
-        try await h.wait("resumed turn finished", timeout: .seconds(20)) { h.status(id) == .idle }
+        try await h.wait("resumed turn finished") { h.status(id) == .idle }
         #expect(h.launches.count == 2)
         #expect(h.launches[1].contains("--resume \(session.claudeSessionId)"))
         #expect(!h.launches[1].contains("--session-id"))
@@ -314,12 +314,14 @@ final class SessionHarness {
         let fixture = try h.fixture("background-quiet.jsonl", [
             #"{"type":"system","subtype":"init","session_id":"x","model":"claude-haiku-5-5"}"#,
             #"{"type":"system","subtype":"background_tasks_changed","tasks":[{"task_id":"t1","task_type":"local_agent","subagent_type":"zoeker"}]}"#,
-            // A window wide enough that a busy test run still sees the agent in the background.
             #"{"fake_continue_after":1.0,"type":"result","subtype":"success","is_error":false,"result":"gestart","usage":{"input_tokens":1,"output_tokens":1},"total_cost_usd":0}"#,
             #"{"type":"system","subtype":"background_tasks_changed","tasks":[]}"#,
             #"{"type":"system","subtype":"task_notification","task_id":"t1","status":"completed"}"#,
         ])
+        // The agent stays in the background until the test has looked, however slow the machine is.
+        let goOn = fixture.deletingLastPathComponent().appendingPathComponent("continue-\(UUID().uuidString)")
         h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = fixture.path
+        h.configuration.extraEnvironment["FAKE_CLAUDE_CONTINUE_FILE"] = goOn.path
         h.configuration.backgroundSettleDelay = .milliseconds(200)
         h.restart()
         h.manager.reload()
@@ -327,6 +329,7 @@ final class SessionHarness {
         let runtime = try #require(h.manager.runtime(id))
         try await h.wait("agent in the background") { !runtime.turnActive && !runtime.backgroundAgents.isEmpty }
         #expect(h.status(id) == .running)
+        try Data().write(to: goOn)
         try await h.wait("settled without a turn of its own") { h.status(id) == .idle }
         #expect(h.manager.session(id)?.lastError == nil)
         await h.manager.shutdown()
