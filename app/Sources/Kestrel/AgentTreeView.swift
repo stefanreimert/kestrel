@@ -58,12 +58,32 @@ struct TreeColumn: View {
                 nextWaiting()
                 return .handled
             }
+            // Without projects the empty tree offers the same button.
+            if !tree.projects.isEmpty || model.treeOptions.isFiltering {
+                newProjectButton
+            }
             Divider()
             KeyHints()
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
         }
         .onAppear { listFocused = true }
+    }
+
+    /// *Nieuw project…* at the foot of the tree, as *Nieuwe map* sits under the folders in Notes.
+    private var newProjectButton: some View {
+        HStack {
+            Button {
+                model.showNewProject = true
+            } label: {
+                Label("Nieuw project…", systemImage: "plus.circle")
+            }
+            .buttonStyle(.borderless)
+            .help("Nieuw project (⇧⌘N)")
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
     }
 
     // MARK: Filters
