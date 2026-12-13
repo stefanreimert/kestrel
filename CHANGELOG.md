@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.15.0] - Branches, repo's en projecten weghalen
+
 - *Worktree verwijderen…* haalt nu ook de lokale branch weg, ook als die nog niet gemerged is. De bevestiging zegt
   hoeveel commits alleen op die branch staan en verloren gaan, of dat er niets verloren gaat omdat alles ook op een
   andere branch of op de remote staat. De standaardbranch blijft altijd staan, en *Opruimen* haalt zoals voorheen
