@@ -25,7 +25,7 @@ final class OutputCollector: @unchecked Sendable {
         all.lazy.compactMap { if case .exited(let code) = $0 { code } else { nil } }.first
     }
 
-    func wait(_ timeout: Duration = .seconds(10), until condition: () -> Bool) async throws {
+    func wait(_ timeout: Duration = TestTools.patience, until condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + timeout
         while !condition() {
             guard ContinuousClock.now < deadline else { throw TestError("timed out; got \(all)") }

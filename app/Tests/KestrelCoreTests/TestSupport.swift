@@ -28,6 +28,11 @@ final class TempDir: @unchecked Sendable {
 }
 
 enum TestTools {
+    /// How long a test waits for something that takes a moment on a normal Mac. All tests run at once and the
+    /// session tests share the main actor, so on a slow CI runner it can take many times as long. A test that passes
+    /// does not wait this long; only one that is really stuck fails later.
+    static let patience: Duration = .seconds(60)
+
     static let git = ToolLocator.standard.locate("git")!
 
     static var gitService: GitService { GitService(git: git) }

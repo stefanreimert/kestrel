@@ -58,7 +58,7 @@ final class SessionHarness {
 
     func status(_ id: Int64) -> SessionStatus? { manager.session(id)?.status }
 
-    func wait(_ what: String, timeout: Duration = .seconds(15), until condition: () -> Bool) async throws {
+    func wait(_ what: String, timeout: Duration = TestTools.patience, until condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + timeout
         while !condition() {
             guard ContinuousClock.now < deadline else { throw TestError("timed out waiting for \(what)") }
@@ -224,7 +224,7 @@ final class SessionHarness {
         h.restart()
         h.manager.restore()
         #expect(h.status(id) == .running)
-        try await h.wait("resumed turn finished", timeout: .seconds(20)) { h.status(id) == .idle }
+        try await h.wait("resumed turn finished") { h.status(id) == .idle }
         #expect(h.launches.count == 2)
         #expect(h.launches[1].contains("--resume \(session.claudeSessionId)"))
         #expect(!h.launches[1].contains("--session-id"))

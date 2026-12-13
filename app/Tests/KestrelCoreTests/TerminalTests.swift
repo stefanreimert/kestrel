@@ -119,7 +119,7 @@ import Testing
         #expect(box.all.isEmpty, "\(box.all)")
 
         try dir.file("src/app.ts", "let x = 1\n")
-        let deadline = ContinuousClock.now + .seconds(10)
+        let deadline = ContinuousClock.now + TestTools.patience
         while !box.all.contains(where: { $0.contains("/src") }), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(50))
         }
