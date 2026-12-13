@@ -8,6 +8,7 @@ struct RepoOverviewView: View {
     @Environment(AppModel.self) private var model
     @State private var preview: FilePreview?
     @State private var confirmRemove: Worktree?
+    @State private var lostCommits: Int?
 
     private var repoId: Int64 { repo.id ?? -1 }
     private var rows: [WorktreeRow] { model.rows[repoId] ?? fallbackRows }
@@ -58,10 +59,10 @@ struct RepoOverviewView: View {
             isPresented: Binding(get: { confirmRemove != nil }, set: { if !$0 { confirmRemove = nil } }),
             presenting: confirmRemove
         ) { worktree in
-            Button("Verwijderen", role: .destructive) { Task { await model.remove(worktree) } }
+            Button("Verwijderen", role: .destructive) { Task { await model.remove(worktree, evenIfUnmerged: true) } }
             Button("Annuleren", role: .cancel) {}
         } message: { worktree in
-            Text("De map \(Format.path(worktree.path)) wordt verwijderd. Dat kan alleen zonder niet-gecommitte wijzigingen; de branch blijft bestaan zolang die niet gemerged is.")
+            Text(Format.removal(worktree, lostCommits: lostCommits))
         }
     }
 
@@ -261,7 +262,12 @@ struct RepoOverviewView: View {
                 Button("Open in Finder") { model.openInFinder(row.path) }
                 if let worktree = row.worktree {
                     Divider()
-                    Button("Worktree verwijderen…") { confirmRemove = worktree }
+                    Button("Worktree verwijderen…") {
+                        Task {
+                            lostCommits = await model.commitsLostByRemoving(worktree)
+                            confirmRemove = worktree
+                        }
+                    }
                 }
             } label: {
                 Image(systemName: "ellipsis")
