@@ -30,9 +30,15 @@ APP="$OUT/Kestrel.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/Kestrel" "$APP/Contents/MacOS/Kestrel"
-# SwiftPM resource bundles (such as GRDB's privacy manifest).
+# SwiftPM resource bundles: Kestrel's own and GRDB's privacy manifest. Only these: the bin folder keeps the bundles
+# of earlier builds, also of targets that no longer exist or had another name, and those must not ship. A new
+# dependency with resources is skipped with a warning until it is added here.
 for bundle in "$BIN_DIR"/*.bundle; do
-  [ -e "$bundle" ] && cp -R "$bundle" "$APP/Contents/Resources/"
+  [ -e "$bundle" ] || continue
+  case "$(basename "$bundle")" in
+    Kestrel_Kestrel.bundle | Kestrel_KestrelCore.bundle | GRDB_GRDB.bundle) cp -R "$bundle" "$APP/Contents/Resources/" ;;
+    *) echo "! Overgeslagen, hoort niet bij Kestrel: $(basename "$bundle")" >&2 ;;
+  esac
 done
 # The app's own translations (nl.lproj, en.lproj from app/Sources/Kestrel/Resources/Localizable.xcstrings) go
 # next to the app: SwiftUI looks up its texts in the main bundle. Core finds its own in its resource bundle.

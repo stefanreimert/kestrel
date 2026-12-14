@@ -4,6 +4,9 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- De app bevat alleen nog zijn eigen bundels met teksten. Een build nam ook bundels mee die van eerdere builds in de
+  bouwmap waren blijven staan, met teksten van een oude versie; `bundle.sh` slaat die nu over en meldt welke.
+
 ## [0.17.0] - De projectchat ziet de agents
 
 - Vraag in de projectchat hoe het ervoor staat: Claude kijkt dan bij Kestrel hoe de agents van het project ervoor
