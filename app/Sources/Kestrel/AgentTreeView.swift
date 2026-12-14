@@ -10,6 +10,8 @@ struct TreeColumn: View {
 
     @Environment(AppModel.self) private var model
     @FocusState private var listFocused: Bool
+    /// *Verwijderen…* of an agent, while its confirmation is open.
+    @State private var removal: AgentRemovalRequest?
 
     var body: some View {
         @Bindable var model = model
@@ -68,6 +70,7 @@ struct TreeColumn: View {
                 .padding(.vertical, 7)
         }
         .onAppear { listFocused = true }
+        .agentRemoval($removal)
     }
 
     /// *Nieuw project…* at the foot of the tree, as *Nieuwe map* sits under the folders in Notes.
@@ -192,6 +195,11 @@ struct TreeColumn: View {
                 Button("Open worktree in Finder") { model.openInFinder(worktree.url) }
             }
             Button("Project-overzicht") { model.showProject(node.projectId) }
+            if case .feature(let worktreeId) = node.kind, let worktree = model.worktree(id: worktreeId) {
+                Divider()
+                Button("Verwijderen…") { Task { removal = await model.removalRequest(worktree) } }
+                    .disabled(!model.canRemoveAgent(worktreeId: worktreeId))
+            }
         }
     }
 

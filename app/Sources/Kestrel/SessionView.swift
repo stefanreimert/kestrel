@@ -234,6 +234,8 @@ private struct AgentHeader: View {
     var commitAndPR: () -> Void
 
     @Environment(AppModel.self) private var model
+    /// *Verwijderen…*, while its confirmation is open.
+    @State private var removal: AgentRemovalRequest?
 
     private var id: Int64 { session.id ?? -1 }
     private var workspace: Workspace { model.workspace }
@@ -265,6 +267,7 @@ private struct AgentHeader: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
         }
+        .agentRemoval($removal)
     }
 
     private var crumb: some View {
@@ -340,6 +343,11 @@ private struct AgentHeader: View {
             Divider()
             Button("Archiveren") { model.sessions?.archive(id) }
                 .disabled(session.status == .done)
+            if session.projectId == nil, let worktree, let worktreeId = worktree.id,
+               worktree.status != .removed, worktree.status != .checkout {
+                Button("Verwijderen…") { Task { removal = await model.removalRequest(worktree) } }
+                    .disabled(!model.canRemoveAgent(worktreeId: worktreeId))
+            }
         } label: {
             Image(systemName: "ellipsis")
         }

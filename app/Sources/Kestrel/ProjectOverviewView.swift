@@ -14,6 +14,8 @@ struct ProjectOverviewView: View {
     @State private var repoToRemove: (repo: Repo, check: RepoRemovalCheck)?
     /// What *Project verwijderen…* means, while its confirmation is open.
     @State private var projectRemoval: ProjectRemovalCheck?
+    /// *Verwijderen…* of an agent in *Agents en worktrees*, while its confirmation is open.
+    @State private var agentRemoval: AgentRemovalRequest?
 
     private var projectId: Int64 { project.id ?? -1 }
     private var branch: ProjectBranch? { workspace.project(projectId) }
@@ -47,6 +49,7 @@ struct ProjectOverviewView: View {
             Text(target.check.confirmation(for: target.repo))
         }
         .modifier(ProjectRemovalDialog(project: project, check: $projectRemoval))
+        .agentRemoval($agentRemoval)
         .task { await model.refreshStatus() }
     }
 
@@ -198,7 +201,7 @@ struct ProjectOverviewView: View {
                         .padding(.vertical, 7)
                         ForEach(entries, id: \.worktreeId) { entry in
                             if let row = byId[entry.worktreeId] {
-                                Divider().gridCellColumns(6)
+                                Divider().gridCellColumns(7)
                                 worktreeRow(row, depth: entry.depth)
                             }
                         }
@@ -214,7 +217,8 @@ struct ProjectOverviewView: View {
         }
     }
 
-    /// One worktree: its agent (↳ under its main agent), branch, status, port, PR and changes. A click opens it.
+    /// One worktree: its agent (↳ under its main agent), branch, status, port, PR, changes and a menu with
+    /// *Verwijderen…*. A click opens it.
     private func worktreeRow(_ row: WorktreeRow, depth: Int) -> some View {
         let worktree = row.worktree
         let node = worktree?.id.flatMap { workspace.node(worktreeId: $0) }
@@ -269,9 +273,28 @@ struct ProjectOverviewView: View {
             Text(verbatim: changes(row))
                 .foregroundStyle(dirty ? Color.signalOrange : Color.secondary)
                 .lineLimit(1)
+            rowMenu(row, title: node?.title ?? worktree?.name ?? row.branch ?? "")
         }
         .font(.callout)
         .padding(.vertical, 7)
+    }
+
+    private func rowMenu(_ row: WorktreeRow, title: String) -> some View {
+        Menu {
+            if let worktree = row.worktree, let id = worktree.id {
+                Button("Open worktree in Finder") { model.openInFinder(worktree.url) }
+                    .disabled(row.isMissing)
+                Divider()
+                Button("Verwijderen…") { Task { agentRemoval = await model.removalRequest(worktree) } }
+                    .disabled(!model.canRemoveAgent(worktreeId: id))
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Meer voor \(title)")
     }
 
     /// "#42 · wacht op jou", "#41 gemerged", or "—".

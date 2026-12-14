@@ -4,6 +4,14 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- Een agent verwijder je nu waar je hem ziet: *Verwijderen…* staat in het menu ⋯ van de agent, in het
+  rechtsklikmenu in de zijbalk en per rij in *Agents en worktrees* van het project-overzicht. Was hij nog niet
+  gearchiveerd, dan stopt en archiveert Kestrel hem eerst; daarna gaan de worktree en de branch weg. De bevestiging
+  zegt hoeveel commits alleen op die branch staan. Terwijl de agent bezig is of op je wacht, staat de keuze uit.
+- Niet-gecommitte wijzigingen houden het verwijderen niet meer helemaal tegen: de bevestiging biedt dan *Toch
+  weggooien…*, en na een tweede bevestiging gaan ook die wijzigingen weg. *Worktree verwijderen…* in het
+  repo-overzicht en bij een worktree werkt op dezelfde manier.
+
 ## [0.17.1] - Alleen de eigen bundels in de app
 
 - De app bevat alleen nog zijn eigen bundels met teksten. Een build nam ook bundels mee die van eerdere builds in de

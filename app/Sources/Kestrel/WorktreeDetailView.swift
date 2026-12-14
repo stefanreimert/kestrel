@@ -9,8 +9,8 @@ struct WorktreeDetailView: View {
     @Environment(AppModel.self) private var model
     @State private var task = ""
     @State private var taskImages: [PromptImage] = []
-    @State private var confirmRemove = false
-    @State private var lostCommits: Int?
+    /// *Worktree verwijderen…*, while its confirmation is open.
+    @State private var removal: AgentRemovalRequest?
 
     private var id: Int64 { worktree.id ?? -1 }
     private var repo: Repo? { model.repo(id: worktree.repoId) }
@@ -35,12 +35,7 @@ struct WorktreeDetailView: View {
             }
             .frame(width: 320)
         }
-        .confirmationDialog("Worktree \(worktree.branch) verwijderen?", isPresented: $confirmRemove) {
-            Button("Verwijderen", role: .destructive) { Task { await model.remove(worktree, evenIfUnmerged: true) } }
-            Button("Annuleren", role: .cancel) {}
-        } message: {
-            Text(Format.removal(worktree, lostCommits: lostCommits))
-        }
+        .agentRemoval($removal)
     }
 
     // MARK: Header
@@ -204,14 +199,9 @@ struct WorktreeDetailView: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 PanelHeading(title: "Niet meer nodig?")
-                Button("Worktree verwijderen…") {
-                    Task {
-                        lostCommits = await model.commitsLostByRemoving(worktree)
-                        confirmRemove = true
-                    }
-                }
-                    .disabled(isRunning || model.busyWorktrees.contains(id))
-                Text("Kan alleen zolang er geen niet-gecommitte wijzigingen zijn.")
+                Button("Worktree verwijderen…") { Task { removal = await model.removalRequest(worktree) } }
+                    .disabled(isRunning || !model.canRemoveAgent(worktreeId: id))
+                Text("Niet-gecommitte wijzigingen gaan alleen mee na een tweede bevestiging.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
