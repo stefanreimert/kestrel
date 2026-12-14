@@ -4,6 +4,21 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.16.0] - Projectchat
+
+- Een klik op een project opent nu de **projectchat**: stel vragen over de code, of vertel wat je wilt gaan doen.
+  Claude leest mee in de map van je repo zelf (geen worktree, geen branch) en verandert niets; wat iets zou
+  veranderen, weigert Kestrel. De andere repo's van het project kan hij ook lezen.
+- Wil je iets bouwen, dan zet Claude een **voorstel voor een agent** in de chat: een naam en een opdracht. Op die kaart
+  pas je naam, opdracht, basis, model en effort nog aan. Pas als jij op *Starten* klikt, maakt Kestrel de worktree,
+  branch en poort en start een hoofdagent met die opdracht; het gesprek gaat niet mee. *Niet nu* legt het voorstel
+  weg, *Toch bekijken* haalt het terug.
+- Het gesprek loopt door, ook na een herstart; *Nieuw gesprek* begint opnieuw. Model en effort zijn die van *Nieuwe
+  agents*, te wisselen in de chat. De chat telt niet mee bij *Agents tegelijk* en staat niet in de boom, *Voor jou*
+  of Toezicht; zijn kosten staan in de kop en tellen mee bij het project in Gebruik.
+- Het project-overzicht staat achter de knop *Project-overzicht* in de chat en in het menu van het project. Het
+  plusje en ⌘N openen nog steeds een lege agent.
+
 ## [0.15.1] - Nieuw project in de zijbalk
 
 - *Nieuw project…* staat nu ook onderin de zijbalk, onder de projecten.
