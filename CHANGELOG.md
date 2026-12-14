@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.17.2] - Agents verwijderen waar je ze ziet
+
 - Een agent verwijder je nu waar je hem ziet: *Verwijderen…* staat in het menu ⋯ van de agent, in het
   rechtsklikmenu in de zijbalk en per rij in *Agents en worktrees* van het project-overzicht. Was hij nog niet
   gearchiveerd, dan stopt en archiveert Kestrel hem eerst; daarna gaan de worktree en de branch weg. De bevestiging
