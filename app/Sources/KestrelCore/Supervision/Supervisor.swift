@@ -113,6 +113,8 @@ public final class Supervisor {
     // MARK: Stuck
 
     func observe(_ event: StreamEvent, sessionId id: Int64) {
+        // The project chat is no agent: Toezicht leaves it alone (Besluiten, *Projectchat*).
+        guard sessions.session(id)?.isProjectChat != true else { return }
         var detector = detectors[id] ?? StuckDetector(threshold: max(2, settings.stuckRepeats))
         let stuck = detector.apply(event)
         detectors[id] = detector
@@ -146,7 +148,7 @@ public final class Supervisor {
     public func pauseAll(_ text: String? = nil) -> Int {
         let pause = SessionPause(reason: .user, text: text ?? localized("Gepauzeerd door jou (alle agents)"), at: now())
         var count = 0
-        for session in sessions.sessions where session.pause == nil && session.status != .done {
+        for session in sessions.sessions where session.pause == nil && session.status != .done && !session.isProjectChat {
             guard let id = session.id else { continue }
             let busy = sessions.runtime(id)?.turnActive == true || session.status == .running || session.status == .queued
             guard busy else { continue }
@@ -202,6 +204,7 @@ public final class Supervisor {
     // MARK: Context, quiet, overlap, limits
 
     func observe(_ usage: ContextUsage, sessionId id: Int64) {
+        guard sessions.session(id)?.isProjectChat != true else { return }
         let subject = "context:session:\(id)"
         guard settings.reportContext, usage.percentage >= settings.contextPercent else {
             resolve(subject)
@@ -217,7 +220,7 @@ public final class Supervisor {
     public func check() async {
         let settings = settings
         let date = now()
-        for session in sessions.sessions {
+        for session in sessions.sessions where !session.isProjectChat {
             guard let id = session.id, let runtime = sessions.runtime(id), runtime.turnActive,
                   let last = runtime.lastEventAt ?? runtime.turnStartedAt else { continue }
             let quiet = date.timeIntervalSince(last)

@@ -25,6 +25,9 @@ public enum SessionStatus: String, Codable, CaseIterable, Sendable {
 public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public var id: Int64?
     public var worktreeId: Int64
+    /// Set for the project chat of this project (Besluiten, *Projectchat*): it runs in the `checkout` of a repo, only
+    /// reads, and is no agent. Nil for an agent.
+    public var projectId: Int64?
     /// The ID Claude Code knows the session by (`--session-id`, `--resume`).
     public var claudeSessionId: String
     public var title: String
@@ -86,6 +89,9 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID
     }
+
+    /// The project chat, not an agent: it takes no slot and stays out of the tree, *Voor jou* and Toezicht.
+    public var isProjectChat: Bool { projectId != nil }
 
     /// A short title from the first line of the prompt.
     public static func title(for prompt: String, limit: Int = 60) -> String {

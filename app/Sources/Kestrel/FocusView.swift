@@ -20,13 +20,22 @@ struct FocusView: View {
         case .usage:
             UsageView()
         case .project(let id):
+            if let project = model.project(id: id) { ProjectChatView(project: project).id(id) } else { gone }
+        case .projectOverview(let id):
             if let project = model.project(id: id) { ProjectOverviewView(project: project, workspace: workspace).id(id) } else { gone }
         case .repo(let id):
             if let repo = model.repo(id: id) { RepoOverviewView(repo: repo).id(id) } else { gone }
         case .worktree(let id):
             if let worktree = model.worktree(id: id) { WorktreeDetailView(worktree: worktree).id(id) } else { gone }
         case .session(let id):
-            if let session = model.session(id: id) { SessionView(session: session).id(id) } else { gone }
+            // A notification or search can point at the project chat: it shows as the chat, not as an agent.
+            if let session = model.session(id: id) {
+                if let projectId = session.projectId, let project = model.project(id: projectId) {
+                    ProjectChatView(project: project).id(projectId)
+                } else {
+                    SessionView(session: session).id(id)
+                }
+            } else { gone }
         case .subagent(let sessionId, let taskId):
             SubagentFocusView(sessionId: sessionId, taskId: taskId, workspace: workspace).id("\(sessionId)-\(taskId)")
         case .draft(let id):

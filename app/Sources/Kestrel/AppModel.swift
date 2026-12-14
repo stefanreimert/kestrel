@@ -11,8 +11,10 @@ final class AppModel {
         case toezicht
         /// Gebruik en limieten.
         case usage
-        /// The project overview.
+        /// The project chat (Besluiten, *Projectchat*): what a click on a project shows.
         case project(Int64)
+        /// The project overview, behind *Project-overzicht*.
+        case projectOverview(Int64)
         case repo(Int64)
         case worktree(Int64)
         case session(Int64)
@@ -43,6 +45,10 @@ final class AppModel {
     /// New agents before their first message, newest last. Only in memory: they hold nothing but a name.
     private(set) var drafts: [AgentDraft] = []
     private(set) var busyWorktrees: Set<Int64> = []
+    /// Proposals for agents from the project chats, by tool call id.
+    var proposals: [String: AgentProposal] = [:]
+    /// Proposals whose agent Kestrel is starting now.
+    var startingProposals: Set<String> = []
 
     var selection: Selection? = .toezicht
     /// The tab of the agent on screen, when it is not *Claude*. It belongs to that agent: another agent, or the same
@@ -174,6 +180,8 @@ final class AppModel {
             self?.reload()
             self?.closeRemovedWorktrees()
         }
+        agentHost?.projectChat.onChange = { [weak self] in self?.reloadProposals() }
+        reloadProposals()
         // Before `restore`: Toezicht hears every session from its first event.
         supervisor?.start()
         sessions?.restore()
@@ -296,9 +304,12 @@ final class AppModel {
         snapshot.drafts = drafts
         snapshot.settingUp = runningSetups
         if let sessions {
-            snapshot.sessions = sessions.sessions
-            snapshot.requests = sessions.openRequests
-            for session in sessions.sessions where session.status != .done {
+            // The project chat is no agent: not in the tree, *Voor jou* or the menu bar (Besluiten, *Projectchat*).
+            let agents = sessions.sessions.filter { !$0.isProjectChat }
+            let ids = Set(agents.compactMap(\.id))
+            snapshot.sessions = agents
+            snapshot.requests = sessions.openRequests.filter { ids.contains($0.sessionId) }
+            for session in agents where session.status != .done {
                 guard let id = session.id, let runtime = sessions.runtime(id) else { continue }
                 snapshot.progress[id] = runtime.conversation.tasks.progress
                 guard session.status.isActive else { continue }
@@ -320,6 +331,8 @@ final class AppModel {
     func showUsage() { selection = .usage }
 
     func showProject(_ id: Int64) { selection = .project(id) }
+
+    func showProjectOverview(_ id: Int64) { selection = .projectOverview(id) }
 
     /// What the focus panel shows for a row of the tree.
     func selection(for node: AgentNode) -> Selection {
@@ -451,6 +464,7 @@ final class AppModel {
         if case .session(let id) = selection, session(id: id) == nil { selection = nil }
         if case .repo(let id) = selection, repo(id: id) == nil { selection = nil }
         if case .project(let id) = selection, project(id: id) == nil { selection = .toezicht }
+        if case .projectOverview(let id) = selection, project(id: id) == nil { selection = .toezicht }
         drafts.removeAll { draft in projectOfRepo[draft.repoId] != draft.projectId }
         if case .draft(let id) = selection, draft(id: id) == nil { selection = nil }
         updateWatchers()
@@ -837,7 +851,7 @@ final class AppModel {
         case .session(let id), .subagent(let id, _): workspace.node(sessionId: id)?.projectId
         case .worktree(let id): workspace.node(worktreeId: id)?.projectId
         case .draft(let id): draft(id: id)?.projectId
-        case .project(let id): id
+        case .project(let id), .projectOverview(let id): id
         default: nil
         }
         return selected ?? workspace.projects.first?.id
@@ -860,6 +874,11 @@ final class AppModel {
         selection = .draft(draft.id)
     }
 
+    /// A draft made elsewhere, e.g. from a proposal of the project chat.
+    func addDraft(_ draft: AgentDraft) {
+        drafts.append(draft)
+    }
+
     func update(_ draft: AgentDraft) {
         guard let index = drafts.firstIndex(where: { $0.id == draft.id }) else { return }
         drafts[index] = draft
@@ -870,11 +889,12 @@ final class AppModel {
         if selection == .draft(draft.id) { selection = .project(draft.projectId) }
     }
 
-    /// The first message: worktree, branch and port, then the setup script, then the session in auto mode. False
+    /// The first message: worktree, branch and port, then the setup script, then the session in auto mode. Nil
     /// when it did not work; the draft stays, with the message still in its field.
-    func start(_ draft: AgentDraft, message: UserMessage) async -> Bool {
+    @discardableResult
+    func start(_ draft: AgentDraft, message: UserMessage) async -> AgentLauncher.Prepared? {
         guard let worktreeService, let sessions, let repo = repo(id: draft.repoId),
-              var current = self.draft(id: draft.id), !current.isStarting else { return false }
+              var current = self.draft(id: draft.id), !current.isStarting else { return nil }
         current = draft
         current.isStarting = true
         update(current)
@@ -892,12 +912,12 @@ final class AppModel {
                 if let id = prepared.session.id { sessions.release(id) }
                 updateKeepAwake()
             }
-            return true
+            return prepared
         } catch {
             current.isStarting = false
             update(current)
             errorMessage = error.localizedDescription
-            return false
+            return nil
         }
     }
 

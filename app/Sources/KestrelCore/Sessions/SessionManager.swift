@@ -167,8 +167,8 @@ public final class SessionManager {
         sessions.filter { $0.status == .queued }.sorted { ($0.queuedAt ?? $0.startedAt) < ($1.queuedAt ?? $1.startedAt) }
     }
 
-    /// A paused session waits for the user, but takes no slot.
-    public var activeCount: Int { sessions.filter { $0.status.isActive && $0.pause == nil }.count }
+    /// A paused session waits for the user, but takes no slot; nor does a project chat.
+    public var activeCount: Int { sessions.filter { $0.status.isActive && $0.pause == nil && !$0.isProjectChat }.count }
 
     /// Some agent is at work: keep the Mac awake.
     public var isBusy: Bool { sessions.contains { $0.status.isActive } }
@@ -302,18 +302,20 @@ public final class SessionManager {
     // MARK: Actions
 
     /// Creates a session with `prompt` as its first message, in auto mode like every agent (spec, *Toestemming*). It
-    /// starts at once when a slot is free (or `waitForSlot` is false), otherwise it waits in the queue.
+    /// starts at once when a slot is free (or `waitForSlot` is false), otherwise it waits in the queue. With
+    /// `projectId` it is that project's chat, in the default mode (Besluiten, *Projectchat*).
     @discardableResult
     public func startSession(
         worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice, effort: EffortLevel? = nil,
-        waitForSlot: Bool = true, held: Bool = false
+        waitForSlot: Bool = true, held: Bool = false, projectId: Int64? = nil
     ) throws -> Session {
         let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let now = Date()
         var session = Session(
-            worktreeId: worktreeId, title: Session.title(for: text), model: model, effort: effort, permissionMode: .standard,
-            status: .queued, startedAt: now,
+            worktreeId: worktreeId, title: Session.title(for: text), model: model, effort: effort,
+            permissionMode: projectId == nil ? .standard : .default, status: .queued, startedAt: now,
             pendingMessage: text.isEmpty ? nil : text, queuedAt: now)
+        session.projectId = projectId
         session = try database.insert(session)
         // The images wait with the first message until Claude Code has the session.
         try database.appendPendingImages(images, sessionId: session.id!)
@@ -775,8 +777,13 @@ public final class SessionManager {
         let limit = max(1, ((try? database.settings()) ?? AppSettings()).maxParallel)
         var active = activeCount
         for session in queue {
-            guard active < limit else { break }
             guard let id = session.id, runtimes[id]?.process == nil, !held.contains(id) else { continue }
+            // A project chat takes no slot and Toezicht leaves it alone: you are waiting for its answer.
+            if session.isProjectChat {
+                launch(id)
+                continue
+            }
+            guard active < limit else { continue }
             // Near the subscription limit Toezicht holds new agents back (Gebruik › Bij het limiet).
             if let mayLaunch, !mayLaunch(session) { continue }
             launch(id)
@@ -826,7 +833,8 @@ public final class SessionManager {
             mode: session.permissionMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
             repoRoot: repo.url)
         if let hosted {
-            options.allowRules = repo.allowRules + hosted.allowedTools.filter { !repo.allowRules.contains($0) }
+            let rules = hosted.usesRepoRules ? repo.allowRules : []
+            options.allowRules = rules + hosted.allowedTools.filter { !rules.contains($0) }
             options.appendSystemPrompt = hosted.systemPrompt
             options.tools = hosted.tools
             options.additionalDirectories = hosted.additionalDirectories
@@ -1166,6 +1174,8 @@ public final class SessionManager {
     }
 
     private func reviewStatus(_ worktree: Worktree) async -> SessionStatus {
+        // The project chat changes nothing: there is nothing to review in the repo's own folder.
+        guard !worktree.isCheckout else { return .idle }
         guard let status = try? await git.status(worktree.url, compareRef: worktree.baseCommit ?? worktree.baseBranch) else {
             return .idle
         }

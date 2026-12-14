@@ -130,6 +130,9 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
 
 public enum WorktreeState: String, Codable, Sendable {
     case active, prOpen, merged, removed
+    /// The repo's own folder, where the project chat runs (Besluiten, *Projectchat*): no agent, never shown as a
+    /// worktree, never removed.
+    case checkout
 }
 
 public enum SetupState: String, Codable, Sendable {
@@ -195,6 +198,9 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
     }
 
     public var url: URL { URL(fileURLWithPath: path, isDirectory: true) }
+
+    /// The repo's own folder for the project chat, not a worktree of an agent.
+    public var isCheckout: Bool { status == .checkout }
 }
 
 /// App-wide settings; always exactly one row with id 1.

@@ -79,6 +79,24 @@ public final class AppDatabase: Sendable {
         migrator.registerMigration("v12") { db in
             try migrateToV12(db)
         }
+        // The project chat (Besluiten, *Projectchat*): a session of a project, and the agents it proposes.
+        migrator.registerMigration("v13") { db in
+            try db.alter(table: "session") { t in
+                t.add(column: "projectId", .integer).references("project", onDelete: .cascade)
+            }
+            try db.create(table: "agentProposal") { t in
+                t.primaryKey("toolUseId", .text)
+                t.belongsTo("session", onDelete: .cascade).notNull()
+                t.column("name", .text).notNull()
+                t.column("prompt", .text).notNull()
+                t.column("repoId", .integer).references("repo", onDelete: .setNull)
+                t.column("base", .text)
+                t.column("state", .text).notNull()
+                t.column("worktreeId", .integer).references("worktree", onDelete: .setNull)
+                t.column("createdAt", .datetime).notNull()
+                t.column("decidedAt", .datetime)
+            }
+        }
         return migrator
     }
 }
@@ -136,16 +154,20 @@ extension AppDatabase {
         }
     }
 
-    /// All worktree records of a repo, removed ones included.
+    /// All worktree records of a repo, removed ones included; not its checkout.
     public func worktreeCount(repoId: Int64) throws -> Int {
-        try writer.read { db in try Worktree.filter(Column("repoId") == repoId).fetchCount(db) }
+        try writer.read { db in
+            try Worktree.filter(Column("repoId") == repoId && Column("status") != WorktreeState.checkout.rawValue)
+                .fetchCount(db)
+        }
     }
 
-    /// Worktrees of a repo that have not been removed, oldest first.
+    /// Worktrees of a repo that have not been removed, oldest first; not its checkout (the project chat's folder).
     public func worktrees(repoId: Int64) throws -> [Worktree] {
         try writer.read { db in
             try Worktree
-                .filter(Column("repoId") == repoId && Column("status") != WorktreeState.removed.rawValue)
+                .filter(Column("repoId") == repoId
+                    && ![WorktreeState.removed.rawValue, WorktreeState.checkout.rawValue].contains(Column("status")))
                 .order(Column("createdAt"))
                 .fetchAll(db)
         }

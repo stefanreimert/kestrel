@@ -8,6 +8,8 @@ struct ModelEffortMenu: View {
     var effort: EffortLevel?
     var setModel: (ModelChoice) -> Void
     var setEffort: (EffortLevel?) -> Void
+    /// What the choice applies to, at the foot of the menu.
+    var note: LocalizedStringKey = "Geldt voor deze agent. Agents die hij uitbesteedt krijgen dezelfde effort, tenzij hij een andere kiest."
 
     var body: some View {
         Menu {
@@ -30,7 +32,7 @@ struct ModelEffortMenu: View {
                     }
                 }
             }
-            Text("Geldt voor deze agent. Agents die hij uitbesteedt krijgen dezelfde effort, tenzij hij een andere kiest.")
+            Text(note)
         } label: {
             Text(effort.map { "\(model.shortName) · \($0.rawValue)" } ?? model.shortName)
         }
