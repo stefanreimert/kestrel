@@ -309,8 +309,8 @@ private struct ChatComposer: View {
 
 // MARK: - Proposal card
 
-/// A proposal for an agent: open, you can change name, assignment, base, model and
-/// effort and start it; started, it shows the agent; put aside, one line.
+/// A proposal for an agent: open, you can change name, assignment, base, model and effort and start it; started, it
+/// shows the agent; put aside, one line.
 private struct ProposalCard: View {
     var proposal: AgentProposal
     var projectId: Int64

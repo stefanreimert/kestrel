@@ -400,8 +400,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [0.6.0] - Orchestrator
 
-- Het conflictoverzicht heet nu *Orchestrator*, ook in het Engels. Wat het liet zien (overlap, conflicten, achterstand,
-  *Alles bijwerken*) staat er nog, en de instellingen van de repo houden hun waarden.
+- Het conflictoverzicht heet nu *Orchestrator*, ook in het Engels. Wat het liet zien (overlap, conflicten,
+  achterstand, *Alles bijwerken*) staat er nog, en de instellingen van de repo houden hun waarden.
 - De orchestrator kan een doel krijgen. Een Claude-sessie leest de repo en legt een plan met deeltaken voor als
   plankaart: *Akkoord*, *Aanpassen…* (met wat er anders moet) of *Afwijzen*. Model standaard Sonnet, in te
   stellen per repo bij de orchestrator. Per repo één doel tegelijk.
@@ -421,7 +421,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - De orchestrator werkt in een eigen map `_orchestrator` in de worktreemap van de repo: de base branch zonder eigen
   branch, bijgewerkt na elke fetch. Je ziet die map niet tussen de worktrees.
 - De database krijgt een migratie die alleen toevoegt. Zet je *Vorige versie terug* naar `v0.5.3`, dan blijft alles
-  werken; daar staat `_orchestrator` dan wel als gewone worktree in de lijst, en heet het scherm weer Conflictoverzicht.
+  werken; daar staat `_orchestrator` dan wel als gewone worktree in de lijst, en heet het scherm weer
+  Conflictoverzicht.
 
 ## [0.5.3] - Repo-overzicht in een smal venster
 
@@ -434,10 +435,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [0.5.2] - Conflictoverzicht in een smal venster
 
-- Het conflictoverzicht past ook in een smal venster. Bij ongeveer 980 punten breed viel de titel links weg en liep het
-  paneel rechts buiten het venster. Nu staan *Bijwerken* en *Hoe het werkt* onder het overzicht zodra het
-  Conflictoverzicht smaller is dan 1000 punten, gaan de knoppen per worktree onder de rij als de tabel anders te breed
-  wordt, en staat in een nog smaller venster elke worktree als eigen blok.
+- Het conflictoverzicht past ook in een smal venster. Bij ongeveer 980 punten breed viel de titel links weg en liep
+  het paneel rechts buiten het venster. Nu staan *Bijwerken* en *Hoe het werkt* onder het overzicht zodra het
+  conflictoverzicht smaller is dan 1000 punten, gaan de knoppen per worktree onder de rij als de tabel anders te
+  breed wordt, en staat in een nog smaller venster elke worktree als eigen blok.
 - In de tabel van het conflictoverzicht wordt een branchnaam niet meer ingekort zolang er ruimte is. Een lange lijst
   bestanden bij *Botst of raakt* en een lang pad bij *Dezelfde bestanden* lopen door op de volgende regel in
   plaats van het scherm breder te maken.
@@ -449,23 +450,24 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   repo; Kestrel voegt zelf niets meer toe aan de systeemprompt.
 - Sessies die al liepen, houden de afspraak in hun systeemprompt tot hun gesprek gecompacteerd wordt; nieuwe
   sessies starten zonder.
-- Het conflictoverzicht toont geen dubbele nummers meer, en de badge in de sidebar telt alleen worktrees met een conflict.
-  Wat je in `v0.5.0` instelde, blijft ongebruikt in de database staan, zodat terugzetten naar `v0.5.0` werkt.
+- Het conflictoverzicht toont geen dubbele nummers meer, en de badge in de sidebar telt alleen worktrees met een
+  conflict. Wat je in `v0.5.0` instelde, blijft ongebruikt in de database staan, zodat terugzetten naar `v0.5.0`
+  werkt.
 
-## [0.5.0] - Conflictoverzicht: overzicht en bijwerken
+## [0.5.0] - Conflictoverzicht en bijwerken
 
 - *Conflictoverzicht* per repo (in de sidebar onder de repo): welke worktrees dezelfde bestanden wijzigen, welke met
-  main of met elkaar zouden botsen (met de bestanden), hoe ver elke worktree achterloopt, de mergevolgorde van
-  open PR's en dubbele nummers. Alles via git, zonder tokens; niet-gecommit werk telt mee en geen worktree
-  verandert. Het conflictoverzicht kijkt na elke beurt en commit, na een merge en elke 5 minuten na `git fetch`, en geeft
-  één melding per nieuw conflict. De sidebar toont per worktree *botst* of hoeveel commits hij achterloopt.
+  main of met elkaar zouden botsen (met de bestanden), hoe ver elke worktree achterloopt, de mergevolgorde van open
+  PR's en dubbele nummers. Alles via git, zonder tokens; niet-gecommit werk telt mee en geen worktree verandert. Het
+  conflictoverzicht kijkt na elke beurt en commit, na een merge en elke 5 minuten na `git fetch`, en geeft één
+  melding per nieuw conflict. De sidebar toont per worktree *botst* of hoeveel commits hij achterloopt.
 - *Bijwerken met main* per worktree en *Alles bijwerken*: Kestrel doet `git merge` zonder lopende beurt en
   zonder niet-gecommitte wijzigingen, en zet een regel in het gesprek. Bij een voorspeld conflict *Laat Claude
   oplossen*, bij niet-gecommit werk *Laat Claude bijwerken*: het bericht gaat naar de sessie van de worktree, of
   naar een nieuwe sessie. *Automatisch bijwerken* is een instelling per repo en staat standaard uit.
-- Nummerafspraak per repo (repo-instellingen): elke nieuwe sessie krijgt hem mee; standaard worden nieuwe bugs
-  een GitHub-issue en krijgen punten in plannen pas op main een nummer. Met *genummerde lijsten* (een bestand
-  zoals `docs/BUGS.md` of een map met één bestand per punt) meldt het conflictoverzicht een nummer dat twee branches, of
+- Nummerafspraak per repo (repo-instellingen): elke nieuwe sessie krijgt hem mee; standaard worden nieuwe bugs een
+  GitHub-issue en krijgen punten in plannen pas op main een nummer. Met *genummerde lijsten* (een bestand zoals
+  `docs/BUGS.md` of een map met één bestand per punt) meldt het conflictoverzicht een nummer dat twee branches, of
   een branch en main, voor iets anders gebruiken.
 - De inspector van een sessie of worktree toont het conflictoverzicht: achterstand, wat botst en de knoppen.
 

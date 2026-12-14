@@ -4,7 +4,7 @@ import Foundation
 public struct ClaudeVersion: Sendable, Comparable, CustomStringConvertible {
     public var parts: [Int]
 
-    /// The lowest version Kestrel was tested with (NOTES.md).
+    /// The lowest version Kestrel was tested with (NOTES).
     public static let lowestTested = ClaudeVersion("2.1.311")!
 
     public init?(_ text: String) {

@@ -291,8 +291,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             if action != UNNotificationDismissActionIdentifier { model.showUpdates() }
             return
         }
-        // "orchestrator" and "conflictOverview": a conflict notification from before the conflict screen went (v0.10).
-        if kind == "toezicht" || kind == "usage" || kind == "conflict" || kind == "orchestrator" || kind == "conflictOverview" {
+        // "orchestrator": a conflict notification from before the conflict screen went (v0.10).
+        if kind == "toezicht" || kind == "usage" || kind == "conflict" || kind == "orchestrator" {
             if action != UNNotificationDismissActionIdentifier {
                 if kind == "usage" { model.showUsage() } else { model.showToezicht() }
                 open(nil)

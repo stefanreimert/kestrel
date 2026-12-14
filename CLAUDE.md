@@ -3,15 +3,11 @@
 Native macOS-app (SwiftUI, macOS 14+) om meerdere Claude Code-sessies tegelijk te beheren: per repo, per git
 worktree en per sessie. Open source onder de MIT-licentie (`LICENSE`); ieder bouwt de app zelf.
 
-Lees eerst:
+De spec (met **Besluiten** en het **Bouwplan**), de CLI-notities (NOTES: geverifieerde feiten over de `claude`-CLI)
+en de ontwerpen staan niet in de repository: ze zijn privé. Lees ze vóór je begint als je erbij kunt; anders vraag
+je de gebruiker. **Besluiten** gaat voor op alles. Wat er per versie is veranderd, staat in `CHANGELOG.md`.
 
-1. `docs/SPEC.md` — de spec. Begin bij de sectie **Besluiten**: die gaat voor op alles. De stand per fase staat
-   onder **Bouwplan**; wat er per versie is veranderd in `CHANGELOG.md`. Hoe fasen 1–10 zijn gebouwd staat in
-   `docs/GESCHIEDENIS.md`; lees dat alleen als je de achtergrond nodig hebt.
-2. `docs/NOTES.md` — geverifieerde feiten over de `claude`-CLI (flags, events, antwoordformaten).
-3. `docs/design/` — de schermontwerpen als HTML, licht en donker (zie de README daar).
-
-Staat er in code of docs "(PLAN, …)", dan verwijst dat naar het bouwplan, dat niet meer in de repository staat.
+Staat er in code of docs "(spec, …)", "Besluiten", "NOTES" of "(PLAN, …)", dan verwijst dat naar die stukken.
 
 ## Kern van de architectuur
 
@@ -23,10 +19,10 @@ Staat er in code of docs "(PLAN, …)", dan verwijst dat naar het bouwplan, dat 
 
 ## Regels
 
-- Volg de spec. Is iets onduidelijk of wil je afwijken: vraag het eerst, en werk daarna **Besluiten** in
-  `docs/SPEC.md` bij.
-- Controleer aannames over de `claude`-CLI (`claude --help`, docs op code.claude.com) en leg ze vast in
-  `docs/NOTES.md` voordat je erop bouwt.
+- Volg de spec. Is iets onduidelijk of wil je afwijken: vraag het eerst, en werk daarna **Besluiten** in de spec
+  bij.
+- Controleer aannames over de `claude`-CLI (`claude --help`, docs op code.claude.com) en leg ze vast in de
+  CLI-notities voordat je erop bouwt.
 - Processen altijd starten met een argumentenlijst, nooit via een shell-string met invoer. Uitzondering: het
   setup-script van een repo, dat de gebruiker zelf invult.
 - Onderbreken met een `interrupt` op stdin; stoppen met SIGINT, nooit met SIGTERM.
@@ -54,8 +50,7 @@ Staat er in code of docs "(PLAN, …)", dan verwijst dat naar het bouwplan, dat 
 
 - Per fase uit het bouwplan een branch (`fase-1-fundament`, …), kleine commits en een PR via `gh`.
 - Na elke fase: `swift build` en `swift test` groen, `scripts/lint.sh` zonder bevindingen, `scripts/install.sh` werkt,
-  `CHANGELOG.md` bijgewerkt, fase afgevinkt in `docs/SPEC.md`. Dan stoppen en de gebruiker laten
-  testen.
+  `CHANGELOG.md` bijgewerkt, fase afgevinkt in de spec. Dan stoppen en de gebruiker laten testen.
 - Na akkoord: mergen en taggen (`v0.1.0` na fase 1, `v0.2.0` na fase 2, …).
 - Houd de commando's hieronder actueel.
 

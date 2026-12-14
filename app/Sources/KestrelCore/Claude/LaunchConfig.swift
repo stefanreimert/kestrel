@@ -79,7 +79,7 @@ public struct LaunchConfig: Sendable, Equatable {
         }
     }
 
-    /// Builds the launch for a session in `worktree`. See NOTES.md for why each flag is there.
+    /// Builds the launch for a session in `worktree`. NOTES says why each flag is there.
     public static func make(
         claude: URL, worktree: URL, options: Options,
         baseEnvironment: [String: String] = ProcessEnvironment.base()

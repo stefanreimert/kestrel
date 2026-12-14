@@ -48,10 +48,6 @@ swift test --package-path app
 `scripts/dev.sh` builds and opens a debug version; `scripts/dev.sh --temp-data` does the same with an empty
 database in `/tmp`. The project's own documents are in Dutch:
 
-- [docs/SPEC.md](docs/SPEC.md): the specification, starting with the decisions (*Besluiten*).
-- [docs/GESCHIEDENIS.md](docs/GESCHIEDENIS.md): how it was built so far.
-- [docs/NOTES.md](docs/NOTES.md): verified facts about the `claude` CLI.
-- [docs/design/](docs/design/): the screen designs, light and dark.
 - [CLAUDE.md](CLAUDE.md): the working agreements for Claude Code.
 - [CHANGELOG.md](CHANGELOG.md): what changed per version.
 

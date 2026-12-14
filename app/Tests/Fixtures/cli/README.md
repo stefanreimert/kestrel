@@ -1,7 +1,7 @@
 # Fixtures: opgenomen stream-json van de claude-CLI
 
 Opgenomen op 2 december 2026 met Claude Code 2.1.311 en `--model haiku`, in tijdelijke git-repo's. Achtergrond
-en conclusies: [docs/NOTES.md](../../../../docs/NOTES.md).
+en conclusies staan in de CLI-notities (NOTES), buiten de repository.
 
 - `*.jsonl`: stdout van `claude`, precies zoals het binnenkwam (één JSON-event per regel). Een beurt eindigt
   bij een `result`-event; een nep-`claude` speelt de volgende beurt af zodra er weer een regel op stdin komt.
