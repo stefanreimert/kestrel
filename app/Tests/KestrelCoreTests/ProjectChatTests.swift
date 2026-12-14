@@ -1,0 +1,264 @@
+import Foundation
+import GRDB
+import Testing
+@testable import KestrelCore
+
+/// The project chat (Besluiten, *Projectchat*): it runs in the repo's own folder, only reads, takes no slot, and
+/// proposes agents that start only with *Starten*. With the fake `claude` and the recording `project-chat.jsonl`.
+@MainActor
+@Suite struct ProjectChatTests {
+    let recording = Fixtures.cli("project-chat.jsonl")
+    /// The `propose_agent` call in the recording.
+    let proposalId = "toolu_01Jqm7RCHiYyDgyD5xZ7Kg1i"
+
+    struct Setup {
+        let h: SessionHarness
+        let host: AgentHost
+        let chat: ProjectChat
+        let repo: Repo
+        /// A second repo of the project, for `--add-dir`.
+        let other: Repo
+        let projectId: Int64
+    }
+
+    func setup(maxParallel: Int = 3) async throws -> Setup {
+        let h = try await SessionHarness(fixture: recording, maxParallel: maxParallel)
+        var worktrees = WorktreeService(database: h.database, git: TestTools.gitService)
+        worktrees.ports = PortAllocator(isFree: { _ in true })
+        let host = AgentHost(database: h.database, git: TestTools.gitService, worktrees: worktrees, sessions: h.manager)
+        h.manager.host = host
+        let repo = try #require(try h.database.repos().first)
+        let otherFolder = h.dir.url.appendingPathComponent("extra", isDirectory: true)
+        try FileManager.default.createDirectory(at: otherFolder, withIntermediateDirectories: true)
+        let other = try h.database.insert(Repo(name: "extra", path: otherFolder.path, remote: nil, defaultBranch: "main",
+                                               worktreeRoot: h.dir.url.appendingPathComponent("wt-extra").path,
+                                               portRangeStart: 3011, portRangeEnd: 3020))
+        let project = try h.database.createProject(name: "Demo", color: .blue, repoIds: [repo.id!, other.id!])
+        return Setup(h: h, host: host, chat: host.projectChat, repo: repo, other: other, projectId: project.id!)
+    }
+
+    func toolsCall(_ name: String, _ arguments: JSONValue, toolUseId: String?) -> JSONValue {
+        var params: [String: JSONValue] = ["name": .string(name), "arguments": arguments]
+        if let toolUseId { params["_meta"] = ["claudecode/toolUseId": .string(toolUseId)] }
+        return ["jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": .object(params)]
+    }
+
+    func resultText(_ reply: JSONValue?) -> (text: String, isError: Bool) {
+        let result = reply?["result"]
+        return (result?["content"]?.array?.first?["text"]?.string ?? "", result?["isError"]?.bool ?? false)
+    }
+
+    @Test func theChatReadsInTheCheckoutTakesNoSlotAndProposesAnAgent() async throws {
+        let s = try await setup(maxParallel: 1)
+        var repo = s.repo
+        repo.allowRules = ["Bash(npm install:*)"]
+        try s.h.database.update(repo)
+        // Uncommitted work in the repo's own folder is the user's, not something for the chat to review.
+        try "wip\n".write(to: repo.url.appendingPathComponent("wip.txt"), atomically: true, encoding: .utf8)
+
+        // An agent takes the only slot: it waits on the recording's `touch` for the user.
+        let agent = try s.h.manager.startSession(worktreeId: s.h.worktreeId, prompt: "Bouw het", model: .haiku)
+        try await s.h.wait("agent waits") { s.h.status(agent.id!) == .waiting }
+        #expect(s.h.manager.activeCount == 1)
+
+        let chat = try #require(try await s.chat.send(UserMessage(text: "Hoe zit dit in elkaar?"), projectId: s.projectId,
+                                                      model: .haiku, effort: nil))
+        let id = try #require(chat.id)
+        #expect(chat.isProjectChat && chat.projectId == s.projectId && chat.permissionMode == .default)
+        #expect(s.chat.session(projectId: s.projectId)?.id == id)
+        try await s.h.wait("chat answered") { s.h.status(id) == .idle }
+        #expect(s.h.manager.activeCount == 1)
+
+        // In the repo's own folder, as a checkout that is no worktree.
+        let checkout = try #require(try s.h.database.worktree(id: chat.worktreeId))
+        #expect(checkout.status == .checkout && checkout.path == repo.path && checkout.port == nil)
+        #expect(try s.h.database.worktrees(repoId: repo.id!).map(\.id) == [s.h.worktreeId])
+        #expect(try s.h.database.worktreeCount(repoId: repo.id!) == 1)
+        #expect(try await s.host.worktrees.checkout(for: repo).id == checkout.id)
+
+        // Read tools, the default mode, Kestrel's tool, the other repo; not the repo's rules.
+        // The role has more lines, so the chat's arguments run on in the log until its first stdin line.
+        let log = s.h.logLines()
+        let start = try #require(log.lastIndex { $0.hasPrefix("ARGS ") })
+        let args = log[start...].prefix { !$0.hasPrefix("IN ") }.joined(separator: "\n")
+        #expect(args.contains("--permission-mode default"))
+        #expect(args.contains("--tools Read,Grep,Glob,Bash,WebSearch,WebFetch,Agent"))
+        #expect(args.contains("--allowedTools mcp__kestrel"))
+        #expect(!args.contains("npm install"))
+        #expect(args.contains("--add-dir \(s.other.path)"))
+        #expect(args.contains("--append-system-prompt Je bent de projectchat van project Demo"))
+        #expect(s.h.launches.first?.contains("Bash(npm install:*)") == true)
+
+        // Only `propose_agent`; the writing command is refused with a reason, no card.
+        let sent = s.h.sentLines
+        let toolList = try #require(sent.first { $0.contains(#""tools":["#) && $0.contains("propose_agent") })
+        #expect(!toolList.contains("delegate"))
+        #expect(sent.contains { $0.contains(#""behavior":"deny""#) && $0.contains("De projectchat leest alleen") })
+        #expect(s.h.manager.runtime(id)?.pending.isEmpty == true)
+
+        // The proposal is kept by its tool call, open until the user decides.
+        let proposal = try #require(s.chat.proposal(toolUseId: proposalId))
+        #expect(proposal.sessionId == id && proposal.name == "demo" && proposal.prompt == "Add a README section")
+        #expect(proposal.state == .open && proposal.repoId == repo.id && proposal.base == nil)
+        let call = s.h.manager.runtime(id)?.conversation.items.compactMap { item -> ToolCall? in
+            if case .tool(let call) = item.kind { return call }
+            return nil
+        }.first { $0.name == "mcp__kestrel__propose_agent" }
+        #expect(call?.id == proposalId)
+        await s.h.manager.shutdown()
+    }
+
+    @Test func proposeAgentChecksWhatItGets() async throws {
+        let s = try await setup()
+        let checkout = try await s.host.worktrees.checkout(for: s.repo)
+        let chat = try s.h.manager.startSession(worktreeId: checkout.id!, prompt: "Vraag", model: .haiku, held: true,
+                                                projectId: s.projectId)
+        func propose(_ arguments: JSONValue, toolUseId: String? = "toolu_x") async -> (text: String, isError: Bool) {
+            resultText(await s.chat.handleMCP(message: toolsCall("propose_agent", arguments, toolUseId: toolUseId),
+                                              sessionId: chat.id!))
+        }
+
+        #expect(await propose(["name": "a", "prompt": "b"], toolUseId: nil).isError)
+        #expect(await propose(["name": " ", "prompt": "b"]).text.contains("Geef een naam en een opdracht"))
+        let badRepo = await propose(["name": "a", "prompt": "b", "repo": "elders"])
+        #expect(badRepo.isError && badRepo.text.contains("demo, extra"))
+        let badBase = await propose(["name": "a", "prompt": "b", "base": "origin/bestaat-niet"])
+        #expect(badBase.isError && badBase.text.contains("origin/bestaat-niet bestaat niet"))
+        #expect(try s.h.database.proposals().isEmpty)
+
+        // The base is checked in the repo the agent works in: extra has no origin/main.
+        let elsewhere = await propose(["name": "Docs", "prompt": "Schrijf docs", "repo": "EXTRA", "base": "origin/main"])
+        #expect(elsewhere.isError)
+        #expect(try s.h.database.proposals().isEmpty)
+
+        let inDemo = await propose(["name": "Docs", "prompt": "Schrijf docs", "repo": "demo", "base": "origin/main"],
+                                   toolUseId: "toolu_ok")
+        #expect(!inDemo.isError && inDemo.text.contains("Starten"), "\(inDemo.text)")
+        let saved = try #require(s.chat.proposal(toolUseId: "toolu_ok"))
+        #expect(saved.repoId == s.repo.id && saved.base == "origin/main" && saved.state == .open)
+        let inExtra = await propose(["name": "Docs", "prompt": "Schrijf docs", "repo": "extra"], toolUseId: "toolu_extra")
+        #expect(!inExtra.isError)
+        #expect(s.chat.proposal(toolUseId: "toolu_extra")?.repoId == s.other.id)
+
+        // A tool of a main agent is unknown here.
+        let delegate = resultText(await s.host.handleMCP(server: "kestrel", message: toolsCall("delegate", ["name": "x", "prompt": "y"],
+                                                                                              toolUseId: "toolu_d"),
+                                                         sessionId: chat.id!))
+        #expect(delegate.isError)
+        await s.h.manager.shutdown()
+    }
+
+    @Test func aProposalIsPutAsideOrStartedAndTheChatHearsOfIt() async throws {
+        let s = try await setup()
+        let checkout = try await s.host.worktrees.checkout(for: s.repo)
+        let chat = try s.h.manager.startSession(worktreeId: checkout.id!, prompt: "Vraag", model: .haiku, held: true,
+                                                projectId: s.projectId)
+        try s.h.database.save(AgentProposal(toolUseId: "toolu_p", sessionId: chat.id!, name: "Instellingen",
+                                            prompt: "Bouw een instellingenscherm", repoId: s.other.id, base: "origin/dev"))
+        var changes = 0
+        s.chat.onChange = { changes += 1 }
+
+        s.chat.dismiss(toolUseId: "toolu_p")
+        #expect(s.chat.proposal(toolUseId: "toolu_p")?.state == .dismissed)
+        s.chat.reopen(toolUseId: "toolu_p")
+        #expect(s.chat.proposal(toolUseId: "toolu_p")?.state == .open)
+
+        var proposal = try #require(s.chat.proposal(toolUseId: "toolu_p"))
+        proposal.name = "Instellingenscherm"
+        let draft = try #require(s.chat.draft(for: proposal, projectId: s.projectId, model: .sonnet, effort: .high))
+        #expect(draft.repoId == s.other.id && draft.name == "Instellingenscherm" && draft.base == "origin/dev")
+        #expect(draft.model == .sonnet && draft.effort == .high && draft.projectId == s.projectId)
+
+        let agent = s.h.worktrees[0]
+        s.chat.started(proposal, worktree: agent, as: draft.title)
+        let started = try #require(s.chat.proposal(toolUseId: "toolu_p"))
+        #expect(started.state == .started && started.worktreeId == agent.id && started.name == "Instellingenscherm")
+        #expect(started.decidedAt != nil)
+        let notices = (s.h.manager.runtime(chat.id!)?.conversation.items ?? []).compactMap { item -> String? in
+            if case .notice(.info(let text)) = item.kind { return text }
+            return nil
+        }
+        #expect(notices == ["Agent Instellingenscherm gestart op branch feat-0."])
+        #expect(changes == 3)
+        await s.h.manager.shutdown()
+    }
+
+    @Test func aNewConversationArchivesTheOldOne() async throws {
+        let s = try await setup()
+        let checkout = try await s.host.worktrees.checkout(for: s.repo)
+        let first = try s.h.manager.startSession(worktreeId: checkout.id!, prompt: "Vraag", model: .haiku, held: true,
+                                                 projectId: s.projectId)
+        #expect(s.chat.session(projectId: s.projectId)?.id == first.id)
+        s.chat.startOver(projectId: s.projectId)
+        #expect(s.h.status(first.id!) == .done)
+        #expect(s.chat.session(projectId: s.projectId) == nil)
+        #expect(s.chat.session(projectId: s.projectId + 1) == nil)
+
+        // The role names the other repo, which the chat may read.
+        let launch = try #require(s.host.launch(for: first, worktree: checkout, repo: s.repo))
+        #expect(launch.additionalDirectories == [s.other.url] && !launch.usesRepoRules)
+        #expect(launch.systemPrompt.contains("extra (\(s.other.path))"))
+        let fetch = PermissionRequest(requestId: "r1", toolName: "WebFetch", input: ["url": "https://example.com"])
+        let write = PermissionRequest(requestId: "r2", toolName: "Bash", input: ["command": "touch x"])
+        guard case .answer(let allowed, _) = s.host.decide(fetch, sessionId: first.id!),
+              case .answer(let refused, _) = s.host.decide(write, sessionId: first.id!) else {
+            Issue.record("the chat answers every request itself")
+            return
+        }
+        #expect(allowed.isAllow && !refused.isAllow)
+        await s.h.manager.shutdown()
+    }
+
+    @Test func theWebIsAllowedAndEverythingElseRefused() {
+        let chat = ProjectChat.self
+        #expect(chat.tools == ["Read", "Grep", "Glob", "Bash", "WebSearch", "WebFetch", "Agent"])
+        #expect(chat.allowedWhenAsked == ["WebFetch", "WebSearch"])
+    }
+}
+
+@Suite struct ProjectChatMigrationTests {
+    /// `v13` adds the project chat to a database of `v12`; sessions there stay agents.
+    @Test func aV12DatabaseGetsTheProjectChat() throws {
+        let dir = try TempDir()
+        let paths = AppPaths(supportDirectory: dir.url)
+        var config = Configuration()
+        config.foreignKeysEnabled = true
+        let queue = try DatabaseQueue(path: paths.databaseFile.path, configuration: config)
+        try AppDatabase.migrator.migrate(queue, upTo: "v12")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO repo (id, name, path, defaultBranch, worktreeRoot, portRangeStart, portRangeEnd, createdAt)
+                VALUES (1, 'r', '/tmp/r', 'main', '/tmp/w', 3001, 3010, '2026-12-01 08:00:00');
+                INSERT INTO worktree (id, repoId, path, branch, baseBranch, createdAt, status, setupState, setupLog)
+                VALUES (1, 1, '/tmp/w/a', 'a', 'origin/main', '2026-12-01 08:00:00', 'active', 'skipped', '');
+                INSERT INTO session (id, worktreeId, claudeSessionId, title, model, permissionMode, status, startedAt,
+                                     lastActivityAt, cliStarted, resumeTurn)
+                VALUES (1, 1, 'abc', 'Agent', 'sonnet', 'auto', 'idle', '2026-12-01 08:00:00', '2026-12-01 08:00:00', 1, 0);
+                """)
+        }
+        try queue.close()
+
+        let db = try AppDatabase.open(paths: paths)
+        #expect(db.backupFile?.lastPathComponent.hasSuffix("-v12.sqlite") == true)
+        let agent = try #require(try db.session(id: 1))
+        #expect(agent.projectId == nil && !agent.isProjectChat)
+
+        let project = try db.createProject(name: "P", color: .blue, repoIds: [1])
+        let checkout = try db.insert(Worktree(repoId: 1, path: "/tmp/r", branch: "main", baseBranch: "origin/main", port: nil,
+                                              status: .checkout, setupState: .skipped))
+        var chat = Session(worktreeId: checkout.id!, title: "Vraag", model: .haiku, permissionMode: .default)
+        chat.projectId = project.id
+        chat = try db.insert(chat)
+        try db.save(AgentProposal(toolUseId: "t1", sessionId: chat.id!, name: "n", prompt: "p", worktreeId: 1))
+        #expect(try db.checkout(repoId: 1)?.id == checkout.id)
+        #expect(try db.session(id: chat.id!)?.projectId == project.id)
+        #expect(try db.worktrees(repoId: 1).map(\.id) == [1])
+
+        // The agent's worktree goes: the proposal stays, without it. The project goes: its chat goes along.
+        _ = try db.writer.write { db in try Worktree.deleteOne(db, key: 1) }
+        #expect(try db.proposal(toolUseId: "t1")?.worktreeId == nil)
+        try db.deleteProject(id: project.id!)
+        #expect(try db.session(id: chat.id!) == nil)
+        #expect(try db.proposal(toolUseId: "t1") == nil)
+    }
+}

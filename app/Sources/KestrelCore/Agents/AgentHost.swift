@@ -16,12 +16,15 @@ public final class AgentHost: SessionHost {
     public var runSetup: @MainActor (Worktree) async -> Void
     /// A delegated agent was made or finished: the app reloads its worktrees.
     public var onChange: (@MainActor () -> Void)?
+    /// The project chats, which this host also drives (Besluiten, *Projectchat*).
+    public let projectChat: ProjectChat
 
     public init(database: AppDatabase, git: GitService, worktrees: WorktreeService, sessions: SessionManager) {
         self.database = database
         self.git = git
         self.worktrees = worktrees
         self.sessions = sessions
+        projectChat = ProjectChat(database: database, git: git, worktrees: worktrees, sessions: sessions)
         let service = worktrees
         runSetup = { worktree in
             guard let repo = try? service.database.repo(id: worktree.repoId) else { return }
@@ -32,6 +35,7 @@ public final class AgentHost: SessionHost {
     // MARK: SessionHost
 
     public func launch(for session: Session, worktree: Worktree, repo: Repo) -> HostedLaunch? {
+        if session.isProjectChat { return projectChat.launch(for: session, worktree: worktree, repo: repo) }
         if let parentId = worktree.parentWorktreeId {
             let parent = try? database.worktree(id: parentId)
             return HostedLaunch(systemPrompt: Self.delegatedRole(worktree: worktree, parentBranch: parent?.branch),
@@ -43,13 +47,18 @@ public final class AgentHost: SessionHost {
     }
 
     public func decide(_ request: PermissionRequest, sessionId: Int64) -> HostDecision {
-        .ask
+        isProjectChat(sessionId) ? projectChat.decide(request) : .ask
     }
 
     public func handleMCP(server: String, message: JSONValue, sessionId: Int64) async -> JSONValue? {
-        await Self.server.reply(to: message) { name, arguments in
+        if isProjectChat(sessionId) { return await projectChat.handleMCP(message: message, sessionId: sessionId) }
+        return await Self.server.reply(to: message) { name, arguments in
             await self.call(name, arguments, sessionId: sessionId)
         }
+    }
+
+    private func isProjectChat(_ sessionId: Int64) -> Bool {
+        sessions?.session(sessionId)?.isProjectChat == true
     }
 
     // MARK: Roles

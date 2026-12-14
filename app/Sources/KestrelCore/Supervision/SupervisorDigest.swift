@@ -16,7 +16,7 @@ public enum SupervisorDigest {
     public static func text(today: CostReport, all: CostReport, sessions: [Session], signals: [SignalRecord], now: Date) -> String {
         var lines: [String] = []
         lines.append(localized("Vandaag geschat \(Money.format(today.total)), waarvan Toezicht \(Money.format(today.supervisorTotal))."))
-        let own = sessions.filter { $0.status != .done }
+        let own = sessions.filter { $0.status != .done && !$0.isProjectChat }
         if !own.isEmpty {
             lines.append(localized("Agents:"))
             for session in own {

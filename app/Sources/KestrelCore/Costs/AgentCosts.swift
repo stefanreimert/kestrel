@@ -108,6 +108,8 @@ extension CostReport {
         let sessionsByWorktree = Dictionary(grouping: data.sessions, by: \.worktreeId)
 
         func title(_ worktree: Worktree) -> String {
+            // The project chat's costs count for the project, under one line of their own.
+            if worktree.isCheckout { return localized("Projectchat") }
             guard worktree.name.isEmpty else { return worktree.name }
             let sessions = (sessionsByWorktree[worktree.id ?? -1] ?? []).sorted { $0.startedAt < $1.startedAt }
             return sessions.first?.title ?? worktree.branch

@@ -213,6 +213,18 @@ public struct WorktreeService: Sendable {
         return Created(worktree: record, fetchWarning: warning)
     }
 
+    /// The repo's own folder as the place of the project chat (Besluiten, *Projectchat*): one record per repo, made
+    /// the first time. No branch, port or setup script of its own; it is never shown as a worktree.
+    public func checkout(for repo: Repo) async throws -> Worktree {
+        guard let repoId = repo.id else { throw RepoError.notARepository(repo.path) }
+        if let existing = try database.checkout(repoId: repoId) { return existing }
+        let branch = (try? await git.listWorktrees(repo.url))?.first?.branch ?? repo.defaultBranch
+        let base = await defaultStartPoint(for: repo)
+        if let existing = try database.checkout(repoId: repoId) { return existing }
+        return try database.insert(Worktree(repoId: repoId, path: repo.path, branch: branch, baseBranch: base, port: nil,
+                                            status: .checkout, setupState: .skipped))
+    }
+
     /// Runs the repo's setup script in the worktree and stores log, exit code and duration.
     @discardableResult
     public func runSetup(_ worktree: Worktree, repo: Repo, onLine: (@Sendable (String) -> Void)? = nil) async throws -> Worktree {

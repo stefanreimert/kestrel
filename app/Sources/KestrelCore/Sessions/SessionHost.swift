@@ -12,14 +12,17 @@ public struct HostedLaunch: Sendable, Equatable {
     public var additionalDirectories: [URL]
     /// Kestrel's MCP servers, announced with `initialize` (NOTES, "Tools van Kestrel in een sessie").
     public var mcpServers: [String]
+    /// Whether the repo's *altijd toestaan* rules apply too; not in the project chat, which only reads.
+    public var usesRepoRules: Bool
 
     public init(systemPrompt: String, tools: [String]?, allowedTools: [String], additionalDirectories: [URL],
-                mcpServers: [String]) {
+                mcpServers: [String], usesRepoRules: Bool = true) {
         self.systemPrompt = systemPrompt
         self.tools = tools
         self.allowedTools = allowedTools
         self.additionalDirectories = additionalDirectories
         self.mcpServers = mcpServers
+        self.usesRepoRules = usesRepoRules
     }
 }
 

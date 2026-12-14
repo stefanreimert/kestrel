@@ -89,6 +89,22 @@
         }
       }
     },
+    "%@ bestaat niet in %@. Laat base weg voor de standaard, of noem een bestaande branch zoals origin/main." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ does not exist in %2$@. Leave out base for the default, or name an existing branch such as origin/main."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ bestaat niet in %2$@. Laat base weg voor de standaard, of noem een bestaande branch zoals origin/main."
+          }
+        }
+      }
+    },
     "%@ bestaat niet in deze repo. Kies een andere basis." : {
       "localizations" : {
         "en" : {
@@ -1193,6 +1209,22 @@
         }
       }
     },
+    "Agent %@ gestart op branch %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ started on branch %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ gestart op branch %2$@."
+          }
+        }
+      }
+    },
     "Agents" : {
       "localizations" : {
         "en" : {
@@ -1979,6 +2011,38 @@
         }
       }
     },
+    "De naam van de repo waarin de agent werkt; alleen nodig als het project meer repo's heeft" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name of the repo the agent works in; only needed when the project has more repos"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De naam van de repo waarin de agent werkt; alleen nodig als het project meer repo's heeft"
+          }
+        }
+      }
+    },
+    "De opdracht, volledig: de agent weet niets van dit gesprek. Noem wat er moet gebeuren en waarom, welke bestanden en bestaande code ertoe doen, en wanneer het klaar is" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The assignment, in full: the agent knows nothing of this conversation. Say what needs to happen and why, which files and existing code matter, and when it is done"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De opdracht, volledig: de agent weet niets van dit gesprek. Noem wat er moet gebeuren en waarom, welke bestanden en bestaande code ertoe doen, en wanneer het klaar is"
+          }
+        }
+      }
+    },
     "De opdracht, volledig: de agent weet verder niets van jouw gesprek. Noem ook welke code hij moet hergebruiken en aan welke bestanden een andere agent werkt" : {
       "localizations" : {
         "en" : {
@@ -1991,6 +2055,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De opdracht, volledig: de agent weet verder niets van jouw gesprek. Noem ook welke code hij moet hergebruiken en aan welke bestanden een andere agent werkt"
+          }
+        }
+      }
+    },
+    "De projectchat leest alleen: Kestrel weigert wat iets verandert of buiten het project leest. Probeer het niet op een andere manier. Moet dit werk gebeuren, stel dan een agent voor met propose_agent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project chat only reads: Kestrel refuses what changes something or reads outside the project. Do not try it another way. If this work needs doing, propose an agent with propose_agent."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De projectchat leest alleen: Kestrel weigert wat iets verandert of buiten het project leest. Probeer het niet op een andere manier. Moet dit werk gebeuren, stel dan een agent voor met propose_agent."
           }
         }
       }
@@ -2165,6 +2245,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze worktree bestaat niet meer."
+          }
+        }
+      }
+    },
+    "Dit project heeft geen repo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This project has no repo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit project heeft geen repo."
           }
         }
       }
@@ -2853,6 +2949,22 @@
         }
       }
     },
+    "Het project heeft ook deze repo's, die je kunt lezen: %@. Noem in propose_agent de repo waarin de agent werkt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project also has these repos, which you can read: %@. In propose_agent, name the repo the agent works in."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het project heeft ook deze repo's, die je kunt lezen: %@. Noem in propose_agent de repo waarin de agent werkt."
+          }
+        }
+      }
+    },
     "Het setup-script kon niet starten: %@" : {
       "localizations" : {
         "en" : {
@@ -2865,6 +2977,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het setup-script kon niet starten: %@"
+          }
+        }
+      }
+    },
+    "Het voorstel staat als kaart in de chat. De agent start pas als de gebruiker daar op Starten klikt; de gebruiker kan naam, opdracht en basis nog aanpassen. Herhaal de opdracht niet in je antwoord." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The proposal is a card in the chat. The agent starts only when the user clicks Start there; the user can still change name, assignment and base. Do not repeat the assignment in your answer."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het voorstel staat als kaart in de chat. De agent start pas als de gebruiker daar op Starten klikt; de gebruiker kan naam, opdracht en basis nog aanpassen. Herhaal de opdracht niet in je antwoord."
           }
         }
       }
@@ -3113,6 +3241,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You are Oversight in Kestrel, an app that lets Claude Code agents work in git worktrees, per project. You do no work yourself and have no tools: everything you know is in the messages. Kestrel itself watches for stuck agents, overlap, full context, and silence, and pauses where needed; you explain, answer the user's questions, and write the daily report. Amounts are estimated API costs (the user has a subscription); always call them estimated. Answer briefly and concretely, without embellishment, in the language of the question."
+          }
+        }
+      }
+    },
+    "Je bent de projectchat van project %@ in Kestrel. De gebruiker stelt je hier vragen over de code en bespreekt wat er moet gebeuren. Je werkt in de map van repo %@ zelf, op de branch die daar uitstaat.\nJe leest alleen: lees en doorzoek de code en draai commando's die niets veranderen, zoals git log, git diff of git status. Wat iets verandert (bestanden, branches, commits, installeren) weigert Kestrel; probeer het dan niet op een andere manier.\nWil de gebruiker iets laten bouwen of veranderen, stel dan een agent voor met de tool propose_agent. Kestrel toont het voorstel als kaart; de agent start pas als de gebruiker daar op Starten klikt, ook als hij in de chat \"start maar\" typt: wijs dan op de kaart. De agent krijgt een eigen worktree en branch en alleen jouw opdracht als eerste bericht, niet dit gesprek. Schrijf de opdracht dus zo dat hij op zichzelf staat: wat er moet gebeuren en waarom, welke bestanden en bestaande code ertoe doen, en wanneer het klaar is. Stel per stuk werk één agent voor; is het groot, dan kan die agent zelf delen uitbesteden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are the project chat of project %1$@ in Kestrel. Here the user asks you questions about the code and discusses what needs to happen. You work in the folder of repo %2$@ itself, on the branch that is checked out there.\nYou only read: read and search the code and run commands that change nothing, such as git log, git diff or git status. What changes something (files, branches, commits, installing) Kestrel refuses; do not try it another way then.\nIf the user wants something built or changed, propose an agent with the tool propose_agent. Kestrel shows the proposal as a card; the agent starts only when the user clicks Start there, also when they type \"go ahead\" in the chat: then point to the card. The agent gets its own worktree and branch and only your assignment as its first message, not this conversation. So write the assignment so it stands on its own: what needs to happen and why, which files and existing code matter, and when it is done. Propose one agent per piece of work; if it is large, that agent can delegate parts itself."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je bent de projectchat van project %1$@ in Kestrel. De gebruiker stelt je hier vragen over de code en bespreekt wat er moet gebeuren. Je werkt in de map van repo %2$@ zelf, op de branch die daar uitstaat.\nJe leest alleen: lees en doorzoek de code en draai commando's die niets veranderen, zoals git log, git diff of git status. Wat iets verandert (bestanden, branches, commits, installeren) weigert Kestrel; probeer het dan niet op een andere manier.\nWil de gebruiker iets laten bouwen of veranderen, stel dan een agent voor met de tool propose_agent. Kestrel toont het voorstel als kaart; de agent start pas als de gebruiker daar op Starten klikt, ook als hij in de chat \"start maar\" typt: wijs dan op de kaart. De agent krijgt een eigen worktree en branch en alleen jouw opdracht als eerste bericht, niet dit gesprek. Schrijf de opdracht dus zo dat hij op zichzelf staat: wat er moet gebeuren en waarom, welke bestanden en bestaande code ertoe doen, en wanneer het klaar is. Stel per stuk werk één agent voor; is het groot, dan kan die agent zelf delen uitbesteden."
           }
         }
       }
@@ -3385,6 +3529,22 @@
         }
       }
     },
+    "Kestrel kan dit voorstel niet tonen: de aanroep heeft geen id." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel cannot show this proposal: the call has no id."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel kan dit voorstel niet tonen: de aanroep heeft geen id."
+          }
+        }
+      }
+    },
     "Kestrel kan niet schrijven in %@; er is niets gewisseld." : {
       "localizations" : {
         "en" : {
@@ -3429,6 +3589,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel kon de vraag niet bewaren."
+          }
+        }
+      }
+    },
+    "Kestrel kon het voorstel niet bewaren: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel could not save the proposal: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel kon het voorstel niet bewaren: %@"
           }
         }
       }
@@ -3621,6 +3797,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Links the PR to the worktree Kestrel already has"
+          }
+        }
+      }
+    },
+    "Korte naam voor de agent en zijn branch, bijv. dark-mode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short name for the agent and its branch, e.g. dark-mode"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korte naam voor de agent en zijn branch, bijv. dark-mode"
           }
         }
       }
@@ -3925,6 +4117,22 @@
         }
       }
     },
+    "Onbekende repo %@. De repo's van dit project: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown repo %1$@. This project's repos: %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onbekende repo %1$@. De repo's van dit project: %2$@."
+          }
+        }
+      }
+    },
     "Onbekende tool: %@" : {
       "localizations" : {
         "en" : {
@@ -4057,6 +4265,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opruimen mislukt: de repo is niet gevonden."
+          }
+        }
+      }
+    },
+    "Optioneel: waar de branch vanaf begint, bijv. origin/feat/x; anders de standaard (origin/main)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional: where the branch starts from, e.g. origin/feat/x; otherwise the default (origin/main)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optioneel: waar de branch vanaf begint, bijv. origin/feat/x; anders de standaard (origin/main)"
           }
         }
       }
@@ -4207,6 +4431,22 @@
         }
       }
     },
+    "Projectchat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project chat"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projectchat"
+          }
+        }
+      }
+    },
     "Projecten" : {
       "localizations" : {
         "en" : {
@@ -4339,6 +4579,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Status:"
+          }
+        }
+      }
+    },
+    "Stel de gebruiker een agent voor die het werk doet. Kestrel toont het voorstel als kaart in de chat; de agent start pas als de gebruiker daar op Starten klikt. Hij krijgt een eigen worktree en branch, en alleen de opdracht als eerste bericht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propose an agent to the user that does the work. Kestrel shows the proposal as a card in the chat; the agent starts only when the user clicks Start there. It gets its own worktree and branch, and only the assignment as its first message."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stel de gebruiker een agent voor die het werk doet. Kestrel toont het voorstel als kaart in de chat; de agent start pas als de gebruiker daar op Starten klikt. Hij krijgt een eigen worktree en branch, en alleen de opdracht als eerste bericht."
           }
         }
       }
@@ -5363,6 +5619,22 @@
         }
       }
     },
+    "geweigerd (de projectchat leest alleen)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "refused (the project chat only reads)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "geweigerd (de projectchat leest alleen)"
+          }
+        }
+      }
+    },
     "gh is niet gevonden, dus Kestrel ziet geen pull requests. Installeer het met `brew install gh`." : {
       "localizations" : {
         "en" : {
@@ -6057,6 +6329,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "subagent"
+          }
+        }
+      }
+    },
+    "toegestaan (de projectchat mag het web op)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allowed (the project chat may use the web)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toegestaan (de projectchat mag het web op)"
           }
         }
       }
