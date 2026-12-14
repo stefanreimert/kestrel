@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.17.1] - Alleen de eigen bundels in de app
+
 - De app bevat alleen nog zijn eigen bundels met teksten. Een build nam ook bundels mee die van eerdere builds in de
   bouwmap waren blijven staan, met teksten van een oude versie; `bundle.sh` slaat die nu over en meldt welke.
 
