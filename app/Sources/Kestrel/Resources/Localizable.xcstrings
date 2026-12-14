@@ -4707,18 +4707,18 @@
         }
       }
     },
-    "Een vraag kost geen worktree en geen branch. Claude leest de code, zoekt en kijkt in git, maar schrijft niets." : {
+    "Een vraag kost geen worktree en geen branch. Claude leest de code, zoekt en kijkt in git, maar schrijft niets. Hij ziet ook hoe je agents ervoor staan." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A question costs no worktree and no branch. Claude reads the code, searches and looks in git, but writes nothing."
+            "value" : "A question costs no worktree and no branch. Claude reads the code, searches and looks in git, but writes nothing. It also sees how your agents are doing."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een vraag kost geen worktree en geen branch. Claude leest de code, zoekt en kijkt in git, maar schrijft niets."
+            "value" : "Een vraag kost geen worktree en geen branch. Claude leest de code, zoekt en kijkt in git, maar schrijft niets. Hij ziet ook hoe je agents ervoor staan."
           }
         }
       }
@@ -5949,6 +5949,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoe is dit project opgebouwd?"
+          }
+        }
+      }
+    },
+    "Hoe staan de agents ervoor?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How are the agents doing?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoe staan de agents ervoor?"
           }
         }
       }

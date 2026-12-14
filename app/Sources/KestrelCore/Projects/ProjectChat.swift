@@ -3,7 +3,8 @@ import Foundation
 /// The project chat (Besluiten, *Projectchat*): one conversation per project, in the folder of its first repo (the
 /// `checkout`, no worktree) with the other repos as `--add-dir`. It only reads: the default mode with read tools, and
 /// Kestrel refuses what the CLI still asks. To build something, Claude proposes an agent with `propose_agent`; the
-/// app shows it as a card, and only *Starten* on that card starts the agent.
+/// app shows it as a card, and only *Starten* on that card starts the agent. With `agents` it sees what the project's
+/// agents do, and it can read their worktrees (Besluiten, *Projectchat ziet de agents*).
 ///
 /// The chat is a session like any other (queue, resuming, costs, transcript), with `projectId` set. `AgentHost`
 /// hands its launch, permission requests and MCP messages to this type.
@@ -15,6 +16,8 @@ public final class ProjectChat {
     public weak var sessions: SessionManager?
     /// A proposal came in or changed: the app redraws its card.
     public var onChange: (@MainActor () -> Void)?
+    /// The tree as the app shows it now, for `agents`.
+    public var workspace: (@MainActor () -> Workspace)?
 
     /// The built-in tools of the chat (NOTES, *Projectchat: alleen lezen*). `Write` and `Edit` are not among them.
     public static let tools = ["Read", "Grep", "Glob", "Bash", "WebSearch", "WebFetch", "Agent"]
@@ -22,6 +25,7 @@ public final class ProjectChat {
     /// something, or reads outside the project.
     static let allowedWhenAsked: Set<String> = ["WebFetch", "WebSearch"]
     public static let proposeTool = "propose_agent"
+    public static let agentsTool = "agents"
 
     /// Projects whose chat is being started (the checkout is made first).
     private var starting: Set<Int64> = []
@@ -75,10 +79,14 @@ public final class ProjectChat {
 
     func launch(for session: Session, worktree: Worktree, repo: Repo) -> HostedLaunch {
         let projectId = session.projectId ?? -1
-        let others = ((try? database.repos(projectId: projectId)) ?? []).filter { $0.id != repo.id }
+        let repos = (try? database.repos(projectId: projectId)) ?? []
+        let others = repos.filter { $0.id != repo.id }
         let project = (try? database.project(id: projectId))?.name ?? repo.name
+        // The agents' worktrees, to read their code; a folder that is not there yet does no harm (NOTES).
+        var folders = others.map(\.url)
+        for root in ([repo] + others).map(\.worktreeRootURL) where !folders.contains(root) { folders.append(root) }
         return HostedLaunch(systemPrompt: Self.role(project: project, repo: repo, others: others), tools: Self.tools,
-                            allowedTools: ["mcp__\(AgentHost.serverName)"], additionalDirectories: others.map(\.url),
+                            allowedTools: ["mcp__\(AgentHost.serverName)"], additionalDirectories: folders,
                             mcpServers: [AgentHost.serverName], usesRepoRules: false)
     }
 
@@ -101,8 +109,11 @@ public final class ProjectChat {
     func handleMCP(message: JSONValue, sessionId: Int64) async -> JSONValue? {
         let toolUseId = message["params"]?["_meta"]?["claudecode/toolUseId"]?.string
         return await Self.server.reply(to: message) { name, arguments in
-            guard name == Self.proposeTool else { return .error(localized("Onbekende tool: \(name)")) }
-            return await self.propose(arguments, toolUseId: toolUseId, sessionId: sessionId)
+            switch name {
+            case Self.proposeTool: await self.propose(arguments, toolUseId: toolUseId, sessionId: sessionId)
+            case Self.agentsTool: await self.agents(sessionId: sessionId)
+            default: .error(localized("Onbekende tool: \(name)"))
+            }
         }
     }
 
@@ -125,7 +136,30 @@ public final class ProjectChat {
                 ],
                 "required": ["name", "prompt"],
               ]),
+        .init(name: agentsTool, description: localized("""
+            De agents van dit project en hoe ze ervoor staan: per agent de status zoals Kestrel hem toont, sinds \
+            wanneer, wat hij nu doet of waarop hij wacht, zijn opdracht, takenlijst en laatste antwoord, signalen \
+            (conflict, vastloper), branch, basis, map, PR, en de git-stand: niet-gecommitte bestanden, commits voor en \
+            achter op zijn basis, zijn laatste commits en de bestanden die hij sinds zijn basis veranderde. \
+            Gebruik dit als de gebruiker vraagt hoe het ervoor staat, wat er nog moet of wat een agent doet.
+            """), inputSchema: ["type": "object", "properties": [:]]),
     ])
+
+    // MARK: agents
+
+    private func agents(sessionId: Int64) async -> MCPToolServer.ToolResult {
+        guard let projectId = sessions?.session(sessionId)?.projectId else {
+            return .error(localized("Kestrel kent deze sessie niet meer."))
+        }
+        guard let workspace = workspace?() else {
+            return .error(localized("Kestrel kan de agents nu niet laten zien."))
+        }
+        let report = await ProjectAgents.report(projectId: projectId, workspace: workspace, sessions: sessions, git: git)
+        guard report["agents"]?.array?.isEmpty == false else {
+            return MCPToolServer.ToolResult(localized("Dit project heeft geen agents."))
+        }
+        return MCPToolServer.ToolResult(report.prettyText)
+    }
 
     // MARK: propose_agent
 
@@ -232,6 +266,10 @@ public final class ProjectChat {
             opdracht als eerste bericht, niet dit gesprek. Schrijf de opdracht dus zo dat hij op zichzelf staat: wat er \
             moet gebeuren en waarom, welke bestanden en bestaande code ertoe doen, en wanneer het klaar is. Stel per \
             stuk werk één agent voor; is het groot, dan kan die agent zelf delen uitbesteden.
+            Vraagt de gebruiker hoe het ervoor staat, wat er nog moet of wat een agent doet, kijk dan met de tool agents: \
+            die geeft de stand zoals Kestrel hem nu kent. De code van een agent lees je in zijn map (Read, Grep, Glob); \
+            git-commando's in die mappen weigert Kestrel, de git-stand staat al in agents. Je stuurt agents geen \
+            berichten en start of stopt ze niet; zeg de gebruiker wat hij in Kestrel kan doen.
             """) + more
     }
 }

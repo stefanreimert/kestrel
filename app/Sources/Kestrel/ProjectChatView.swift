@@ -132,11 +132,17 @@ struct ProjectChatView: View {
     }
 
     private var suggestions: [String] {
-        [
+        let general = [
             String(localized: "Hoe is dit project opgebouwd?"),
             String(localized: "Wat is er deze week veranderd?"),
             String(localized: "Waar staan de tests?"),
         ]
+        // With agents, the question the chat can answer best comes first (Besluiten, *Projectchat ziet de agents*).
+        return hasAgents ? [String(localized: "Hoe staan de agents ervoor?")] + general.dropLast() : general
+    }
+
+    private var hasAgents: Bool {
+        repos.contains { !(model.worktrees[$0.id ?? -1] ?? []).isEmpty }
     }
 
     private var howItWorks: some View {
@@ -145,7 +151,7 @@ struct ProjectChatView: View {
                 if let repo {
                     Text(folderLine(repo)).font(.callout)
                 }
-                step(1, "Een vraag kost geen worktree en geen branch. Claude leest de code, zoekt en kijkt in git, maar schrijft niets.")
+                step(1, "Een vraag kost geen worktree en geen branch. Claude leest de code, zoekt en kijkt in git, maar schrijft niets. Hij ziet ook hoe je agents ervoor staan.")
                 step(2, "Wil je iets bouwen, dan zet Claude een voorstel voor een agent in de chat: een naam en een opdracht, die je nog kunt aanpassen.")
                 step(3, "Klik op Starten: Kestrel maakt de worktree, branch en poort en start de agent met die opdracht. Je ziet hem links onder het project.")
             }

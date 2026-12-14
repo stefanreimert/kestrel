@@ -177,6 +177,20 @@ public struct GitService: Sendable {
         return Int(result.stdout.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
+    /// The subjects of the newest commits in HEAD that are not in `base`, newest first; nil when `base` is unknown.
+    public func commitSubjects(since base: String, in path: URL, limit: Int) async throws -> [String]? {
+        let result = try await run(["log", "--format=%s", "-n", String(limit), "\(base)..HEAD", "--"], in: path)
+        guard result.succeeded else { return nil }
+        return result.stdout.split(separator: "\n").map(String.init).filter { !$0.isEmpty }
+    }
+
+    /// The files HEAD changed since it split off `base` (`base...HEAD`); nil when `base` is unknown.
+    public func filesChanged(since base: String, in path: URL) async throws -> [String]? {
+        let result = try await run(["diff", "--name-only", "\(base)...HEAD", "--"], in: path)
+        guard result.succeeded else { return nil }
+        return result.stdout.split(separator: "\n").map(String.init).filter { !$0.isEmpty }
+    }
+
     /// Removes a worktree Kestrel made for itself (such as an update build), changes and all.
     public func forceRemoveWorktree(repo: URL, path: URL) async throws {
         try await checked(["worktree", "remove", "--force", path.path], in: repo)
