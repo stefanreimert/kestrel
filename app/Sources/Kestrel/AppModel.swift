@@ -181,6 +181,7 @@ final class AppModel {
             self?.closeRemovedWorktrees()
         }
         agentHost?.projectChat.onChange = { [weak self] in self?.reloadProposals() }
+        agentHost?.projectChat.workspace = { [weak self] in self?.workspace ?? Workspace(WorkspaceSnapshot()) }
         reloadProposals()
         // Before `restore`: Toezicht hears every session from its first event.
         supervisor?.start()

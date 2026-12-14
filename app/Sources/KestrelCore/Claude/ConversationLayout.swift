@@ -91,9 +91,23 @@ extension ToolCall {
             return lines.count == 1 ? localized("1 treffer") : localized("\(lines.count) treffers")
         case "Bash":
             return lines.last.map { String($0.prefix(160)) } ?? localized("klaar, zonder uitvoer")
+        case "mcp__\(AgentHost.serverName)__\(ProjectChat.agentsTool)":
+            return Self.agents(result) ?? lines.first.map { String($0.prefix(160)) }
         default:
             return lines.first.map { String($0.prefix(160)) }
         }
+    }
+
+    /// "2 agents: login (Bezig), tests (In wachtrij)", for the project chat's `agents`.
+    static func agents(_ result: String) -> String? {
+        guard let rows = JSONValue.parse(result)?["agents"]?.array else { return nil }
+        let names = rows.compactMap { row -> String? in
+            guard let name = row["name"]?.string else { return nil }
+            return row["state"]?.string.map { "\(name) (\($0))" } ?? name
+        }
+        let count = rows.count == 1 ? localized("1 agent") : localized("\(rows.count) agents")
+        let line = names.isEmpty ? count : "\(count): \(names.joined(separator: ", "))"
+        return line.count <= 160 ? line : String(line.prefix(159)) + "…"
     }
 
     static func lineCount(_ text: String?) -> Int {

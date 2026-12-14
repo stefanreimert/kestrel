@@ -1907,6 +1907,22 @@
         }
       }
     },
+    "De agents van dit project en hoe ze ervoor staan: per agent de status zoals Kestrel hem toont, sinds wanneer, wat hij nu doet of waarop hij wacht, zijn opdracht, takenlijst en laatste antwoord, signalen (conflict, vastloper), branch, basis, map, PR, en de git-stand tegen zijn basis met zijn laatste commits. Gebruik dit als de gebruiker vraagt hoe het ervoor staat, wat er nog moet of wat een agent doet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agents of this project and how they stand: per agent the state as Kestrel shows it, since when, what it is doing now or waiting for, its assignment, task list and last answer, signals (conflict, stuck), branch, base, folder, PR, and the git state against its base with its latest commits. Use this when the user asks how things stand, what is left to do or what an agent is doing."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De agents van dit project en hoe ze ervoor staan: per agent de status zoals Kestrel hem toont, sinds wanneer, wat hij nu doet of waarop hij wacht, zijn opdracht, takenlijst en laatste antwoord, signalen (conflict, vastloper), branch, basis, map, PR, en de git-stand tegen zijn basis met zijn laatste commits. Gebruik dit als de gebruiker vraagt hoe het ervoor staat, wat er nog moet of wat een agent doet."
+          }
+        }
+      }
+    },
     "De beurt eindigde met een fout (%@)." : {
       "localizations" : {
         "en" : {
@@ -2245,6 +2261,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze worktree bestaat niet meer."
+          }
+        }
+      }
+    },
+    "Dit project heeft geen agents." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This project has no agents."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit project heeft geen agents."
           }
         }
       }
@@ -3245,18 +3277,18 @@
         }
       }
     },
-    "Je bent de projectchat van project %@ in Kestrel. De gebruiker stelt je hier vragen over de code en bespreekt wat er moet gebeuren. Je werkt in de map van repo %@ zelf, op de branch die daar uitstaat.\nJe leest alleen: lees en doorzoek de code en draai commando's die niets veranderen, zoals git log, git diff of git status. Wat iets verandert (bestanden, branches, commits, installeren) weigert Kestrel; probeer het dan niet op een andere manier.\nWil de gebruiker iets laten bouwen of veranderen, stel dan een agent voor met de tool propose_agent. Kestrel toont het voorstel als kaart; de agent start pas als de gebruiker daar op Starten klikt, ook als hij in de chat \"start maar\" typt: wijs dan op de kaart. De agent krijgt een eigen worktree en branch en alleen jouw opdracht als eerste bericht, niet dit gesprek. Schrijf de opdracht dus zo dat hij op zichzelf staat: wat er moet gebeuren en waarom, welke bestanden en bestaande code ertoe doen, en wanneer het klaar is. Stel per stuk werk één agent voor; is het groot, dan kan die agent zelf delen uitbesteden." : {
+    "Je bent de projectchat van project %@ in Kestrel. De gebruiker stelt je hier vragen over de code en bespreekt wat er moet gebeuren. Je werkt in de map van repo %@ zelf, op de branch die daar uitstaat.\nJe leest alleen: lees en doorzoek de code en draai commando's die niets veranderen, zoals git log, git diff of git status. Wat iets verandert (bestanden, branches, commits, installeren) weigert Kestrel; probeer het dan niet op een andere manier.\nWil de gebruiker iets laten bouwen of veranderen, stel dan een agent voor met de tool propose_agent. Kestrel toont het voorstel als kaart; de agent start pas als de gebruiker daar op Starten klikt, ook als hij in de chat \"start maar\" typt: wijs dan op de kaart. De agent krijgt een eigen worktree en branch en alleen jouw opdracht als eerste bericht, niet dit gesprek. Schrijf de opdracht dus zo dat hij op zichzelf staat: wat er moet gebeuren en waarom, welke bestanden en bestaande code ertoe doen, en wanneer het klaar is. Stel per stuk werk één agent voor; is het groot, dan kan die agent zelf delen uitbesteden.\nVraagt de gebruiker hoe het ervoor staat, wat er nog moet of wat een agent doet, kijk dan met de tool agents: die geeft de stand zoals Kestrel hem nu kent. De code van een agent lees je in zijn map (Read, Grep, Glob); git-commando's in die mappen weigert Kestrel, de git-stand staat al in agents. Je stuurt agents geen berichten en start of stopt ze niet; zeg de gebruiker wat hij in Kestrel kan doen." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You are the project chat of project %1$@ in Kestrel. Here the user asks you questions about the code and discusses what needs to happen. You work in the folder of repo %2$@ itself, on the branch that is checked out there.\nYou only read: read and search the code and run commands that change nothing, such as git log, git diff or git status. What changes something (files, branches, commits, installing) Kestrel refuses; do not try it another way then.\nIf the user wants something built or changed, propose an agent with the tool propose_agent. Kestrel shows the proposal as a card; the agent starts only when the user clicks Start there, also when they type \"go ahead\" in the chat: then point to the card. The agent gets its own worktree and branch and only your assignment as its first message, not this conversation. So write the assignment so it stands on its own: what needs to happen and why, which files and existing code matter, and when it is done. Propose one agent per piece of work; if it is large, that agent can delegate parts itself."
+            "value" : "You are the project chat of project %1$@ in Kestrel. Here the user asks you questions about the code and discusses what needs to happen. You work in the folder of repo %2$@ itself, on the branch that is checked out there.\nYou only read: read and search the code and run commands that change nothing, such as git log, git diff or git status. What changes something (files, branches, commits, installing) Kestrel refuses; do not try it another way then.\nIf the user wants something built or changed, propose an agent with the tool propose_agent. Kestrel shows the proposal as a card; the agent starts only when the user clicks Start there, also when they type \"go ahead\" in the chat: then point to the card. The agent gets its own worktree and branch and only your assignment as its first message, not this conversation. So write the assignment so it stands on its own: what needs to happen and why, which files and existing code matter, and when it is done. Propose one agent per piece of work; if it is large, that agent can delegate parts itself.\nIf the user asks how things stand, what is left to do or what an agent is doing, look with the tool agents: it gives the state as Kestrel knows it now. You read an agent's code in its folder (Read, Grep, Glob); git commands in those folders Kestrel refuses, the git state is already in agents. You do not send agents messages and do not start or stop them; tell the user what they can do in Kestrel."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je bent de projectchat van project %1$@ in Kestrel. De gebruiker stelt je hier vragen over de code en bespreekt wat er moet gebeuren. Je werkt in de map van repo %2$@ zelf, op de branch die daar uitstaat.\nJe leest alleen: lees en doorzoek de code en draai commando's die niets veranderen, zoals git log, git diff of git status. Wat iets verandert (bestanden, branches, commits, installeren) weigert Kestrel; probeer het dan niet op een andere manier.\nWil de gebruiker iets laten bouwen of veranderen, stel dan een agent voor met de tool propose_agent. Kestrel toont het voorstel als kaart; de agent start pas als de gebruiker daar op Starten klikt, ook als hij in de chat \"start maar\" typt: wijs dan op de kaart. De agent krijgt een eigen worktree en branch en alleen jouw opdracht als eerste bericht, niet dit gesprek. Schrijf de opdracht dus zo dat hij op zichzelf staat: wat er moet gebeuren en waarom, welke bestanden en bestaande code ertoe doen, en wanneer het klaar is. Stel per stuk werk één agent voor; is het groot, dan kan die agent zelf delen uitbesteden."
+            "value" : "Je bent de projectchat van project %1$@ in Kestrel. De gebruiker stelt je hier vragen over de code en bespreekt wat er moet gebeuren. Je werkt in de map van repo %2$@ zelf, op de branch die daar uitstaat.\nJe leest alleen: lees en doorzoek de code en draai commando's die niets veranderen, zoals git log, git diff of git status. Wat iets verandert (bestanden, branches, commits, installeren) weigert Kestrel; probeer het dan niet op een andere manier.\nWil de gebruiker iets laten bouwen of veranderen, stel dan een agent voor met de tool propose_agent. Kestrel toont het voorstel als kaart; de agent start pas als de gebruiker daar op Starten klikt, ook als hij in de chat \"start maar\" typt: wijs dan op de kaart. De agent krijgt een eigen worktree en branch en alleen jouw opdracht als eerste bericht, niet dit gesprek. Schrijf de opdracht dus zo dat hij op zichzelf staat: wat er moet gebeuren en waarom, welke bestanden en bestaande code ertoe doen, en wanneer het klaar is. Stel per stuk werk één agent voor; is het groot, dan kan die agent zelf delen uitbesteden.\nVraagt de gebruiker hoe het ervoor staat, wat er nog moet of wat een agent doet, kijk dan met de tool agents: die geeft de stand zoals Kestrel hem nu kent. De code van een agent lees je in zijn map (Read, Grep, Glob); git-commando's in die mappen weigert Kestrel, de git-stand staat al in agents. Je stuurt agents geen berichten en start of stopt ze niet; zeg de gebruiker wat hij in Kestrel kan doen."
           }
         }
       }
@@ -3525,6 +3557,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel heeft %@ in deze branch gemerged (1 commit)."
+          }
+        }
+      }
+    },
+    "Kestrel kan de agents nu niet laten zien." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel cannot show the agents right now."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel kan de agents nu niet laten zien."
           }
         }
       }

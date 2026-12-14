@@ -123,4 +123,12 @@ struct ToolOutcomeTests {
         #expect(call("Bash", result: "error: no cert\n** FAILED **", error: true).outcome == "error: no cert")
         #expect(call("Bash", result: nil).outcome == nil)
     }
+
+    @Test func theProjectChatsAgentsCallNamesTheAgents() {
+        let tool = "mcp__kestrel__agents"
+        let two = #"{"agents": [{"name": "login", "state": "Bezig"}, {"name": "tests"}], "now": "x"}"#
+        #expect(call(tool, result: two).outcome == "2 agents: login (Bezig), tests")
+        #expect(call(tool, result: #"{"agents": [{"name": "a", "state": "Review"}]}"#).outcome == "1 agent: a (Review)")
+        #expect(call(tool, result: "Dit project heeft geen agents.").outcome == "Dit project heeft geen agents.")
+    }
 }
