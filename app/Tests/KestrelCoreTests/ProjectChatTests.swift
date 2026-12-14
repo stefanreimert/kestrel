@@ -196,7 +196,9 @@ import Testing
 
         // The role names the other repo, which the chat may read.
         let launch = try #require(s.host.launch(for: first, worktree: checkout, repo: s.repo))
-        #expect(launch.additionalDirectories == [s.other.url] && !launch.usesRepoRules)
+        // The other repo, and the folders of both repos' worktrees, to read the agents' code.
+        #expect(launch.additionalDirectories == [s.other.url, s.repo.worktreeRootURL, s.other.worktreeRootURL])
+        #expect(!launch.usesRepoRules)
         #expect(launch.systemPrompt.contains("extra (\(s.other.path))"))
         let fetch = PermissionRequest(requestId: "r1", toolName: "WebFetch", input: ["url": "https://example.com"])
         let write = PermissionRequest(requestId: "r2", toolName: "Bash", input: ["command": "touch x"])
@@ -207,6 +209,90 @@ import Testing
         }
         #expect(allowed.isAllow && !refused.isAllow)
         await s.h.manager.shutdown()
+    }
+
+    /// What the app's tree knows, as `AppModel.workspace` makes it.
+    func workspace(_ s: Setup, marks: [Int64: [AgentMark]] = [:]) throws -> Workspace {
+        var snapshot = WorkspaceSnapshot()
+        snapshot.projects = try s.h.database.projects()
+        snapshot.repos = try s.h.database.repos()
+        for project in snapshot.projects {
+            for repo in try s.h.database.repos(projectId: project.id!) { snapshot.projectOfRepo[repo.id!] = project.id! }
+        }
+        snapshot.worktrees = try snapshot.repos.flatMap { try s.h.database.worktrees(repoId: $0.id!) }
+        snapshot.sessions = s.h.manager.sessions.filter { !$0.isProjectChat }
+        snapshot.marks = marks
+        return Workspace(snapshot)
+    }
+
+    @Test func theChatSeesTheAgentsOfItsProject() async throws {
+        let s = try await setupWithTwoAgents()
+        let checkout = try await s.host.worktrees.checkout(for: s.repo)
+        let chat = try s.h.manager.startSession(worktreeId: checkout.id!, prompt: "Hoe staat het ervoor?", model: .haiku,
+                                                held: true, projectId: s.projectId)
+        func agents() async -> (text: String, isError: Bool) {
+            resultText(await s.chat.handleMCP(message: toolsCall("agents", [:], toolUseId: "toolu_a"), sessionId: chat.id!))
+        }
+
+        // Without the app's tree the tool says so; without agents, that there are none.
+        #expect(await agents().isError)
+        s.chat.workspace = { Workspace(WorkspaceSnapshot()) }
+        #expect(await agents().text == "Dit project heeft geen agents.")
+
+        // The main agent has a commit and an uncommitted file; its delegated agent waits in the queue.
+        var main = s.h.worktrees[0]
+        main.name = "login"
+        try s.h.database.update(main)
+        try "login\n".write(to: main.url.appendingPathComponent("login.txt"), atomically: true, encoding: .utf8)
+        try await TestTools.git(["add", "login.txt"], in: main.url)
+        try await TestTools.git(["-c", "user.email=t@x", "-c", "user.name=t", "commit", "-qm", "Add the login form"], in: main.url)
+        try "wip\n".write(to: main.url.appendingPathComponent("wip.txt"), atomically: true, encoding: .utf8)
+        var helper = s.h.worktrees[1]
+        helper.name = "tests"
+        helper.parentWorktreeId = main.id
+        try s.h.database.update(helper)
+        _ = try s.h.manager.startSession(worktreeId: main.id!, prompt: "Bouw het inloggen", model: .opus, held: true)
+        _ = try s.h.manager.startSession(worktreeId: helper.id!, prompt: "Schrijf de tests", model: .haiku, held: true)
+        let conflict = AgentMark(kind: .conflict, tone: .warn, text: "Conflict met main in 2 bestanden")
+        let tree = try workspace(s, marks: [main.id!: [conflict]])
+        s.chat.workspace = { tree }
+
+        let reply = await agents()
+        #expect(!reply.isError, "\(reply.text)")
+        let rows = try #require(JSONValue.parse(reply.text)?["agents"]?.array)
+        #expect(rows.count == 2)
+        let login = try #require(rows.first { $0["name"]?.string == "login" })
+        #expect(login["task"]?.string == "Bouw het inloggen" && login["model"]?.string == "Opus")
+        #expect(login["branch"]?.string == "feat-0" && login["base"]?.string == "origin/main")
+        #expect(login["folder"]?.string == main.path && login["repo"]?.string == "demo")
+        #expect(login["state"]?.string == tree.projects.first?.nodes.first { $0.worktreeId == main.id }?.state.displayName)
+        #expect(login["signals"]?.array == ["Conflict met main in 2 bestanden"])
+        #expect(login["uncommitted_files"]?.int == 1 && login["commits_ahead"]?.int == 1)
+        #expect(login["commits_behind"]?.int == 0 && login["commits"]?.array == ["Add the login form"])
+        #expect(login["delegated_by"] == nil)
+        let tests = try #require(rows.first { $0["name"]?.string == "tests" })
+        #expect(tests["delegated_by"]?.string == "login" && tests["task"]?.string == "Schrijf de tests")
+        #expect(tests["commits"] == nil && tests["uncommitted_files"]?.int == 0)
+        // The chat itself is no agent.
+        #expect(!reply.text.contains("Hoe staat het ervoor?"))
+        await s.h.manager.shutdown()
+    }
+
+    /// `setup` with two worktrees in the first repo.
+    func setupWithTwoAgents() async throws -> Setup {
+        let h = try await SessionHarness(fixture: recording, worktreeCount: 2)
+        var worktrees = WorktreeService(database: h.database, git: TestTools.gitService)
+        worktrees.ports = PortAllocator(isFree: { _ in true })
+        let host = AgentHost(database: h.database, git: TestTools.gitService, worktrees: worktrees, sessions: h.manager)
+        h.manager.host = host
+        let repo = try #require(try h.database.repos().first)
+        let otherFolder = h.dir.url.appendingPathComponent("extra", isDirectory: true)
+        try FileManager.default.createDirectory(at: otherFolder, withIntermediateDirectories: true)
+        let other = try h.database.insert(Repo(name: "extra", path: otherFolder.path, remote: nil, defaultBranch: "main",
+                                               worktreeRoot: h.dir.url.appendingPathComponent("wt-extra").path,
+                                               portRangeStart: 3011, portRangeEnd: 3020))
+        let project = try h.database.createProject(name: "Demo", color: .blue, repoIds: [repo.id!, other.id!])
+        return Setup(h: h, host: host, chat: host.projectChat, repo: repo, other: other, projectId: project.id!)
     }
 
     @Test func theWebIsAllowedAndEverythingElseRefused() {
