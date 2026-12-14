@@ -6,6 +6,8 @@ import Foundation
 enum ProjectAgents {
     /// The newest commits of a branch that come along.
     static let commitLimit = 10
+    /// The most files of a list that come along.
+    static let fileLimit = 40
 
     static func report(projectId: Int64, workspace: Workspace, sessions: SessionManager?, git: GitService,
                        now: Date = Date()) async -> JSONValue {
@@ -63,10 +65,12 @@ enum ProjectAgents {
         if let error = sessions.session(sessionId)?.lastError { row["error"] = .string(clip(error, 400)) }
     }
 
-    /// Uncommitted files, commits ahead of and behind its base, and its newest commits.
+    /// Its uncommitted files, commits ahead of and behind its base, its newest commits and the files it changed.
     private static func addGit(_ worktree: Worktree, to row: inout [String: JSONValue], git: GitService) async {
+        if let paths = try? await git.changedPaths(worktree.url), !paths.isEmpty {
+            row["uncommitted"] = list(paths)
+        }
         if let status = try? await git.status(worktree.url, compareRef: worktree.baseBranch) {
-            row["uncommitted_files"] = .number(Double(status.changedFiles))
             row["commits_ahead"] = .number(Double(status.ahead))
             row["commits_behind"] = .number(Double(status.behind))
         }
@@ -74,6 +78,16 @@ enum ProjectAgents {
            !commits.isEmpty {
             row["commits"] = .array(commits.map { .string($0) })
         }
+        if let files = try? await git.filesChanged(since: worktree.baseBranch, in: worktree.url), !files.isEmpty {
+            row["files_changed_since_base"] = list(files)
+        }
+    }
+
+    /// At most `fileLimit` entries, and how many more there are.
+    private static func list(_ items: [String]) -> JSONValue {
+        let shown = items.prefix(fileLimit).map { JSONValue.string($0) }
+        guard items.count > fileLimit else { return .array(shown) }
+        return .array(shown + [.string(localized("… en nog \(items.count - fileLimit)"))])
     }
 
     static func time(_ date: Date) -> String {

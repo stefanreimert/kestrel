@@ -139,7 +139,8 @@ public final class ProjectChat {
         .init(name: agentsTool, description: localized("""
             De agents van dit project en hoe ze ervoor staan: per agent de status zoals Kestrel hem toont, sinds \
             wanneer, wat hij nu doet of waarop hij wacht, zijn opdracht, takenlijst en laatste antwoord, signalen \
-            (conflict, vastloper), branch, basis, map, PR, en de git-stand tegen zijn basis met zijn laatste commits. \
+            (conflict, vastloper), branch, basis, map, PR, en de git-stand: niet-gecommitte bestanden, commits voor en \
+            achter op zijn basis, zijn laatste commits en de bestanden die hij sinds zijn basis veranderde. \
             Gebruik dit als de gebruiker vraagt hoe het ervoor staat, wat er nog moet of wat een agent doet.
             """), inputSchema: ["type": "object", "properties": [:]]),
     ])
