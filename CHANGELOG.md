@@ -4,6 +4,16 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.17.0] - De projectchat ziet de agents
+
+- Vraag in de projectchat hoe het ervoor staat: Claude kijkt dan bij Kestrel hoe de agents van het project ervoor
+  staan. Per agent ziet hij de status zoals in de boom, sinds wanneer, wat hij doet of waarop hij wacht, zijn opdracht,
+  takenlijst, laatste antwoord en signalen, en de stand van zijn branch: niet-gecommitte bestanden, commits voor en
+  achter, zijn laatste commits en de bestanden die hij veranderde. Onder de stap staat kort welke agents het zijn.
+- De chat kan ook de code van een agent lezen, in zijn worktree. Hij blijft alleen lezen: hij stuurt agents geen
+  berichten en start of stopt ze niet.
+- Heeft het project agents, dan stelt een leeg gesprek eerst *Hoe staan de agents ervoor?* voor.
+
 ## [0.16.0] - Projectchat
 
 - Een klik op een project opent nu de **projectchat**: stel vragen over de code, of vertel wat je wilt gaan doen.
