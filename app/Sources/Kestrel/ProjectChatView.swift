@@ -1,0 +1,545 @@
+import SwiftUI
+import KestrelCore
+
+/// The project chat (Besluiten, *Projectchat*): what a click on a project shows.
+/// Questions about the code, answered by a Claude that only reads; a proposal for an agent as a card that starts
+/// nothing until you click *Starten*.
+struct ProjectChatView: View {
+    var project: Project
+
+    @Environment(AppModel.self) private var model
+    /// Model and effort before the chat has a session; after that the session's own.
+    @State private var newModel: ModelChoice?
+    @State private var newEffort: EffortLevel?
+    /// The repo's branch and how far it is behind its default branch on origin.
+    @State private var checkout: (branch: String?, behind: Int, compareRef: String)?
+
+    private var projectId: Int64 { project.id ?? -1 }
+    private var repos: [Repo] { model.repos(projectId: projectId) }
+    /// The chat runs in the folder of the project's first repo.
+    private var repo: Repo? { repos.first }
+    private var session: Session? { model.projectChatSession(projectId: projectId) }
+    private var runtime: SessionRuntime? { session.flatMap { $0.id }.flatMap { model.sessions?.runtime($0) } }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+                .padding(.bottom, 10)
+            Divider()
+            if let session, let runtime {
+                ConversationView(runtime: runtime, session: session, worktreePath: repo?.path ?? "",
+                                 toolRow: proposalRow)
+            } else {
+                emptyState
+            }
+            if repo != nil {
+                ChatComposer(project: project, session: session, runtime: runtime,
+                             model: session?.model ?? newModel ?? model.settings.preferences.featureModel,
+                             effort: session == nil ? newEffort : session?.effort,
+                             holdsShortcut: latestOpenProposal == nil,
+                             setModel: { choice in
+                                 if let id = session?.id { model.sessions?.setModel(choice, for: id) } else { newModel = choice }
+                             },
+                             setEffort: { level in
+                                 if let id = session?.id { model.sessions?.setEffort(level, for: id) } else { newEffort = level }
+                             })
+            }
+        }
+        .background(Color(nsColor: .textBackgroundColor))
+        .onAppear {
+            if let id = session?.id { model.sessions?.prepare(id) }
+            model.reloadProposals()
+        }
+        .task(id: repo?.id) { await readCheckout() }
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 10) {
+            RoundedRectangle(cornerRadius: 3).fill(project.color.tint).frame(width: 12, height: 12)
+            Text(project.name)
+                .font(.title2.weight(.semibold))
+                .lineLimit(1)
+            Text("projectchat")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            Text("leest mee, verandert niets")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.signalGreen)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .background(Color.signalGreen.opacity(0.14), in: RoundedRectangle(cornerRadius: 5))
+                .fixedSize()
+                .help("Claude leest de code en kijkt in git, maar verandert niets. Bouwen doet een agent.")
+            Spacer(minLength: 8)
+            if let cost {
+                Text("\(Money.format(cost)) geschat")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .help("Geschatte API-kosten van dit gesprek; ze tellen mee bij het project in Gebruik")
+            }
+            if runtime?.turnActive == true, let id = session?.id {
+                Button("Onderbreken") { model.sessions?.interrupt(id) }
+                    .help("Onderbreek het antwoord; je typt direct verder")
+            }
+            Button("Nieuw gesprek") { model.startOverProjectChat(projectId: projectId) }
+                .disabled(session == nil)
+                .help("Begin opnieuw; dit gesprek gaat naar het archief")
+            Button("Project-overzicht") { model.showProjectOverview(projectId) }
+        }
+    }
+
+    private var cost: Double? {
+        guard let id = session?.id else { return nil }
+        let value = model.costs.session(id)
+        // Below half a cent it would read "$0,00".
+        return value >= 0.005 ? value : nil
+    }
+
+    // MARK: Empty
+
+    private var emptyState: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Wat wil je weten over \(project.name)?")
+                        .font(.title2.weight(.semibold))
+                    Text("Stel een vraag over de code, of vertel wat je wilt gaan doen. Claude leest mee in je repo en verandert zelf niets.")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if repo == nil {
+                    Text("Dit project heeft nog geen repo. Voeg er een toe in het project-overzicht.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    FlowLayout(spacing: 8, lineSpacing: 8) {
+                        ForEach(suggestions, id: \.self) { text in
+                            Button(text) { send(text) }
+                                .buttonStyle(.bordered)
+                        }
+                    }
+                    howItWorks
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 720, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var suggestions: [String] {
+        [
+            String(localized: "Hoe is dit project opgebouwd?"),
+            String(localized: "Wat is er deze week veranderd?"),
+            String(localized: "Waar staan de tests?"),
+        ]
+    }
+
+    private var howItWorks: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                if let repo {
+                    Text(folderLine(repo)).font(.callout)
+                }
+                step(1, "Een vraag kost geen worktree en geen branch. Claude leest de code, zoekt en kijkt in git, maar schrijft niets.")
+                step(2, "Wil je iets bouwen, dan zet Claude een voorstel voor een agent in de chat: een naam en een opdracht, die je nog kunt aanpassen.")
+                step(3, "Klik op Starten: Kestrel maakt de worktree, branch en poort en start de agent met die opdracht. Je ziet hem links onder het project.")
+            }
+            .padding(14)
+        }
+    }
+
+    private func folderLine(_ repo: Repo) -> String {
+        let folder = PathFormatting.abbreviate(repo.path)
+        guard let checkout, let branch = checkout.branch else {
+            return String(localized: "Claude leest je map \(folder) zoals hij nu is.")
+        }
+        if checkout.behind > 0 {
+            return String(localized: "Claude leest je map \(folder) zoals hij nu is: op \(branch), \(checkout.behind) commits achter op \(checkout.compareRef).")
+        }
+        return String(localized: "Claude leest je map \(folder) zoals hij nu is: op \(branch).")
+    }
+
+    private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: "\(number)")
+                .font(.caption.weight(.semibold))
+                .frame(width: 18, height: 18)
+                .background(Color.secondary.opacity(0.15), in: Circle())
+            Text(text)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func readCheckout() async {
+        guard let repo, let git = model.git else { return }
+        let compareRef = "origin/\(repo.defaultBranch)"
+        let branch = (try? await git.listWorktrees(repo.url))?.first?.branch
+        let behind = (try? await git.status(repo.url, compareRef: compareRef))?.behind ?? 0
+        checkout = (branch, behind, compareRef)
+    }
+
+    private func send(_ text: String) {
+        let choice = newModel ?? model.settings.preferences.featureModel
+        Task { await model.sendToProjectChat(UserMessage(text: text), projectId: projectId, model: choice, effort: newEffort) }
+    }
+
+    // MARK: Proposals
+
+    /// The card in place of a `propose_agent` call that Kestrel kept.
+    private func proposalRow(_ call: ToolCall) -> AnyView? {
+        guard call.name == "mcp__\(AgentHost.serverName)__\(ProjectChat.proposeTool)",
+              let proposal = model.proposals[call.id] else { return nil }
+        return AnyView(ProposalCard(proposal: proposal, projectId: projectId,
+                                    isLatestOpen: proposal.toolUseId == latestOpenProposal))
+    }
+
+    /// The newest open proposal of this chat: its *Starten* answers ⌘↩.
+    private var latestOpenProposal: String? {
+        guard let id = session?.id else { return nil }
+        return model.proposals.values.filter { $0.sessionId == id && $0.state == .open }
+            .max { $0.createdAt < $1.createdAt }?.toolUseId
+    }
+}
+
+// MARK: - Composer
+
+/// The message field of the chat: ">", the text, model and effort, and *Sturen*.
+private struct ChatComposer: View {
+    var project: Project
+    var session: Session?
+    var runtime: SessionRuntime?
+    var model: ModelChoice
+    var effort: EffortLevel?
+    /// ⌘↩ sends, unless a card waits for *Starten*.
+    var holdsShortcut: Bool
+    var setModel: (ModelChoice) -> Void
+    var setEffort: (EffortLevel?) -> Void
+
+    @Environment(AppModel.self) private var app
+    @State private var draft = ""
+    @State private var images: [PromptImage] = []
+    @State private var problem: String?
+    @State private var sending = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .bottom, spacing: 8) {
+                Text(verbatim: ">")
+                    .font(.body.monospaced().weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.bottom, 3)
+                VStack(alignment: .leading, spacing: 6) {
+                    if !images.isEmpty { AttachmentStrip(images: $images) }
+                    PromptTextView(text: $draft, acceptsImages: true, submitsOnReturn: true, maxLines: 8,
+                                   focusOnAppear: true, onImages: attach, onSubmit: send)
+                        .padding(.horizontal, -5)
+                        .overlay(alignment: .topLeading) {
+                            if draft.isEmpty {
+                                Text(placeholder)
+                                    .foregroundStyle(.tertiary)
+                                    .lineLimit(1)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                }
+                .help(promptAttachmentHelp)
+                ModelEffortMenu(model: model, effort: effort, setModel: setModel, setEffort: setEffort,
+                                note: "Geldt voor deze chat. Een agent die je start, kies je op zijn kaart.")
+                    .controlSize(.small)
+                Button("Sturen", action: send)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .disabled(!canSend)
+                    .keyboardShortcut(holdsShortcut ? .approve : nil)
+                    .help("Versturen (↩ of ⌘↩; ⌥↩ voor een nieuwe regel)")
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
+            if let problem { AttachmentProblem(text: problem) }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .onChange(of: draft) { problem = nil }
+        .onChange(of: images) { problem = nil }
+    }
+
+    private var placeholder: String {
+        if runtime?.turnActive == true {
+            return String(localized: "Typ alvast verder; het bericht gaat mee na dit antwoord…")
+        }
+        return String(localized: "Vraag iets over \(project.name), of vertel wat je wilt gaan doen")
+    }
+
+    private var canSend: Bool {
+        !sending && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty)
+    }
+
+    private func send() {
+        guard canSend, let projectId = project.id else { return }
+        let message = UserMessage(text: draft, images: images)
+        sending = true
+        Task {
+            if await app.sendToProjectChat(message, projectId: projectId, model: model, effort: effort) {
+                draft = ""
+                images = []
+            }
+            sending = false
+        }
+    }
+
+    private func attach(_ inputs: [PromptImageInput]) {
+        Task { problem = await attachImages(inputs, to: $images) }
+    }
+}
+
+// MARK: - Proposal card
+
+/// A proposal for an agent: open, you can change name, assignment, base, model and
+/// effort and start it; started, it shows the agent; put aside, one line.
+private struct ProposalCard: View {
+    var proposal: AgentProposal
+    var projectId: Int64
+    var isLatestOpen: Bool
+
+    var body: some View {
+        switch proposal.state {
+        case .open: OpenProposal(proposal: proposal, projectId: projectId, isLatestOpen: isLatestOpen)
+        case .started: StartedProposal(proposal: proposal)
+        case .dismissed: DismissedProposal(proposal: proposal)
+        }
+    }
+}
+
+private struct OpenProposal: View {
+    var proposal: AgentProposal
+    var projectId: Int64
+    var isLatestOpen: Bool
+
+    @Environment(AppModel.self) private var model
+    @State private var name: String
+    @State private var prompt: String
+    @State private var repoId: Int64?
+    /// Nil = the repo's default start point.
+    @State private var base: String?
+    @State private var agentModel: ModelChoice?
+    @State private var effort: EffortLevel?
+    @State private var bases: [String] = []
+
+    init(proposal: AgentProposal, projectId: Int64, isLatestOpen: Bool) {
+        self.proposal = proposal
+        self.projectId = projectId
+        self.isLatestOpen = isLatestOpen
+        _name = State(initialValue: proposal.name)
+        _prompt = State(initialValue: proposal.prompt)
+        _repoId = State(initialValue: proposal.repoId)
+        _base = State(initialValue: proposal.base)
+    }
+
+    private var repos: [Repo] { model.repos(projectId: projectId) }
+    private var repo: Repo? { repos.first { $0.id == repoId } ?? repos.first }
+    private var starting: Bool { model.startingProposals.contains(proposal.toolUseId) }
+    private var chosenModel: ModelChoice { agentModel ?? model.settings.preferences.featureModel }
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedPrompt: String { prompt.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var branch: String {
+        let suggested = BranchName.suggest(from: trimmedName.isEmpty ? trimmedPrompt : trimmedName, prefix: "kestrel/")
+        return suggested.isEmpty ? "kestrel/agent" : suggested
+    }
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles").foregroundStyle(Color.accentColor)
+                    Text("Voorstel voor een agent").font(.headline)
+                    Text("start pas als jij op Starten klikt").font(.caption).foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Naam").font(.caption).foregroundStyle(.secondary)
+                    TextField("Naam", text: $name, prompt: Text("Naam van de agent"))
+                        .textFieldStyle(.roundedBorder)
+                        .labelsHidden()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Opdracht, het eerste bericht van de agent").font(.caption).foregroundStyle(.secondary)
+                    TextEditor(text: $prompt)
+                        .font(.callout)
+                        .frame(minHeight: 90, maxHeight: 220)
+                        .padding(4)
+                        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
+                }
+                HStack(spacing: 10) {
+                    if repos.count > 1 { repoMenu }
+                    baseMenu
+                    ModelEffortMenu(model: chosenModel, effort: effort, setModel: { agentModel = $0 }, setEffort: { effort = $0 })
+                        .fixedSize()
+                    Spacer(minLength: 0)
+                    Text("branch").font(.caption).foregroundStyle(.secondary)
+                    Text(branch).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
+                }
+                .controlSize(.small)
+                Text("Kestrel maakt de worktree, branch en poort, draait het setup-script en start een hoofdagent met deze opdracht. Het gesprek hier gaat niet mee, alleen de opdracht.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    Button(action: start) {
+                        if starting {
+                            HStack(spacing: 6) {
+                                ProgressView().controlSize(.mini)
+                                Text("Starten…")
+                            }
+                        } else {
+                            Text("Starten")
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!canStart)
+                    .keyboardShortcut(isLatestOpen ? .approve : nil)
+                    Button("Niet nu") { model.dismissProposal(proposal.toolUseId) }
+                        .disabled(starting)
+                    if isLatestOpen {
+                        Text("⌘↩ starten").font(.caption).foregroundStyle(.tertiary)
+                    }
+                }
+            }
+            .padding(14)
+        }
+        .font(.body)
+        .task(id: repo?.id) { await loadBases() }
+    }
+
+    private var canStart: Bool { !starting && !trimmedName.isEmpty && !trimmedPrompt.isEmpty && repo != nil }
+
+    private var repoMenu: some View {
+        Menu {
+            ForEach(repos) { item in
+                Button {
+                    repoId = item.id
+                    base = nil
+                } label: {
+                    if item.id == repo?.id { Label(item.name, systemImage: "checkmark") } else { Text(item.name) }
+                }
+            }
+        } label: {
+            Text("in \(repo?.name ?? "")")
+        }
+        .fixedSize()
+        .help("De repo waar de worktree van de agent in komt")
+    }
+
+    private var baseMenu: some View {
+        let current = base ?? bases.first ?? repo.map { "origin/\($0.defaultBranch)" } ?? ""
+        return Menu {
+            ForEach(bases, id: \.self) { ref in
+                Button {
+                    base = ref == bases.first ? nil : ref
+                } label: {
+                    if ref == current { Label(ref, systemImage: "checkmark") } else { Text(ref) }
+                }
+            }
+        } label: {
+            Text("vanaf \(AgentDraft.baseName(current))")
+        }
+        .fixedSize()
+        .help("Waar de branch van de agent begint")
+    }
+
+    private func loadBases() async {
+        guard let repo, let service = model.worktreeService else { return }
+        bases = await service.bases(for: repo)
+    }
+
+    private func start() {
+        guard canStart else { return }
+        var edited = proposal
+        edited.name = trimmedName
+        edited.prompt = trimmedPrompt
+        edited.repoId = repo?.id
+        edited.base = base
+        Task { await model.startProposal(edited, projectId: projectId, model: chosenModel, effort: effort) }
+    }
+}
+
+private struct StartedProposal: View {
+    var proposal: AgentProposal
+
+    @Environment(AppModel.self) private var model
+
+    private var worktree: Worktree? { proposal.worktreeId.flatMap { model.worktree(id: $0) } }
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.signalGreen)
+                    Text(proposal.name).font(.headline)
+                    if let decided = proposal.decidedAt {
+                        Text("gestart door jou om \(decided.formatted(date: .omitted, time: .shortened))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    if let id = proposal.worktreeId {
+                        Button("Naar de agent") { model.showAgent(worktreeId: id) }
+                            .controlSize(.small)
+                            .disabled(worktree == nil)
+                    }
+                }
+                Text(worktreeLine)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text("Opdracht: \(proposal.prompt)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .help(proposal.prompt)
+            }
+            .padding(12)
+        }
+        .font(.body)
+    }
+
+    private var worktreeLine: String {
+        guard let worktree else { return String(localized: "De worktree van deze agent is opgeruimd.") }
+        var parts = [String(localized: "Worktree en branch \(worktree.branch)")]
+        if let port = worktree.port { parts.append(String(localized: "poort \(String(port))")) }
+        switch worktree.setupState {
+        case .pending, .running: parts.append(String(localized: "setup-script loopt"))
+        case .succeeded: parts.append(String(localized: "setup-script klaar"))
+        case .failed: parts.append(String(localized: "setup-script mislukt"))
+        case .skipped: break
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+private struct DismissedProposal: View {
+    var proposal: AgentProposal
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "pause.circle").foregroundStyle(.secondary)
+            Text("Voorstel \(proposal.name): niet nu")
+                .foregroundStyle(.secondary)
+            Button("Toch bekijken") { model.reopenProposal(proposal.toolUseId) }
+                .buttonStyle(.link)
+        }
+        .font(.callout)
+    }
+}

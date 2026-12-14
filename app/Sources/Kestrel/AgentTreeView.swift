@@ -130,7 +130,8 @@ struct TreeColumn: View {
         .tag(AppModel.Selection.project(project.id))
         .contextMenu {
             Button("Nieuwe agent") { model.newAgent(projectId: project.id) }
-            Button("Project-overzicht") { model.showProject(project.id) }
+            Button("Projectchat") { model.showProject(project.id) }
+            Button("Project-overzicht") { model.showProjectOverview(project.id) }
             Button("Repo toevoegen…") {
                 model.linkRepoProject = project.id
                 model.showLinkRepo = true

@@ -13,6 +13,10 @@ struct ConversationView: View {
     var openTerminal: () -> Void = {}
     /// Who gave the first message, when it was not you: the main agent that delegated to this agent.
     var assignedBy: MessageSender?
+    /// A view of its own for a tool call, e.g. the card of `propose_agent` in the project chat; nil = the usual row.
+    var toolRow: ((ToolCall) -> AnyView?)?
+    /// What the conversation says while it is empty.
+    var emptyText: LocalizedStringKey = "Nog geen berichten."
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -20,7 +24,7 @@ struct ConversationView: View {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     let items = runtime.conversation.items
                     if items.isEmpty && !runtime.turnActive && session.status != .failed {
-                        Text("Nog geen berichten.")
+                        Text(emptyText)
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.top, 40)
@@ -96,7 +100,11 @@ struct ConversationView: View {
         case .tool(let call) where call.name == "ExitPlanMode":
             Bullet(color: .signalBlue) { PlanRow(call: call) }
         case .tool(let call):
-            ToolCallRow(call: call, worktreePath: worktreePath)
+            if let custom = toolRow?(call) {
+                custom
+            } else {
+                ToolCallRow(call: call, worktreePath: worktreePath)
+            }
         case .notice(let notice):
             NoticeRow(notice: notice)
         }

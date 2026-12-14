@@ -64,6 +64,9 @@ struct ProjectOverviewView: View {
             }
             Spacer()
             HStack(spacing: 8) {
+                Button("Projectchat") { model.showProject(projectId) }
+                    .disabled(repos.isEmpty)
+                    .help("Vragen over de code; Claude leest alleen")
                 Button("Repo toevoegen…") {
                     model.linkRepoProject = projectId
                     model.showLinkRepo = true
