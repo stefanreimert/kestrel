@@ -7,8 +7,8 @@ struct RepoOverviewView: View {
 
     @Environment(AppModel.self) private var model
     @State private var preview: FilePreview?
-    @State private var confirmRemove: Worktree?
-    @State private var lostCommits: Int?
+    /// *Worktree verwijderen…*, while its confirmation is open.
+    @State private var removal: AgentRemovalRequest?
 
     private var repoId: Int64 { repo.id ?? -1 }
     private var rows: [WorktreeRow] { model.rows[repoId] ?? fallbackRows }
@@ -54,16 +54,7 @@ struct RepoOverviewView: View {
             }
         }
         .sheet(item: $preview) { FilePreviewSheet(preview: $0) }
-        .confirmationDialog(
-            "Worktree \(confirmRemove?.branch ?? "") verwijderen?",
-            isPresented: Binding(get: { confirmRemove != nil }, set: { if !$0 { confirmRemove = nil } }),
-            presenting: confirmRemove
-        ) { worktree in
-            Button("Verwijderen", role: .destructive) { Task { await model.remove(worktree, evenIfUnmerged: true) } }
-            Button("Annuleren", role: .cancel) {}
-        } message: { worktree in
-            Text(Format.removal(worktree, lostCommits: lostCommits))
-        }
+        .agentRemoval($removal)
     }
 
     private var overview: some View {
@@ -262,12 +253,8 @@ struct RepoOverviewView: View {
                 Button("Open in Finder") { model.openInFinder(row.path) }
                 if let worktree = row.worktree {
                     Divider()
-                    Button("Worktree verwijderen…") {
-                        Task {
-                            lostCommits = await model.commitsLostByRemoving(worktree)
-                            confirmRemove = worktree
-                        }
-                    }
+                    Button("Worktree verwijderen…") { Task { removal = await model.removalRequest(worktree) } }
+                        .disabled(!model.canRemoveAgent(worktreeId: worktree.id ?? -1))
                 }
             } label: {
                 Image(systemName: "ellipsis")

@@ -755,9 +755,9 @@ final class AppModel {
         reload()
     }
 
-    /// Removes a worktree; refuses (with a message) when it has uncommitted changes. `evenIfUnmerged`: *Verwijderen*,
-    /// after the user confirmed; the branch goes too, merged or not. Otherwise only a merged branch goes.
-    func remove(_ worktree: Worktree, evenIfUnmerged: Bool = false) async {
+    /// *Opruimen*: removes a worktree with its branch when that is merged; refuses (with a message) when it has
+    /// uncommitted changes or a session that is still open.
+    func remove(_ worktree: Worktree) async {
         guard let worktreeService, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
         if openSessions(worktreeId: id).contains(where: { $0.status.isActive || $0.status == .queued }) {
             errorMessage = String(localized: "Er loopt nog een sessie in deze worktree. Stop of archiveer die eerst.")
@@ -766,7 +766,7 @@ final class AppModel {
         busyWorktrees.insert(id)
         defer { busyWorktrees.remove(id) }
         do {
-            let result = try await worktreeService.remove(worktree, repo: repo, evenIfUnmerged: evenIfUnmerged)
+            let result = try await worktreeService.remove(worktree, repo: repo)
             signalMonitor?.scheduleScan(repoId: worktree.repoId)
             terminals.closeAll(worktreeId: id)
             reviewStores[id] = nil
@@ -781,11 +781,69 @@ final class AppModel {
         }
     }
 
-    /// The commits on the branch of a worktree that no other branch, remote or tag has: *Verwijderen* loses them.
-    /// Nil when git cannot tell.
-    func commitsLostByRemoving(_ worktree: Worktree) async -> Int? {
-        guard let git, let repo = repo(id: worktree.repoId) else { return nil }
-        return try? await git.commitsOnlyOn(worktree.branch, in: repo.url)
+    // MARK: Removing an agent
+
+    private var agentCleanup: AgentCleanup? {
+        guard let database, let sessions, let worktreeService, let git else { return nil }
+        return AgentCleanup(database: database, sessions: sessions, worktrees: worktreeService, git: git)
+    }
+
+    /// Whether *Verwijderen…* can be chosen for the agent of a worktree: not while it is in a turn or waits for you.
+    func canRemoveAgent(worktreeId: Int64) -> Bool {
+        !busyWorktrees.contains(worktreeId) && !openSessions(worktreeId: worktreeId).contains { $0.status.isActive }
+    }
+
+    /// *Verwijderen…*: what its confirmation says, read fresh from git.
+    func removalRequest(_ worktree: Worktree) async -> AgentRemovalRequest? {
+        guard let agentCleanup, let repo = repo(id: worktree.repoId) else { return nil }
+        let removal = await agentCleanup.removal(of: worktree, repo: repo)
+        let hasAgent = worktree.id.map { sessions?.sessions(worktreeId: $0).isEmpty == false } ?? false
+        return AgentRemovalRequest(worktree: worktree, title: agentTitle(worktree), hasAgent: hasAgent, removal: removal)
+    }
+
+    /// *Verwijderen…* of an agent after the user confirmed (Besluiten, *Agent verwijderen*): its sessions are
+    /// archived, its worktree and branch go, and with `discardingChanges` (second confirmation) its uncommitted
+    /// changes too.
+    func removeAgent(_ worktree: Worktree, discardingChanges: Bool = false) async {
+        guard let agentCleanup, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
+        let title = agentTitle(worktree)
+        busyWorktrees.insert(id)
+        defer { busyWorktrees.remove(id) }
+        do {
+            let result = try await agentCleanup.remove(worktree, repo: repo, discardingChanges: discardingChanges)
+            signalMonitor?.scheduleScan(repoId: worktree.repoId)
+            terminals.closeAll(worktreeId: id)
+            reviewStores[id] = nil
+            if shows(worktreeId: id) {
+                selection = projectOfRepo[worktree.repoId].map(Selection.projectOverview) ?? .repo(worktree.repoId)
+            }
+            reload()
+            if !result.branchDeleted {
+                show(String(localized: "\(title) is verwijderd. Branch \(worktree.branch) is de standaardbranch en blijft staan."))
+            } else if discardingChanges {
+                show(String(localized: "\(title) is weggegooid, met zijn wijzigingen, worktree en branch \(worktree.branch)."))
+            } else {
+                show(String(localized: "\(title) is verwijderd, met worktree en branch \(worktree.branch)."))
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+            reload()
+            await refreshStatus()
+        }
+    }
+
+    /// The agent's name as the tree shows it.
+    private func agentTitle(_ worktree: Worktree) -> String {
+        worktree.id.flatMap { workspace.node(worktreeId: $0)?.title } ?? (worktree.name.isEmpty ? worktree.branch : worktree.name)
+    }
+
+    /// Whether the selection is this worktree or one of its sessions.
+    private func shows(worktreeId: Int64) -> Bool {
+        switch selection {
+        case .worktree(let id): id == worktreeId
+        case .session(let id), .subagent(sessionId: let id, taskId: _): session(id: id)?.worktreeId == worktreeId
+        default: false
+        }
     }
 
     /// *Toch weggooien* in Opruimen, after the user confirmed: the uncommitted changes go with the worktree.

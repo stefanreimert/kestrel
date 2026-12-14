@@ -291,6 +291,54 @@
         }
       }
     },
+    "%@ is verwijderd, met worktree en branch %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ was removed, with its worktree and branch %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is verwijderd, met worktree en branch %2$@."
+          }
+        }
+      }
+    },
+    "%@ is verwijderd. Branch %@ is de standaardbranch en blijft staan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ was removed. Branch %2$@ is the default branch and stays."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is verwijderd. Branch %2$@ is de standaardbranch en blijft staan."
+          }
+        }
+      }
+    },
+    "%@ is weggegooid, met zijn wijzigingen, worktree en branch %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ was thrown away, with its changes, worktree and branch %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is weggegooid, met zijn wijzigingen, worktree en branch %2$@."
+          }
+        }
+      }
+    },
     "%@ is weggegooid, met zijn wijzigingen." : {
       "localizations" : {
         "en" : {
@@ -878,6 +926,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld uncommitted"
+          }
+        }
+      }
+    },
+    "%lld niet-gecommitte wijzigingen gaan verloren, met de worktree en de branch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld uncommitted changes will be lost, with the worktree and the branch."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld niet-gecommitte wijzigingen gaan verloren, met de worktree en de branch."
           }
         }
       }
@@ -1533,6 +1597,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 hulpcommando"
+          }
+        }
+      }
+    },
+    "1 niet-gecommitte wijziging gaat verloren, met de worktree en de branch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 uncommitted change will be lost, with the worktree and the branch."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 niet-gecommitte wijziging gaat verloren, met de worktree en de branch."
           }
         }
       }
@@ -3875,6 +3955,22 @@
         }
       }
     },
+    "De agent wordt gearchiveerd en verdwijnt uit de zijbalk." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent is archived and leaves the sidebar."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De agent wordt gearchiveerd en verdwijnt uit de zijbalk."
+          }
+        }
+      }
+    },
     "De benutting komt uit de rate_limit_events van Claude Code." : {
       "localizations" : {
         "en" : {
@@ -3981,18 +4077,18 @@
         }
       }
     },
-    "De map %@ en de branch %@ worden verwijderd. Dat kan alleen zonder niet-gecommitte wijzigingen." : {
+    "De map %@ en de branch %@ worden verwijderd." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The folder %1$@ and the branch %2$@ will be removed. This only works without uncommitted changes."
+            "value" : "The folder %1$@ and the branch %2$@ will be removed."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De map %1$@ en de branch %2$@ worden verwijderd. Dat kan alleen zonder niet-gecommitte wijzigingen."
+            "value" : "De map %1$@ en de branch %2$@ worden verwijderd."
           }
         }
       }
@@ -4375,6 +4471,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dit bestand is te groot om hier te tonen."
+          }
+        }
+      }
+    },
+    "Dit kun je niet ongedaan maken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You cannot undo this."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit kun je niet ongedaan maken."
           }
         }
       }
@@ -4927,6 +5039,22 @@
         }
       }
     },
+    "Er is ook 1 niet-gecommitte wijziging. Die gooit Kestrel pas weg na nog een bevestiging." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is also 1 uncommitted change. Kestrel only throws it away after another confirmation."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is ook 1 niet-gecommitte wijziging. Die gooit Kestrel pas weg na nog een bevestiging."
+          }
+        }
+      }
+    },
     "Er liep geen agent." : {
       "localizations" : {
         "en" : {
@@ -4979,6 +5107,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 agent is still at work"
+          }
+        }
+      }
+    },
+    "Er zijn ook %lld niet-gecommitte wijzigingen. Die gooit Kestrel pas weg na nog een bevestiging." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are also %lld uncommitted changes. Kestrel only throws them away after another confirmation."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er zijn ook %lld niet-gecommitte wijzigingen. Die gooit Kestrel pas weg na nog een bevestiging."
           }
         }
       }
@@ -6453,22 +6597,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jouw opmerkingen (%lld)"
-          }
-        }
-      }
-    },
-    "Kan alleen zolang er geen niet-gecommitte wijzigingen zijn." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only possible while there are no uncommitted changes."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kan alleen zolang er geen niet-gecommitte wijzigingen zijn."
           }
         }
       }
@@ -8001,6 +8129,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niet-gecommit werk"
+          }
+        }
+      }
+    },
+    "Niet-gecommitte wijzigingen gaan alleen mee na een tweede bevestiging." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uncommitted changes only go after a second confirmation."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet-gecommitte wijzigingen gaan alleen mee na een tweede bevestiging."
           }
         }
       }
@@ -12017,6 +12161,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove: %@"
+          }
+        }
+      }
+    },
+    "Verwijderen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijderen…"
           }
         }
       }
