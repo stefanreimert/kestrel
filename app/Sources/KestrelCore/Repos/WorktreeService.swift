@@ -307,6 +307,26 @@ public struct WorktreeService: Sendable {
         } else {
             try await git.pruneWorktrees(repo.url)
         }
+        return try await finishRemoval(worktree, repo: repo, mergedHead: mergedHead, evenIfUnmerged: evenIfUnmerged)
+    }
+
+    /// Removes the worktree folder with its uncommitted changes, after the user confirmed it: *Toch weggooien* in
+    /// Opruimen, where the branch only goes when it is merged so no commit is lost, and the second confirmation of
+    /// *Verwijderen…* of an agent (`evenIfUnmerged`), where the branch goes as well, except the repo's default branch.
+    @discardableResult
+    public func removeDiscardingChanges(
+        _ worktree: Worktree, repo: Repo, mergedHead: String? = nil, evenIfUnmerged: Bool = false
+    ) async throws -> RemovalResult {
+        if FileManager.default.fileExists(atPath: worktree.path) {
+            try await git.forceRemoveWorktree(repo: repo.url, path: worktree.url)
+        } else {
+            try await git.pruneWorktrees(repo.url)
+        }
+        return try await finishRemoval(worktree, repo: repo, mergedHead: mergedHead, evenIfUnmerged: evenIfUnmerged)
+    }
+
+    /// Once the folder is gone: deletes the branch as asked and marks the worktree removed.
+    private func finishRemoval(_ worktree: Worktree, repo: Repo, mergedHead: String?, evenIfUnmerged: Bool) async throws -> RemovalResult {
         var deleted: Bool
         if evenIfUnmerged, worktree.branch != repo.defaultBranch {
             try await git.deleteBranchEvenIfUnmerged(worktree.branch, in: repo.url)
@@ -314,25 +334,6 @@ public struct WorktreeService: Sendable {
         } else {
             deleted = try await git.deleteMergedBranch(worktree.branch, in: repo.url)
         }
-        if !deleted, let mergedHead {
-            deleted = try await git.deleteBranch(worktree.branch, ifAt: mergedHead, in: repo.url)
-        }
-        var record = worktree
-        record.status = .removed
-        try database.update(record)
-        return RemovalResult(branchDeleted: deleted)
-    }
-
-    /// *Toch weggooien* in Opruimen: removes the worktree folder with its uncommitted changes, after the user
-    /// confirmed it. The branch only goes when it is merged, so no commit is lost.
-    @discardableResult
-    public func removeDiscardingChanges(_ worktree: Worktree, repo: Repo, mergedHead: String? = nil) async throws -> RemovalResult {
-        if FileManager.default.fileExists(atPath: worktree.path) {
-            try await git.forceRemoveWorktree(repo: repo.url, path: worktree.url)
-        } else {
-            try await git.pruneWorktrees(repo.url)
-        }
-        var deleted = try await git.deleteMergedBranch(worktree.branch, in: repo.url)
         if !deleted, let mergedHead {
             deleted = try await git.deleteBranch(worktree.branch, ifAt: mergedHead, in: repo.url)
         }
