@@ -75,4 +75,32 @@ import Testing
         #expect(draft.branchSource(message: "Maak een export") == "Export")
         #expect(AgentDraft(projectId: 1, repoId: 1, model: .sonnet).branchSource(message: "Maak een export") == "Maak een export")
     }
+
+    // MARK: Which repo (Besluiten, *Repo's in de boom*)
+
+    @Test func theRepoIsTheOneAskedForThenTheSelectedThenTheFirst() {
+        let repos: [Int64] = [3, 1, 4]
+        // The plus behind a repo.
+        #expect(AgentDraft.repo(asked: 4, selected: 1, in: repos) == 4)
+        // ⌘N and the plus behind the project: the repo of what is selected.
+        #expect(AgentDraft.repo(asked: nil, selected: 1, in: repos) == 1)
+        // Nothing selected, or something of another project.
+        #expect(AgentDraft.repo(asked: nil, selected: nil, in: repos) == 3)
+        #expect(AgentDraft.repo(asked: 9, selected: 8, in: repos) == 3)
+        #expect(AgentDraft.repo(asked: nil, selected: nil, in: []) == nil)
+    }
+
+    @Test func anEmptyNewAgentIsReusedPerRepo() {
+        let api = AgentDraft(projectId: 1, repoId: 3, model: .sonnet)
+        var named = AgentDraft(projectId: 1, repoId: 1, name: "Export", model: .sonnet)
+        var starting = AgentDraft(projectId: 1, repoId: 1, model: .sonnet)
+        starting.isStarting = true
+        let drafts = [api, named, starting]
+        #expect(AgentDraft.reusable(in: drafts, projectId: 1, repoId: 3)?.id == api.id)
+        // Another repo of the same project gets its own.
+        #expect(AgentDraft.reusable(in: drafts, projectId: 1, repoId: 1) == nil)
+        #expect(AgentDraft.reusable(in: drafts, projectId: 2, repoId: 3) == nil)
+        named.name = " "
+        #expect(AgentDraft.reusable(in: [named], projectId: 1, repoId: 1)?.id == named.id)
+    }
 }
