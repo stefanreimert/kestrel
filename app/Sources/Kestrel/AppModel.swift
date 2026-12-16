@@ -921,7 +921,7 @@ final class AppModel {
     private func repoOfSelection(_ workspace: Workspace) -> Int64? {
         switch selection {
         case .session(let id), .subagent(let id, _): workspace.node(sessionId: id)?.repoId
-        case .worktree(let id): workspace.node(worktreeId: id)?.repoId
+        case .worktree(let id): worktree(id: id)?.repoId
         case .draft(let id): draft(id: id)?.repoId
         case .repo(let id): id
         default: nil
