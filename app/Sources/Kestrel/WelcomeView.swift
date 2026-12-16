@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// *Welkom bij Kestrel* (EersteStart.dc.html; PLAN, fase 10 task 3): Claude Code, the login, git and gh, a test
+/// *Welkom bij Kestrel* (PLAN, fase 10 task 3): Claude Code, the login, git and gh, a test
 /// session and the first project, with how Kestrel works beside it. Shown at the first start, after an update of
 /// Claude Code, and when Claude Code needs you.
 struct WelcomeSheet: View {
@@ -224,7 +224,6 @@ struct WelcomeSheet: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.top, 8)
-            // EersteStart.html, *Zo werkt Kestrel*.
             card("Projecten", "Een project groepeert één of meer repo’s. Notities per map horen in een CLAUDE.md in die map; Claude leest die zelf.")
             card("Agents", "Het plusje achter een project opent een lege chat. Bij je eerste bericht krijgt de agent een eigen worktree, branch en dev-serverpoort. Hij start in auto mode.")
             card("Uitbesteden", "Een agent kan werk uitbesteden aan agents in een eigen worktree. Hij voegt hun werk samen, let op main en botsingen, en maakt één PR.")

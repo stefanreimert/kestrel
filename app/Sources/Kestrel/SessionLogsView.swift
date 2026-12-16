@@ -37,7 +37,7 @@ struct SessionLogsView: View {
         }
     }
 
-    /// One row when it fits (Logs.html), otherwise the search field and Live volgen go on a second row.
+    /// One row when it fits, otherwise the search field and Live volgen go on a second row.
     private var toolbar: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// Claude Code koppelen (Onboarding.html): find Claude Code, version, login via Terminal, test session.
+/// Claude Code koppelen: find Claude Code, version, login via Terminal, test session.
 struct ClaudeSetupView: View {
     @Environment(AppModel.self) private var model
     var showsIntro = true

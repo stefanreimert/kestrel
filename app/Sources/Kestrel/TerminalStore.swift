@@ -3,7 +3,7 @@ import Observation
 import SwiftTerm
 import KestrelCore
 
-/// One terminal tab of a worktree (Terminal.html): a login shell in a pseudo-terminal. A dev-server tab and a
+/// One terminal tab of a worktree: a login shell in a pseudo-terminal. A dev-server tab and a
 /// rerun of Claude's command type their command into that shell, so the shell stays when the command ends.
 @MainActor @Observable
 final class TerminalTab: Identifiable {
@@ -198,7 +198,7 @@ final class WorktreeTerminalView: LocalProcessTerminalView {
         applyColors()
     }
 
-    /// Dark in light and dark mode alike (spec, Besluiten *Donkere modus*; Terminal.html).
+    /// Dark in light and dark mode alike (spec, Besluiten *Donkere modus*).
     private func applyColors() {
         nativeForegroundColor = NSColor(srgbRed: 0xDC / 255, green: 0xE3 / 255, blue: 0xEE / 255, alpha: 1)
         nativeBackgroundColor = NSColor(srgbRed: 0x14 / 255, green: 0x18 / 255, blue: 0x24 / 255, alpha: 1)

@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-/// A remark on one line of the diff, kept until it is sent to Claude (Diff.html).
+/// A remark on one line of the diff, kept until it is sent to Claude.
 public struct ReviewComment: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public enum Side: String, Codable, Sendable {
         /// A line of the new file (added or context).

@@ -1,6 +1,6 @@
 import Foundation
 
-/// How the *Claude* tab shows a conversation, as in the terminal (spec, *Het hoofdscherm*; Bezig.html): runs of
+/// How the *Claude* tab shows a conversation, as in the terminal (spec, *Het hoofdscherm*): runs of
 /// quiet steps (reading and searching) fold into one line, "2 bestanden gelezen, 1 keer gezocht".
 public enum ConversationBlock: Identifiable, Sendable, Equatable {
     case item(ConversationItem)

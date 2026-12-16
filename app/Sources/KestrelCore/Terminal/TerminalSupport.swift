@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a terminal tab of a worktree starts with (Terminal.html, "Omgeving").
+/// What a terminal tab of a worktree starts with ("Omgeving").
 public enum TerminalEnvironment {
     /// The user's login shell, or zsh.
     public static func shell(from environment: [String: String] = ProcessInfo.processInfo.environment) -> String {

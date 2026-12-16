@@ -2,7 +2,7 @@ import AppKit
 import KestrelCore
 import UserNotifications
 
-/// macOS notifications with action buttons (SPEC, "Meldingen"; Menubalk.html): only for requests that wait for
+/// macOS notifications with action buttons (SPEC, "Meldingen"): only for requests that wait for
 /// the user, review, errors and the subscription limit. *Toestaan* is only offered for safe commands
 /// (SafeCommandClassifier); everything else has *Openen*.
 @MainActor

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// The chosen agent (spec, *Het hoofdscherm*; Bezig.html): a header with project, name, status, *Onderbreken* and
+/// The chosen agent (spec, *Het hoofdscherm*): a header with project, name, status, *Onderbreken* and
 /// *Stop*; the tabs *Claude* (what Claude does, as in the terminal, with its cards), *Wijzigingen* and *Terminal*;
 /// and beside *Claude* a column with its agents or what happened, the dev server and the PR.
 struct SessionView: View {
@@ -95,7 +95,7 @@ struct SessionView: View {
                 }
             }
             if tab == .claude, !showsEvents, showsSide {
-                // *Alle events* has its own side panel (Logs.html).
+                // *Alle events* has its own side panel.
                 Divider()
                 AgentSideColumn(session: session, worktree: worktree)
                     .frame(width: 260)

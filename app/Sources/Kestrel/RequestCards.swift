@@ -1,8 +1,7 @@
 import SwiftUI
 import KestrelCore
 
-/// What Claude waits on, at the end of the conversation: a permission request (Main.html), a question or a plan
-/// (PlanEnVraag.html).
+/// What Claude waits on, at the end of the conversation: a permission request, a question or a plan.
 struct RequestCard: View {
     var record: PendingRequest
     var session: Session

@@ -1,6 +1,6 @@
 import Foundation
 
-/// What ⌘K can do besides opening something (Zoeken.dc.html, *Acties*).
+/// What ⌘K can do besides opening something (*Acties*).
 public enum SearchAction: Hashable, Sendable {
     case newProject
     /// *Ophalen van GitHub…*: open pull requests and branches on origin become worktrees (patch v0.10.1).

@@ -1,7 +1,6 @@
 import Foundation
 
-/// A shell command Claude ran with its Bash tool, for *Commando's van Claude* (Terminal.html) and *Controles*
-/// (Diff.html).
+/// A shell command Claude ran with its Bash tool, for *Commando's van Claude* and *Controles*.
 public struct ClaudeCommand: Identifiable, Equatable, Sendable {
     public enum State: Equatable, Sendable {
         case running, succeeded, failed

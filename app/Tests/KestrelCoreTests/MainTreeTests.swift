@@ -468,7 +468,7 @@ struct MainTreeTests {
     }
 }
 
-/// The menu bar panel's lists (Menubalk.html), from the same tree.
+/// The menu bar panel's lists, from the same tree.
 struct MenuBarListTests {
     let fixture = MainTreeTests()
 

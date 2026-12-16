@@ -1,6 +1,6 @@
 import Foundation
 
-/// What goes into the commit and the pull request (PullRequest.html).
+/// What goes into the commit and the pull request.
 public struct PullRequestDraft: Equatable, Sendable {
     public var commitMessage: String
     public var title: String

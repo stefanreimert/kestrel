@@ -1,7 +1,7 @@
 import SwiftUI
 import KestrelCore
 
-/// Werkruimte · Worktree (NieuweWorktree.html): setup result and log, starting a session, its sessions, and
+/// Werkruimte · Worktree: setup result and log, starting a session, its sessions, and
 /// removing the worktree.
 struct WorktreeDetailView: View {
     var worktree: Worktree
