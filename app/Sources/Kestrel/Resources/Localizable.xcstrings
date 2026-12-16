@@ -1050,38 +1050,6 @@
         }
       }
     },
-    "%lld stappen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld steps"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld stappen"
-          }
-        }
-      }
-    },
-    "%lld stappen ingeklapt: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld steps folded: %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld stappen ingeklapt: %@"
-          }
-        }
-      }
-    },
     "%lld tools" : {
       "localizations" : {
         "en" : {
@@ -14893,6 +14861,22 @@
         }
       }
     },
+    "tonen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "show"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tonen"
+          }
+        }
+      }
+    },
     "uit" : {
       "localizations" : {
         "en" : {
@@ -14937,6 +14921,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "vandaag"
+          }
+        }
+      }
+    },
+    "verbergen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hide"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "verbergen"
           }
         }
       }

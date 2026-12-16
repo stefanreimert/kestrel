@@ -107,7 +107,7 @@ import Testing
         #expect(results[0].isError)
 
         let toolResults = events.flatMap { event -> [ContentBlock] in
-            if case .user(let blocks, _, _) = event { return blocks }
+            if case .user(let blocks, _, _, _) = event { return blocks }
             return []
         }
         #expect(toolResults.contains { if case .toolResult(_, _, true) = $0 { true } else { false } })
@@ -143,7 +143,7 @@ import Testing
     @Test func replayAndPartialEvents() throws {
         let events = try Fixtures.lines("partial-messages.jsonl").map { StreamEvent.decode($0).event }
         #expect(events.contains(.partial))
-        #expect(events.contains { if case .user(_, true, _) = $0 { true } else { false } })
+        #expect(events.contains { if case .user(_, true, _, _) = $0 { true } else { false } })
         #expect(events.contains(.systemStatus(permissionMode: nil, status: "requesting")))
     }
 

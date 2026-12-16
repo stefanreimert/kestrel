@@ -4,6 +4,16 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- De *Claude*-tab leest nu zoals de `claude`-CLI. Een wijziging staat als *Update(src/a.ts)* met daaronder "3 regels
+  erbij, 1 eraf" en de wijziging zelf, met regelnummers, rood wat eruit gaat en groen wat erin komt. Een commando
+  toont de eerste regels van zijn uitvoer; *… nog 6 regels* toont de rest. Een fout staat in rood.
+- Werkt Claude zijn takenlijst bij, dan staat de hele lijst in het gesprek als *Update Todos*, met ☒ voor wat klaar
+  is en ☐ voor wat nog moet.
+- Lezen en zoeken op een rij klapt in tot één regel in woorden, zoals "2 bestanden gelezen, 1 keer gezocht"; *tonen*
+  laat de stappen zien. Inline code in Claudes tekst is gekleurd, en er is meer ruimte tussen de blokken.
+- Boven je eigen berichten staat geen *Jij* meer; berichten van een hoofdagent of van Kestrel zeggen nog wel van wie
+  ze zijn.
+
 ## [0.18.0] - Agents per repo in de zijbalk
 
 - Heeft een project meer dan één repo, dan staan de agents in de zijbalk onder een kopje per repo, op naam. Ook een
