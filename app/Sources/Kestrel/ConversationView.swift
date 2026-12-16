@@ -1,7 +1,7 @@
 import SwiftUI
 import KestrelCore
 
-/// The *Claude* tab (Bezig.html): what Claude does, as in the terminal. Your messages after ">", Claude's text and
+/// The *Claude* tab: what Claude does, as in the terminal. Your messages after ">", Claude's text and
 /// steps after "⏺" with the CLI's names, what a step gave after "⎿" (the change with its line numbers, the first
 /// lines of output, the task list), quiet steps folded into one line in words, and the cards for questions and plans
 /// in between.
@@ -704,7 +704,7 @@ struct MarkdownText: View {
     }
 }
 
-/// An agent that stopped with an error (Fout.html): the error, *Opnieuw proberen* and *Open de terminal*.
+/// An agent that stopped with an error: the error, *Opnieuw proberen* and *Open de terminal*.
 private struct ErrorCard: View {
     var session: Session
     var openTerminal: () -> Void

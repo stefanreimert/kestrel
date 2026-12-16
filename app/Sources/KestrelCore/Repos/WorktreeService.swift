@@ -113,7 +113,7 @@ public struct WorktreeService: Sendable {
         return repo.defaultBranch
     }
 
-    /// What a new agent can start from (Nieuw.html, *vanaf main*): the default start point first, then the branches
+    /// What a new agent can start from (*vanaf main*): the default start point first, then the branches
     /// on origin as `origin/<name>`, then local branches that origin does not have; newest commit first.
     public func bases(for repo: Repo) async -> [String] {
         let start = await defaultStartPoint(for: repo)

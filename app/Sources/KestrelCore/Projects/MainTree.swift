@@ -145,7 +145,7 @@ public struct ProjectTree: Identifiable, Sendable {
     public var showsRepos: Bool { groups.contains { $0.repo != nil } }
 }
 
-/// The left column of the main screen (spec, *Het hoofdscherm*; Prototype.html): per project the tree of main
+/// The left column of the main screen (spec, *Het hoofdscherm*): per project the tree of main
 /// agent › delegated agent › helper, every layer foldable (decision AD), with the filters, *Klaar verbergen* and the
 /// search field. Counts are over everything, whatever is shown.
 public struct MainTree: Sendable {

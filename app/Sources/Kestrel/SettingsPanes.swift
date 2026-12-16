@@ -76,7 +76,7 @@ struct Caption: View {
 
 // MARK: - Algemeen
 
-/// Instellingen › Algemeen (Instellingen.dc.html): Weergave, Editor en worktrees, Afsluiten, Claude Code.
+/// Instellingen › Algemeen: Weergave, Editor en worktrees, Afsluiten, Claude Code.
 struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
     @State private var showClaudeSetup = false
@@ -230,7 +230,7 @@ private struct EditorPicker: View {
 
 // MARK: - Agents
 
-/// Instellingen › Agents (Instellingen.dc.html): the model per role and how many agents at once. What has no choice
+/// Instellingen › Agents: the model per role and how many agents at once. What has no choice
 /// (helper models, one layer of delegation, auto mode, the 5-hour limit) is said in notes or in Gebruik, not as rows
 /// (Besluiten, *Instellingen zonder vaste regels*).
 struct AgentSettings: View {
@@ -330,7 +330,7 @@ struct ProjectsSettings: View {
 
 // MARK: - Meldingen
 
-/// Instellingen › Meldingen (Menubalk.dc.html): on or off, per kind, and the sound.
+/// Instellingen › Meldingen: on or off, per kind, and the sound.
 struct NotificationSettings: View {
     @Environment(AppModel.self) private var model
 

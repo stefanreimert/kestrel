@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// Diff-review (Diff.html): files with *Bekeken*, the unified diff with comments per line, Claude's summary,
+/// Diff-review: files with *Bekeken*, the unified diff with comments per line, Claude's summary,
 /// checks and your comments.
 struct DiffView: View {
     var session: Session

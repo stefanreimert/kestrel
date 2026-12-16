@@ -20,7 +20,7 @@ final class AppModel {
         case session(Int64)
         /// A subagent or background command of a session (PLAN, fase 8).
         case subagent(sessionId: Int64, taskId: String)
-        /// A new agent before its first message (Nieuw.html).
+        /// A new agent before its first message.
         case draft(UUID)
     }
 

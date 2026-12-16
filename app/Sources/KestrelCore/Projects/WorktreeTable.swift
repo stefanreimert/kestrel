@@ -1,6 +1,6 @@
 import Foundation
 
-/// The order of *Agents en worktrees* in the project overview (Project.html): open work first and merged work
+/// The order of *Agents en worktrees* in the project overview: open work first and merged work
 /// last, each oldest first, with an agent's delegated agents right under it (↳), at every layer.
 public enum WorktreeTable {
     public struct Entry: Equatable, Sendable {

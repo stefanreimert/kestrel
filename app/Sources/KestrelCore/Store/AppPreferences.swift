@@ -66,7 +66,7 @@ public struct AppPreferences: Codable, Hashable, Sendable {
     public var mutedNotifications: [NotificationKind] = []
     public var notificationSound = true
     /// The Claude Code version the welcome screen last saw working; nil = it was never shown. A different version
-    /// shows it again (EersteStart.dc.html: "bij de eerste start en na een update van Claude Code").
+    /// shows it again ("bij de eerste start en na een update van Claude Code").
     public var welcomedClaudeVersion: String?
 
     public init() {}

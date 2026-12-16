@@ -1,7 +1,7 @@
 import SwiftUI
 import KestrelCore
 
-/// A new agent (Nieuw.html): an empty chat in a project. A name above the field (not required), below it the base,
+/// A new agent: an empty chat in a project. A name above the field (not required), below it the base,
 /// the model and, in a project with more repos, the repo. The first message makes the worktree and starts the agent.
 struct NewAgentView: View {
     var draft: AgentDraft

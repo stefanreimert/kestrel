@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// Werkruimte · terminal (Terminal.html): terminal tabs of the session's worktree, its processes, Claude's commands
+/// Werkruimte · terminal: terminal tabs of the session's worktree, its processes, Claude's commands
 /// and the environment.
 struct TerminalPane: View {
     var session: Session

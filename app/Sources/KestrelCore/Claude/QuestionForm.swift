@@ -1,6 +1,6 @@
 import Foundation
 
-/// The answers to an `AskUserQuestion` as the user fills them in (spec, *De vraagkaart*; Wacht.html): per question
+/// The answers to an `AskUserQuestion` as the user fills them in (spec, Besluiten *Vragen van Claude*): per question
 /// the options with the recommended ones on top, one or more chosen, or an answer of their own.
 public struct QuestionForm: Sendable, Equatable {
     /// An option as the card shows it.

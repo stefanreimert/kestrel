@@ -14,7 +14,7 @@ private final class PullRequestProgress {
     }
 }
 
-/// Commit & pull request (PullRequest.html): texts proposed by Claude in the same session, base branch, reviewers,
+/// Commit & pull request: texts proposed by Claude in the same session, base branch, reviewers,
 /// labels, then commit → push → `gh pr create` with progress.
 struct PullRequestSheet: View {
     var session: Session

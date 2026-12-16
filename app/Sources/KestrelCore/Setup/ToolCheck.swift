@@ -1,6 +1,6 @@
 import Foundation
 
-/// `git` and `gh` for the first start (EersteStart.dc.html, *git en gh*): where they are, their version, and whether
+/// `git` and `gh` for the first start (*git en gh*): where they are, their version, and whether
 /// `gh` is logged in to GitHub. The account name is not kept (NOTES, *Claude Code bijwerken met Homebrew*).
 public struct ToolReport: Sendable, Equatable {
     public struct Tool: Sendable, Equatable {

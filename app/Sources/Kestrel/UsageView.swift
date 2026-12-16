@@ -3,7 +3,7 @@ import Charts
 import SwiftUI
 import KestrelCore
 
-/// Gebruik (Gebruik.html; spec, *Toezicht en Gebruik*): estimated costs or tokens per day and model, per project, the
+/// Gebruik (spec, *Toezicht en Gebruik*): estimated costs or tokens per day and model, per project, the
 /// heaviest agents apart, per agent with a main agent's agents and helper agents added up, the 5-hour and weekly limit
 /// and what Kestrel does near them. CSV export.
 struct UsageView: View {

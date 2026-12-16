@@ -1,7 +1,7 @@
 import SwiftUI
 import KestrelCore
 
-/// The left column of the main screen (spec, *Het hoofdscherm*; Prototype.html): the search field, *Voor jou*, the
+/// The left column of the main screen (spec, *Het hoofdscherm*): the search field, *Voor jou*, the
 /// filters and per project the tree of main agent › delegated agent › helper. ↑↓ choose, ←→ fold and unfold, J goes
 /// to the next thing that waits for you, ⌘N makes a new agent.
 struct TreeColumn: View {
@@ -100,7 +100,7 @@ struct TreeColumn: View {
     private var filterBar: some View {
         @Bindable var model = model
         return HStack(spacing: 8) {
-            // Segments as wide as their labels, so *Klaar verbergen* fits beside them (Prototype.html).
+            // Segments as wide as their labels, so *Klaar verbergen* fits beside them.
             CompactSegments(options: TreeFilter.allCases, selection: $model.treeOptions.filter) { $0.displayName }
             Spacer(minLength: 4)
             Toggle("Klaar verbergen", isOn: $model.treeOptions.hideDone)

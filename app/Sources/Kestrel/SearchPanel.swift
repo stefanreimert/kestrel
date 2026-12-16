@@ -10,7 +10,7 @@ private final class SearchState {
     var selected = 0
 }
 
-/// ⌘K (Zoeken.dc.html; PLAN, fase 10 task 2): finds projects, agents, branches and pull requests, with actions.
+/// ⌘K (PLAN, fase 10 task 2): finds projects, agents, branches and pull requests, with actions.
 /// ↑↓ choose, ↩ opens, esc closes.
 struct SearchPanel: View {
     @Environment(AppModel.self) private var model

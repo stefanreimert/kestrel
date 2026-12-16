@@ -27,7 +27,7 @@ extension ShapeStyle where Self == Color {
     /// PR open, planning, worktrees that touch each other.
     static var signalBlue: Color { Swatch.blue }
     static var projectRust: Color { Swatch.rust }
-    /// The terminal: dark in both modes (Terminal.html).
+    /// The terminal: dark in both modes.
     static var terminalBackground: Color { Color(red: 0x14 / 255, green: 0x18 / 255, blue: 0x24 / 255) }
 }
 

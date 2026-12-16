@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The review of one worktree (Diff.html): its changes, which files are *Bekeken* and the comments not yet sent.
+/// The review of one worktree: its changes, which files are *Bekeken* and the comments not yet sent.
 @MainActor @Observable
 public final class ReviewStore {
     public let worktreeId: Int64

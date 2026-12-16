@@ -294,7 +294,7 @@ struct StatusBadge: View {
     }
 }
 
-/// A segmented control whose segments fit their labels (Logs.html). The native one makes every segment as
+/// A segmented control whose segments fit their labels. The native one makes every segment as
 /// wide as the widest, which is too wide for the log filters next to the side panel.
 struct CompactSegments<Value: Hashable>: View {
     var options: [Value]

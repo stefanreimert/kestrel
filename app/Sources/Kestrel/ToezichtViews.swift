@@ -3,7 +3,7 @@ import KestrelCore
 
 // MARK: - Toezicht
 
-/// Toezicht (Main.html, decision X): the signals and the conversation with Toezicht's own session, then the projects
+/// Toezicht (decision X): the signals and the conversation with Toezicht's own session, then the projects
 /// with where their worktrees collide (fase 5).
 struct ToezichtView: View {
     var workspace: Workspace
@@ -266,7 +266,7 @@ struct SupervisorChat: View {
 
 // MARK: - Gepauzeerd
 
-/// A paused session (Kaarten.html, *Gepauzeerd*; decision Y): go on with a hint, as it was, afresh, or look yourself.
+/// A paused session (*Gepauzeerd*; decision Y): go on with a hint, as it was, afresh, or look yourself.
 struct PausedCard: View {
     var session: Session
     var pause: SessionPause

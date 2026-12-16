@@ -1,6 +1,6 @@
 import Foundation
 
-/// *Wat er gebeurde* beside an agent (Wacht.html, Fout.html): when it started and by whom, its helpers, what it
+/// *Wat er gebeurde* beside an agent: when it started and by whom, its helpers, what it
 /// asks, and how it stands now. For a main agent also what went on with its agents: delegated, done, merged in and
 /// cleaned up, and what Kestrel told it or wrote in its conversation. Oldest first.
 public struct AgentHistory: Sendable, Equatable {

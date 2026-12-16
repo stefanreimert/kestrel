@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the menu bar panel shows (Menubalk.dc.html; PLAN, fase 10 task 1): what waits on you and what is ready for
+/// What the menu bar panel shows (PLAN, fase 10 task 1): what waits on you and what is ready for
 /// review, oldest first, and per agent how many agents work on it and what it cost so far.
 public struct MenuBarSummary: Sendable {
     public struct Busy: Identifiable, Sendable, Hashable {
@@ -53,7 +53,7 @@ public struct MenuBarSummary: Sendable {
     public var badge: String? { waitingCount > 0 ? String(waitingCount) : nil }
 }
 
-/// The lists of the menu bar panel (Menubalk.html): what waits, every agent at work at every layer, and what is done.
+/// The lists of the menu bar panel: what waits, every agent at work at every layer, and what is done.
 extension MenuBarSummary {
     /// One agent at work: a main agent, a delegated agent or a helper.
     public struct AgentLine: Identifiable, Sendable, Equatable {

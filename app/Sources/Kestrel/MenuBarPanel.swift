@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// The menu bar icon (Menubalk.dc.html): a kestrel, with the number of things that wait for you.
+/// The menu bar icon: a kestrel, with the number of things that wait for you.
 struct MenuBarLabel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
@@ -24,7 +24,7 @@ struct MenuBarLabel: View {
     }
 }
 
-/// The panel under the menu bar icon (Menubalk.dc.html; PLAN, fase 10 task 1): what waits for you, what is busy,
+/// The panel under the menu bar icon (PLAN, fase 10 task 1): what waits for you, what is busy,
 /// the 5-hour limit, and the main actions.
 struct MenuBarPanel: View {
     @Environment(AppModel.self) private var model

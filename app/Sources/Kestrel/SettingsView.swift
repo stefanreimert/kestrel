@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// The tabs of Instellingen (Instellingen.dc.html); the selected one is remembered (and set when a notification opens
+/// The tabs of Instellingen; the selected one is remembered (and set when a notification opens
 /// Updates).
 enum SettingsTab: String {
     case general, agents, toezicht, projects, notifications, updates
@@ -42,7 +42,7 @@ struct SettingsView: View {
     }
 }
 
-/// Instellingen › Toezicht (InstellingenTz.html; spec, *Toezicht en Gebruik*): what Toezicht does, its signals and the
+/// Instellingen › Toezicht (spec, *Toezicht en Gebruik*): what Toezicht does, its signals and the
 /// daily report. The limits are under Agents.
 private struct SupervisionSettingsView: View {
     @Environment(AppModel.self) private var model

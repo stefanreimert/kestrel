@@ -1,7 +1,7 @@
 import SwiftUI
 import KestrelCore
 
-/// Model and effort of an agent in one menu (Nieuw.html: "Sonnet · high ▾"), for a new agent and in the chat
+/// Model and effort of an agent in one menu ("Sonnet · high ▾"), for a new agent and in the chat
 /// (spec, Besluiten *Effort*).
 struct ModelEffortMenu: View {
     var model: ModelChoice

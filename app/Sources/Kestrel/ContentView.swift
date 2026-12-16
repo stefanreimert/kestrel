@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// The main window (spec, *Het hoofdscherm*; Prototype.html): the tree on the left, the chosen agent, project,
+/// The main window (spec, *Het hoofdscherm*): the tree on the left, the chosen agent, project,
 /// Toezicht or Gebruik on the right; the status line with Toezicht, Gebruik and Instellingen in the toolbar.
 struct ContentView: View {
     @Environment(AppModel.self) private var model
