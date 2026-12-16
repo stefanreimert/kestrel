@@ -187,7 +187,7 @@ struct StepOutputTests {
     }
 
     @Test func commandsShowWhatTheyPrinted() {
-        let output = call("Bash", result: "> test\n\n✓ 12 passed\n\n").output
+        let output = call("Bash", result: "\n  \n> test\n\n✓ 12 passed\n\n").output
         #expect(output?.lines == ["> test", "", "✓ 12 passed"])
         #expect(output?.summary == nil)
         #expect(call("Bash", result: "").output?.summary == "klaar, zonder uitvoer")

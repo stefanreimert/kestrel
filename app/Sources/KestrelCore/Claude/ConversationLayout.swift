@@ -209,11 +209,12 @@ extension ToolCall {
         return [DiffHunk.replacing(input["old_string"]?.string, with: input["new_string"]?.string)]
     }
 
-    /// The lines of a result, without the empty ones at the end.
+    /// The lines of a result, without the empty ones at the start and the end.
     static func lines(of text: String) -> [String] {
         var lines = text.split(separator: "\n", omittingEmptySubsequences: false).map { String($0) }
         while let last = lines.last, last.trimmingCharacters(in: .whitespaces).isEmpty { lines.removeLast() }
-        return lines
+        let blank = lines.prefix { $0.trimmingCharacters(in: .whitespaces).isEmpty }.count
+        return Array(lines.dropFirst(blank))
     }
 
     /// "3 regels erbij, 1 eraf", "1 regel erbij", "2 regels eraf".
