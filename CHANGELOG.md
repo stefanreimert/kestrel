@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.19.0] - De Claude-tab leest zoals de CLI
+
 - De *Claude*-tab leest nu zoals de `claude`-CLI. Een wijziging staat als *Update(src/a.ts)* met daaronder "3 regels
   erbij, 1 eraf" en de wijziging zelf, met regelnummers, rood wat eruit gaat en groen wat erin komt. Een commando
   toont de eerste regels van zijn uitvoer; *… nog 6 regels* toont de rest. Een fout staat in rood.
