@@ -2,8 +2,9 @@ import SwiftUI
 import KestrelCore
 
 /// The *Claude* tab (Bezig.html): what Claude does, as in the terminal. Your messages after ">", Claude's text and
-/// steps after "⏺", what a step gave after "⎿", quiet steps folded into one line, and the cards for questions and
-/// plans in between.
+/// steps after "⏺" with the CLI's names, what a step gave after "⎿" (the change with its line numbers, the first
+/// lines of output, the task list), quiet steps folded into one line in words, and the cards for questions and plans
+/// in between.
 struct ConversationView: View {
     var runtime: SessionRuntime
     var session: Session
@@ -21,7 +22,7 @@ struct ConversationView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 8) {
+                LazyVStack(alignment: .leading, spacing: 14) {
                     let items = runtime.conversation.items
                     if items.isEmpty && !runtime.turnActive && session.status != .failed {
                         Text(emptyText)
@@ -38,6 +39,8 @@ struct ConversationView: View {
                             row(item).id(block.id)
                         case .folded(let calls, _):
                             FoldedSteps(calls: calls, worktreePath: worktreePath).id(block.id)
+                        case .tasks(let list, let calls, _):
+                            TaskListStep(items: list, calls: calls, worktreePath: worktreePath).id(block.id)
                         }
                     }
                     ForEach(Array(runtime.pending.enumerated()), id: \.element.requestId) { index, record in
@@ -62,6 +65,7 @@ struct ConversationView: View {
                     Color.clear.frame(height: 1).id("bottom")
                 }
                 .font(.system(.callout, design: .monospaced))
+                .lineSpacing(2)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
                 .frame(maxWidth: 900, alignment: .leading)
@@ -124,7 +128,7 @@ private struct Bullet<Content: View>: View {
     }
 }
 
-/// "> jij: …": what you sent, on a grey band.
+/// "> …": what was sent, on a grey band. A message of the main agent or of Kestrel itself says whose it is.
 private struct UserMessageRow: View {
     var text: String
     var images: [PromptImage] = []
@@ -134,10 +138,12 @@ private struct UserMessageRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(sender.displayName)
-                .font(.caption2.weight(.semibold))
-                .textCase(.uppercase)
-                .foregroundStyle(senderColor)
+            if sender != .you {
+                Text(sender.displayName)
+                    .font(.caption2.weight(.semibold))
+                    .textCase(.uppercase)
+                    .foregroundStyle(senderColor)
+            }
             if !images.isEmpty {
                 FlowLayout(spacing: 6, lineSpacing: 6) {
                     ForEach(images) { image in
@@ -175,32 +181,88 @@ private struct UserMessageRow: View {
     }
 }
 
-/// "⋯ 3 stappen ingeklapt: Read, Grep, Read"; a click shows them.
+/// The indent of what goes under a step's name: the width of "⏺" and the space after it.
+private let stepIndent: CGFloat = 20
+
+/// "⏺ 2 bestanden gelezen, 1 keer gezocht  tonen"; a click shows the steps.
 private struct FoldedSteps: View {
     var calls: [ToolCall]
     var worktreePath: String
     @State private var expanded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Button {
                 expanded.toggle()
             } label: {
-                HStack(spacing: 6) {
-                    Text(verbatim: "⋯")
-                    Text(expanded ? String(localized: "\(calls.count) stappen")
-                         : String(localized: "\(calls.count) stappen ingeklapt: \(ConversationLayout.names(calls))"))
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: "⏺")
+                    Text(verbatim: ConversationLayout.summary(calls))
                         .lineLimit(1)
                         .truncationMode(.tail)
+                    Text(expanded ? "verbergen" : "tonen").foregroundStyle(Color.accentColor)
                 }
                 .foregroundStyle(.secondary)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .help(ConversationLayout.names(calls))
             if expanded {
                 ForEach(calls, id: \.id) { call in
                     ToolCallRow(call: call, worktreePath: worktreePath)
                 }
+                .padding(.leading, stepIndent)
+            }
+        }
+    }
+}
+
+/// "⏺ Update Todos" with Claude's task list as these steps left it: ☒ done, ☐ still to do.
+private struct TaskListStep: View {
+    var items: [TaskList.Item]
+    var calls: [ToolCall]
+    var worktreePath: String
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Button {
+                expanded.toggle()
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: "⏺").foregroundStyle(Color.signalGreen)
+                    Text(verbatim: "Update Todos").fontWeight(.semibold)
+                    Spacer(minLength: 8)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(ConversationLayout.names(calls))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: "⎿").foregroundStyle(.tertiary)
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(items) { item in
+                        let done = item.status == .completed
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(verbatim: done ? "☒" : "☐").foregroundStyle(done ? Color.signalGreen : Color.primary)
+                            Text(item.subject)
+                                .strikethrough(done)
+                                .fontWeight(item.status == .inProgress ? .semibold : .regular)
+                                .foregroundStyle(done ? Color.secondary : Color.primary)
+                        }
+                    }
+                }
+                .textSelection(.enabled)
+            }
+            .padding(.leading, stepIndent)
+            if expanded {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(calls, id: \.id) { call in
+                        ToolCallRow(call: call, worktreePath: worktreePath)
+                    }
+                }
+                .padding(.leading, stepIndent)
+                .padding(.top, 4)
             }
         }
     }
@@ -225,7 +287,8 @@ private struct ThinkingRow: View {
     }
 }
 
-/// One step: "⏺ Bash(npm test)" and under it "⎿ Tests: 12 passed"; a click shows its input and result.
+/// One step as the CLI shows it: "⏺ Update(src/a.ts)", under it "⎿ 3 regels erbij, 1 eraf" and the change with
+/// line numbers, or the first lines a command printed. A click on the name shows its input and whole result.
 struct ToolCallRow: View {
     var call: ToolCall
     var worktreePath: String
@@ -238,7 +301,8 @@ struct ToolCallRow: View {
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     bullet
-                    (Text(verbatim: call.name).fontWeight(.semibold) + Text(verbatim: summary.isEmpty ? "" : "(\(summary))"))
+                    (Text(verbatim: call.displayName).fontWeight(.semibold)
+                        + Text(verbatim: arguments.isEmpty ? "" : "(\(arguments))"))
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Spacer(minLength: 8)
@@ -249,22 +313,15 @@ struct ToolCallRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(call.summary)
-            if let outcome = call.outcome {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(verbatim: "⎿").foregroundStyle(.tertiary)
-                    Text(outcome)
-                        .foregroundStyle(call.isError ? Color.signalRed : Color.secondary)
-                        .lineLimit(expanded ? nil : 1)
-                        .truncationMode(.tail)
-                }
-                .padding(.leading, 18)
+            .help(call.name == call.displayName ? call.summary : "\(call.name): \(call.summary)")
+            if let output = call.output {
+                StepOutputView(output: output).padding(.leading, stepIndent)
             } else if !call.isFinished {
                 HStack(spacing: 8) {
                     Text(verbatim: "⎿").foregroundStyle(.tertiary)
                     Text("loopt…").foregroundStyle(.secondary)
                 }
-                .padding(.leading, 18)
+                .padding(.leading, stepIndent)
             }
             if expanded {
                 VStack(alignment: .leading, spacing: 8) {
@@ -273,7 +330,7 @@ struct ToolCallRow: View {
                         CodeBox(text: Self.clip(result), caption: call.isError ? String(localized: "Fout") : String(localized: "Resultaat"), isError: call.isError)
                     }
                 }
-                .padding(.leading, 18)
+                .padding(.leading, stepIndent)
                 .padding(.top, 4)
             }
         }
@@ -287,11 +344,7 @@ struct ToolCallRow: View {
         }
     }
 
-    private var summary: String {
-        let text = call.summary
-        let prefix = worktreePath.hasSuffix("/") ? worktreePath : worktreePath + "/"
-        return text.hasPrefix(prefix) ? String(text.dropFirst(prefix.count)) : text
-    }
+    private var arguments: String { call.arguments(relativeTo: worktreePath) }
 
     private var inputText: String {
         if let command = call.input["command"]?.string { return command }
@@ -302,6 +355,144 @@ struct ToolCallRow: View {
         let all = text.split(separator: "\n", omittingEmptySubsequences: false)
         guard all.count > lines else { return text }
         return all.prefix(lines).joined(separator: "\n") + "\n" + String(localized: "… nog \(all.count - lines) regels")
+    }
+}
+
+/// What a step gave, after "⎿": a line about it, the first lines it printed or wrote, and the change of an edit.
+/// "… nog 6 regels" shows the rest.
+private struct StepOutputView: View {
+    var output: StepOutput
+    @State private var showAll = false
+
+    /// Lines of output, and of a change, shown before "… nog N regels".
+    static let outputPreview = 4
+    static let changePreview = 40
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: "⎿").foregroundStyle(.tertiary)
+            VStack(alignment: .leading, spacing: 4) {
+                if let summary = output.summary {
+                    Text(summary).foregroundStyle(output.isError ? Color.signalRed : Color.secondary)
+                }
+                if !output.lines.isEmpty {
+                    VStack(alignment: .leading, spacing: 1) {
+                        ForEach(Array(shownLines.enumerated()), id: \.offset) { _, line in
+                            Text(verbatim: line.isEmpty ? " " : line.replacingOccurrences(of: "\t", with: "    "))
+                                .lineLimit(showAll ? nil : 1)
+                                .truncationMode(.tail)
+                                .foregroundStyle(output.isError ? Color.signalRed : Color.secondary)
+                        }
+                    }
+                }
+                if !output.hunks.isEmpty {
+                    StepDiff(hunks: output.hunks, limit: showAll ? nil : Self.changePreview)
+                        .padding(.top, 2)
+                }
+                if hiddenLines > 0 {
+                    if showAll {
+                        // Kept out of memory: the details of the step have the whole result.
+                        Text("… nog \(hiddenLines) regels").foregroundStyle(.tertiary)
+                    } else {
+                        Button("… nog \(hiddenLines) regels") { showAll = true }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Color.accentColor)
+                    }
+                }
+            }
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var shownLines: [String] { showAll ? output.lines : Array(output.lines.prefix(Self.outputPreview)) }
+
+    private var changeLines: Int { output.hunks.reduce(0) { $0 + $1.lines.count } }
+
+    private var hiddenLines: Int {
+        if showAll { return output.omitted }
+        let lines = max(0, output.lines.count - Self.outputPreview) + output.omitted
+        return lines + max(0, changeLines - Self.changePreview)
+    }
+}
+
+/// The change of an edit as the CLI shows it: line number, sign and code, taken out on red and put in on green,
+/// "⋮" between the pieces.
+private struct StepDiff: View {
+    var hunks: [DiffHunk]
+    /// At most this many lines; nil = all.
+    var limit: Int?
+
+    private enum Row {
+        case gap
+        case line(DiffLine)
+    }
+
+    var body: some View {
+        let width = numberWidth
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                switch row {
+                case .gap:
+                    Text(verbatim: "⋮")
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 8)
+                case .line(let line):
+                    lineRow(line, width: width)
+                }
+            }
+        }
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.secondary.opacity(0.04), in: RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.secondary.opacity(0.15)))
+    }
+
+    private func lineRow(_ line: DiffLine, width: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            if width > 0 {
+                let number = line.number.map(String.init) ?? ""
+                Text(verbatim: String(repeating: " ", count: max(0, width - number.count)) + number)
+                    .foregroundStyle(.tertiary)
+                    .padding(.trailing, 8)
+            }
+            Text(verbatim: line.kind == .removed ? "-" : line.kind == .added ? "+" : " ")
+                .foregroundStyle(line.kind == .removed ? Color.signalRed : Color.signalGreen)
+                .frame(width: 14, alignment: .leading)
+            Text(verbatim: line.text.isEmpty ? " " : line.text.replacingOccurrences(of: "\t", with: "    "))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 0.5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(background(line.kind))
+    }
+
+    private func background(_ kind: DiffLine.Kind) -> Color {
+        switch kind {
+        case .added: Color.signalGreen.opacity(0.12)
+        case .removed: Color.signalRed.opacity(0.12)
+        default: .clear
+        }
+    }
+
+    /// Digits of the largest line number; 0 when the change has none (an edit without a patch).
+    private var numberWidth: Int {
+        hunks.flatMap(\.lines).compactMap(\.number).max().map { String($0).count } ?? 0
+    }
+
+    private var rows: [Row] {
+        var rows: [Row] = []
+        var count = 0
+        for (index, hunk) in hunks.enumerated() {
+            if index > 0 { rows.append(.gap) }
+            for line in hunk.lines {
+                if let limit, count >= limit { return rows }
+                rows.append(.line(line))
+                count += 1
+            }
+        }
+        return rows
     }
 }
 
@@ -503,9 +694,13 @@ struct MarkdownText: View {
         .textSelection(.enabled)
     }
 
+    /// Inline markdown, with `code` in colour as the CLI shows it.
     static func inline(_ text: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+        var string = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+        let code = string.runs.filter { $0.inlinePresentationIntent?.contains(.code) == true }.map(\.range)
+        for range in code { string[range].foregroundColor = Color.signalPurple }
+        return string
     }
 }
 

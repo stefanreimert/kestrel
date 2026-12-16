@@ -449,6 +449,38 @@
         }
       }
     },
+    "%lld andere stappen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld other steps"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld andere stappen"
+          }
+        }
+      }
+    },
+    "%lld bestanden gelezen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld files read"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bestanden gelezen"
+          }
+        }
+      }
+    },
     "%lld commits" : {
       "localizations" : {
         "en" : {
@@ -493,6 +525,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld controles mislukt"
+          }
+        }
+      }
+    },
+    "%lld eraf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld removed"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld eraf"
           }
         }
       }
@@ -577,6 +625,38 @@
         }
       }
     },
+    "%lld keer gezocht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "searched %lld times"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld keer gezocht"
+          }
+        }
+      }
+    },
+    "%lld keer op het web gezocht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "searched the web %lld times"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld keer op het web gezocht"
+          }
+        }
+      }
+    },
     "%lld klaar voor review" : {
       "localizations" : {
         "en" : {
@@ -589,6 +669,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld klaar voor review"
+          }
+        }
+      }
+    },
+    "%lld mappen bekeken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld folders listed"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld mappen bekeken"
           }
         }
       }
@@ -609,6 +705,22 @@
         }
       }
     },
+    "%lld pagina’s opgehaald" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pages fetched"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pagina’s opgehaald"
+          }
+        }
+      }
+    },
     "%lld plugins" : {
       "localizations" : {
         "en" : {
@@ -625,18 +737,34 @@
         }
       }
     },
-    "%lld regels" : {
+    "%lld regels eraf" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld lines"
+            "value" : "%lld lines removed"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld regels"
+            "value" : "%lld regels eraf"
+          }
+        }
+      }
+    },
+    "%lld regels erbij" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld lines added"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld regels erbij"
           }
         }
       }
@@ -653,6 +781,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld regels gelezen"
+          }
+        }
+      }
+    },
+    "%lld regels geschreven" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld lines written"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld regels geschreven"
           }
         }
       }
@@ -749,22 +893,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "(leeg)"
-          }
-        }
-      }
-    },
-    "+%lld −%lld regels" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%lld −%lld lines"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%lld −%lld regels"
           }
         }
       }
@@ -869,6 +997,38 @@
         }
       }
     },
+    "1 andere stap" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 other step"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 andere stap"
+          }
+        }
+      }
+    },
+    "1 bestand gelezen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 file read"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 bestand gelezen"
+          }
+        }
+      }
+    },
     "1 commit" : {
       "localizations" : {
         "en" : {
@@ -917,6 +1077,54 @@
         }
       }
     },
+    "1 keer gezocht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "searched once"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 keer gezocht"
+          }
+        }
+      }
+    },
+    "1 keer op het web gezocht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "searched the web once"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 keer op het web gezocht"
+          }
+        }
+      }
+    },
+    "1 map bekeken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 folder listed"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 map bekeken"
+          }
+        }
+      }
+    },
     "1 omgevingsvariabele" : {
       "localizations" : {
         "en" : {
@@ -929,6 +1137,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 omgevingsvariabele"
+          }
+        }
+      }
+    },
+    "1 pagina opgehaald" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 page fetched"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 pagina opgehaald"
           }
         }
       }
@@ -949,18 +1173,34 @@
         }
       }
     },
-    "1 regel" : {
+    "1 regel eraf" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 line"
+            "value" : "1 line removed"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 regel"
+            "value" : "1 regel eraf"
+          }
+        }
+      }
+    },
+    "1 regel erbij" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 line added"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 regel erbij"
           }
         }
       }
@@ -977,6 +1217,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 regel gelezen"
+          }
+        }
+      }
+    },
+    "1 regel geschreven" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 line written"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 regel geschreven"
           }
         }
       }
@@ -6079,6 +6335,22 @@
         }
       }
     },
+    "niets veranderd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nothing changed"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "niets veranderd"
+          }
+        }
+      }
+    },
     "nieuw" : {
       "localizations" : {
         "en" : {
@@ -6397,6 +6669,38 @@
         }
       }
     },
+    "takenlijst bekeken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "task list viewed"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "takenlijst bekeken"
+          }
+        }
+      }
+    },
+    "takenlijst bijgewerkt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "task list updated"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "takenlijst bijgewerkt"
+          }
+        }
+      }
+    },
     "toegestaan (de projectchat mag het web op)" : {
       "localizations" : {
         "en" : {
@@ -6425,6 +6729,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "toestemming"
+          }
+        }
+      }
+    },
+    "tools opgezocht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tools looked up"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tools opgezocht"
           }
         }
       }

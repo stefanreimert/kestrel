@@ -1,16 +1,20 @@
 import Foundation
 
 /// How the *Claude* tab shows a conversation, as in the terminal (spec, *Het hoofdscherm*; Bezig.html): runs of
-/// quiet steps (reading and searching) fold into one line, "⋯ 3 stappen ingeklapt: Read, Grep, Read".
+/// quiet steps (reading and searching) fold into one line, "2 bestanden gelezen, 1 keer gezocht".
 public enum ConversationBlock: Identifiable, Sendable, Equatable {
     case item(ConversationItem)
     /// Finished steps that only looked around, in their order.
     case folded([ToolCall], id: Int)
+    /// Steps in a row that changed Claude's task list, with the whole list as they left it ("Update Todos" in the
+    /// CLI).
+    case tasks([TaskList.Item], calls: [ToolCall], id: Int)
 
     public var id: String {
         switch self {
         case .item(let item): "item-\(item.id)"
         case .folded(_, let id): "folded-\(id)"
+        case .tasks(_, _, let id): "tasks-\(id)"
         }
     }
 }
@@ -18,40 +22,90 @@ public enum ConversationBlock: Identifiable, Sendable, Equatable {
 public enum ConversationLayout {
     /// Tools that only read or search: their steps say little one by one.
     public static let quietTools: Set<String> = ["Read", "Grep", "Glob", "LS", "WebFetch", "WebSearch",
-                                                 "NotebookRead", "ToolSearch",
-                                                 // Claude's task list: it shows beside the conversation.
-                                                 "TaskCreate", "TaskUpdate", "TaskList", "TaskGet", "TodoWrite"]
+                                                 "NotebookRead", "ToolSearch", "TaskList", "TaskGet"]
 
-    /// Runs of at least `minimum` finished, successful quiet steps become one folded block; the rest stays.
+    /// Steps that change Claude's task list: their result text says nothing, the list does.
+    static let taskTools: Set<String> = ["TaskCreate", "TaskUpdate", "TodoWrite"]
+
+    /// Runs of at least `minimum` finished, successful quiet steps become one folded block; steps in a row that
+    /// changed the task list become one block with the list. The rest stays.
     public static func blocks(_ items: [ConversationItem], minimum: Int = 2) -> [ConversationBlock] {
         var blocks: [ConversationBlock] = []
-        var run: [ConversationItem] = []
-        func flush() {
-            if run.count >= minimum {
-                let calls = run.compactMap { item -> ToolCall? in
-                    if case .tool(let call) = item.kind { return call }
-                    return nil
-                }
-                blocks.append(.folded(calls, id: run[0].id))
+        var quiet: [ConversationItem] = []
+        var changes: [ToolCall] = []
+        var changesId = 0
+        var list = TaskList()
+        func flushQuiet() {
+            if quiet.count >= minimum {
+                blocks.append(.folded(quiet.compactMap(\.toolCall), id: quiet[0].id))
             } else {
-                blocks.append(contentsOf: run.map(ConversationBlock.item))
+                blocks.append(contentsOf: quiet.map(ConversationBlock.item))
             }
-            run = []
+            quiet = []
+        }
+        func flushChanges() {
+            guard !changes.isEmpty else { return }
+            // Steps for a list that started before this conversation, or that emptied it, still show, folded.
+            blocks.append(list.isEmpty ? .folded(changes, id: changesId) : .tasks(list.items, calls: changes, id: changesId))
+            changes = []
         }
         for item in items {
-            if case .tool(let call) = item.kind, isQuiet(call) {
-                run.append(item)
+            if let call = item.toolCall, taskTools.contains(call.name), call.isFinished, !call.isError {
+                flushQuiet()
+                if changes.isEmpty { changesId = item.id }
+                changes.append(call)
+                list.apply(call)
+            } else if let call = item.toolCall, isQuiet(call) {
+                flushChanges()
+                quiet.append(item)
             } else {
-                flush()
+                flushQuiet()
+                flushChanges()
                 blocks.append(.item(item))
             }
         }
-        flush()
+        flushQuiet()
+        flushChanges()
         return blocks
     }
 
     static func isQuiet(_ call: ToolCall) -> Bool {
         quietTools.contains(call.name) && call.isFinished && !call.isError
+    }
+
+    /// What a folded run did, in words: "2 bestanden gelezen, 1 keer gezocht, takenlijst bijgewerkt".
+    public static func summary(_ calls: [ToolCall]) -> String {
+        var counts: [String: Int] = [:]
+        var order: [String] = []
+        for call in calls {
+            let kind = switch call.name {
+            case "Read", "NotebookRead": "read"
+            case "Grep", "Glob": "search"
+            case "LS": "list"
+            case "WebFetch": "fetch"
+            case "WebSearch": "web"
+            case "ToolSearch": "tools"
+            case "TaskList", "TaskGet": "taskList"
+            case let name where taskTools.contains(name): "tasks"
+            default: "other"
+            }
+            if counts[kind] == nil { order.append(kind) }
+            counts[kind, default: 0] += 1
+        }
+        return order.map { kind in
+            let n = counts[kind] ?? 0
+            return switch kind {
+            case "read": n == 1 ? localized("1 bestand gelezen") : localized("\(n) bestanden gelezen")
+            case "search": n == 1 ? localized("1 keer gezocht") : localized("\(n) keer gezocht")
+            case "list": n == 1 ? localized("1 map bekeken") : localized("\(n) mappen bekeken")
+            case "fetch": n == 1 ? localized("1 pagina opgehaald") : localized("\(n) pagina’s opgehaald")
+            case "web": n == 1 ? localized("1 keer op het web gezocht") : localized("\(n) keer op het web gezocht")
+            case "tools": localized("tools opgezocht")
+            case "taskList": localized("takenlijst bekeken")
+            case "tasks": localized("takenlijst bijgewerkt")
+            default: n == 1 ? localized("1 andere stap") : localized("\(n) andere stappen")
+            }
+        }.joined(separator: ", ")
     }
 
     /// "Read, Grep, Read", shortened after `limit` names: "Read, Grep, Read, Glob en nog 3".
@@ -62,39 +116,116 @@ public enum ConversationLayout {
     }
 }
 
+/// What the *Claude* tab shows under a step, after "⎿", as the CLI does.
+public struct StepOutput: Sendable, Equatable {
+    /// One line on what it gave: "3 regels erbij, 1 eraf", "88 regels gelezen", "klaar, zonder uitvoer".
+    public var summary: String?
+    /// What it printed or wrote, or the error, up to `StepOutput.keptLines` lines; the tab shows the first few.
+    public var lines: [String] = []
+    /// Lines beyond `lines`, left out.
+    public var omitted = 0
+    /// The change of an edit, with the lines around it.
+    public var hunks: [DiffHunk] = []
+    public var isError = false
+
+    public static let keptLines = 400
+
+    init(summary: String? = nil, lines: [String] = [], hunks: [DiffHunk] = [], isError: Bool = false) {
+        self.summary = summary
+        self.lines = Array(lines.prefix(Self.keptLines))
+        omitted = max(0, lines.count - Self.keptLines)
+        self.hunks = hunks
+        self.isError = isError
+    }
+}
+
 extension ToolCall {
-    /// The line under a step in the *Claude* tab, after "⎿": "+6 −1 regels" for an edit, "88 regels" read, the last
-    /// line a command printed, or the first line of an error. Nil while it runs or when there is nothing to say.
-    public var outcome: String? {
-        guard let result else { return nil }
-        let lines = result.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-        if isError { return lines.first.map { String($0.prefix(160)) } }
+    /// The name the CLI shows for a step: `Update` for an edit, `Search` for Grep and Glob.
+    public var displayName: String {
         switch name {
-        case "Edit":
-            return Self.changed(added: input["new_string"]?.string, removed: input["old_string"]?.string)
-        case "MultiEdit":
-            let edits = input["edits"]?.array ?? []
-            let added = edits.map { Self.lineCount($0["new_string"]?.string) }.reduce(0, +)
-            let removed = edits.map { Self.lineCount($0["old_string"]?.string) }.reduce(0, +)
-            return localized("+\(added) −\(removed) regels")
-        case "Write":
-            let count = Self.lineCount(input["content"]?.string)
-            return count == 1 ? localized("1 regel") : localized("\(count) regels")
-        case "Read":
-            let count = lines.count
-            return count == 1 ? localized("1 regel gelezen") : localized("\(count) regels gelezen")
+        case "Edit", "MultiEdit", "NotebookEdit": "Update"
+        case "Grep", "Glob": "Search"
+        case "WebFetch": "Fetch"
+        case "WebSearch": "Web Search"
+        case "Task": "Agent"
+        default: name.hasPrefix("mcp__") ? name.components(separatedBy: "__").last ?? name : name
+        }
+    }
+
+    /// What goes between the brackets after the name, with paths from the worktree on: `src/a.ts`,
+    /// `pattern: "useHistory", path: "src"`.
+    public func arguments(relativeTo folder: String) -> String {
+        let prefix = folder.hasSuffix("/") ? folder : folder + "/"
+        func relative(_ path: String) -> String { path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : path }
+        switch name {
         case "Grep", "Glob":
-            guard !lines.isEmpty, !(lines.count == 1 && lines[0].lowercased().hasPrefix("no ")) else {
-                return localized("niets gevonden")
-            }
-            return lines.count == 1 ? localized("1 treffer") : localized("\(lines.count) treffers")
-        case "Bash":
-            return lines.last.map { String($0.prefix(160)) } ?? localized("klaar, zonder uitvoer")
-        case "mcp__\(AgentHost.serverName)__\(ProjectChat.agentsTool)":
-            return Self.agents(result) ?? lines.first.map { String($0.prefix(160)) }
+            guard let pattern = input["pattern"]?.string else { return relative(summary) }
+            var text = "pattern: \"\(pattern)\""
+            if let path = input["path"]?.string, !path.isEmpty { text += ", path: \"\(relative(path))\"" }
+            return text
         default:
-            return lines.first.map { String($0.prefix(160)) }
+            return relative(summary)
+        }
+    }
+
+    /// What it gave, for under the step; nil while it runs.
+    public var output: StepOutput? {
+        guard let result else { return nil }
+        let lines = Self.lines(of: result)
+        if isError { return StepOutput(lines: lines.isEmpty ? [localized("fout")] : lines, isError: true) }
+        let filled = lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        switch name {
+        case "Edit", "MultiEdit":
+            let hunks = details?.hunks.nonEmpty ?? fallbackHunks
+            return StepOutput(summary: Self.change(hunks), hunks: hunks)
+        case "Write":
+            if let hunks = details?.hunks.nonEmpty, details?.createdFile != true {
+                return StepOutput(summary: Self.change(hunks), hunks: hunks)
+            }
+            let content = DiffHunk.lines(of: input["content"]?.string)
+            let summary = content.count == 1 ? localized("1 regel geschreven") : localized("\(content.count) regels geschreven")
+            return StepOutput(summary: summary, lines: content)
+        case "Read":
+            return StepOutput(summary: filled.count == 1 ? localized("1 regel gelezen") : localized("\(filled.count) regels gelezen"))
+        case "Grep", "Glob":
+            guard !filled.isEmpty, !(filled.count == 1 && filled[0].lowercased().hasPrefix("no ")) else {
+                return StepOutput(summary: localized("niets gevonden"))
+            }
+            return StepOutput(summary: filled.count == 1 ? localized("1 treffer") : localized("\(filled.count) treffers"))
+        case "Bash":
+            return filled.isEmpty ? StepOutput(summary: localized("klaar, zonder uitvoer")) : StepOutput(lines: lines)
+        case "mcp__\(AgentHost.serverName)__\(ProjectChat.agentsTool)":
+            return StepOutput(summary: Self.agents(result) ?? filled.first.map { String($0.prefix(160)) })
+        default:
+            return StepOutput(summary: filled.first.map { String($0.trimmingCharacters(in: .whitespaces).prefix(160)) })
+        }
+    }
+
+    /// An edit without a patch from the CLI: what it took out and put in, without numbers.
+    var fallbackHunks: [DiffHunk] {
+        if name == "MultiEdit" {
+            return (input["edits"]?.array ?? []).map { DiffHunk.replacing($0["old_string"]?.string, with: $0["new_string"]?.string) }
+        }
+        return [DiffHunk.replacing(input["old_string"]?.string, with: input["new_string"]?.string)]
+    }
+
+    /// The lines of a result, without the empty ones at the end.
+    static func lines(of text: String) -> [String] {
+        var lines = text.split(separator: "\n", omittingEmptySubsequences: false).map { String($0) }
+        while let last = lines.last, last.trimmingCharacters(in: .whitespaces).isEmpty { lines.removeLast() }
+        return lines
+    }
+
+    /// "3 regels erbij, 1 eraf", "1 regel erbij", "2 regels eraf".
+    static func change(_ hunks: [DiffHunk]) -> String {
+        let all = hunks.flatMap(\.lines)
+        let added = all.count { $0.kind == .added }, removed = all.count { $0.kind == .removed }
+        let plus = added == 1 ? localized("1 regel erbij") : localized("\(added) regels erbij")
+        switch (added, removed) {
+        case (0, 0): return localized("niets veranderd")
+        case (_, 0): return plus
+        case (0, _): return removed == 1 ? localized("1 regel eraf") : localized("\(removed) regels eraf")
+        default: return plus + ", " + localized("\(removed) eraf")
         }
     }
 
@@ -109,14 +240,9 @@ extension ToolCall {
         let line = names.isEmpty ? count : "\(count): \(names.joined(separator: ", "))"
         return line.count <= 160 ? line : String(line.prefix(159)) + "…"
     }
+}
 
-    static func lineCount(_ text: String?) -> Int {
-        guard let text, !text.isEmpty else { return 0 }
-        return text.split(separator: "\n", omittingEmptySubsequences: false).count
-    }
-
-    static func changed(added: String?, removed: String?) -> String {
-        let added = lineCount(added), removed = lineCount(removed)
-        return localized("+\(added) −\(removed) regels")
-    }
+extension Array {
+    /// Nil when empty, for `??`.
+    var nonEmpty: Self? { isEmpty ? nil : self }
 }
