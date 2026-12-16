@@ -101,7 +101,8 @@ struct SubagentFocusView: View {
             parent = current.parentId.flatMap { tree.node($0) }
         }
         let project = feature.flatMap { workspace.project($0.projectId)?.project.name }
-        return [project, mainName].compactMap { $0 } + trail + [node.title]
+        let repo = feature.flatMap { workspace.repoToShow($0.repoId, projectId: $0.projectId)?.name }
+        return [project, repo, mainName].compactMap { $0 } + trail + [node.title]
     }
 
     /// "subagent · Haiku 5.5 · 14k tokens · 6 tools".

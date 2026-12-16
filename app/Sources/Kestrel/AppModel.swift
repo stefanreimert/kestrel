@@ -911,20 +911,34 @@ final class AppModel {
         case .worktree(let id): workspace.node(worktreeId: id)?.projectId
         case .draft(let id): draft(id: id)?.projectId
         case .project(let id), .projectOverview(let id): id
+        case .repo(let id): projectOfRepo[id]
         default: nil
         }
         return selected ?? workspace.projects.first?.id
     }
 
-    /// The plus behind a project and ⌘N: an empty chat in the project (spec, *Hoofdagent en uitbestede agents*).
-    /// An empty one that is already there is reused.
-    func newAgent(projectId: Int64) {
-        let repos = repos(projectId: projectId)
-        guard let repo = repos.first, let repoId = repo.id else {
+    /// The repo of what is selected, for ⌘N and the plus behind a project (Besluiten, *Repo's in de boom*).
+    private func repoOfSelection(_ workspace: Workspace) -> Int64? {
+        switch selection {
+        case .session(let id), .subagent(let id, _): workspace.node(sessionId: id)?.repoId
+        case .worktree(let id): workspace.node(worktreeId: id)?.repoId
+        case .draft(let id): draft(id: id)?.repoId
+        case .repo(let id): id
+        default: nil
+        }
+    }
+
+    /// The plus behind a project or a repo, and ⌘N: an empty chat in the project (spec, *Hoofdagent en uitbestede
+    /// agents*). Without a repo it takes the one of what is selected, else the first (Besluiten, *Repo's in de boom*).
+    /// An empty one of that repo that is already there is reused.
+    func newAgent(projectId: Int64, repoId asked: Int64? = nil) {
+        let workspace = workspace
+        let repos = workspace.project(projectId).map { workspace.repos(of: $0).compactMap(\.id) } ?? []
+        guard let repoId = AgentDraft.repo(asked: asked, selected: repoOfSelection(workspace), in: repos) else {
             errorMessage = String(localized: "Dit project heeft nog geen repo. Voeg er eerst een toe.")
             return
         }
-        if let unused = drafts.last(where: { $0.projectId == projectId && $0.trimmedName.isEmpty && !$0.isStarting }) {
+        if let unused = AgentDraft.reusable(in: drafts, projectId: projectId, repoId: repoId) {
             selection = .draft(unused.id)
             return
         }

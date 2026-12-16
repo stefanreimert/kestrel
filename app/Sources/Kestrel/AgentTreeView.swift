@@ -29,18 +29,24 @@ struct TreeColumn: View {
             List(selection: $model.selection) {
                 ForEach(tree.projects) { project in
                     projectHeader(project)
-                    ForEach(project.rows) { row in
-                        if let selection = selection(for: row) {
-                            // The tag's type must be the list's own, not an optional of it, or nothing is selected.
-                            TreeRowView(row: row, toggle: { toggle(row.id) })
-                                .tag(selection)
-                                .contextMenu { contextMenu(row) }
-                        } else {
-                            TreeRowView(row: row, toggle: { toggle(row.id) })
-                                .selectionDisabled()
+                    ForEach(project.groups) { group in
+                        if let repo = group.repo {
+                            repoHeader(repo, projectId: project.id)
+                        }
+                        ForEach(group.rows) { row in
+                            if let selection = selection(for: row) {
+                                // The tag's type must be the list's own, not an optional of it, or nothing is selected.
+                                TreeRowView(row: row, toggle: { toggle(row.id) })
+                                    .tag(selection)
+                                    .contextMenu { contextMenu(row) }
+                            } else {
+                                TreeRowView(row: row, toggle: { toggle(row.id) })
+                                    .selectionDisabled()
+                            }
                         }
                     }
-                    if project.rows.isEmpty {
+                    // A repo heading without agents says nothing: its plus is the way in.
+                    if project.rows.isEmpty, !project.showsRepos {
                         Text(emptyText(project))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -140,6 +146,40 @@ struct TreeColumn: View {
                 model.showLinkRepo = true
             }
             Button("Ophalen van GitHub…") { model.openFetchFromGitHub(projectId: project.id) }
+        }
+    }
+
+    /// A repo in a project with more repos (Besluiten, *Repo's in de boom*): its name, with a plus that starts a new
+    /// agent in it. Not a row you can select.
+    private func repoHeader(_ repo: Repo, projectId: Int64) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: "folder")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(repo.name)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 4)
+            Button {
+                model.newAgent(projectId: projectId, repoId: repo.id)
+            } label: {
+                Image(systemName: "plus")
+                    .font(.caption2.weight(.semibold))
+                    .frame(width: 18, height: 16)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .help("Nieuwe agent in \(repo.name)")
+            .accessibilityLabel("Nieuwe agent in \(repo.name)")
+        }
+        .padding(.leading, 4)
+        .padding(.top, 4)
+        .selectionDisabled()
+        .contextMenu {
+            Button("Nieuwe agent in \(repo.name)") { model.newAgent(projectId: projectId, repoId: repo.id) }
         }
     }
 

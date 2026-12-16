@@ -275,6 +275,12 @@ private struct AgentHeader: View {
             if let project, let projectId = project.id {
                 Button(project.name) { model.showProject(projectId) }
                     .buttonStyle(.link)
+                // In a project with more repos also the repo (Besluiten, *Repo's in de boom*).
+                if let repo = workspace.repoToShow(worktree?.repoId, projectId: projectId), let repoId = repo.id {
+                    Text(verbatim: "›").foregroundStyle(.tertiary)
+                    Button(repo.name) { model.selection = .repo(repoId) }
+                        .buttonStyle(.link)
+                }
                 Text(verbatim: "·").foregroundStyle(.tertiary)
             }
             if let mainAgent {
