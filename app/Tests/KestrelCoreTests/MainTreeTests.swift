@@ -285,6 +285,38 @@ struct MainTreeTests {
         #expect(under == ["en nog 2 eerdere hulpagents", "Klaar 2", "Klaar 3", "Klaar 4", "Klaar 5", "Klaar 6", "Loopt"])
     }
 
+    func command(_ id: String, parent: String? = nil, subject: String, status: SubagentNode.Status = .running,
+                 minutes: Double = 0) -> SubagentNode {
+        SubagentNode(id: id, kind: .command, parentId: parent, depth: parent == nil ? 1 : 2, name: "Bash",
+                     subject: subject, status: status, isBackground: true, startedAt: at(minutes))
+    }
+
+    @Test func aBackgroundCommandShowsOnlyWhileItRuns() throws {
+        var nodes = (0..<7).map { command("c\($0)", subject: "npm test \($0)", status: .done, minutes: Double($0)) }
+        nodes += [
+            helper("a", subject: "API-limieten", status: .done, minutes: 7),
+            command("r", subject: "npm run dev", minutes: 8),
+            helper("b", subject: "Testdata", minutes: 9),
+            command("b1", parent: "b", subject: "sleep 5", status: .stopped, minutes: 9),
+            command("b2", parent: "b", subject: "tail -f log", minutes: 10),
+        ]
+        let tree = MainTree(workspace: Workspace(snapshot()), helpers: [2: AgentTree(restoring: nodes)])
+        #expect(titles(tree, project: 1) == ["Oud", "Valuta", "  Koersen", "    API-limieten", "    npm run dev",
+                                             "    Testdata", "      tail -f log", "  Euro", "Export"])
+        // Finished commands are not counted as finished helpers, here or in *en nog …*.
+        let koersen = try #require(tree.row(id: "feature-11"))
+        #expect(koersen.below.done == 1)
+        #expect(koersen.below.busy == 3)
+    }
+
+    @Test func anAgentWithOnlyFinishedCommandsHasNothingUnderIt() throws {
+        let nodes = (0..<3).map { command("c\($0)", subject: "npm test \($0)", status: .done, minutes: Double($0)) }
+        let tree = MainTree(workspace: Workspace(snapshot()), helpers: [4: AgentTree(restoring: nodes)])
+        let export = try #require(tree.row(id: "feature-13"))
+        #expect(!export.hasChildren)
+        #expect(export.below == TreeCounts())
+    }
+
     // MARK: Filters
 
     @Test func busyShowsWhatRunsWithTheAgentsAboveIt() {
