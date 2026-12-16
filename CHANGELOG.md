@@ -4,6 +4,18 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.18.0] - Agents per repo in de zijbalk
+
+- Heeft een project meer dan één repo, dan staan de agents in de zijbalk onder een kopje per repo, op naam. Ook een
+  repo zonder agents heeft zijn kopje; alleen een filter of zoekterm laat lege kopjes weg. Een uitbestede agent staat
+  altijd onder de repo van zijn hoofdagent. Een project met één repo ziet eruit als voorheen.
+- Het plusje achter een repo-kopje, of *Nieuwe agent in ‹repo›* in het rechtsklikmenu, opent een nieuwe agent in die
+  repo. Het plusje achter het project en ⌘N nemen de repo van de agent die je hebt geselecteerd, en anders de eerste
+  repo. Kies je bij *in ‹repo›* een andere repo, dan schuift de nieuwe agent naar dat kopje.
+- Een lege nieuwe agent wordt per repo hergebruikt, niet meer per project.
+- In zo'n project noemt de kop van een agent, een nieuwe agent en een hulpagent ook de repo: *Project › repo*. Bij een
+  agent opent een klik op de repo het repo-overzicht.
+
 ## [0.17.2] - Agents verwijderen waar je ze ziet
 
 - Een agent verwijder je nu waar je hem ziet: *Verwijderen…* staat in het menu ⋯ van de agent, in het

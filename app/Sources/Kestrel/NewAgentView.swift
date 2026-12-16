@@ -42,7 +42,10 @@ struct NewAgentView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Crumb(parts: [model.project(id: draft.projectId)?.name ?? "", String(localized: "nieuwe agent")])
+            // In a project with more repos also the repo (Besluiten, *Repo's in de boom*).
+            Crumb(parts: [model.project(id: draft.projectId)?.name ?? "",
+                          model.workspace.repoToShow(draft.repoId, projectId: draft.projectId)?.name ?? "",
+                          String(localized: "nieuwe agent")])
             HStack(alignment: .firstTextBaseline) {
                 TextField("Naam van de agent, voor jezelf", text: Binding(
                     get: { draft.name },

@@ -44,6 +44,21 @@ public struct AgentDraft: Identifiable, Sendable, Hashable {
     public static func baseName(_ ref: String) -> String {
         ref.hasPrefix("origin/") ? String(ref.dropFirst("origin/".count)) : ref
     }
+
+    /// The repo a new agent starts in (Besluiten, *Repo's in de boom*): the one asked for (the plus behind a repo),
+    /// else the one of what is selected, else the first of the project. Nil when the project has no repo. `repos`
+    /// are the project's repo ids in the order of the tree; a repo of another project never counts.
+    public static func repo(asked: Int64?, selected: Int64?, in repos: [Int64]) -> Int64? {
+        if let asked, repos.contains(asked) { return asked }
+        if let selected, repos.contains(selected) { return selected }
+        return repos.first
+    }
+
+    /// An empty new agent of this project and repo to open again instead of making another: no name yet and not
+    /// starting. The newest one wins.
+    public static func reusable(in drafts: [AgentDraft], projectId: Int64, repoId: Int64) -> AgentDraft? {
+        drafts.last { $0.projectId == projectId && $0.repoId == repoId && $0.trimmedName.isEmpty && !$0.isStarting }
+    }
 }
 
 /// Starts a new main agent from its first message: a worktree on a free `kestrel/<naam>` branch from the chosen base,
