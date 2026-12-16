@@ -4,6 +4,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.19.1] - Achtergrondcommando's alleen zolang ze lopen
+
+- Een commando dat Claude op de achtergrond draait, zoals een lange testrun, staat in de zijbalk en onder *Zijn
+  agents* alleen nog zolang het loopt. Is het klaar, dan verdwijnt het uit de boom en telt het niet meer mee bij
+  *klaar* of *en nog … eerdere hulpagents*: het is geen hulpagent. Voorheen kwam er bij elke testrun een rij bij en
+  bleven de laatste vijf staan. Het commando zelf staat nog in het gesprek van de agent.
+
 ## [0.19.0] - De Claude-tab leest zoals de CLI
 
 - De *Claude*-tab leest nu zoals de `claude`-CLI. Een wijziging staat als *Update(src/a.ts)* met daaronder "3 regels
