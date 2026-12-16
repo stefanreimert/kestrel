@@ -328,12 +328,17 @@ private struct TreeBuilder {
     // MARK: Helpers
 
     /// The helpers of a session, each with its own helpers under it. Of the finished ones the main agent started,
-    /// only the latest few, unless a filter or search could need them.
+    /// only the latest few, unless a filter or search could need them. A background command shows only while it
+    /// runs: once it ends there is nothing left to look at in the tree, and it is no helper to count (Besluiten,
+    /// *Achtergrondcommando's in de boom*). Its run stays saved, and the call stays in the agent's conversation.
     func helperRows(sessionId: Int64, depth: Int) -> [Branch] {
         guard let tree = helpers[sessionId], !tree.isEmpty else { return [] }
         let requests = helperRequests[sessionId] ?? [:]
+        func shown(_ nodes: [SubagentNode]) -> [SubagentNode] {
+            nodes.filter { $0.kind != .command || $0.isRunning }
+        }
         func branch(_ helper: SubagentNode, depth: Int) -> Branch {
-            let children = tree.children(of: helper.id).map { branch($0, depth: depth + 1) }
+            let children = shown(tree.children(of: helper.id)).map { branch($0, depth: depth + 1) }
             let request = requests[helper.id]
             let state = helper.state(waiting: request != nil)
             let below = children.reduce(TreeCounts()) { $0 + own($1.row) + $1.row.below }
@@ -348,7 +353,7 @@ private struct TreeBuilder {
             mark(result)
             return result
         }
-        var top = tree.children(of: nil).map { branch($0, depth: depth) }
+        var top = shown(tree.children(of: nil)).map { branch($0, depth: depth) }
         guard !options.isFiltering, !options.hideDone else { return top }
         let finished = top.filter { !$0.row.state.isOpenWork && $0.row.below.busy + $0.row.below.waiting == 0 }
         let dropped = Set(finished.dropLast(MainTree.keepFinishedHelpers).map(\.row.id))
