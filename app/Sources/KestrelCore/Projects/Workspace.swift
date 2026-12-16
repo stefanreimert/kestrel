@@ -221,6 +221,25 @@ public struct Workspace: Sendable {
         projects.first { $0.project.id == id }
     }
 
+    /// The repos of a project by name, as `AppDatabase.repos(projectId:)` lists them: the order of the headings in
+    /// the tree.
+    public func repos(of branch: ProjectBranch) -> [Repo] {
+        snapshot.repos.filter { branch.repoIds.contains($0.id ?? -1) }.sorted {
+            switch $0.name.caseInsensitiveCompare($1.name) {
+            case .orderedAscending: true
+            case .orderedDescending: false
+            case .orderedSame: ($0.id ?? 0) < ($1.id ?? 0)
+            }
+        }
+    }
+
+    /// The repo to name beside the project, e.g. "Omzetting › monorepo": only in a project with more repos
+    /// (Besluiten, *Repo's in de boom*).
+    public func repoToShow(_ repoId: Int64?, projectId: Int64?) -> Repo? {
+        guard let branch = project(projectId), branch.repoIds.count > 1 else { return nil }
+        return snapshot.repos.first { $0.id == repoId && repoId != nil }
+    }
+
     /// Every node.
     public var allNodes: [AgentNode] { projects.flatMap(\.nodes) }
 

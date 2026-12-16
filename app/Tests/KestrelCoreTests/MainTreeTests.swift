@@ -347,6 +347,93 @@ struct MainTreeTests {
         // The filter still counts within it.
         #expect(self.tree(TreeOptions(filter: .busy, query: "dagboek")).projects.first?.rows.isEmpty == true)
     }
+
+    // MARK: Repos (Besluiten, *Repo's in de boom*)
+
+    func repo(_ id: Int64, _ name: String) -> Repo {
+        Repo(id: id, name: name, path: "/tmp/\(id)", remote: nil, defaultBranch: "main", worktreeRoot: "/tmp/wt",
+             portRangeStart: 3000, portRangeEnd: 3100)
+    }
+
+    /// Kasboek gets two more repos: Api with one agent, and leeg without agents.
+    func moreRepos() -> WorkspaceSnapshot {
+        var s = snapshot()
+        s.repos += [repo(3, "Api"), repo(4, "leeg")]
+        s.projectOfRepo[3] = 1
+        s.projectOfRepo[4] = 1
+        s.worktrees.append(worktree(30, repo: 3, name: "Endpoint", minutes: 3))
+        s.sessions.append(session(30, worktree: 30, status: .running, minutes: 3))
+        return s
+    }
+
+    func groups(_ tree: MainTree, project: Int = 1) -> [String: [String]] {
+        Dictionary(uniqueKeysWithValues: tree.projects[project].groups.map { group in
+            (group.repo?.name ?? "", group.rows.map { String(repeating: "  ", count: $0.depth) + $0.title })
+        })
+    }
+
+    @Test func aProjectWithMoreReposHasAHeadingPerRepo() {
+        let tree = MainTree(workspace: Workspace(moreRepos()), helpers: helpers)
+        let kasboek = tree.projects[1]
+        #expect(kasboek.showsRepos)
+        // By name, whatever the case; a repo without agents keeps its heading.
+        #expect(kasboek.groups.map { $0.repo?.name } == ["Api", "kasboek", "leeg"])
+        #expect(groups(tree)["Api"] == ["Endpoint"])
+        // Delegated agents and helpers stay under their main agent.
+        #expect(groups(tree)["kasboek"] == ["Oud", "Valuta", "  Koersen", "    API-limieten", "    Testdata", "  Euro", "Export"])
+        #expect(groups(tree)["leeg"] == [])
+        // ↑↓ go through the repos in that order.
+        #expect(kasboek.rows.map(\.title).prefix(3) == ["Endpoint", "Oud", "Valuta"])
+        #expect(tree.parent(of: "feature-11")?.title == "Valuta")
+        #expect(kasboek.counts.busy == 3)
+    }
+
+    @Test func aProjectWithOneRepoHasNoHeading() {
+        let tree = MainTree(workspace: Workspace(moreRepos()), helpers: helpers)
+        let dagboek = tree.projects[0]
+        #expect(!dagboek.showsRepos)
+        #expect(dagboek.groups.count == 1)
+        #expect(dagboek.rows.map(\.title) == ["iOS"])
+    }
+
+    @Test func aFilterOrSearchHidesReposWithoutRows() {
+        let waiting = MainTree(workspace: Workspace(moreRepos()), helpers: helpers, options: TreeOptions(filter: .waiting))
+        #expect(waiting.projects[1].groups.map { $0.repo?.name } == ["kasboek"])
+        let search = MainTree(workspace: Workspace(moreRepos()), helpers: helpers, options: TreeOptions(query: "endpoint"))
+        #expect(search.projects.map(\.project.name) == ["Kasboek"])
+        #expect(search.projects[0].groups.map { $0.repo?.name } == ["Api"])
+        // Nothing in Kasboek waits once Euro's question is gone: no headings, so the project says nothing matches.
+        var quiet = moreRepos()
+        quiet.requests = []
+        quiet.sessions = quiet.sessions.map { var session = $0; if session.id == 3 { session.status = .idle }; return session }
+        let none = MainTree(workspace: Workspace(quiet), helpers: helpers, options: TreeOptions(filter: .waiting))
+        #expect(none.projects[1].project.name == "Kasboek")
+        #expect(none.projects[1].groups.isEmpty)
+        #expect(!none.projects[1].showsRepos)
+        // *Klaar verbergen* is no filter: the empty repo keeps its heading and plus.
+        let hidden = MainTree(workspace: Workspace(moreRepos()), helpers: helpers, options: TreeOptions(hideDone: true))
+        #expect(hidden.projects[1].groups.map { $0.repo?.name } == ["Api", "kasboek", "leeg"])
+    }
+
+    @Test func aNewAgentStandsUnderItsRepo() throws {
+        var s = moreRepos()
+        var draft = AgentDraft(projectId: 1, repoId: 4, model: .sonnet, createdAt: at(20))
+        s.drafts = [draft]
+        #expect(groups(MainTree(workspace: Workspace(s), helpers: [:]))["leeg"] == ["Nieuwe agent"])
+        // Choosing another repo in *in ‹repo›* moves it there, on top.
+        draft.repoId = 3
+        s.drafts = [draft]
+        let moved = MainTree(workspace: Workspace(s), helpers: [:])
+        #expect(groups(moved)["Api"] == ["Nieuwe agent", "Endpoint"])
+        #expect(groups(moved)["leeg"] == [])
+    }
+
+    @Test func theRepoIsNamedBesideTheProjectOnlyWithMoreRepos() {
+        let workspace = Workspace(moreRepos())
+        #expect(workspace.repoToShow(3, projectId: 1)?.name == "Api")
+        #expect(workspace.repoToShow(2, projectId: 2) == nil)
+        #expect(workspace.repoToShow(nil, projectId: 1) == nil)
+    }
 }
 
 /// The menu bar panel's lists (Menubalk.html), from the same tree.

@@ -118,15 +118,31 @@ public struct TreeRow: Identifiable, Sendable, Equatable {
     }
 }
 
-/// A project in the tree: its rows as they show now, and what goes on in it.
+/// The agents of one repo under its heading, in a project with more repos; in a project with one repo the only
+/// group, without a heading (Besluiten, *Repo's in de boom*).
+public struct RepoGroup: Identifiable, Sendable {
+    /// Nil when the project has one repo: then there is no heading.
+    public var repo: Repo?
+    public var rows: [TreeRow]
+
+    public var id: String { repo?.id.map { "repo-\($0)" } ?? "repo" }
+}
+
+/// A project in the tree: its rows as they show now, per repo, and what goes on in it.
 public struct ProjectTree: Identifiable, Sendable {
     public var branch: ProjectBranch
-    public var rows: [TreeRow]
+    /// One per repo in a project with more repos, also for a repo without agents unless a filter or search hides
+    /// rows; one without a heading in a project with one repo.
+    public var groups: [RepoGroup]
     /// Every agent of the project, with the helpers; not filtered.
     public var counts: TreeCounts
 
     public var id: Int64 { branch.id }
     public var project: Project { branch.project }
+    /// Every row in view, top to bottom.
+    public var rows: [TreeRow] { groups.flatMap(\.rows) }
+    /// The project shows a heading per repo.
+    public var showsRepos: Bool { groups.contains { $0.repo != nil } }
 }
 
 /// The left column of the main screen (spec, *Het hoofdscherm*; Prototype.html): per project the tree of main
@@ -209,11 +225,18 @@ private struct TreeBuilder {
         let projectMatches = !query.isEmpty && SearchIndex.normalize(branch.project.name).contains(query)
         let roots = agentBranches(branch.nodes)
         let counts = roots.reduce(TreeCounts()) { $0 + own($1.row) + $1.row.below }
-        var rows: [TreeRow] = []
-        for root in roots { flatten(root, projectMatches: projectMatches, into: &rows) }
+        let repos = workspace.repos(of: branch)
+        var groups = repos.count > 1 ? repos.map { RepoGroup(repo: $0, rows: []) } : [RepoGroup(repo: nil, rows: [])]
+        for root in roots {
+            // A delegated agent shares its main agent's repo, so a root takes everything under it along.
+            let index = groups.firstIndex { $0.repo?.id == root.row.node?.repoId } ?? 0
+            flatten(root, projectMatches: projectMatches, into: &groups[index].rows)
+        }
         // A search that matches nothing in a project leaves the project out.
-        if !query.isEmpty, !projectMatches, rows.isEmpty { return nil }
-        return ProjectTree(branch: branch, rows: rows, counts: counts)
+        if !query.isEmpty, !projectMatches, groups.allSatisfy(\.rows.isEmpty) { return nil }
+        // A filter or search hides the repos without a row; otherwise their heading stays, with its plus.
+        if options.isFiltering, repos.count > 1 { groups.removeAll { $0.rows.isEmpty } }
+        return ProjectTree(branch: branch, groups: groups, counts: counts)
     }
 
     // MARK: Agents
