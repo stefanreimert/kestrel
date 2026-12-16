@@ -7,19 +7,22 @@ public struct ToolCall: Sendable, Equatable {
     public var input: JSONValue
     public var result: String?
     public var isError: Bool
+    /// What the CLI told besides the result text: the change of an edit (`ToolDetails`).
+    public var details: ToolDetails?
     /// When the call and its result came in; only for live events, not for a conversation read from a transcript.
     public var startedAt: Date?
     public var finishedAt: Date?
 
     public init(
-        id: String, name: String, input: JSONValue, result: String? = nil, isError: Bool = false, startedAt: Date? = nil,
-        finishedAt: Date? = nil
+        id: String, name: String, input: JSONValue, result: String? = nil, isError: Bool = false,
+        details: ToolDetails? = nil, startedAt: Date? = nil, finishedAt: Date? = nil
     ) {
         self.id = id
         self.name = name
         self.input = input
         self.result = result
         self.isError = isError
+        self.details = details
         self.startedAt = startedAt
         self.finishedAt = finishedAt
     }
@@ -93,6 +96,14 @@ public struct ConversationItem: Identifiable, Sendable, Equatable {
 /// The conversation of one session, built from the transcript and live stream events.
 ///
 /// Subagent messages (`parent_tool_use_id`) and synthetic messages stay out; they are in the logs.
+extension ConversationItem {
+    /// The step, when this item is one.
+    public var toolCall: ToolCall? {
+        if case .tool(let call) = kind { return call }
+        return nil
+    }
+}
+
 public struct Conversation: Sendable, Equatable {
     public private(set) var items: [ConversationItem] = []
     /// Claude's own task list, as its task tools built it up in this conversation.
@@ -162,12 +173,14 @@ public struct Conversation: Sendable, Equatable {
         case .assistant(let blocks, _, let parent, let model, _):
             guard parent == nil, model != "<synthetic>" else { return }
             for block in blocks { addAssistant(block, at: now) }
-        case .user(let blocks, let isReplay, let parent):
+        case .user(let blocks, let isReplay, let parent, let details):
             guard parent == nil, !isReplay else { return }
+            // The details belong to the one result of the message; with more there is no telling whose they are.
+            let single = blocks.count { if case .toolResult = $0 { true } else { false } } == 1
             for block in blocks {
                 switch block {
                 case .toolResult(let id, let content, let isError):
-                    attachResult(id, content, isError, at: now)
+                    attachResult(id, content, isError, details: single ? details : nil, at: now)
                 case .text(let text) where text.hasPrefix(Self.interruptMarker):
                     addInterrupted()
                 default:
@@ -211,10 +224,11 @@ public struct Conversation: Sendable, Equatable {
             case .user:
                 // Images come before the text they belong to (NOTES, "Afbeeldingen en bestanden in een bericht").
                 var images: [PromptImage] = []
+                let single = entry.blocks.count { if case .toolResult = $0 { true } else { false } } == 1
                 for block in entry.blocks {
                     switch block {
                     case .toolResult(let id, let content, let isError):
-                        conversation.attachResult(id, content, isError)
+                        conversation.attachResult(id, content, isError, details: single ? entry.details : nil)
                     case .text(let text) where text.hasPrefix(interruptMarker):
                         conversation.addInterrupted()
                     case .text(let text):
@@ -262,10 +276,12 @@ public struct Conversation: Sendable, Equatable {
         }
     }
 
-    private mutating func attachResult(_ id: String, _ content: String, _ isError: Bool, at now: Date? = nil) {
+    private mutating func attachResult(_ id: String, _ content: String, _ isError: Bool, details: ToolDetails? = nil,
+                                       at now: Date? = nil) {
         guard let index = toolIndex[id], case .tool(var call) = items[index].kind else { return }
         call.result = content
         call.isError = isError
+        call.details = details
         call.finishedAt = now
         items[index].kind = .tool(call)
         tasks.apply(call)

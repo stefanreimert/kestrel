@@ -80,7 +80,7 @@ public struct SessionLog: Sendable, Equatable {
     /// Adds a line from stdout.
     public mutating func add(_ event: StreamEvent, json: JSONValue?, at time: Date = Date()) {
         let subagent = switch event {
-        case .assistant(_, _, let parent, _, _), .user(_, _, let parent): parent != nil
+        case .assistant(_, _, let parent, _, _), .user(_, _, let parent, _): parent != nil
         case .task, .backgroundTasks: true
         default: false
         }
@@ -129,7 +129,7 @@ public struct SessionLog: Sendable, Equatable {
                 default: nil
                 }
             }
-        case .user(let blocks, let isReplay, _):
+        case .user(let blocks, let isReplay, _, _):
             return blocks.compactMap { block in
                 switch block {
                 case .toolResult(_, let content, let isError):

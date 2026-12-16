@@ -13,6 +13,8 @@ public struct TranscriptEntry: Sendable, Equatable {
     public var isSynthetic: Bool
     /// Context the CLI adds that the user did not type.
     public var isMeta: Bool
+    /// What the CLI told about a tool result besides its text (`toolUseResult`).
+    public var details: ToolDetails? = nil
 }
 
 /// Reads the transcripts Claude Code keeps in `~/.claude/projects/` (NOTES, "Hervatten"). Read-only.
@@ -74,7 +76,8 @@ public enum TranscriptReader {
                 blocks: ContentBlock.blocks(of: message["content"]),
                 timestamp: json["timestamp"]?.string.flatMap(parseDate),
                 isSynthetic: message["model"]?.string == "<synthetic>",
-                isMeta: json["isMeta"]?.bool == true)
+                isMeta: json["isMeta"]?.bool == true,
+                details: ToolDetails(json["toolUseResult"]))
         }
     }
 

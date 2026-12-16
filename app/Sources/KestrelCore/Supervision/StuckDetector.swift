@@ -39,7 +39,7 @@ public struct StuckDetector: Sendable {
                 calls[id] = (parent, name, Self.describe(name: name, input: input))
             }
             return nil
-        case .user(let blocks, let isReplay, _):
+        case .user(let blocks, let isReplay, _, _):
             guard !isReplay else { return nil }
             var found: Stuck?
             for case .toolResult(let id, let content, let isError) in blocks {

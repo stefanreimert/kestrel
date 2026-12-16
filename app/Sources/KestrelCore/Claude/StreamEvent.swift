@@ -251,7 +251,8 @@ public enum StreamEvent: Sendable, Equatable {
     case system(subtype: String)
     /// `messageId` is the API message: the CLI sends one event per content block, each with the same usage.
     case assistant(blocks: [ContentBlock], usage: TokenUsage?, parentToolUseId: String?, model: String?, messageId: String?)
-    case user(blocks: [ContentBlock], isReplay: Bool, parentToolUseId: String?)
+    /// `details` is what the CLI tells about a tool result besides its text (`tool_use_result`).
+    case user(blocks: [ContentBlock], isReplay: Bool, parentToolUseId: String?, details: ToolDetails? = nil)
     case rateLimit(RateLimitInfo)
     case result(ResultInfo)
     case controlResponse(requestId: String?, success: Bool, error: String?)
@@ -282,7 +283,8 @@ public enum StreamEvent: Sendable, Equatable {
         case "user":
             return .user(blocks: ContentBlock.blocks(of: json["message"]?["content"]),
                          isReplay: json["isReplay"]?.bool ?? false,
-                         parentToolUseId: json["parent_tool_use_id"]?.string)
+                         parentToolUseId: json["parent_tool_use_id"]?.string,
+                         details: ToolDetails(json["tool_use_result"]))
         case "rate_limit_event":
             return .rateLimit(decodeRateLimit(json["rate_limit_info"] ?? .null))
         case "result":
