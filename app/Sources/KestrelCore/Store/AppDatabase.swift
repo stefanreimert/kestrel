@@ -97,6 +97,13 @@ public final class AppDatabase: Sendable {
                 t.column("decidedAt", .datetime)
             }
         }
+        // Updating with main only by your choice, by merge or rebase per repo (Besluiten, *Bijwerken met main*).
+        // `repo.autoUpdate` stays unused.
+        migrator.registerMigration("v14") { db in
+            try db.alter(table: "repo") { t in
+                t.add(column: "updateMethod", .text).notNull().defaults(to: UpdateMethod.merge.rawValue)
+            }
+        }
         return migrator
     }
 }

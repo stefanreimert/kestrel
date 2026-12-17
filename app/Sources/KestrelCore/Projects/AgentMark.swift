@@ -7,6 +7,8 @@ public struct AgentMark: Sendable, Hashable, Identifiable {
     public enum Kind: String, Sendable {
         /// The branch conflicts with the base branch or with another agent's work.
         case conflict
+        /// The base branch moved on and changed files of this agent's work (information: updating is your choice).
+        case baseMoved
         case stuck, overlap, contextFull, quiet
     }
 
@@ -26,8 +28,8 @@ public struct AgentMark: Sendable, Hashable, Identifiable {
 }
 
 public enum AgentMarks {
-    /// The marks per worktree id: conflicts from the checks (`signals`) and Toezicht's open signals
-    /// (`supervision`). Orange ones first.
+    /// The marks per worktree id: conflicts and a base branch that touches its work, from the checks (`signals`), and
+    /// Toezicht's open signals (`supervision`). Orange ones first.
     public static func marks(signals: [RepoSignals], supervision: [SignalRecord], worktrees: [Worktree],
                              sessions: [Session]) -> [Int64: [AgentMark]] {
         let names = Dictionary(worktrees.compactMap { w in w.id.map { ($0, w.name.isEmpty ? w.branch : w.name) } },
@@ -39,6 +41,14 @@ public enum AgentMarks {
                 let text = count == 1 ? localized("Conflict met \(repo.baseName) in 1 bestand")
                     : localized("Conflict met \(repo.baseName) in \(count) bestanden")
                 marks[worktree.worktreeId, default: []].append(AgentMark(kind: .conflict, tone: .warn, text: text))
+            }
+            // Behind and touching its files, without a conflict: blue, for information (Besluiten, *Signalen bij de agent*).
+            for worktree in repo.worktrees where worktree.baseConflicts.isEmpty && !worktree.baseTouches.isEmpty {
+                let files = worktree.baseTouches
+                let list = files.count > 2 ? files.prefix(2).joined(separator: ", ") + localized(" en nog \(files.count - 2)")
+                    : files.joined(separator: ", ")
+                marks[worktree.worktreeId, default: []].append(
+                    AgentMark(kind: .baseMoved, tone: .info, text: localized("\(repo.baseName) raakt \(list)")))
             }
             for pair in repo.overlaps where !pair.conflicts.isEmpty {
                 for id in [pair.first, pair.second] {

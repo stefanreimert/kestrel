@@ -11,7 +11,9 @@ public struct AgentEventRecord: Codable, Hashable, Sendable, Identifiable, Fetch
         case turnDone
         /// One of his agents stopped with an error.
         case failed
-        /// The base branch moved on.
+        /// Kestrel brought the branch up to date with the base branch because you chose it. Stored as told
+        /// (`deliveredAt` set): only *Wat er gebeurde* shows it. Before `v0.23.0`: the base branch moved on, told to
+        /// the main agent.
         case mainChanged
         /// His branch or one of his agents' branches collides with another.
         case conflict

@@ -120,7 +120,7 @@ import Testing
         await h.manager.shutdown()
     }
 
-    @Test func conflictsReachTheMainAgentOfEachSideOnce() async throws {
+    @Test func conflictsBetweenWorktreesReachTheMainAgentOfEachSideOnce() async throws {
         let h = try await SessionHarness(fixture: basic, worktreeCount: 2)
         let events = events(h)
         let (main, otherMain) = (h.worktrees[0], h.worktrees[1])
@@ -137,41 +137,12 @@ import Testing
         events.conflict(.pair(tests.id!, docs.id!), signals: signals)
         events.conflict(.pair(main.id!, otherMain.id!), signals: signals)
 
+        // A conflict with main is not told (Besluiten, *Conflictmeldingen per hoofdagent*).
         #expect(try texts(h, main.id!) == [
-            "Agent tests (feat-0-tests) botst met main in a.swift.",
             "Agent tests (feat-0-tests) botst met agent docs (feat-0-docs) in b.swift.",
             "Jouw branch (feat-0) botst met feat-1 in c.swift.",
         ])
         #expect(try texts(h, otherMain.id!) == ["Jouw branch (feat-1) botst met feat-0 in c.swift."])
-    }
-
-    @Test func aNewMainIsToldOnlyWhenItTouchesTheirWork() async throws {
-        let h = try await SessionHarness(fixture: basic, worktreeCount: 2)
-        let events = events(h)
-        let (main, otherMain) = (h.worktrees[0], h.worktrees[1])
-        let tests = try child("tests", of: main, in: h)
-        let repo = try #require(try h.database.repo(id: main.repoId))
-        let from = try await TestTools.gitService.headCommit(repo.url)
-        for file in ["shared.swift", "elsewhere.swift"] {
-            try "\(file)\n".write(to: repo.url.appendingPathComponent(file), atomically: true, encoding: .utf8)
-            try await TestTools.git(["add", "-A"], in: repo.url)
-            try await TestTools.git(["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", file],
-                                    in: repo.url)
-        }
-        let to = try await TestTools.gitService.headCommit(repo.url)
-        var signals = RepoSignals(repoId: repo.id!, base: "origin/main")
-        signals.worktrees = [
-            WorktreeSignals(worktreeId: main.id!, branch: main.branch, files: [ChangedFile(path: "own.swift", additions: 1, deletions: 0)]),
-            WorktreeSignals(worktreeId: tests.id!, branch: tests.branch, files: [ChangedFile(path: "shared.swift", additions: 1, deletions: 0)]),
-            WorktreeSignals(worktreeId: otherMain.id!, branch: otherMain.branch, files: [ChangedFile(path: "untouched.swift", additions: 1, deletions: 0)]),
-        ]
-
-        await events.baseMoved(repo: repo, from: from, to: to, signals: signals)
-
-        #expect(try texts(h, main.id!) == [
-            "main heeft 2 nieuwe commits die bestanden raken waar aan gewerkt wordt. agent tests (feat-0-tests): shared.swift. Werk bij wanneer het jou uitkomt.",
-        ])
-        #expect(try texts(h, otherMain.id!).isEmpty)
     }
 
     @Test func ciAndAMergedPullRequestAreForTheMainAgentOnly() async throws {
@@ -192,6 +163,5 @@ import Testing
         events.flush()
         #expect(try h.database.undeliveredAgentEvents().isEmpty)
         #expect(messages(h).isEmpty)
-        #expect(AgentEvents.list(["a", "b", "c", "d", "e", "f", "g"]) == "a, b, c, d, e en nog 2")
     }
 }

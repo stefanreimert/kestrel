@@ -48,9 +48,11 @@ struct AgentMarkTests {
     @Test func conflictsAndOpenSignalsBecomeMarksOrangeFirst() {
         let worktrees = [worktree(1, name: "Valuta"), worktree(2, name: "Export"), worktree(3, name: "Rustig")]
         let signals = RepoSignals(repoId: 1, base: "origin/main", worktrees: [
-            WorktreeSignals(worktreeId: 1, branch: "kestrel/valuta", baseConflicts: ["a.ts", "b.ts"]),
+            // A conflict says enough: no blue mark for the files main touches.
+            WorktreeSignals(worktreeId: 1, branch: "kestrel/valuta", behind: 1, baseTouches: ["a.ts"], baseConflicts: ["a.ts", "b.ts"]),
             WorktreeSignals(worktreeId: 2, branch: "kestrel/export", behind: 3),
             WorktreeSignals(worktreeId: 3, branch: "kestrel/rustig"),
+            WorktreeSignals(worktreeId: 4, branch: "kestrel/achter", behind: 2, baseTouches: ["e.ts", "f.ts", "g.ts"]),
         ], overlaps: [
             WorktreeOverlap(first: 1, second: 2, files: ["c.ts"], conflicts: ["c.ts"]),
             // The same files without a conflict is no mark.
@@ -68,6 +70,7 @@ struct AgentMarkTests {
         #expect(marks[2]?.map(\.text) == ["Botst met Valuta in 1 bestand", "Gepauzeerd: npm test", "Context 92%: Export"])
         #expect(marks[2]?.map(\.tone) == [.warn, .warn, .info])
         #expect(marks[3] == nil)
+        #expect(marks[4] == [AgentMark(kind: .baseMoved, tone: .info, text: "main raakt e.ts, f.ts en nog 1")])
     }
 
     @Test func aCollisionBetweenMainAgentsMarksBoth() {

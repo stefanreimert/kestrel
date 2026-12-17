@@ -1,8 +1,9 @@
 import Foundation
 
 /// Wakes a main agent when something happens to him or his agents (spec, *Hoofdagent en uitbestede agents*, step 3):
-/// a turn of one of his agents ends, an agent is on *Fout*, main moved on and touches their work, a conflict, red
-/// CI, his pull request was merged. Every event is stored first (`AgentEventRecord`), so nothing is lost when the
+/// a turn of one of his agents ends, an agent is on *Fout*, a conflict between worktrees, red CI, his pull request
+/// was merged. Not about main: updating with it is your choice, so he hears nothing of it (Besluiten, *Bijwerken
+/// met main*). Every event is stored first (`AgentEventRecord`), so nothing is lost when the
 /// app quits. Events close together become one message: it goes `delay` after the last one, and not while the
 /// subscription limit is reached. *Wacht op jou* is for the user and is not passed on.
 @MainActor
@@ -54,46 +55,16 @@ public final class AgentEvents {
         }
     }
 
-    /// A new conflict (`SignalMonitor.onNewConflict`): told to the main agent of each worktree in it, once.
+    /// A new conflict between worktrees (`SignalMonitor.onNewConflict`): told to the main agent of each worktree in it,
+    /// once. A conflict with main is not told: it shows beside the agent and in the tree.
     public func conflict(_ key: ConflictKey, signals: RepoSignals) {
-        switch key {
-        case .base(let worktreeId):
-            guard let worktree = try? database.worktree(id: worktreeId), let main = mainAgent(of: worktree) else { return }
-            let files = signals.worktree(worktreeId)?.baseConflicts.joined(separator: ", ") ?? ""
-            record(.conflict, localized("\(describe(worktree, for: main).capitalizedFirst) botst met \(signals.baseName) in \(files)."), for: main.id!)
-        case .pair(let first, let second):
-            guard let a = try? database.worktree(id: first), let b = try? database.worktree(id: second) else { return }
-            let files = signals.overlaps.first { $0.first == first && $0.second == second }?.conflicts.joined(separator: ", ") ?? ""
-            var told: Set<Int64> = []
-            for (worktree, other) in [(a, b), (b, a)] {
-                guard let main = mainAgent(of: worktree), told.insert(main.id!).inserted else { continue }
-                record(.conflict, localized("\(describe(worktree, for: main).capitalizedFirst) botst met \(describe(other, for: main)) in \(files)."), for: main.id!)
-            }
-        }
-    }
-
-    /// The base branch moved on (`SignalMonitor.onBaseMoved`): a main agent hears it when the new commits change
-    /// files that he or one of his agents changes. He decides himself when to update.
-    public func baseMoved(repo: Repo, from: String, to: String, signals: RepoSignals) async {
-        guard let changed = try? await git.changedFiles(base: from, commit: to, in: repo.url) else { return }
-        let touched = Set(changed.map(\.path))
-        guard !touched.isEmpty else { return }
-        let commits = (try? await git.commitCount(from: from, to: to, in: repo.url)) ?? nil
-        let worktrees = ((try? database.worktrees(repoId: repo.id ?? -1)) ?? []).filter { $0.status != .removed }
-        for main in worktrees where main.parentWorktreeId == nil {
-            guard let mainId = main.id else { continue }
-            let team = [main] + worktrees.filter { $0.parentWorktreeId == mainId }
-            let parts: [String] = team.compactMap { worktree in
-                guard let id = worktree.id, let paths = signals.worktree(id)?.paths else { return nil }
-                let shared = paths.intersection(touched).sorted()
-                guard !shared.isEmpty else { return nil }
-                return "\(describe(worktree, for: main)): \(Self.list(shared))"
-            }
-            guard !parts.isEmpty else { continue }
-            let what = commits == 1
-                ? localized("\(signals.baseName) heeft 1 nieuwe commit")
-                : localized("\(signals.baseName) heeft \(commits ?? 0) nieuwe commits")
-            record(.mainChanged, localized("\(what) die bestanden raken waar aan gewerkt wordt. \(parts.joined(separator: "; ")). Werk bij wanneer het jou uitkomt."), for: mainId)
+        guard case .pair(let first, let second) = key,
+              let a = try? database.worktree(id: first), let b = try? database.worktree(id: second) else { return }
+        let files = signals.overlaps.first { $0.first == first && $0.second == second }?.conflicts.joined(separator: ", ") ?? ""
+        var told: Set<Int64> = []
+        for (worktree, other) in [(a, b), (b, a)] {
+            guard let main = mainAgent(of: worktree), told.insert(main.id!).inserted else { continue }
+            record(.conflict, localized("\(describe(worktree, for: main).capitalizedFirst) botst met \(describe(other, for: main)) in \(files)."), for: main.id!)
         }
     }
 
@@ -178,11 +149,6 @@ public final class AgentEvents {
         return worktree.branch
     }
 
-    /// At most 5 files, then how many more.
-    static func list(_ files: [String]) -> String {
-        guard files.count > 5 else { return files.joined(separator: ", ") }
-        return files.prefix(5).joined(separator: ", ") + localized(" en nog \(files.count - 5)")
-    }
 }
 
 private extension String {

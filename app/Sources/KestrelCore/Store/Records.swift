@@ -65,6 +65,21 @@ public enum ThemeChoice: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 }
 
+/// How a branch takes in the base branch (Besluiten, *Bijwerken met main* and *Rebase*).
+public enum UpdateMethod: String, Codable, Sendable, CaseIterable {
+    /// `git merge`: a merge commit, the branch's own commits stay as they are.
+    case merge
+    /// `git rebase`: the branch's commits on top of the base, rewritten.
+    case rebase
+
+    public var label: String {
+        switch self {
+        case .merge: localized("Merge")
+        case .rebase: localized("Rebase")
+        }
+    }
+}
+
 /// A linked git repository.
 public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public var id: Int64?
@@ -91,8 +106,10 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
     public var createdAt: Date
     /// Command for the dev server tab in the terminal, e.g. `npm run dev`; gets `PORT`. Empty: no such tab.
     public var devCommand: String = ""
-    /// Merge the base branch into worktrees by itself when that goes without a conflict (phase 5). Off by default.
-    public var autoUpdate: Bool = false
+    /// How *Bijwerken met main* brings a branch up to date, unless you pick the other way (Besluiten, *Bijwerken met
+    /// main*). The column `autoUpdate` of the time Kestrel did it by itself stays unused, so an older Kestrel can
+    /// still open the database.
+    public var updateMethod: UpdateMethod = .merge
 
     public static let databaseTableName = "repo"
 

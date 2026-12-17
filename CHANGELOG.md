@@ -4,6 +4,28 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.23.0] - Bijwerken met main op jouw keuze
+
+- Kestrel werkt een branch niet meer vanzelf bij met main en stuurt een agent er geen bericht meer over. Voorheen
+  kreeg een hoofdagent een bericht als main nieuwe commits had die zijn bestanden raakten, of als zijn branch botste
+  met main; dat startte een beurt, en vaak mergede Claude dan meteen. Nu kies jij wanneer.
+- Het blok *Signalen* in de zijkolom van een agent zegt hoeveel commits main verder is, welke van zijn bestanden die
+  raken en of het botst. Eronder staat één knop. Die doet wat je voor de repo hebt gekozen, *Merge main* of *Rebase
+  op main*; het menu van de knop heeft de andere manier en *Laat Claude bijwerken*. Botst het, of is er niet-gecommit
+  werk, dan is de knop *Laat Claude oplossen* of *Laat Claude bijwerken*.
+- Terwijl Claude bezig is, heet de knop *Na deze beurt*. Kestrel onthoudt je keuze en werkt bij zodra de beurt klaar
+  is; *Niet na deze beurt* trekt hem in. Na een herstart kies je opnieuw.
+- Per repo kies je in de repo-instellingen *Merge* of *Rebase*, standaard merge. De oude schakelaar *Worktrees
+  automatisch bijwerken* is weg.
+- Rebase kan alleen bij een hoofdagent zonder uitbestede agents die nog niet zijn samengevoegd: die gingen uit van
+  de commits die een rebase herschrijft. Een uitbestede agent wordt altijd gemerged. Botst een rebase onderweg, dan
+  breekt Kestrel hem af en blijft de branch zoals hij was.
+- Staat een gerebasede branch al op GitHub, dan pusht *Commit en PR…* met `--force-with-lease`, alleen als elke
+  commit op GitHub in herschreven vorm in de branch zit. Staat daar werk dat de branch niet heeft, dan weigert de
+  push zoals voorheen.
+- De regel "Kestrel heeft main in deze branch gemerged" staat in *Wat er gebeurde*, niet meer in het gesprek.
+- Is main verder en raakt het de bestanden van een agent, dan staat er een blauw teken bij hem in de zijbalk.
+
 ## [0.22.0] - Berichten tijdens een beurt
 
 - Stuur je een bericht terwijl een agent bezig is, dan gaat het meteen naar Claude, zoals in de `claude`-CLI. Claude
