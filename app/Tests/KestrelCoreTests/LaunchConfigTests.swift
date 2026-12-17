@@ -49,6 +49,19 @@ import Testing
         #expect(config.environment["PORT"] == nil)
     }
 
+    /// The claude.ai connectors are there from the first turn, at every start and resume, trusted or not (NOTES,
+    /// "claude.ai-connectors"); a value from the surrounding environment does not win.
+    @Test func connectorsLoadBeforeTheFirstTurn() {
+        for resume in [false, true] {
+            for trusted in [false, true] {
+                let config = LaunchConfig.make(claude: claude, worktree: worktree,
+                                               options: .init(sessionId: "abc", resume: resume, model: .opus, mode: .auto, trusted: trusted),
+                                               baseEnvironment: ["HOME": "/Users/user", "MCP_CONNECTION_NONBLOCKING": "1"])
+                #expect(config.environment["MCP_CONNECTION_NONBLOCKING"] == "0")
+            }
+        }
+    }
+
     @Test func subagentsChooseTheirOwnModel() {
         // A CLAUDE_CODE_SUBAGENT_MODEL of the surrounding environment does not reach the child either.
         let config = LaunchConfig.make(claude: claude, worktree: worktree,
