@@ -44,7 +44,9 @@ struct SettingRow: View {
     var body: some View {
         if let isOn {
             Toggle(isOn: isOn) {
-                HStack(spacing: 12) {
+                // On the title's baseline, as the form puts the switch: a centred value and stepper would sit lower
+                // than the switch beside them.
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title)
                         if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
