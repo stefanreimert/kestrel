@@ -4,6 +4,20 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.22.0] - Berichten tijdens een beurt
+
+- Stuur je een bericht terwijl een agent bezig is, dan gaat het meteen naar Claude, zoals in de `claude`-CLI. Claude
+  leest het bij zijn volgende stap, nog in dezelfde beurt. Tot dan staat het onderaan het gesprek met *Claude leest
+  dit bij de volgende stap*. Voorheen wachtte een bericht tot de beurt klaar was.
+- *Nu sturen* onderbreekt wat Claude doet, zodat hij het bericht meteen leest. *Intrekken* haalt het terug naar het
+  invoerveld, met de afbeeldingen, vóór wat je intussen typte.
+- Dit geldt voor wat je zelf stuurt: wat je typt, opmerkingen uit de review, *Fout naar Claude sturen*, *Delen met
+  Claude* uit de terminal, een bericht over een hulpagent en de projectchat. Ook een hoofdagent stuurt zijn
+  berichten aan een agent zo. Berichten van Kestrel zelf, zoals een update over een agent of *Laat Claude
+  bijwerken*, wachten nog op het einde van de beurt.
+- Pauzeer je een agent, dan haalt Kestrel de berichten die nog wachten terug; ze gaan na de pauze alsnog.
+- Kan je `claude` dit nog niet, dan wacht een bericht zoals voorheen op het einde van de beurt.
+
 ## [0.20.0] - Ruimere velden en knoppen
 
 - Kestrel gebruikt op macOS 26 en nieuwer de bediening van dat macOS. Velden, knoppen, keuzemenu's en segmenten zijn
