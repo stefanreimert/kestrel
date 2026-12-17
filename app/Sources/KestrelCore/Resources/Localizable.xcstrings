@@ -6197,6 +6197,36 @@
         }
       }
     },
+    "intrekken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "withdraw"
+          }
+        }
+      }
+    },
+    "intrekken (pauze)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "withdraw (pause)"
+          }
+        }
+      }
+    },
+    "intrekken mislukt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "withdraw failed: %@"
+          }
+        }
+      }
+    },
     "jij" : {
       "localizations" : {
         "en" : {
@@ -6421,6 +6451,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nog geen gesprek"
+          }
+        }
+      }
+    },
+    "nu sturen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "send now"
+          }
+        }
+      }
+    },
+    "nu sturen mislukt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "send now failed: %@"
           }
         }
       }

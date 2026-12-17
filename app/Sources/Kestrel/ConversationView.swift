@@ -18,6 +18,8 @@ struct ConversationView: View {
     var toolRow: ((ToolCall) -> AnyView?)?
     /// What the conversation says while it is empty.
     var emptyText: LocalizedStringKey = "Nog geen berichten."
+    /// A waiting message you took back (*Intrekken*): it goes back to the input field.
+    var onWithdrawn: (UserMessage) -> Void = { _ in }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -58,9 +60,14 @@ struct ConversationView: View {
                     } else if !runtime.turnActive && !runtime.backgroundAgents.isEmpty {
                         BackgroundRow(agents: runtime.backgroundAgents)
                     }
+                    ForEach(runtime.queued) { queued in
+                        let sent = MessageSender.split(queued.message.text)
+                        UserMessageRow(text: sent.body, images: queued.message.images, sender: sent.sender,
+                                       waiting: .nextStep(queued, sessionId: session.id ?? -1, onWithdrawn: onWithdrawn))
+                    }
                     ForEach(Array(runtime.outbox.enumerated()), id: \.offset) { _, message in
                         let sent = MessageSender.split(message.text)
-                        UserMessageRow(text: sent.body, images: message.images, sender: sent.sender, waiting: true)
+                        UserMessageRow(text: sent.body, images: message.images, sender: sent.sender, waiting: .afterTurn)
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
@@ -75,6 +82,7 @@ struct ConversationView: View {
             .onChange(of: runtime.conversation.items.count) { scroll(proxy) }
             .onChange(of: runtime.turnActive) { scroll(proxy) }
             .onChange(of: runtime.pending.count) { scroll(proxy) }
+            .onChange(of: runtime.queued.count) { scroll(proxy) }
             .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
         }
     }
@@ -134,7 +142,15 @@ private struct UserMessageRow: View {
     var images: [PromptImage] = []
     /// You, the agent's main agent, or Kestrel itself.
     var sender: MessageSender = .you
-    var waiting = false
+    /// The message is not with Claude yet.
+    var waiting: Waiting?
+
+    enum Waiting {
+        /// It waits in Kestrel until the turn is over.
+        case afterTurn
+        /// It waits at the CLI, which takes it in at Claude's next step (Besluiten, *Berichten tijdens een beurt*).
+        case nextStep(QueuedMessage, sessionId: Int64, onWithdrawn: (UserMessage) -> Void)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -160,15 +176,20 @@ private struct UserMessageRow: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            if waiting {
+            switch waiting {
+            case .afterTurn?:
                 Label("Wordt verstuurd zodra de beurt klaar is", systemImage: "clock")
                     .font(.caption).foregroundStyle(.secondary)
+            case .nextStep(let queued, let sessionId, let onWithdrawn)?:
+                QueuedMessageLine(queued: queued, sessionId: sessionId, mayWithdraw: sender == .you, onWithdrawn: onWithdrawn)
+            case nil:
+                EmptyView()
             }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
-        .opacity(waiting ? 0.7 : 1)
+        .opacity(waiting == nil ? 1 : 0.75)
         .padding(.top, 4)
     }
 
@@ -641,6 +662,43 @@ private struct BusyRow: View {
     static func clock(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Under a message that waits at the CLI: Claude reads it at its next step, unless you send it now or take it back
+/// (Besluiten, *Berichten tijdens een beurt*). Only your own message goes back to your input field.
+private struct QueuedMessageLine: View {
+    var queued: QueuedMessage
+    var sessionId: Int64
+    var mayWithdraw: Bool
+    var onWithdrawn: (UserMessage) -> Void
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Label("Claude leest dit bij de volgende stap", systemImage: "text.bubble")
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            if queued.isHandled {
+                ProgressView().controlSize(.mini)
+            }
+            Button("Nu sturen") { model.sessions?.sendNow(queued.id, in: sessionId) }
+                .help("Onderbreekt wat Claude doet, zodat hij dit bericht meteen leest")
+            if mayWithdraw {
+                Button("Intrekken", action: withdraw)
+                    .help("Haalt het bericht terug naar het invoerveld, voordat Claude het leest")
+            }
+        }
+        .font(.caption)
+        .controlSize(.small)
+        .disabled(queued.isHandled)
+    }
+
+    private func withdraw() {
+        Task {
+            if let message = await model.sessions?.withdraw(queued.id, from: sessionId) { onWithdrawn(message) }
+        }
     }
 }
 
