@@ -200,6 +200,9 @@ import Testing
         #expect(launch.additionalDirectories == [s.other.url, s.repo.worktreeRootURL, s.other.worktreeRootURL])
         #expect(!launch.usesRepoRules)
         #expect(launch.systemPrompt.contains("extra (\(s.other.path))"))
+        // Separate questions each get a helper agent; the chat only reads, so the line about tasks is not there.
+        #expect(launch.systemPrompt.contains(AgentHost.questionsLine))
+        #expect(!launch.systemPrompt.contains(AgentHost.tasksLine))
         let fetch = PermissionRequest(requestId: "r1", toolName: "WebFetch", input: ["url": "https://example.com"])
         let write = PermissionRequest(requestId: "r2", toolName: "Bash", input: ["command": "touch x"])
         guard case .answer(let allowed, _) = s.host.decide(fetch, sessionId: first.id!),

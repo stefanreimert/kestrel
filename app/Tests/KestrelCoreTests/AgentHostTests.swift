@@ -52,6 +52,9 @@ import Testing
         #expect(mainLaunch.allowedTools == ["mcp__kestrel"] && mainLaunch.mcpServers == ["kestrel"])
         #expect(mainLaunch.tools == nil)
         #expect(mainLaunch.systemPrompt.contains("hoofdagent") && mainLaunch.systemPrompt.contains("feat-0"))
+        // Separate questions and tasks in one message each get a helper agent; its helpers share its worktree.
+        #expect(mainLaunch.systemPrompt.contains(AgentHost.questionsLine))
+        #expect(mainLaunch.systemPrompt.contains(AgentHost.tasksLine))
 
         s.h.manager.release(s.sessionId)
         try await s.h.wait("main agent ran") { s.h.status(s.sessionId) == .idle }
@@ -68,6 +71,8 @@ import Testing
         let childArgs = try #require(s.h.launches.last)
         #expect(!childArgs.contains("mcp__kestrel"))
         #expect(childArgs.contains("--append-system-prompt Je bent een uitbestede agent in Kestrel"))
+        // A delegated agent gets one task from its main agent, already split: no line about separate questions.
+        #expect(!childArgs.contains("losse vragen") && !childArgs.contains("Losse taken"))
         #expect(s.h.sentLines.filter { $0.contains(#""subtype":"initialize""#) }.count == 1)
 
         // A delegated agent cannot use the tools.
