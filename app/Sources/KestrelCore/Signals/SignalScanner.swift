@@ -62,7 +62,8 @@ public struct SignalScanner: Sendable {
         return signals
     }
 
-    /// One worktree: its snapshot, changed files, how far behind it is and whether merging the base would conflict.
+    /// One worktree: its snapshot, changed files, how far behind and ahead it is, which of its files the base changed
+    /// since, and whether merging the base would conflict.
     private func read(_ worktree: Worktree, base: String, repo: URL) async throws -> (WorktreeSignals, String) {
         guard let head = try await git.commit("HEAD", in: worktree.url),
               let snapshot = try await git.snapshot(worktree.url) else {
@@ -70,11 +71,19 @@ public struct SignalScanner: Sendable {
         }
         let files = try await git.changedFiles(base: base, commit: snapshot, in: worktree.url)
         let behind = try await git.behind(branch: head, base: base, in: worktree.url)
-        // Not behind: the base is already in the branch, so merging it cannot conflict.
-        let conflicts = behind > 0 ? try await git.mergeTree(base: base, branch: snapshot, in: repo).conflictedFiles : []
+        let ahead = try await git.ahead(branch: head, base: base, in: worktree.url)
+        var touches: [String] = []
+        var conflicts: [String] = []
+        // Not behind: the base is already in the branch, so it touches nothing new and merging it cannot conflict.
+        if behind > 0 {
+            let paths = Set(files.map(\.path))
+            touches = try await git.changedFiles(base: head, commit: base, in: worktree.url).map(\.path)
+                .filter(paths.contains).sorted()
+            conflicts = try await git.mergeTree(base: base, branch: snapshot, in: repo).conflictedFiles
+        }
         let result = WorktreeSignals(
-            worktreeId: worktree.id ?? -1, branch: worktree.branch, files: files,
-            hasUncommittedChanges: snapshot != head, behind: behind, baseConflicts: conflicts)
+            worktreeId: worktree.id ?? -1, branch: worktree.branch, files: files, hasUncommittedChanges: snapshot != head,
+            behind: behind, ahead: ahead, baseTouches: Array(Set(touches)).sorted(), baseConflicts: conflicts)
         return (result, snapshot)
     }
 

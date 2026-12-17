@@ -137,22 +137,6 @@
         }
       }
     },
-    "%@ die bestanden raken waar aan gewerkt wordt. %@. Werk bij wanneer het jou uitkomt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ that touch files being worked on. %2$@. Update when it suits you."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ die bestanden raken waar aan gewerkt wordt. %2$@. Werk bij wanneer het jou uitkomt."
-          }
-        }
-      }
-    },
     "%@ en %@ werken in dezelfde bestanden (%@). Kies wie eerst gaat; de ander werkt daarna bij met main." : {
       "localizations" : {
         "en" : {
@@ -181,32 +165,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ en nog %lld"
-          }
-        }
-      }
-    },
-    "%@ heeft %lld nieuwe commits" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ has %2$lld new commits"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ heeft %2$lld nieuwe commits"
-          }
-        }
-      }
-    },
-    "%@ heeft 1 nieuwe commit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ has 1 new commit"
           }
         }
       }
@@ -351,6 +309,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ mislukt"
+          }
+        }
+      }
+    },
+    "%@ raakt %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ touches %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ raakt %2$@"
           }
         }
       }
@@ -2601,6 +2575,16 @@
         }
       }
     },
+    "Draai daarna de tests. Push de branch niet zelf: Kestrel pusht hem bij Commit en PR." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then run the tests. Don't push the branch yourself: Kestrel pushes it at Commit and PR."
+          }
+        }
+      }
+    },
     "Edits automatisch" : {
       "localizations" : {
         "en" : {
@@ -2659,6 +2643,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A background task is done; Claude continues."
+          }
+        }
+      }
+    },
+    "Een uitbestede agent wordt niet gerebaset: zijn hoofdagent voegt zijn commits samen. Merge main in plaats daarvan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A delegated agent is not rebased: its main agent merges its commits in. Merge main instead."
           }
         }
       }
@@ -3833,6 +3827,32 @@
         }
       }
     },
+    "Kestrel heeft deze branch op %@ gerebaset (%lld nieuwe commits)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel rebased this branch onto %1$@ (%2$lld new commits)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel heeft deze branch op %1$@ gerebaset (%2$lld nieuwe commits)."
+          }
+        }
+      }
+    },
+    "Kestrel heeft deze branch op %@ gerebaset (1 nieuwe commit)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel rebased this branch onto %@ (1 new commit)."
+          }
+        }
+      }
+    },
     "Kestrel kan de agents nu niet laten zien." : {
       "localizations" : {
         "en" : {
@@ -4227,6 +4247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meld een agent klaar nadat je zijn branch in de jouwe hebt samengevoegd. Kestrel controleert dat zijn branch in de jouwe zit en zijn worktree schoon is, en ruimt dan worktree en branch op."
+          }
+        }
+      }
+    },
+    "Merge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge"
           }
         }
       }
@@ -4803,6 +4833,42 @@
         }
       }
     },
+    "Rebase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase"
+          }
+        }
+      }
+    },
+    "Rebasen kan pas als %@ is samengevoegd: die agents gingen uit van de commits die een rebase herschrijft. Merge main, of voeg ze eerst samen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can rebase once %@ has been merged in: those agents started from the commits a rebase rewrites. Merge main, or merge them in first."
+          }
+        }
+      }
+    },
+    "Rebasen op %@ botste onderweg in %@; de rebase is afgebroken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebasing onto %1$@ conflicted along the way in %2$@; the rebase was aborted."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebasen op %1$@ botste onderweg in %2$@; de rebase is afgebroken."
+          }
+        }
+      }
+    },
     "Review" : {
       "localizations" : {
         "en" : {
@@ -5281,34 +5347,28 @@
         }
       }
     },
-    "Voer `git merge %@` uit en los de conflicten op in: %@." : {
+    "Voer `%@` uit en los de conflicten op in: %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Run `git merge %1$@` and resolve the conflicts in: %2$@."
+            "value" : "Run `%1$@` and resolve the conflicts in: %2$@."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voer `git merge %1$@` uit en los de conflicten op in: %2$@."
+            "value" : "Voer `%1$@` uit en los de conflicten op in: %2$@."
           }
         }
       }
     },
-    "Voer `git merge %@` uit." : {
+    "Voer `%@` uit." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Run `git merge %@`."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voer `git merge %@` uit."
+            "value" : "Run `%@`."
           }
         }
       }
@@ -5429,6 +5489,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Werk bij agents"
+          }
+        }
+      }
+    },
+    "Werk deze branch bij met %@ door te rebasen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update this branch with %@ by rebasing."
           }
         }
       }
@@ -6463,6 +6533,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "onderbreken mislukt: %@"
+          }
+        }
+      }
+    },
+    "origin/%@, herschreven na rebase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "origin/%@, rewritten after rebase"
           }
         }
       }

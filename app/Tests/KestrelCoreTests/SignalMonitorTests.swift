@@ -166,6 +166,32 @@ final class SignalRepo {
         #expect(try await !git.refExists("MERGE_HEAD", in: r.url("feat-a")))
     }
 
+    @Test @MainActor func rebaseIsCleanUpToDateOrAborted() async throws {
+        let r = try await SignalRepo()
+        try await r.add("feat-a")
+        try await r.add("feat-b")
+        #expect(try await git.rebase(onto: "origin/main", in: r.url("feat-a")) == .upToDate)
+
+        try r.edit("feat-a", "a.txt", line: 3, to: "A")
+        try await r.commit("feat-a")
+        try r.edit("feat-b", "b.txt", line: 3, to: "B")
+        try await r.commit("feat-b")
+        try await r.advanceMain { try r.edit(nil, "a.txt", line: 3, to: "main") }
+
+        #expect(try await git.ahead(branch: "HEAD", base: "origin/main", in: r.url("feat-b")) == 1)
+        #expect(try await git.rebase(onto: "origin/main", in: r.url("feat-b")) == .merged)
+        #expect(try await git.behind(branch: "HEAD", base: "origin/main", in: r.url("feat-b")) == 0)
+        // No merge commit: the branch's own commit sits on top of main.
+        let parents = try await TestTools.git(["rev-list", "--parents", "-n", "1", "HEAD"], in: r.url("feat-b"))
+        #expect(parents.split(separator: " ").count == 2)
+
+        let headA = try await git.headCommit(r.url("feat-a"))
+        #expect(try await git.rebase(onto: "origin/main", in: r.url("feat-a")) == .conflicted(["a.txt"]))
+        #expect(try await git.headCommit(r.url("feat-a")) == headA)
+        #expect(try await r.status("feat-a").isEmpty)
+        #expect(try await !git.isRebasing(r.url("feat-a")))
+    }
+
     @Test func parsesNumstat() {
         let text = "1\t2\ta.txt\0-\t-\tbeeld.png\05\t0\tmap/met spatie.txt\0"
         #expect(GitService.parseNumstat(text) == [
@@ -230,6 +256,24 @@ final class SignalRepo {
         #expect(signals.conflictKeys.isEmpty)
     }
 
+    @Test @MainActor func knowsWhichOfItsFilesMainTouchesAndHowFarAhead() async throws {
+        let r = try await SignalRepo()
+        try await r.add("feat-a")
+        try r.edit("feat-a", "a.txt", line: 2, to: "A")
+        try await r.commit("feat-a")
+        try r.edit("feat-a", "b.txt", line: 2, to: "nog niet gecommit")
+        try await r.advanceMain {
+            try r.edit(nil, "b.txt", line: 9, to: "main")
+            try r.edit(nil, "c.txt", line: 9, to: "main")
+        }
+        let item = try #require(await r.scan().worktree(r.id("feat-a")))
+        #expect(item.behind == 1)
+        #expect(item.ahead == 1)
+        // c.txt is not part of its work; b.txt is, uncommitted.
+        #expect(item.baseTouches == ["b.txt"])
+        #expect(item.baseConflicts.isEmpty)
+    }
+
     @Test @MainActor func skipsMergedAndMissingWorktrees() async throws {
         let r = try await SignalRepo()
         try await r.add("feat-a")
@@ -265,6 +309,109 @@ final class SignalRepo {
         await signalMonitor.scan(repoId: r.repoId)
         #expect(signalMonitor.signals[r.repoId]?.worktree(r.id("feat-a"))?.behind == 0)
         #expect(try String(contentsOf: r.url("feat-a").appendingPathComponent("a.txt"), encoding: .utf8).contains("main"))
+        // The line is for *Wat er gebeurde*, told already, so it never goes to the agent.
+        let records = try r.database.agentEvents(worktreeId: r.id("feat-a"))
+        #expect(records.map(\.kind) == [.mainChanged])
+        #expect(records.first?.text == "Kestrel heeft origin/main in deze branch gemerged (1 commit).")
+        #expect(records.allSatisfy { $0.deliveredAt != nil })
+    }
+
+    @Test func rebasesAWorktreeWhenYouChooseIt() async throws {
+        let r = try await SignalRepo()
+        try await r.add("feat-a")
+        try r.edit("feat-a", "b.txt", line: 2, to: "A")
+        try await r.commit("feat-a")
+        try await r.advanceMain { try r.edit(nil, "a.txt", line: 2, to: "main") }
+        let signalMonitor = monitor(r)
+        await signalMonitor.scan(repoId: r.repoId)
+        #expect(signalMonitor.blocker(worktreeId: r.id("feat-a"), method: .rebase) == nil)
+
+        let result = try await signalMonitor.update(worktreeId: r.id("feat-a"), method: .rebase)
+        #expect(result == UpdateResult(outcome: .merged, base: "origin/main", commits: 1, method: .rebase))
+        #expect(result.notice == "Kestrel heeft deze branch op origin/main gerebaset (1 nieuwe commit).")
+        let parents = try await TestTools.git(["rev-list", "--parents", "-n", "1", "HEAD"], in: r.url("feat-a"))
+        #expect(parents.split(separator: " ").count == 2)
+        #expect(try await TestTools.gitService.behind(branch: "HEAD", base: "origin/main", in: r.url("feat-a")) == 0)
+    }
+
+    @Test func neverRebasesADelegatedAgentOrAMainAgentWithOpenAgents() async throws {
+        let r = try await SignalRepo()
+        let main = try await r.add("feat-a")
+        try await r.advanceMain { try r.edit(nil, "a.txt", line: 2, to: "main") }
+        var tests = try await r.add("feat-a-tests")
+        tests.parentWorktreeId = main.id
+        tests.name = "tests"
+        try r.database.update(tests)
+        var repo = try #require(try r.database.repo(id: r.repoId))
+        repo.updateMethod = .rebase
+        try r.database.update(repo)
+        let signalMonitor = monitor(r)
+        await signalMonitor.scan(repoId: r.repoId)
+
+        #expect(signalMonitor.rebaseBlocker(worktreeId: r.id("feat-a-tests")) == .delegatedAgent)
+        #expect(signalMonitor.blocker(worktreeId: main.id!, method: .rebase) == .agentsNotMerged(["tests"]))
+        #expect(signalMonitor.blocker(worktreeId: main.id!, method: .merge) == nil)
+        // The repo says rebase, but these two can only merge.
+        #expect(signalMonitor.preferredMethod(worktreeId: main.id!) == .merge)
+        await #expect(throws: UpdateRefusal.agentsNotMerged(["tests"])) {
+            try await signalMonitor.update(worktreeId: main.id!, method: .rebase)
+        }
+        #expect(throws: UpdateRefusal.delegatedAgent) {
+            try signalMonitor.askClaudeToUpdate(worktreeId: r.id("feat-a-tests"), method: .rebase)
+        }
+
+        // Merged in: the main agent may rebase again.
+        tests.mergedIntoParentAt = Date()
+        try r.database.update(tests)
+        #expect(signalMonitor.rebaseBlocker(worktreeId: main.id!) == nil)
+        #expect(signalMonitor.preferredMethod(worktreeId: main.id!) == .rebase)
+    }
+
+    @Test func updatesAfterTheTurnWhenYouChoseThat() async throws {
+        let r = try await SignalRepo()
+        try await r.add("feat-a")
+        try r.edit("feat-a", "b.txt", line: 2, to: "A")
+        try await r.commit("feat-a")
+        try await r.advanceMain { try r.edit(nil, "a.txt", line: 2, to: "main") }
+        let session = try r.database.insert(Session(worktreeId: r.id("feat-a"), title: "Bezig", model: .haiku,
+                                                    permissionMode: .acceptEdits, status: .running, startedAt: Date()))
+        let sessions = SessionManager(database: r.database, git: TestTools.gitService)
+        sessions.reload()
+        let signalMonitor = monitor(r, sessions: sessions)
+        var done: [Result<UpdateResult, Error>] = []
+        signalMonitor.onUpdatedAfterTurn = { _, result in done.append(result) }
+        await signalMonitor.scan(repoId: r.repoId)
+
+        signalMonitor.updateAfterTurn(worktreeId: r.id("feat-a"), method: .rebase)
+        #expect(signalMonitor.afterTurn[r.id("feat-a")] == .rebase)
+        // Still working: nothing happens yet.
+        await signalMonitor.runAfterTurn(worktreeId: r.id("feat-a"))
+        #expect(done.isEmpty)
+        #expect(try await TestTools.gitService.behind(branch: "HEAD", base: "origin/main", in: r.url("feat-a")) == 1)
+
+        var finished = session
+        finished.status = .idle
+        try r.database.update(finished)
+        sessions.reload()
+        await signalMonitor.runAfterTurn(worktreeId: r.id("feat-a"))
+        #expect(signalMonitor.afterTurn.isEmpty)
+        #expect(done.count == 1)
+        #expect((try? done.first?.get())?.method == .rebase)
+        #expect(try await TestTools.gitService.behind(branch: "HEAD", base: "origin/main", in: r.url("feat-a")) == 0)
+    }
+
+    @Test func withdrawsAnUpdateAfterTheTurn() async throws {
+        let r = try await SignalRepo()
+        try await r.add("feat-a")
+        try await r.advanceMain { try r.edit(nil, "a.txt", line: 2, to: "main") }
+        try r.database.insert(Session(worktreeId: r.id("feat-a"), title: "Bezig", model: .haiku, permissionMode: .acceptEdits,
+                                      status: .running, startedAt: Date()))
+        let sessions = SessionManager(database: r.database, git: TestTools.gitService)
+        sessions.reload()
+        let signalMonitor = monitor(r, sessions: sessions)
+        signalMonitor.updateAfterTurn(worktreeId: r.id("feat-a"), method: .merge)
+        signalMonitor.cancelUpdateAfterTurn(worktreeId: r.id("feat-a"))
+        #expect(signalMonitor.afterTurn.isEmpty)
     }
 
     @Test func refusesWithUncommittedChanges() async throws {
@@ -326,24 +473,6 @@ final class SignalRepo {
         #expect(seen.count == 1)
     }
 
-    @Test func tellsWhenTheBaseMovesButNotAtTheFirstScan() async throws {
-        let r = try await SignalRepo()
-        try await r.add("feat-a")
-        let signalMonitor = monitor(r)
-        var moves: [(String, String)] = []
-        signalMonitor.onBaseMoved = { _, from, to, _ in moves.append((from, to)) }
-        await signalMonitor.scan(repoId: r.repoId)
-        let first = try #require(signalMonitor.signals[r.repoId]?.baseCommit)
-        await signalMonitor.scan(repoId: r.repoId)
-        #expect(moves.isEmpty)
-
-        try await r.advanceMain { try r.edit(nil, "c.txt", line: 1, to: "main") }
-        await signalMonitor.scan(repoId: r.repoId)
-        let second = try #require(signalMonitor.signals[r.repoId]?.baseCommit)
-        #expect(second != first)
-        #expect(moves.count == 1 && moves.first?.0 == first && moves.first?.1 == second)
-    }
-
     @Test func scansAgainAfterAMergeOnMain() async throws {
         let r = try await SignalRepo()
         try await r.add("feat-a")
@@ -361,22 +490,17 @@ final class SignalRepo {
         #expect(signalMonitor.signals[r.repoId]?.worktree(r.id("feat-a"))?.behind == 1)
     }
 
-    @Test func updatesByItselfWhenTheRepoAsks() async throws {
+    @Test func neverUpdatesByItself() async throws {
         let r = try await SignalRepo()
         try await r.add("feat-a")
-        try await r.add("feat-b")
-        try r.edit("feat-b", "b.txt", line: 1, to: "nog niet gecommit")
         try await r.advanceMain { try r.edit(nil, "a.txt", line: 2, to: "main") }
-        var repo = try #require(try r.database.repo(id: r.repoId))
-        repo.autoUpdate = true
-        try r.database.update(repo)
+        // The column of the time Kestrel did it by itself is still there; it does nothing.
+        try await r.database.writer.write { try $0.execute(sql: "UPDATE repo SET autoUpdate = 1") }
         let signalMonitor = monitor(r)
-        var updated: [Int64] = []
-        signalMonitor.onAutoUpdated = { worktree, _ in updated.append(worktree.id!) }
         await signalMonitor.scan(repoId: r.repoId)
-        #expect(updated == [r.id("feat-a")])
-        #expect(try await TestTools.gitService.behind(branch: "HEAD", base: "origin/main", in: r.url("feat-a")) == 0)
-        #expect(try await TestTools.gitService.behind(branch: "HEAD", base: "origin/main", in: r.url("feat-b")) == 1)
+        await signalMonitor.refresh(repoId: r.repoId)
+        #expect(signalMonitor.signals[r.repoId]?.worktree(r.id("feat-a"))?.behind == 1)
+        #expect(try await TestTools.gitService.behind(branch: "HEAD", base: "origin/main", in: r.url("feat-a")) == 1)
     }
 
     @Test func resolveMessageNamesTheFiles() {
@@ -384,6 +508,10 @@ final class SignalRepo {
         #expect(text.contains("git merge origin/main"))
         #expect(text.contains("a.swift, b.swift"))
         #expect(text.contains("Commit eerst"))
+        let rebase = SignalMonitor.resolveMessage(base: "origin/main", conflicts: [], uncommitted: false, method: .rebase)
+        #expect(rebase.contains("git rebase origin/main"))
+        #expect(rebase.contains("Push de branch niet zelf"))
+        #expect(!rebase.contains("git merge"))
     }
 }
 
@@ -409,9 +537,6 @@ final class SignalRepo {
 
     @Test func sessionsGetNoSystemPromptFromKestrel() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
-        var repo = try #require(try h.database.repo(id: h.worktrees[0].repoId))
-        repo.autoUpdate = true
-        try h.database.update(repo)
         let session = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku)
         try await h.wait("launch") { !h.launches.isEmpty }
         #expect(!h.launches[0].contains("--append-system-prompt"))
@@ -430,13 +555,13 @@ final class SignalRepo {
         #expect(!none.contains("--append-system-prompt"))
     }
 
-    @Test func autoUpdateIsStoredOnTheRepo() throws {
+    @Test func updateMethodIsStoredOnTheRepo() throws {
         let database = try AppDatabase.inMemory()
         var repo = try database.insert(Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main",
                                             worktreeRoot: "/tmp/wt", portRangeStart: 1, portRangeEnd: 2))
-        #expect(try database.repo(id: repo.id!)?.autoUpdate == false)
-        repo.autoUpdate = true
+        #expect(try database.repo(id: repo.id!)?.updateMethod == .merge)
+        repo.updateMethod = .rebase
         try database.update(repo)
-        #expect(try database.repo(id: repo.id!)?.autoUpdate == true)
+        #expect(try database.repo(id: repo.id!)?.updateMethod == .rebase)
     }
 }

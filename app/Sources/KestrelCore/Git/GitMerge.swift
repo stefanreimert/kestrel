@@ -14,13 +14,13 @@ public enum MergePrediction: Sendable, Equatable {
     public var isClean: Bool { self == .clean }
 }
 
-/// What `merge(_:in:)` did.
+/// What `merge(_:in:)` or `rebase(onto:in:)` did.
 public enum MergeOutcome: Sendable, Equatable {
     /// HEAD already contained the ref.
     case upToDate
-    /// The ref was merged in (fast-forward or merge commit).
+    /// The ref was merged in (fast-forward or merge commit), or the branch was rebased onto it.
     case merged
-    /// It conflicted after all; the merge was aborted, so the worktree is as it was.
+    /// It conflicted after all; the merge or rebase was aborted, so the worktree is as it was.
     case conflicted([String])
 }
 
@@ -62,6 +62,11 @@ extension GitService {
         return Int(out.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
     }
 
+    /// The number of commits on `branch` that `base` does not have: what a rebase onto `base` rewrites.
+    public func ahead(branch: String, base: String, in repo: URL) async throws -> Int {
+        try await behind(branch: base, base: branch, in: repo)
+    }
+
     /// `git fetch <remote> <branch>`: brings `<remote>/<branch>` up to date. Touches no worktree.
     public func fetch(_ repo: URL, remote: String = "origin", branch: String) async throws {
         try await checked(["fetch", "--quiet", "--no-tags", remote, branch], in: repo, timeout: .seconds(180))
@@ -87,6 +92,51 @@ extension GitService {
         try await checked(["merge", "--abort"], in: path)
         if files.isEmpty { throw GitError(command: "merge \(ref)", message: message) }
         return .conflicted(files)
+    }
+
+    /// Rebases the checkout at `path` onto `ref` with `git rebase`. When it conflicts on the way, runs
+    /// `git rebase --abort` and reports the files, so the worktree is as it was. Other failures throw. Unlike a merge,
+    /// `mergeTree` cannot predict this: the commits are replayed one by one.
+    public func rebase(onto ref: String, in path: URL) async throws -> MergeOutcome {
+        let before = try await headCommit(path)
+        // Never an editor: a rebase that would ask for one should fail instead of waiting.
+        let result = try await run(["rebase", ref], in: path, timeout: .seconds(900),
+                                   extraEnvironment: ["GIT_EDITOR": "true", "GIT_SEQUENCE_EDITOR": "true"])
+        if result.succeeded {
+            return try await headCommit(path) == before ? .upToDate : .merged
+        }
+        let message = [result.stderr, result.stdout].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }.joined(separator: "\n")
+        guard try await isRebasing(path) else {
+            throw GitError(command: "rebase \(ref)", message: message)
+        }
+        let unmerged = try await checked(["-c", "core.quotePath=false", "diff", "--name-only", "--diff-filter=U", "-z"], in: path)
+        let files = Array(Set(unmerged.split(separator: "\0").map(String.init))).sorted()
+        try await checked(["rebase", "--abort"], in: path)
+        if files.isEmpty { throw GitError(command: "rebase \(ref)", message: message) }
+        return .conflicted(files)
+    }
+
+    /// Whether a rebase stopped halfway in the checkout at `path` (its own git folder, also in a worktree).
+    func isRebasing(_ path: URL) async throws -> Bool {
+        for name in ["rebase-merge", "rebase-apply"] {
+            let folder = try await checked(["rev-parse", "--path-format=absolute", "--git-path", name], in: path)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if FileManager.default.fileExists(atPath: folder) { return true }
+        }
+        return false
+    }
+
+    /// For the push after a rebase (Besluiten, *Rebase*): the commit `<remote>/<branch>` points at, when a plain push
+    /// would be refused only because the branch was rewritten. That is: origin's tip is not in HEAD, yet every commit
+    /// on origin that HEAD lacks has an equivalent in HEAD (`git cherry`; merge commits do not count). Nil when a
+    /// plain push will do, when the branch is not on origin, or when origin has work HEAD does not have: then git
+    /// should refuse the push.
+    public func rewrittenRemoteTip(branch: String, remote: String = "origin", in path: URL) async throws -> String? {
+        guard let tip = try await commit("refs/remotes/\(remote)/\(branch)", in: path),
+              try await !isAncestor(tip, of: "HEAD", in: path) else { return nil }
+        let lines = try await checked(["cherry", "HEAD", tip], in: path).split(whereSeparator: \.isNewline)
+        return lines.allSatisfy { $0.hasPrefix("-") } ? tip : nil
     }
 
     /// A commit with the working tree of `path` as it is now: committed work plus uncommitted changes and new files

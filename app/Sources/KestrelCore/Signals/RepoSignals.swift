@@ -9,6 +9,10 @@ public struct WorktreeSignals: Sendable, Equatable, Identifiable {
     public var hasUncommittedChanges: Bool
     /// Commits on the base branch that the branch does not have.
     public var behind: Int
+    /// Commits on the branch that the base branch does not have: what a rebase rewrites.
+    public var ahead: Int
+    /// Files of this branch's work that the base branch changed since they parted, sorted: "raakt CHANGELOG.md".
+    public var baseTouches: [String]
     /// Files that would conflict when the base branch is merged in (the work as it is now, uncommitted included).
     public var baseConflicts: [String]
     /// The worktree could not be read.
@@ -20,12 +24,15 @@ public struct WorktreeSignals: Sendable, Equatable, Identifiable {
     public var paths: Set<String> { Set(files.map(\.path)) }
 
     public init(worktreeId: Int64, branch: String, files: [ChangedFile] = [], hasUncommittedChanges: Bool = false,
-                behind: Int = 0, baseConflicts: [String] = [], error: String? = nil) {
+                behind: Int = 0, ahead: Int = 0, baseTouches: [String] = [], baseConflicts: [String] = [],
+                error: String? = nil) {
         self.worktreeId = worktreeId
         self.branch = branch
         self.files = files
         self.hasUncommittedChanges = hasUncommittedChanges
         self.behind = behind
+        self.ahead = ahead
+        self.baseTouches = baseTouches
         self.baseConflicts = baseConflicts
         self.error = error
     }
