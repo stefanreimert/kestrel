@@ -175,8 +175,9 @@ struct SubagentFocusView: View {
 
     private func emptyText(_ node: SubagentNode) -> String {
         if node.kind == .command {
-            return node.isRunning ? String(localized: "De uitvoer verschijnt hier als het commando klaar is.")
-                : String(localized: "Geen uitvoer bewaard.")
+            guard node.isRunning else { return String(localized: "Geen uitvoer bewaard.") }
+            return node.outputFile == nil ? String(localized: "De uitvoer verschijnt hier als het commando klaar is.")
+                : String(localized: "Nog geen uitvoer.")
         }
         return node.isRunning ? String(localized: "Nog niets te zien.") : String(localized: "Het transcript van deze subagent is niet (meer) te vinden.")
     }
