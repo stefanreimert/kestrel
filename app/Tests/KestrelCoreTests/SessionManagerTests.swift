@@ -274,13 +274,42 @@ final class SessionHarness {
         return try h.fixture("background.jsonl", lines)
     }
 
-    @Test func backgroundAgentKeepsTheSessionBusyUntilClaudeContinues() async throws {
+    /// The idle stop leaves a process with work in the background alone (Besluiten, *Achtergrondtaken*). What Claude
+    /// does with the result has its own tests: on a slow machine this short timeout can end before that turn starts.
+    @Test(arguments: ["background-agent.jsonl", "background-command.jsonl"])
+    func theIdleStopWaitsForBackgroundWork(recording: String) async throws {
         let h = try await SessionHarness(fixture: basic, idleTimeout: .milliseconds(200))
+        let fixture = try backgroundRun(h, pause: 1, recording: recording)
+        let goOn = fixture.deletingLastPathComponent().appendingPathComponent("continue-\(UUID().uuidString)")
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = fixture.path
+        h.configuration.extraEnvironment["FAKE_CLAUDE_CONTINUE_FILE"] = goOn.path
+        h.restart()
+        h.manager.reload()
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "ga je gang", model: .haiku).id!
+        let runtime = try #require(h.manager.runtime(id))
+
+        try await h.wait("turn ended, work in the background") { !runtime.turnActive && !runtime.backgroundTasks.isEmpty }
+        // Longer than the idle timeout and a settle: still Bezig, in a slot, with its process (and so the work).
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(h.status(id) == .running)
+        #expect(h.manager.isBusy)
+        #expect(h.manager.activeCount == 1)
+        #expect(runtime.hasProcess)
+
+        try Data().write(to: goOn)
+        try await h.wait("idle process stopped afterwards") { !runtime.hasProcess }
+        #expect(h.manager.session(id)?.lastError == nil)
+    }
+
+    @Test func backgroundAgentKeepsTheSessionBusyUntilClaudeContinues() async throws {
+        let h = try await SessionHarness(fixture: basic)
         let fixture = try backgroundRun(h, pause: 1)
         // The fake starts Claude's own turn only once the test has looked, however slow the machine is.
         let goOn = fixture.deletingLastPathComponent().appendingPathComponent("continue-\(UUID().uuidString)")
         h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = fixture.path
         h.configuration.extraEnvironment["FAKE_CLAUDE_CONTINUE_FILE"] = goOn.path
+        // That turn may take a while to start; the session must not settle before it.
+        h.configuration.backgroundSettleDelay = TestTools.patience
         h.restart()
         h.manager.reload()
         let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "zoek banaan", model: .haiku).id!
@@ -289,8 +318,6 @@ final class SessionHarness {
         try await h.wait("turn ended, agent still at work") { !runtime.turnActive && !runtime.backgroundAgents.isEmpty }
         #expect(runtime.isWorking)
         #expect(runtime.backgroundAgents.map(\.subagentType) == ["zoeker"])
-        // Longer than the idle timeout and a settle: still Bezig, in a slot, with its process.
-        try await Task.sleep(for: .milliseconds(500))
         #expect(h.status(id) == .running)
         #expect(h.manager.isBusy)
         #expect(runtime.hasProcess)
@@ -305,8 +332,8 @@ final class SessionHarness {
         })
         #expect(try h.database.usage(sessionId: id).count == 2)
         #expect(h.sentLines.count == 1)
-        try await h.wait("idle process stopped afterwards") { !runtime.hasProcess }
         #expect(h.manager.session(id)?.lastError == nil)
+        await h.manager.shutdown()
     }
 
     @Test func sessionSettlesWhenTheCLIDoesNotContinueAfterItsAgents() async throws {
@@ -336,11 +363,12 @@ final class SessionHarness {
     }
 
     @Test func backgroundCommandKeepsTheSessionBusyAndItsProcess() async throws {
-        let h = try await SessionHarness(fixture: basic, idleTimeout: .milliseconds(200))
+        let h = try await SessionHarness(fixture: basic)
         let fixture = try backgroundRun(h, pause: 1, recording: "background-command.jsonl")
         let goOn = fixture.deletingLastPathComponent().appendingPathComponent("continue-\(UUID().uuidString)")
         h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = fixture.path
         h.configuration.extraEnvironment["FAKE_CLAUDE_CONTINUE_FILE"] = goOn.path
+        h.configuration.backgroundSettleDelay = TestTools.patience
         h.restart()
         h.manager.reload()
         let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "draai de tests", model: .haiku).id!
@@ -351,9 +379,7 @@ final class SessionHarness {
         #expect(runtime.backgroundAgents.isEmpty)
         #expect(runtime.isWorking)
         #expect(runtime.backgroundActivity == "Op de achtergrond: Run sleep-and-marker command in background")
-        // Longer than the idle timeout and a settle: still Bezig, not Review, and the process (and so the command)
-        // stays (Besluiten, *Achtergrondtaken*).
-        try await Task.sleep(for: .milliseconds(500))
+        // Still Bezig, not Review (Besluiten, *Achtergrondtaken*).
         #expect(h.status(id) == .running)
         #expect(h.manager.isBusy)
         #expect(h.manager.activeCount == 1)
@@ -370,8 +396,8 @@ final class SessionHarness {
         #expect(runtime.agentTree.nodes.first?.status == .done)
         #expect(try h.database.usage(sessionId: id).count == 2)
         #expect(h.sentLines.count == 1)
-        try await h.wait("idle process stopped afterwards") { !runtime.hasProcess }
         #expect(h.manager.session(id)?.lastError == nil)
+        await h.manager.shutdown()
     }
 
     @Test func sessionSettlesWhenACommandEndsWithoutAListOfTasks() async throws {
