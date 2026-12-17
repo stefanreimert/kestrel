@@ -148,7 +148,7 @@ struct RepoSettingsSheet: View {
                 ScriptEditor(text: $repo.setupScript).frame(height: 110)
             }
             FieldLabel(title: "Dev-server-commando",
-                       caption: "Start in een terminaltab van de worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT") {
+                       caption: "Start in een terminaltab van de worktree, met $PORT. Leeg: Claude zoekt het bij de eerste start en Kestrel vult het hier in.") {
                 TextField("npm run dev", text: $repo.devCommand)
                     .font(.system(.body, design: .monospaced))
                     .textFieldStyle(.roundedBorder)

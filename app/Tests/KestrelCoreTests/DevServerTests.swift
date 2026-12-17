@@ -1,0 +1,139 @@
+import Foundation
+import Testing
+@testable import KestrelCore
+
+@Suite struct DevCommandFinderTests {
+    @Test func readsTheCommandFromARecordedRun() throws {
+        let answer = try #require(DevCommandFinder.parse(try String(contentsOf: Fixtures.cli("dev-command.json"), encoding: .utf8)))
+        #expect(answer.command == "pnpm dev --port $PORT")
+        #expect(answer.reason.contains("Vite"))
+        #expect(answer.costs.count == 1)
+        #expect(answer.costs[0].model == "claude-haiku-5-5")
+        #expect(answer.costs[0].taskId == nil)
+        #expect(abs(answer.costs[0].costUsd - 0.00206095) < 0.000_000_1)
+        #expect(answer.costs[0].tokens.output == 1074)
+    }
+
+    @Test func anEmptyCommandMeansNoDevServer() throws {
+        let answer = try #require(DevCommandFinder.parse(try String(contentsOf: Fixtures.cli("dev-command-none.json"), encoding: .utf8)))
+        #expect(answer.command == nil)
+        #expect(answer.reason.contains("library"))
+    }
+
+    @Test func fallsBackToTheResultTextAndStripsBackticks() throws {
+        let text = #"{"type":"result","is_error":false,"result":"{\"command\":\" `npm run dev` \",\"reason\":\"Next.js\"}","total_cost_usd":0.001}"#
+        let answer = try #require(DevCommandFinder.parse(text))
+        #expect(answer.command == "npm run dev")
+        #expect(answer.reason == "Next.js")
+        #expect(answer.costs.map(\.costUsd) == [0.001])
+    }
+
+    @Test func errorsAndOtherOutputGiveNoAnswer() {
+        #expect(DevCommandFinder.parse(#"{"is_error":true,"result":"Not logged in"}"#) == nil)
+        #expect(DevCommandFinder.parse(#"{"is_error":false,"result":"npm run dev"}"#) == nil)
+        #expect(DevCommandFinder.parse("") == nil)
+    }
+
+    @Test func onlyReadsWithHaikuAndNothingOfTheRepo() {
+        let args = DevCommandFinder.arguments(language: "nl")
+        #expect(args.starts(with: ["-p", "--output-format", "json", "--model", "haiku"]))
+        #expect(args.containsSequence(["--tools", "Read,Glob,Grep"]))
+        #expect(args.containsSequence(["--setting-sources", "user", "--strict-mcp-config", "--no-session-persistence"]))
+        #expect(args.contains("--json-schema"))
+        #expect(args.dropLast().last == "--")
+        #expect(args.last?.contains("$PORT") == true)
+        #expect(args.last?.hasSuffix("in Dutch.") == true)
+        #expect(DevCommandFinder.prompt(language: "en").hasSuffix("in English."))
+    }
+
+    @Test func asksClaudeInTheWorktree() async throws {
+        let dir = try TempDir()
+        let output = try String(contentsOf: Fixtures.cli("dev-command.json"), encoding: .utf8)
+        try dir.file("out.json", output)
+        try dir.file("claude", """
+            #!/bin/sh
+            pwd > "\(dir.url.path)/cwd.txt"
+            printf '%s\\n' "$@" > "\(dir.url.path)/args.txt"
+            env > "\(dir.url.path)/env.txt"
+            cat "\(dir.url.path)/out.json"
+            """)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dir.url.appendingPathComponent("claude").path)
+        let worktree = dir.url.appendingPathComponent("wt", isDirectory: true)
+        try FileManager.default.createDirectory(at: worktree, withIntermediateDirectories: true)
+
+        let finder = DevCommandFinder(
+            claude: dir.url.appendingPathComponent("claude"),
+            environment: ["PATH": "/usr/bin:/bin", "ANTHROPIC_API_KEY": "x", "CLAUDECODE": "1"])
+        let answer = try await finder.find(in: worktree)
+
+        #expect(answer.command == "pnpm dev --port $PORT")
+        let cwd = try String(contentsOf: dir.url.appendingPathComponent("cwd.txt"), encoding: .utf8)
+        #expect(cwd.trimmingCharacters(in: .whitespacesAndNewlines) == worktree.path)
+        let args = try String(contentsOf: dir.url.appendingPathComponent("args.txt"), encoding: .utf8)
+        #expect(args.contains("Read,Glob,Grep"))
+        let env = try String(contentsOf: dir.url.appendingPathComponent("env.txt"), encoding: .utf8)
+        #expect(!env.contains("ANTHROPIC_API_KEY"))
+        #expect(!env.contains("CLAUDECODE"))
+    }
+
+    @Test func saysWhyWhenClaudeFails() async throws {
+        let dir = try TempDir()
+        try dir.file("claude", """
+            #!/bin/sh
+            echo '{"type":"result","is_error":true,"result":"Not logged in · Please run /login"}'
+            exit 1
+            """)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dir.url.appendingPathComponent("claude").path)
+        let finder = DevCommandFinder(claude: dir.url.appendingPathComponent("claude"), environment: ["PATH": "/usr/bin:/bin"])
+        let error = await #expect(throws: DevCommandError.self) { try await finder.find(in: dir.url) }
+        #expect(error?.message.contains("Not logged in") == true)
+    }
+}
+
+@Suite struct DevServerPortTests {
+    @Test func keepsTheWorktreesPortWhenItIsFree() {
+        let allocator = PortAllocator(isFree: { _ in true }, systemPort: { nil })
+        #expect(allocator.portToStart(current: 3003, in: 3001...3005, taken: [3001, 3003]) == 3003)
+    }
+
+    @Test func movesToAFreePortWhenSomethingListensOnIt() {
+        let allocator = PortAllocator(isFree: { $0 != 3003 && $0 != 3002 }, systemPort: { nil })
+        // 3001 is another worktree's, 3002 is in use, 3003 is its own but busy.
+        #expect(allocator.portToStart(current: 3003, in: 3001...3005, taken: [3001, 3003]) == 3004)
+        #expect(allocator.portToStart(current: nil, in: 3001...3005, taken: [3001]) == 3004)
+    }
+
+    @Test func asksTheSystemWhenTheRangeIsFull() {
+        let allocator = PortAllocator(isFree: { $0 > 3002 }, systemPort: { 51234 })
+        #expect(allocator.portToStart(current: 3001, in: 3001...3002, taken: [3001, 3002]) == 51234)
+        let real = PortAllocator.systemPort()
+        #expect(real.map { $0 > 0 && PortAllocator.canBind($0) } == true)
+    }
+
+    @Test func seesAServerThatOnlyListensOnIPv6Loopback() throws {
+        let fd = socket(AF_INET6, SOCK_STREAM, 0)
+        try #require(fd >= 0)
+        defer { close(fd) }
+        var addr = sockaddr_in6()
+        addr.sin6_len = UInt8(MemoryLayout<sockaddr_in6>.size)
+        addr.sin6_family = sa_family_t(AF_INET6)
+        addr.sin6_port = 0
+        addr.sin6_addr = in6addr_loopback
+        var length = socklen_t(MemoryLayout<sockaddr_in6>.size)
+        let bound = withUnsafeMutablePointer(to: &addr) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in6>.size)) == 0 && listen(fd, 1) == 0
+                    && getsockname(fd, $0, &length) == 0
+            }
+        }
+        try #require(bound)
+        #expect(!PortAllocator.canBind(Int(UInt16(bigEndian: addr.sin6_port))))
+    }
+}
+
+private extension Array where Element: Equatable {
+    func containsSequence(_ other: [Element]) -> Bool {
+        guard !other.isEmpty, other.count <= count else { return other.isEmpty }
+        return (0...(count - other.count)).contains { Array(self[$0..<($0 + other.count)]) == other }
+    }
+}

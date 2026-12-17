@@ -703,7 +703,7 @@ private struct HistoryList: View {
 }
 
 /// *Dev-server*: the agent's own port, with *Openen in browser*, *Starten* and *Stop* (spec, Besluiten
-/// *Dev-server per worktree*).
+/// *Dev-server per worktree*). Without a dev command for the repo, *Starten* lets Claude find one first.
 private struct DevServerBox: View {
     var worktree: Worktree
 
@@ -713,6 +713,7 @@ private struct DevServerBox: View {
     private var tab: TerminalTab? {
         model.terminals.tabs(for: worktree.id ?? -1).first { $0.kind == .devServer && !$0.exited }
     }
+    private var start: DevServerStart? { model.devServerStarts[worktree.id ?? -1] }
 
     var body: some View {
         let running = tab != nil
@@ -730,30 +731,37 @@ private struct DevServerBox: View {
                 .font(.callout.monospaced().weight(.semibold))
                 .textSelection(.enabled)
         }
-        if let repo, repo.devCommand.trimmingCharacters(in: .whitespaces).isEmpty {
-            Text("Geen dev-commando voor deze repo.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Button("Instellen…") { model.repoSettings = repo }
-                .controlSize(.small)
-        } else {
-            HStack(spacing: 6) {
-                if running {
-                    if let port = worktree.port, let url = URL(string: "http://localhost:\(port)") {
-                        Button("Openen in browser") { NSWorkspace.shared.open(url) }
-                            .buttonStyle(.borderedProminent)
-                    }
-                    Button("Stop") { stop() }
-                } else {
-                    Button("Starten") { _ = model.terminals.open(.devServer, worktree: worktree, repo: repo) }
+        HStack(spacing: 6) {
+            if running {
+                if let port = worktree.port, let url = URL(string: "http://localhost:\(port)") {
+                    Button("Openen in browser") { NSWorkspace.shared.open(url) }
+                        .buttonStyle(.borderedProminent)
                 }
+                Button("Stop") { stop() }
+            } else if start == .searching {
+                ProgressView().controlSize(.small)
+                Text("Claude zoekt het startcommando…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Button("Starten") { model.startDevServer(worktree) }
             }
-            .controlSize(.small)
-            Text("Elke agent heeft een eigen worktree en poort, dus servers draaien naast elkaar.")
+        }
+        .controlSize(.small)
+        if !running, case .failed(let reason) = start {
+            Text(reason)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let repo {
+                Button("Zelf instellen…") { model.repoSettings = repo }
+                    .controlSize(.small)
+            }
         }
+        Text("Elke agent heeft een eigen worktree en poort, dus servers draaien naast elkaar.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Ctrl-C, then the tab goes, so the next *Starten* begins anew.

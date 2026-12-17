@@ -2015,6 +2015,16 @@
         }
       }
     },
+    "Claude kon het startcommando niet vinden. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude couldn't find the start command. %@"
+          }
+        }
+      }
+    },
     "Claude was nog bezig of het duurde te lang." : {
       "localizations" : {
         "en" : {
@@ -3325,6 +3335,16 @@
         }
       }
     },
+    "Het duurde te lang." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It took too long."
+          }
+        }
+      }
+    },
     "Het gesprek en de kosten van 1 eerdere agent verdwijnen ook uit Gebruik." : {
       "localizations" : {
         "en" : {
@@ -4335,16 +4355,16 @@
     },
     "Los de bevindingen van /%@ op die kloppen en draai de tests.%@" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los de bevindingen van /%1$@ op die kloppen en draai de tests.%2$@"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fix the findings of /%1$@ that are right and run the tests.%2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los de bevindingen van /%1$@ op die kloppen en draai de tests.%2$@"
           }
         }
       }
@@ -5183,16 +5203,16 @@
     },
     "Stel een pull request en een commit-bericht voor de wijzigingen in deze worktree voor (branch %@, naar %@). Schrijf in het Nederlands. Verander niets aan de bestanden en antwoord alleen in dit formaat:" : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stel een pull request en een commit-bericht voor de wijzigingen in deze worktree voor (branch %1$@, naar %2$@). Schrijf in het Nederlands. Verander niets aan de bestanden en antwoord alleen in dit formaat:"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Propose a pull request and a commit message for the changes in this worktree (branch %1$@, into %2$@). Write in English. Change nothing in the files and answer only in this format:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stel een pull request en een commit-bericht voor de wijzigingen in deze worktree voor (branch %1$@, naar %2$@). Schrijf in het Nederlands. Verander niets aan de bestanden en antwoord alleen in dit formaat:"
           }
         }
       }

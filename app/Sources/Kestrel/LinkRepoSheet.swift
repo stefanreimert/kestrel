@@ -190,7 +190,7 @@ struct LinkRepoSheet: View {
                     ScriptEditor(text: field(\.setupScript, ""))
                         .frame(height: 90)
                 }
-                FieldLabel(title: "Dev-server-commando", caption: "Voor de terminal van een worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT") {
+                FieldLabel(title: "Dev-server-commando", caption: "Voor de terminal van een worktree, met $PORT. Leeg laten mag: Claude zoekt het bij de eerste start.") {
                     TextField("npm run dev", text: field(\.devCommand, ""))
                         .font(.system(.body, design: .monospaced))
                         .textFieldStyle(.roundedBorder)

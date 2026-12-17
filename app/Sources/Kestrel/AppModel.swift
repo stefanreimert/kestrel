@@ -108,6 +108,8 @@ final class AppModel {
     private(set) var reviewSkills: ReviewSkills?
     /// A file to show in *Wijzigingen*, per worktree, e.g. from a finding of `/code-review`.
     var changesFocus: [Int64: String] = [:]
+    /// *Starten* of a dev server that is still looking for its command, or could not; per worktree id.
+    var devServerStarts: [Int64: DevServerStart] = [:]
     @ObservationIgnored private var watchers: [Int64: [DirectoryWatcher]] = [:]
     @ObservationIgnored private var changeTasks: [Int64: Task<Void, Never>] = [:]
     let claude = ClaudeSetup()
