@@ -65,7 +65,9 @@ struct SignalList: View {
     }
 }
 
-/// The buttons to bring a worktree up to date: Kestrel itself, or Claude when it needs help.
+/// The button to bring a worktree up to date with main (Besluiten, *Bijwerken met main*): it does what the repo chose
+/// (merge or rebase), its menu has the other way and Claude. Nothing happens unless you click; while Claude is busy it
+/// is *Na deze beurt*.
 struct SignalActions: View {
     var worktree: Worktree
     /// The default branch, for the button text.
@@ -87,42 +89,121 @@ struct SignalActions: View {
             if item.behind == 0 && item.baseConflicts.isEmpty {
                 Text("Niets te doen").font(.caption).foregroundStyle(.secondary).fixedSize()
             } else {
-                buttons(item)
+                VStack(alignment: alignment, spacing: 3) {
+                    actions(item)
+                    if let caption = caption(item) {
+                        Text(caption).font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
         }
     }
 
-    @ViewBuilder private func buttons(_ item: WorktreeSignals) -> some View {
-        switch model.signalMonitor?.blocker(worktreeId: item.worktreeId) {
-        case nil:
-            Button("Bijwerken met \(base)") { model.updateWithBase(worktree) }
-                .buttonStyle(.borderedProminent)
+    @ViewBuilder private func actions(_ item: WorktreeSignals) -> some View {
+        let id = item.worktreeId
+        let monitor = model.signalMonitor
+        let preferred = monitor?.preferredMethod(worktreeId: id) ?? .merge
+        let other: UpdateMethod = preferred == .merge ? .rebase : .merge
+        let busy = model.sessions?.isWorking(worktreeId: id) == true
+        let needsClaude = !item.baseConflicts.isEmpty || item.hasUncommittedChanges
+        if let chosen = monitor?.afterTurn[id] {
+            Button("Niet na deze beurt") { model.cancelUpdateAfterTurn(worktree) }
+                .help(chosen == .merge ? "Kestrel merget \(base) als Claude klaar is" : "Kestrel rebaset op \(base) als Claude klaar is")
                 .fixedSize()
-        case .busy:
-            VStack(alignment: alignment, spacing: 3) {
-                HStack(spacing: 6) {
-                    Button("Bijwerken") {}.disabled(true)
-                    if !item.baseConflicts.isEmpty {
-                        Button("Laat Claude oplossen") { model.askClaudeToUpdate(worktree) }
-                            .help("Het bericht gaat naar de sessie zodra deze beurt klaar is")
-                    }
-                }
-                .fixedSize()
-                Text("Claude is bezig").font(.caption).foregroundStyle(.secondary)
+        } else if needsClaude {
+            Menu {
+                Button(claudeLabel(other, item)) { model.askClaudeToUpdate(worktree, method: other) }
+                    .disabled(other == .rebase && monitor?.rebaseBlocker(worktreeId: id) != nil)
+                rebaseNote(item)
+            } label: {
+                Text(claudeLabel(preferred, item))
+            } primaryAction: {
+                model.askClaudeToUpdate(worktree, method: preferred)
             }
-        case .uncommittedChanges:
-            VStack(alignment: alignment, spacing: 3) {
-                Button("Laat Claude bijwerken") { model.askClaudeToUpdate(worktree) }
-                    .help("Claude commit eerst het werk, merget dan \(base) en draait de tests")
-                    .fixedSize()
-                Text("Niet-gecommit werk").font(.caption).foregroundStyle(.secondary)
+            .help(busy ? "Het bericht gaat naar de sessie zodra deze beurt klaar is"
+                : "Claude commit eerst zijn werk, werkt bij met \(base), lost conflicten op en draait de tests")
+            .fixedSize()
+        } else if busy {
+            Menu {
+                Button(afterTurnLabel(other)) { model.updateAfterTurn(worktree, method: other) }
+                    .disabled(other == .rebase && monitor?.rebaseBlocker(worktreeId: id) != nil)
+                rebaseNote(item)
+                Divider()
+                Button("Laat Claude bijwerken") { model.askClaudeToUpdate(worktree, method: preferred) }
+            } label: {
+                Text("Na deze beurt")
+            } primaryAction: {
+                model.updateAfterTurn(worktree, method: preferred)
             }
-        case .conflictPredicted:
-            Button("Laat Claude oplossen") { model.askClaudeToUpdate(worktree) }
-                .help("Claude merget \(base), lost de conflicten op en draait de tests")
-                .fixedSize()
-        case .worktreeMissing:
-            EmptyView()
+            .help(preferred == .merge ? "Kestrel merget \(base) zodra Claude klaar is" : "Kestrel rebaset op \(base) zodra Claude klaar is")
+            .fixedSize()
+        } else {
+            Menu {
+                Button(label(other)) { model.updateWithBase(worktree, method: other) }
+                    .disabled(other == .rebase && monitor?.rebaseBlocker(worktreeId: id) != nil)
+                rebaseNote(item)
+                Divider()
+                Button("Laat Claude bijwerken") { model.askClaudeToUpdate(worktree, method: preferred) }
+            } label: {
+                Text(label(preferred))
+            } primaryAction: {
+                model.updateWithBase(worktree, method: preferred)
+            }
+            .help(preferred == .merge ? "Een merge-commit met \(base); je eigen commits blijven zoals ze zijn"
+                : "Je commits komen bovenop \(base) en worden herschreven")
+            .fixedSize()
+        }
+    }
+
+    /// Under the button: why Claude is needed, or what Kestrel will do after the turn.
+    private func caption(_ item: WorktreeSignals) -> String? {
+        let id = item.worktreeId
+        if let chosen = model.signalMonitor?.afterTurn[id] {
+            return chosen == .merge ? String(localized: "Merget \(base) na deze beurt") : String(localized: "Rebaset op \(base) na deze beurt")
+        }
+        if !item.baseConflicts.isEmpty { return nil }
+        if item.hasUncommittedChanges { return String(localized: "Niet-gecommit werk") }
+        if model.sessions?.isWorking(worktreeId: id) == true { return String(localized: "Claude is bezig") }
+        return nil
+    }
+
+    private func label(_ method: UpdateMethod) -> String {
+        switch method {
+        case .merge: String(localized: "Merge \(base)")
+        case .rebase: String(localized: "Rebase op \(base)")
+        }
+    }
+
+    private func afterTurnLabel(_ method: UpdateMethod) -> String {
+        switch method {
+        case .merge: String(localized: "Na deze beurt: merge \(base)")
+        case .rebase: String(localized: "Na deze beurt: rebase op \(base)")
+        }
+    }
+
+    private func claudeLabel(_ method: UpdateMethod, _ item: WorktreeSignals) -> String {
+        let solve = !item.baseConflicts.isEmpty
+        switch method {
+        case .merge: return solve ? String(localized: "Laat Claude oplossen") : String(localized: "Laat Claude bijwerken")
+        case .rebase: return solve ? String(localized: "Laat Claude oplossen met rebase") : String(localized: "Laat Claude rebasen")
+        }
+    }
+
+    /// In the menu, under the rebase item: why it cannot, or that the pull request gets a force-push.
+    @ViewBuilder private func rebaseNote(_ item: WorktreeSignals) -> some View {
+        switch model.signalMonitor?.rebaseBlocker(worktreeId: item.worktreeId) {
+        case .agentsNotMerged(let names):
+            Text("Rebase kan pas als \(names.joined(separator: ", ")) is samengevoegd")
+        case .delegatedAgent:
+            Text("Een uitbestede agent wordt niet gerebaset")
+        default:
+            if item.ahead > 0 {
+                Text(item.ahead == 1 ? "Rebase herschrijft 1 commit" : "Rebase herschrijft \(item.ahead) commits")
+            }
+            if worktree.prNumber != nil {
+                Text("Na een rebase pusht Commit en PR met --force-with-lease")
+            }
         }
     }
 }

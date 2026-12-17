@@ -4,6 +4,16 @@
     "" : {
       "shouldTranslate" : false
     },
+    " en nog %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " and %lld more"
+          }
+        }
+      }
+    },
     "#%@ gemerged" : {
       "localizations" : {
         "en" : {
@@ -119,22 +129,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ has 1 uncommitted file. It stays until you choose."
-          }
-        }
-      }
-    },
-    "%@ is bijgewerkt met %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ was updated with %2$@."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ is bijgewerkt met %2$@."
           }
         }
       }
@@ -2171,6 +2165,16 @@
         }
       }
     },
+    "Alleen als jij het kiest, bij de agent. Merge maakt een merge-commit; rebase zet de commits bovenop %@ en kan niet zolang uitbestede agents niet zijn samengevoegd. In het menu van de knop staat altijd ook de andere manier." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only when you choose it, at the agent. Merge makes a merge commit; rebase puts the commits on top of %@ and can't while delegated agents haven't been merged in. The button's menu always has the other way too."
+          }
+        }
+      }
+    },
     "Alleen de rechten zijn gewijzigd." : {
       "localizations" : {
         "en" : {
@@ -2245,22 +2249,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Als concept-PR openen"
-          }
-        }
-      }
-    },
-    "Als het zonder conflict kan, er geen beurt loopt en alles gecommit is. Staat standaard uit." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When it works without a conflict, no turn is running and everything is committed. Off by default."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Als het zonder conflict kan, er geen beurt loopt en alles gecommit is. Staat standaard uit."
           }
         }
       }
@@ -3303,18 +3291,12 @@
         }
       }
     },
-    "Claude commit eerst het werk, merget dan %@ en draait de tests" : {
+    "Claude commit eerst zijn werk, werkt bij met %@, lost conflicten op en draait de tests" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude commits the work first, then merges %@ and runs the tests"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude commit eerst het werk, merget dan %@ en draait de tests"
+            "value" : "Claude first commits its work, updates with %@, resolves conflicts and runs the tests"
           }
         }
       }
@@ -3485,22 +3467,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude leest je map %1$@ zoals hij nu is: op %2$@."
-          }
-        }
-      }
-    },
-    "Claude merget %@, lost de conflicten op en draait de tests" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude merges %@, resolves the conflicts and runs the tests"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude merget %@, lost de conflicten op en draait de tests"
           }
         }
       }
@@ -4687,6 +4653,16 @@
         }
       }
     },
+    "Een merge-commit met %@; je eigen commits blijven zoals ze zijn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A merge commit with %@; your own commits stay as they are"
+          }
+        }
+      }
+    },
     "Een nieuwe sessie in dezelfde worktree, met dezelfde opdracht; de wijzigingen blijven staan" : {
       "localizations" : {
         "en" : {
@@ -4767,6 +4743,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Een uitbestede agent maakt geen PR: zijn werk gaat terug in de branch van zijn hoofdagent."
+          }
+        }
+      }
+    },
+    "Een uitbestede agent wordt niet gerebaset" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A delegated agent is not rebased"
           }
         }
       }
@@ -6517,6 +6503,16 @@
         }
       }
     },
+    "Je commits komen bovenop %@ en worden herschreven" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your commits go on top of %@ and are rewritten"
+          }
+        }
+      }
+    },
     "Je eerste project" : {
       "localizations" : {
         "en" : {
@@ -6721,12 +6717,52 @@
         }
       }
     },
+    "Kestrel merget %@ als Claude klaar is" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel merges %@ when Claude is done"
+          }
+        }
+      }
+    },
+    "Kestrel merget %@ zodra Claude klaar is" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel merges %@ as soon as Claude is done"
+          }
+        }
+      }
+    },
     "Kestrel openen" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Kestrel"
+          }
+        }
+      }
+    },
+    "Kestrel rebaset op %@ als Claude klaar is" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel rebases onto %@ when Claude is done"
+          }
+        }
+      }
+    },
+    "Kestrel rebaset op %@ zodra Claude klaar is" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel rebases onto %@ as soon as Claude is done"
           }
         }
       }
@@ -7263,6 +7299,26 @@
         }
       }
     },
+    "Laat Claude oplossen met rebase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let Claude Resolve with Rebase"
+          }
+        }
+      }
+    },
+    "Laat Claude rebasen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let Claude Rebase"
+          }
+        }
+      }
+    },
     "Laatst gecontroleerd: %@ %@" : {
       "localizations" : {
         "en" : {
@@ -7699,6 +7755,26 @@
         }
       }
     },
+    "Merge %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge %@"
+          }
+        }
+      }
+    },
+    "Merget %@ na deze beurt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merges %@ after this turn"
+          }
+        }
+      }
+    },
     "Model" : {
       "localizations" : {
         "en" : {
@@ -7721,6 +7797,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Model and effort of this agent"
+          }
+        }
+      }
+    },
+    "Na deze beurt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After This Turn"
+          }
+        }
+      }
+    },
+    "Na deze beurt: merge %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After This Turn: Merge %@"
+          }
+        }
+      }
+    },
+    "Na deze beurt: rebase op %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After This Turn: Rebase onto %@"
+          }
+        }
+      }
+    },
+    "Na een rebase pusht Commit en PR met --force-with-lease" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After a rebase, Commit and PR pushes with --force-with-lease"
           }
         }
       }
@@ -8001,6 +8117,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Don't Ask Again"
+          }
+        }
+      }
+    },
+    "Niet na deze beurt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not After This Turn"
           }
         }
       }
@@ -10029,6 +10155,16 @@
         }
       }
     },
+    "Raakt %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touches %@"
+          }
+        }
+      }
+    },
     "Raakt ook %@" : {
       "localizations" : {
         "en" : {
@@ -10051,6 +10187,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Report"
+          }
+        }
+      }
+    },
+    "Rebase herschrijft %lld commits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase rewrites %lld commits"
+          }
+        }
+      }
+    },
+    "Rebase herschrijft 1 commit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase rewrites 1 commit"
+          }
+        }
+      }
+    },
+    "Rebase kan pas als %@ is samengevoegd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase can wait until %@ is merged in"
+          }
+        }
+      }
+    },
+    "Rebase op %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase onto %@"
+          }
+        }
+      }
+    },
+    "Rebaset op %@ na deze beurt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebases onto %@ after this turn"
           }
         }
       }
@@ -13139,22 +13325,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Worktrees"
-          }
-        }
-      }
-    },
-    "Worktrees automatisch bijwerken met %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Update worktrees automatically with %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Worktrees automatisch bijwerken met %@"
           }
         }
       }

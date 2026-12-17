@@ -353,8 +353,10 @@ private struct AgentHeader: View {
             if let worktree = liveWorktree {
                 Button("Openen in editor") { model.openInEditor(worktree.url) }
                 Button("Open worktree in Finder") { model.openInFinder(worktree.url) }
-                Button("Bijwerken met main") { model.updateWithBase(worktree) }
-                    .disabled(runtime?.isWorking == true)
+                Button("Bijwerken met main") {
+                    model.updateWithBase(worktree, method: model.signalMonitor?.preferredMethod(worktreeId: worktree.id ?? -1) ?? .merge)
+                }
+                .disabled(runtime?.isWorking == true)
                 if isMainAgent {
                     Button("Commit en PR…", action: commitAndPR)
                 }
@@ -570,6 +572,12 @@ private struct AgentSignalsBox: View {
         return item.error != nil || item.behind > 0 || signals.hasConflict(id)
     }
 
+    /// At most 3 files, then how many more.
+    static func files(_ paths: [String]) -> String {
+        guard paths.count > 3 else { return paths.joined(separator: ", ") }
+        return paths.prefix(3).joined(separator: ", ") + String(localized: " en nog \(paths.count - 3)")
+    }
+
     static func supervision(_ worktreeId: Int64, model: AppModel) -> [SignalRecord] {
         AgentMarks.signals(about: worktreeId, in: model.supervisor?.openSignals ?? [], sessions: model.sessions?.sessions ?? [])
     }
@@ -596,6 +604,12 @@ private struct AgentSignalsBox: View {
                 if item.behind > 0 {
                     Text(item.behind == 1 ? "1 commit achter op \(signals.baseName)" : "\(item.behind) commits achter op \(signals.baseName)")
                         .font(.callout)
+                    if !item.baseTouches.isEmpty {
+                        Text("Raakt \(Self.files(item.baseTouches))")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .help(item.baseTouches.joined(separator: "\n"))
+                    }
                 }
                 if signals.hasConflict(id) {
                     SignalList(worktreeId: id, signals: signals)
@@ -648,6 +662,9 @@ private struct HistoryList: View {
 
     var body: some View {
         let id = session.id ?? -1
+        // The records come from the database, which SwiftUI does not watch. A scan follows every update with main,
+        // so reading its time draws the line Kestrel wrote about it.
+        let _ = worktree.flatMap { model.signalMonitor?.signals[$0.repoId]?.scannedAt }
         let story = model.story(of: worktree)
         let history = AgentHistory(session: session, delegatedBy: mainAgent,
                                    helpers: model.sessions?.agentTree(id).nodes ?? [],

@@ -161,13 +161,20 @@ struct RepoSettingsSheet: View {
             }
     }
 
+    /// How *Bijwerken met main* works in this repo (Besluiten, *Bijwerken met main*): never by itself, merge or rebase.
     @ViewBuilder private var updateFields: some View {
-        Text("Bijwerken").font(.headline)
-        Toggle(isOn: $repo.autoUpdate) {
-            Text("Worktrees automatisch bijwerken met \(repo.defaultBranch)")
+        Text("Bijwerken met \(repo.defaultBranch)").font(.headline)
+        Picker("Bijwerken met \(repo.defaultBranch)", selection: $repo.updateMethod) {
+            ForEach(UpdateMethod.allCases, id: \.self) { method in
+                Text(method.label).tag(method)
+            }
         }
-        Text("Als het zonder conflict kan, er geen beurt loopt en alles gecommit is. Staat standaard uit.")
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        Text("Alleen als jij het kiest, bij de agent. Merge maakt een merge-commit; rebase zet de commits bovenop \(repo.defaultBranch) en kan niet zolang uitbestede agents niet zijn samengevoegd. In het menu van de knop staat altijd ook de andere manier.")
             .font(.caption).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func save() {
