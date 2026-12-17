@@ -25,10 +25,15 @@ public struct OutputLine: Identifiable, Sendable, Equatable {
 
 /// The output of a subagent, from its transcript, or of a background command, from its output file.
 public enum SubagentOutput {
+    /// The tool a helper hands its report to its caller with, as its last step (NOTES, "`SubagentHandback`").
+    static let handbackTool = "SubagentHandback"
+
     /// Tool calls, results and text of a subagent. Its own instructions (the first user message) are left out:
-    /// the focus pane shows them as *Opdracht van …*.
+    /// the focus pane shows them as *Opdracht van …*. A report handed back with `SubagentHandback` is text, without
+    /// the call's receipt.
     public static func lines(_ entries: [TranscriptEntry], limit: Int = 400) -> [OutputLine] {
         var lines: [OutputLine] = []
+        var handbacks = Set<String>()
         func add(_ kind: OutputLine.Kind, _ text: String) {
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { return }
@@ -39,8 +44,13 @@ public enum SubagentOutput {
                 switch (entry.role, block) {
                 case (.assistant, .text(let text)):
                     add(.text, text)
+                case (.assistant, .toolUse(let id, handbackTool, let input)) where input["message"]?.string != nil:
+                    handbacks.insert(id)
+                    add(.text, input["message"]?.string ?? "")
                 case (.assistant, .toolUse(_, let name, let input)):
                     add(.tool, AgentTree.activity(name, input))
+                case (.user, .toolResult(let id, _, false)) where handbacks.contains(id):
+                    break
                 case (.user, .toolResult(_, let content, let isError)):
                     add(isError ? .error : .result, firstLines(content.isEmpty ? localized("(leeg)") : content))
                 default:
