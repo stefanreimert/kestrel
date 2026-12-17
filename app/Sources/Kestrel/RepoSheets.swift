@@ -117,6 +117,8 @@ struct RepoSettingsSheet: View {
                     repoFields
                     Divider()
                     updateFields
+                    Divider()
+                    reviewFields
                 }
                 .padding(.trailing, 12)
             }
@@ -177,7 +179,18 @@ struct RepoSettingsSheet: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// Which skills *Nalopen* shows for this repo (Besluiten, *Nalopen*).
+    @ViewBuilder private var reviewFields: some View {
+        Text("Nalopen").font(.headline)
+        FieldLabel(title: "Skills", caption: "Knoppen in het blok Nalopen van een hoofdagent, gescheiden door komma's. Leeg: /simplify en /code-review. Ook skills uit de repo, bijv. een eigen controle-skill.") {
+            TextField(ReviewSkills.defaults.joined(separator: ", "), text: $repo.reviewSkills)
+                .font(.system(.body, design: .monospaced))
+                .textFieldStyle(.roundedBorder)
+        }
+    }
+
     private func save() {
+        repo.reviewSkills = Repo.skillNames(repo.reviewSkills).joined(separator: ", ")
         repo.name = repo.name.trimmingCharacters(in: .whitespacesAndNewlines)
         repo.worktreeRoot = repo.worktreeRoot.trimmingCharacters(in: .whitespacesAndNewlines)
         repo.defaultBranch = repo.defaultBranch.trimmingCharacters(in: .whitespacesAndNewlines)

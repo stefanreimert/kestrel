@@ -66,6 +66,9 @@ public final class SessionRuntime {
     @ObservationIgnored var hosted = false
     /// What the CLI said it can do in its latest `system/init`.
     @ObservationIgnored var capabilities: Set<String> = []
+    /// The skills and slash commands the CLI named at its last `init`; empty before the process started.
+    public internal(set) var skills: [String] = []
+    public internal(set) var slashCommands: [String] = []
 
     /// The CLI takes a message in during a turn and says when (NOTES, "Berichten tijdens een beurt").
     public var takesMessagesDuringTurn: Bool { capabilities.contains("msg_lifecycle_v1") }
@@ -1160,6 +1163,8 @@ public final class SessionManager {
         case .systemInit(let info):
             runtime.reportedModel = info.model
             runtime.capabilities = Set(info.capabilities)
+            if runtime.skills != info.skills { runtime.skills = info.skills }
+            if runtime.slashCommands != info.slashCommands { runtime.slashCommands = info.slashCommands }
             if session(id)?.cliStarted == false {
                 discardPendingImages(id)
                 update(id) { s in

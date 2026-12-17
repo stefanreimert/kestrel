@@ -10,10 +10,13 @@ public struct PullRequestDraft: Equatable, Sendable {
     public var reviewers: [String]
     public var labels: [String]
     public var isDraft: Bool
+    /// The name the branch gets before its first push (Besluiten, *Namen van branch, commit en PR*); nil or the same
+    /// name keeps it.
+    public var branch: String?
 
     public init(
         commitMessage: String, title: String, body: String, base: String, reviewers: [String] = [], labels: [String] = [],
-        isDraft: Bool = false
+        isDraft: Bool = false, branch: String? = nil
     ) {
         self.commitMessage = commitMessage
         self.title = title
@@ -22,6 +25,7 @@ public struct PullRequestDraft: Equatable, Sendable {
         self.reviewers = reviewers
         self.labels = labels
         self.isDraft = isDraft
+        self.branch = branch
     }
 
     /// Splits "a, b c" into names.
@@ -168,10 +172,16 @@ public struct PullRequestService: Sendable {
     /// `existing`: the pull request the worktree already has (fetched from GitHub, or made earlier). While it is open
     /// the push updates it and `gh pr create` is not run: with another base it would open a second PR (NOTES,
     /// *Ophalen van GitHub*). A closed or merged one gets a new PR.
+    ///
+    /// A new name in `draft.branch` is given before the push (`git branch -m`), only while origin does not have the
+    /// branch and there is no pull request; `renamed` hears it at once, so the worktree keeps the right name also when
+    /// the push fails.
     public func create(
         _ draft: PullRequestDraft, in worktree: URL, branch: String, existing: Int? = nil,
+        renamed: @escaping @Sendable (String) async -> Void = { _ in },
         progress: @escaping @Sendable (PullRequestStep, PullRequestStepState) -> Void
     ) async throws -> PullRequestInfo {
+        var branch = branch
         // 1. Commit
         progress(.commit, .running)
         let status = try await git.checked(["status", "--porcelain"], in: worktree)
@@ -195,6 +205,14 @@ public struct PullRequestService: Sendable {
         // 2. Push. After a rebase origin has the old commits: then only with a lease on the tip origin had, and only
         // when every commit there is in the branch in rewritten form (Besluiten, *Rebase*).
         progress(.push, .running)
+        if let wanted = draft.branch?.trimmingCharacters(in: .whitespacesAndNewlines), !wanted.isEmpty, wanted != branch {
+            let old = branch
+            try await step(.push, progress) {
+                try await rename(old, to: wanted, in: worktree, hasPullRequest: existing != nil)
+            }
+            branch = wanted
+            await renamed(wanted)
+        }
         var rewritten: String?
         try await step(.push, progress) {
             rewritten = try await git.rewrittenRemoteTip(branch: branch, in: worktree)
@@ -225,6 +243,26 @@ public struct PullRequestService: Sendable {
         let existing = !result.succeeded
         progress(.create, .done(existing ? localized("Bestond al: #\(number)") : "#\(number)"))
         return PullRequestInfo(number: number, url: url, state: .open, isDraft: draft.isDraft, title: draft.title)
+    }
+
+    /// Renames the branch before its first push; refuses when it is fixed or the new name is taken.
+    func rename(_ branch: String, to wanted: String, in worktree: URL, hasPullRequest: Bool) async throws {
+        guard !hasPullRequest else {
+            throw GhError(message: localized("\(branch) heeft al een pull request en houdt zijn naam."))
+        }
+        guard try await git.isValidBranchName(wanted, in: worktree) else {
+            throw GhError(message: localized("'\(wanted)' is geen geldige branchnaam."))
+        }
+        guard try await !git.branchExists(wanted, in: worktree) else {
+            throw GhError(message: localized("Er is al een branch \(wanted)."))
+        }
+        guard try await !git.remoteBranchExists(branch, in: worktree) else {
+            throw GhError(message: localized("\(branch) staat al op origin en houdt zijn naam."))
+        }
+        guard try await !git.remoteBranchExists(wanted, in: worktree) else {
+            throw GhError(message: localized("Origin heeft al een branch \(wanted)."))
+        }
+        try await git.renameBranch(branch, to: wanted, in: worktree)
     }
 
     private func step(_ step: PullRequestStep, _ progress: @Sendable (PullRequestStep, PullRequestStepState) -> Void, _ body: () async throws -> Void) async throws {
@@ -280,24 +318,40 @@ public struct PullRequestService: Sendable {
     }
 }
 
-/// Claude proposes the commit message and the PR text in the session itself, so it knows what it did. The texts
-/// come in the app's language (SPEC, Besluiten: "Taal en thema").
+/// Claude proposes kind, issue, title, commit message and PR text in the session itself, so it knows what it did. The
+/// texts come in the app's language (SPEC, Besluiten: "Taal en thema"); the names follow *Namen van branch, commit en PR*.
 public enum PullRequestProposal {
-    public static func prompt(base: String) -> String { prompt(base: base, language: Localization.language) }
+    /// What Claude proposed. Title and commit come without kind and issue: the sheet puts them in front.
+    public struct Answer: Equatable, Sendable {
+        public var kind: ChangeKind?
+        /// Empty when Claude did not know one.
+        public var issue: IssueRef?
+        public var title: String
+        public var commit: String
+        public var body: String
+    }
 
-    static func prompt(base: String, language: String) -> String {
+    public static func prompt(base: String, branch: String) -> String {
+        prompt(base: base, branch: branch, language: Localization.language)
+    }
+
+    static func prompt(base: String, branch: String, language: String) -> String {
         let markers = Markers(language: language)
+        let kinds = ChangeKind.allCases.map(\.rawValue).joined(separator: ", ")
         return Localization.string("""
-            Stel een commit-bericht en een pull request voor de wijzigingen in deze worktree voor (naar \(base)). \
-            Volg de stijl van eerdere commits in deze repo, maar schrijf in het Nederlands. Verander niets aan de \
-            bestanden en antwoord alleen in dit formaat:
+            Stel een pull request en een commit-bericht voor de wijzigingen in deze worktree voor (branch \(branch), \
+            naar \(base)). Schrijf in het Nederlands. Verander niets aan de bestanden en antwoord alleen in dit formaat:
             """, language: language) + """
 
 
-            \(markers.commit):
-            \(Localization.string("<commit-bericht: korte eerste regel, eventueel een witregel en meer uitleg>", language: language))
+            \(markers.kind):
+            \(Localization.string("<één van: \(kinds)>", language: language))
+            \(markers.issue):
+            \(Localization.string("<het issue van dit werk, zoals #48 of WEB-48, alleen als het in het gesprek, de opdracht of de branchnaam staat; anders leeg laten>", language: language))
             \(markers.title):
-            \(Localization.string("<titel van de pull request>", language: language))
+            \(Localization.string("<korte titel van de pull request, zonder soort en issue>", language: language))
+            \(markers.commit):
+            \(Localization.string("<commit-bericht: korte eerste regel zonder soort en issue, eventueel een witregel en meer uitleg>", language: language))
             \(markers.body):
             \(Localization.string("<beschrijving in Markdown: wat er verandert en hoe het getest is>", language: language))
             """
@@ -306,10 +360,13 @@ public enum PullRequestProposal {
     /// The section headings of the answer in one language.
     struct Markers {
         var commit = "COMMIT"
+        var issue = "ISSUE"
+        var kind: String
         var title: String
         var body: String
 
         init(language: String) {
+            kind = Localization.string("SOORT", language: language)
             title = Localization.string("TITEL", language: language)
             body = Localization.string("BESCHRIJVING", language: language)
         }
@@ -319,6 +376,8 @@ public enum PullRequestProposal {
             var all: [String: Section] = [:]
             for markers in Localization.supported.map(Markers.init(language:)) {
                 all[markers.commit + ":"] = .commit
+                all[markers.issue + ":"] = .issue
+                all[markers.kind.uppercased() + ":"] = .kind
                 all[markers.title.uppercased() + ":"] = .title
                 all[markers.body.uppercased() + ":"] = .body
             }
@@ -326,20 +385,25 @@ public enum PullRequestProposal {
         }
     }
 
-    enum Section { case commit, title, body }
+    enum Section { case kind, issue, commit, title, body }
 
-    /// Commit message, title and body from Claude's answer; nil when the markers are missing.
-    public static func parse(_ text: String) -> (commit: String, title: String, body: String)? {
+    /// The proposal from Claude's answer; nil when the markers for commit and title are missing. A kind or issue that
+    /// Claude put in front of the title anyway counts too, and goes out of the title.
+    public static func parse(_ text: String) -> Answer? {
         let markers = Markers.all
         var sections: [Section: [String]] = [:]
         var current: Section?
         for line in text.components(separatedBy: "\n") {
-            let marker = line.trimmingCharacters(in: .whitespaces)
-                .trimmingCharacters(in: CharacterSet(charactersIn: "*#` "))
-                .uppercased()
-            if let section = markers[marker] {
+            let trimmed = line.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "*#` "))
+            let upper = trimmed.uppercased()
+            if let section = markers[upper] {
                 current = section
                 sections[section] = []
+            } else if let colon = upper.firstIndex(of: ":"), let section = markers[String(upper[...colon])],
+                      section == .kind || section == .issue, current == nil || current == .kind || current == .issue {
+                // `SOORT: fix` on one line; not in the description, where `Issue: WEB-48` is text.
+                current = section
+                sections[section] = [String(trimmed[trimmed.index(after: colon)...])]
             } else if let current {
                 sections[current]?.append(line)
             }
@@ -352,8 +416,30 @@ public enum PullRequestProposal {
             let text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
             return text.isEmpty ? nil : text
         }
-        guard let commit = value(.commit), let title = value(.title) else { return nil }
-        return (commit, title.split(whereSeparator: \.isNewline).first.map(String.init) ?? title, value(.body) ?? "")
+        guard let commit = value(.commit), let rawTitle = value(.title) else { return nil }
+        let firstLine = rawTitle.split(whereSeparator: \.isNewline).first.map(String.init) ?? rawTitle
+        let titled = ChangeTitle.parse(firstLine)
+        let committed = ChangeTitle.parse(commit)
+        let word = value(.kind)?.trimmingCharacters(in: CharacterSet(charactersIn: "<>`*_ ")).lowercased() ?? ""
+        let kind = ChangeKind(rawValue: word) ?? titled?.kind ?? committed?.kind
+        let issue = value(.issue).flatMap { IssueRef($0.trimmingCharacters(in: CharacterSet(charactersIn: "<>`*_ "))) }
+            ?? titled?.issue ?? committed?.issue
+        var commitLines = commit.components(separatedBy: "\n")
+        if let committed { commitLines[0] = committed.subject }
+        return Answer(kind: kind, issue: issue, title: titled?.subject ?? firstLine,
+                      commit: commitLines.joined(separator: "\n"), body: value(.body) ?? "")
+    }
+
+    /// The description with the line for `issue` at the end (`Closes #48`, `Issue: WEB-48`), in place of the line for
+    /// `old`.
+    public static func body(_ body: String, issue: IssueRef?, replacing old: IssueRef? = nil) -> String {
+        var lines = body.components(separatedBy: "\n")
+        if let old { lines.removeAll { $0.trimmingCharacters(in: .whitespaces) == old.bodyLine } }
+        var text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        if let issue, !text.contains(issue.bodyLine) {
+            text += (text.isEmpty ? "" : "\n\n") + issue.bodyLine
+        }
+        return text
     }
 }
 

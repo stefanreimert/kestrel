@@ -91,6 +91,13 @@ struct FakeGh {
     }
 }
 
+/// Collects the names a branch got.
+actor Names {
+    private(set) var all: [String] = []
+
+    func add(_ name: String) { all.append(name) }
+}
+
 /// Collects progress callbacks from any thread.
 final class StepLog: @unchecked Sendable {
     private let lock = NSLock()
@@ -153,6 +160,56 @@ final class StepLog: @unchecked Sendable {
             "gh [pr] [create] [--base] [main] [--head] [feat/login] [--title] [Add login] [--body] [## What\n\nA login form.] "
                 + "[--reviewer] [anna,bob] [--label] [feature] [--label] [ui] [--draft]",
         ])
+    }
+
+    /// A new name before the first push (Besluiten, *Namen van branch, commit en PR*).
+    @Test func aNewNameBeforeTheFirstPush() async throws {
+        let dir = try TempDir()
+        let f = try await fixture(dir)
+        let names = Names()
+        let steps = StepLog()
+        let draft = PullRequestDraft(commitMessage: "feat(WEB-48): Add login", title: "feat(WEB-48): Add login", body: "",
+                                     base: "main", branch: "feat/WEB-48-login")
+
+        _ = try await f.service.create(draft, in: f.checkout, branch: "feat/login", renamed: { await names.add($0) },
+                                       progress: { steps.record($0, $1) })
+
+        #expect(await names.all == ["feat/WEB-48-login"])
+        #expect(steps.final[.push] == .done("origin/feat/WEB-48-login"))
+        let current = try await TestTools.git(["branch", "--show-current"], in: f.checkout)
+        #expect(current.trimmingCharacters(in: .whitespacesAndNewlines) == "feat/WEB-48-login")
+        #expect(try await TestTools.gitService.branchExists("feat/WEB-48-login", in: f.origin))
+        #expect(try await !TestTools.gitService.branchExists("feat/login", in: f.origin))
+        #expect(f.gh.calls.first?.contains("[--head] [feat/WEB-48-login] [--title] [feat(WEB-48): Add login]") == true)
+    }
+
+    /// Once origin has the branch, its name is fixed.
+    @Test func aBranchOnOriginKeepsItsName() async throws {
+        let dir = try TempDir()
+        let f = try await fixture(dir)
+        try await TestTools.git(["push", "-q", "origin", "HEAD:refs/heads/feat/login"], in: f.checkout)
+        let steps = StepLog()
+        let draft = PullRequestDraft(commitMessage: "fix: Login", title: "fix: Login", body: "", base: "main", branch: "fix/login")
+
+        await #expect(throws: GhError.self) {
+            _ = try await f.service.create(draft, in: f.checkout, branch: "feat/login") { steps.record($0, $1) }
+        }
+        #expect(steps.final[.push] == .failed("feat/login staat al op origin en houdt zijn naam."))
+        #expect(steps.final[.create] == nil)
+        let current = try await TestTools.git(["branch", "--show-current"], in: f.checkout)
+        #expect(current.trimmingCharacters(in: .whitespacesAndNewlines) == "feat/login")
+
+        // A pull request fixes it too; a name that is taken is refused.
+        await #expect(throws: GhError.self) {
+            try await f.service.rename("feat/login", to: "fix/login", in: f.checkout, hasPullRequest: true)
+        }
+        try await TestTools.git(["branch", "fix/taken"], in: f.checkout)
+        await #expect(throws: GhError.self) {
+            try await f.service.rename("feat/login", to: "fix/taken", in: f.checkout, hasPullRequest: false)
+        }
+        await #expect(throws: GhError.self) {
+            try await f.service.rename("feat/login", to: "fix/..", in: f.checkout, hasPullRequest: false)
+        }
     }
 
     @Test func nothingToCommitSkipsTheCommit() async throws {
@@ -382,6 +439,53 @@ final class StepLog: @unchecked Sendable {
         #expect(parsed.commit == "Add login form\n\nValidates the email address.")
         #expect(parsed.title == "Add login form")
         #expect(parsed.body == "## Wat\n- Een loginformulier\n\n## Getest\n`npm test`")
+        #expect(parsed.kind == nil && parsed.issue == nil)
+    }
+
+    /// Kind and issue (Besluiten, *Commit- en PR-tekst*): an issue Claude does not know stays empty.
+    @Test func kindAndIssue() throws {
+        let answer = """
+        SOORT:
+        refactor
+        ISSUE:
+        WEB-48
+        TITEL:
+        Routing omzetten naar react-router v6
+        COMMIT:
+        Routing omzetten
+
+        Alle routes in één bestand.
+        BESCHRIJVING:
+        Wat er verandert.
+
+        Issue: WEB-48
+        """
+        let parsed = try #require(PullRequestProposal.parse(answer))
+        #expect(parsed.kind == .refactor)
+        #expect(parsed.issue == IssueRef("WEB-48"))
+        #expect(parsed.title == "Routing omzetten naar react-router v6")
+        #expect(parsed.commit == "Routing omzetten\n\nAlle routes in één bestand.")
+        // `Issue: WEB-48` in the description is text, not a new section.
+        #expect(parsed.body == "Wat er verandert.\n\nIssue: WEB-48")
+
+        let empty = try #require(PullRequestProposal.parse("SOORT: fix\nISSUE:\n(leeg)\nTITEL:\nRound discounts\nCOMMIT:\nRound discounts"))
+        #expect(empty.kind == .fix && empty.issue == nil)
+        let none = try #require(PullRequestProposal.parse("SOORT:\nfix\nISSUE:\ngeen\nTITEL:\nx\nCOMMIT:\nx"))
+        #expect(none.issue == nil)
+
+        // A prefix that Claude put in the title anyway counts, and goes out of title and commit.
+        let prefixed = try #require(PullRequestProposal.parse("TITEL:\nfix(#48): Round discounts\nCOMMIT:\nfix(#48): Round discounts\n\nUse cents."))
+        #expect(prefixed.kind == .fix && prefixed.issue == IssueRef("#48"))
+        #expect(prefixed.title == "Round discounts")
+        #expect(prefixed.commit == "Round discounts\n\nUse cents.")
+    }
+
+    @Test func issueLineInTheDescription() {
+        #expect(PullRequestProposal.body("Wat.", issue: IssueRef("#48")) == "Wat.\n\nCloses #48")
+        #expect(PullRequestProposal.body("Wat.\n\nCloses #48", issue: IssueRef("#48")) == "Wat.\n\nCloses #48")
+        #expect(PullRequestProposal.body("Wat.\n\nCloses #4", issue: IssueRef("#48"), replacing: IssueRef("#4")) == "Wat.\n\nCloses #48")
+        #expect(PullRequestProposal.body("Wat.\n\nIssue: WEB-48", issue: nil, replacing: IssueRef("WEB-48")) == "Wat.")
+        #expect(PullRequestProposal.body("", issue: IssueRef("WEB-1")) == "Issue: WEB-1")
     }
 
     @Test func missingMarkers() {
@@ -390,7 +494,11 @@ final class StepLog: @unchecked Sendable {
         let minimal = PullRequestProposal.parse("commit:\nFix\ntitel:\nFix it\nand more")
         #expect(minimal?.title == "Fix it")
         #expect(minimal?.body == "")
-        #expect(PullRequestProposal.prompt(base: "main").contains("(naar main)"))
+        let prompt = PullRequestProposal.prompt(base: "main", branch: "feat/x")
+        #expect(prompt.contains("(branch feat/x, naar main)"))
+        #expect(prompt.contains("\nSOORT:\n") && prompt.contains("\nISSUE:\n"))
+        #expect(prompt.contains("anders leeg laten"))
+        #expect(prompt.contains("feat, fix, refactor, perf, test, docs, build, ci, chore"))
     }
 }
 
@@ -500,6 +608,30 @@ final class StepLog: @unchecked Sendable {
 }
 
 @MainActor extension PullRequestMonitorTests {
+    @Test func createKeepsTheNewBranchName() async throws {
+        let dir = try TempDir()
+        let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir)
+        try await TestTools.git(["checkout", "-q", "-b", "kestrel/login"], in: checkout)
+        try await TestTools.git(["config", "user.name", "Test"], in: checkout)
+        try await TestTools.git(["config", "user.email", "test@example.invalid"], in: checkout)
+        try "x\n".write(to: checkout.appendingPathComponent("x.txt"), atomically: true, encoding: .utf8)
+        let s = try await setup(dir)
+        var worktree = s.worktree
+        worktree.path = checkout.path
+        worktree.branch = "kestrel/login"
+        worktree.status = .active
+        worktree.prNumber = nil
+        try s.db.update(worktree)
+        var renamed: [String] = []
+        s.monitor.onBranchRenamed = { renamed.append($0.branch) }
+
+        _ = try await s.monitor.create(
+            PullRequestDraft(commitMessage: "feat: Login", title: "feat: Login", body: "", base: "main", branch: "feat/login"),
+            for: worktree, cleanupAfterMerge: true, archiveAfterMerge: true, progress: { _, _ in })
+        #expect(try s.db.worktree(id: worktree.id!)?.branch == "feat/login")
+        #expect(renamed == ["feat/login"])
+    }
+
     @Test func createUpdatesTheOpenPullRequestOfTheWorktree() async throws {
         let dir = try TempDir()
         let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir)

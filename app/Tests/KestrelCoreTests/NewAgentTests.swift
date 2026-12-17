@@ -21,7 +21,7 @@ import Testing
         #expect(draft.title == "Valuta-omrekening")
 
         let prepared = try await launcher(h).prepare(draft, message: UserMessage(text: "Zeg hallo"), repo: repo)
-        #expect(prepared.worktree.branch == "kestrel/valuta-omrekening")
+        #expect(prepared.worktree.branch == "feat/valuta-omrekening")
         #expect(prepared.worktree.name == "Valuta-omrekening")
         #expect(prepared.worktree.baseBranch == "origin/main")
         #expect(prepared.worktree.port != nil)
@@ -46,7 +46,7 @@ import Testing
         draft = AgentDraft(projectId: 1, repoId: repo.id!, model: .haiku)
         #expect(draft.title == "Nieuwe agent")
         let second = try await launcher(h).prepare(draft, message: UserMessage(text: "Zeg hallo"), repo: repo)
-        #expect(second.worktree.branch == "kestrel/zeg-hallo")
+        #expect(second.worktree.branch == "feat/zeg-hallo")
         #expect(second.worktree.name.isEmpty)
         h.manager.release(second.session.id!)
         try await h.wait("second agent") { h.status(second.session.id!) == .idle }

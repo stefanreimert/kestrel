@@ -125,14 +125,19 @@ import Testing
     }
 
     @Test func proposalPromptAndAnswerInEnglish() throws {
-        let prompt = PullRequestProposal.prompt(base: "main", language: "en")
-        #expect(prompt.contains("(into main)"))
-        #expect(prompt.contains("write in English"))
+        let prompt = PullRequestProposal.prompt(base: "main", branch: "fix/login", language: "en")
+        #expect(prompt.contains("(branch fix/login, into main)"))
+        #expect(prompt.contains("Write in English"))
+        #expect(prompt.contains("\nTYPE:\n"))
+        #expect(prompt.contains("\nISSUE:\n"))
+        #expect(prompt.contains("otherwise leave it empty"))
         #expect(prompt.contains("\nTITLE:\n"))
         #expect(prompt.contains("\nDESCRIPTION:\n"))
-        #expect(PullRequestProposal.prompt(base: "main", language: "nl").contains("\nTITEL:\n"))
+        #expect(PullRequestProposal.prompt(base: "main", branch: "x", language: "nl").contains("\nTITEL:\n"))
 
-        let parsed = try #require(PullRequestProposal.parse("COMMIT:\nFix login\nTITLE:\nFix login\nDESCRIPTION:\n## What\nA fix"))
+        let parsed = try #require(PullRequestProposal.parse("TYPE:\nfix\nISSUE:\n\nTITLE:\nFix login\nCOMMIT:\nFix login\nDESCRIPTION:\n## What\nA fix"))
+        #expect(parsed.kind == .fix)
+        #expect(parsed.issue == nil)
         #expect(parsed.commit == "Fix login")
         #expect(parsed.title == "Fix login")
         #expect(parsed.body == "## What\nA fix")

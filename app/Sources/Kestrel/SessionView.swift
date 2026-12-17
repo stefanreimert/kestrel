@@ -452,6 +452,9 @@ private struct AgentSideColumn: View {
                 if let worktree, worktree.status != .removed, AgentSignalsBox.hasSomething(worktree, model: model) {
                     SideBox { AgentSignalsBox(worktree: worktree) }
                 }
+                if let worktree, ReviewSkillsBox.shows(worktree, model: model) {
+                    SideBox { ReviewSkillsBox(session: session, worktree: worktree) }
+                }
                 if !rows.isEmpty {
                     SideBox { TheirAgents(rows: rows) }
                 }
@@ -497,7 +500,7 @@ private struct SideBox<Content: View>: View {
 }
 
 /// A heading in the side column: "ZIJN AGENTS", with something on the right.
-private struct SideHeading: View {
+struct SideHeading: View {
     var title: LocalizedStringKey
     var trailing: String?
 

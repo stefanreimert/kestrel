@@ -85,7 +85,7 @@ public struct AgentLauncher {
     /// `sessions.release(session.id)`.
     public func prepare(_ draft: AgentDraft, message: UserMessage, repo: Repo) async throws -> Prepared {
         let text = message.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let branch = try await worktrees.freeBranch(for: draft.branchSource(message: text), in: repo)
+        let branch = try await worktrees.freeBranch(for: draft.branchSource(message: text), message: text, in: repo)
         let created = try await worktrees.create(repo: repo, branch: branch, startPoint: draft.base)
         var worktree = created.worktree
         if !draft.trimmedName.isEmpty {

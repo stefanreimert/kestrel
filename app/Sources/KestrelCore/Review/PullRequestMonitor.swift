@@ -24,6 +24,8 @@ public final class PullRequestMonitor {
     @ObservationIgnored public var onMerged: (@MainActor (Worktree, PullRequestInfo) async -> String?)?
     /// The checks of a PR turned red.
     @ObservationIgnored public var onChecksFailed: (@MainActor (Worktree, [CheckRun]) -> Void)?
+    /// The branch of a worktree got a new name in *Commit en PR…*.
+    @ObservationIgnored public var onBranchRenamed: (@MainActor (Worktree) -> Void)?
     @ObservationIgnored public var interval: Duration = .seconds(60)
 
     private let database: AppDatabase
@@ -60,8 +62,11 @@ public final class PullRequestMonitor {
     ) async throws -> PullRequestInfo {
         let current = worktree.id.flatMap { try? database.worktree(id: $0) } ?? worktree
         let existing = current.status == .prOpen ? current.prNumber : nil
-        let info = try await service.create(draft, in: worktree.url, branch: worktree.branch, existing: existing, progress: progress)
-        guard let id = worktree.id, var record = try database.worktree(id: id) else { return info }
+        let id = worktree.id
+        let info = try await service.create(
+            draft, in: worktree.url, branch: current.branch, existing: existing,
+            renamed: { [weak self] name in await self?.renamed(id, to: name) }, progress: progress)
+        guard let id, var record = try database.worktree(id: id) else { return info }
         record.prNumber = info.number
         record.prUrl = info.url
         record.status = .prOpen
@@ -71,6 +76,14 @@ public final class PullRequestMonitor {
         statuses[id] = Status(info: info, checks: [], checkedAt: Date())
         Task { await refresh(id) }
         return info
+    }
+
+    /// The branch got a new name before its push: the worktree keeps it, also when the push fails.
+    private func renamed(_ id: Int64?, to branch: String) {
+        guard let id, var record = try? database.worktree(id: id) else { return }
+        record.branch = branch
+        try? database.update(record)
+        onBranchRenamed?(record)
     }
 
     /// All worktrees with an open PR.

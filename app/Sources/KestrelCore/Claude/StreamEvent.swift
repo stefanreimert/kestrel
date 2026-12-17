@@ -100,6 +100,10 @@ public struct SystemInit: Sendable, Equatable {
     public var apiKeySource: String?
     /// What this CLI can do beyond the basics, e.g. `msg_lifecycle_v1` (NOTES, "Berichten tijdens een beurt").
     public var capabilities: [String] = []
+    /// The skills the session can run, without `/` (NOTES, "`/code-review` in CLI 2.1.332").
+    public var skills: [String] = []
+    /// Every slash command, skills included; some review commands (`security-review`) are only here.
+    public var slashCommands: [String] = []
 }
 
 public struct RateLimitInfo: Sendable, Equatable {
@@ -328,7 +332,9 @@ public enum StreamEvent: Sendable, Equatable {
                 permissionMode: json["permissionMode"]?.string,
                 tools: (json["tools"]?.array ?? []).compactMap(\.string), mcpServers: servers,
                 claudeCodeVersion: json["claude_code_version"]?.string, apiKeySource: json["apiKeySource"]?.string,
-                capabilities: (json["capabilities"]?.array ?? []).compactMap(\.string)))
+                capabilities: (json["capabilities"]?.array ?? []).compactMap(\.string),
+                skills: (json["skills"]?.array ?? []).compactMap(\.string),
+                slashCommands: (json["slash_commands"]?.array ?? []).compactMap(\.string)))
         case "status":
             return .systemStatus(permissionMode: json["permissionMode"]?.string, status: json["status"]?.string)
         case "api_retry":

@@ -169,6 +169,16 @@
         }
       }
     },
+    "%@ heeft al een pull request en houdt zijn naam." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ already has a pull request and keeps its name."
+          }
+        }
+      }
+    },
     "%@ heeft geen sessie meer." : {
       "localizations" : {
         "en" : {
@@ -329,6 +339,16 @@
         }
       }
     },
+    "%@ staat al op origin en houdt zijn naam." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is already on origin and keeps its name."
+          }
+        }
+      }
+    },
     "%@ zit nog niet in jouw branch. Voeg hem eerst samen met git merge %@ in je eigen worktree." : {
       "localizations" : {
         "en" : {
@@ -451,6 +471,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld bestanden gelezen"
+          }
+        }
+      }
+    },
+    "%lld bevindingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld findings"
           }
         }
       }
@@ -865,6 +895,16 @@
         }
       }
     },
+    "'%@' is geen geldige branchnaam." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'%@' is not a valid branch name."
+          }
+        }
+      }
+    },
     "(leeg)" : {
       "localizations" : {
         "en" : {
@@ -1009,6 +1049,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 bestand gelezen"
+          }
+        }
+      }
+    },
+    "1 bevinding" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 finding"
           }
         }
       }
@@ -1301,34 +1351,42 @@
         }
       }
     },
-    "<commit-bericht: korte eerste regel, eventueel een witregel en meer uitleg>" : {
+    "<commit-bericht: korte eerste regel zonder soort en issue, eventueel een witregel en meer uitleg>" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "<commit message: short first line, optionally a blank line and more explanation>"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "<commit-bericht: korte eerste regel, eventueel een witregel en meer uitleg>"
+            "value" : "<commit message: short first line without type and issue, optionally a blank line and more explanation>"
           }
         }
       }
     },
-    "<titel van de pull request>" : {
+    "<het issue van dit werk, zoals #48 of WEB-48, alleen als het in het gesprek, de opdracht of de branchnaam staat; anders leeg laten>" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "<title of the pull request>"
+            "value" : "<the issue of this work, such as #48 or WEB-48, only if it is in the conversation, the task or the branch name; otherwise leave it empty>"
           }
-        },
-        "nl" : {
+        }
+      }
+    },
+    "<korte titel van de pull request, zonder soort en issue>" : {
+      "localizations" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "<titel van de pull request>"
+            "value" : "<short title of the pull request, without type and issue>"
+          }
+        }
+      }
+    },
+    "<één van: %@>" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<one of: %@>"
           }
         }
       }
@@ -1737,16 +1795,6 @@
         }
       }
     },
-    "Bevindingen oplossen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fix findings"
-          }
-        }
-      }
-    },
     "Bezig" : {
       "localizations" : {
         "en" : {
@@ -1901,6 +1949,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bron %@, versie %@ (%@)"
+          }
+        }
+      }
+    },
+    "CI" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI"
           }
         }
       }
@@ -2457,6 +2515,16 @@
         }
       }
     },
+    "Deze agent heeft geen open sessie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This agent has no open session."
+          }
+        }
+      }
+    },
     "Deze branch had %@ al." : {
       "localizations" : {
         "en" : {
@@ -2693,6 +2761,16 @@
         }
       }
     },
+    "Er is al een branch %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is already a branch %@."
+          }
+        }
+      }
+    },
     "Er loopt een beurt in deze worktree. Bijwerken kan als Claude klaar is." : {
       "localizations" : {
         "en" : {
@@ -2903,6 +2981,16 @@
         }
       }
     },
+    "Geen bevindingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No findings"
+          }
+        }
+      }
+    },
     "Geen controles" : {
       "localizations" : {
         "en" : {
@@ -3075,6 +3163,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Green"
+          }
+        }
+      }
+    },
+    "Grondig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thorough"
           }
         }
       }
@@ -4235,12 +4333,18 @@
         }
       }
     },
-    "Los de bevindingen van /code-review op die kloppen en draai de tests.%@ Zijn er geen bevindingen, zeg dat dan in één zin." : {
+    "Los de bevindingen van /%@ op die kloppen en draai de tests.%@" : {
       "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los de bevindingen van /%1$@ op die kloppen en draai de tests.%2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fix the findings of /code-review that are right and run the tests.%@ If there are no findings, say so in one sentence."
+            "value" : "Fix the findings of /%1$@ that are right and run the tests.%2$@"
           }
         }
       }
@@ -4447,6 +4551,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nog niet uitgebracht"
+          }
+        }
+      }
+    },
+    "Normaal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
           }
         }
       }
@@ -4707,6 +4821,16 @@
         }
       }
     },
+    "Origin heeft al een branch %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origin already has a branch %@."
+          }
+        }
+      }
+    },
     "Output van de terminal ‘%@’ in deze worktree (laatste %lld regels):" : {
       "localizations" : {
         "en" : {
@@ -4921,6 +5045,16 @@
         }
       }
     },
+    "SOORT" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TYPE"
+          }
+        }
+      }
+    },
     "Samengevoegd en opgeruimd: %@" : {
       "localizations" : {
         "en" : {
@@ -4995,6 +5129,16 @@
         }
       }
     },
+    "Snel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick"
+          }
+        }
+      }
+    },
     "Staan er in één bericht twee of meer losse vragen, beantwoord ze dan niet zelf, ook niet als ze klein lijken: start voor elke vraag een eigen hulpagent met de tool Agent, allemaal in hetzelfde antwoord, zodat ze tegelijk lopen, en niet op de achtergrond: wacht op alle antwoorden voordat je antwoordt. Geef elke hulpagent de vraag in het kort als description en de hele vraag als prompt. Vragen die op elkaar voortbouwen, gaan samen naar één hulpagent. Beantwoord daarna elke vraag onder een eigen kopje, in de volgorde van het bericht, met wat zijn hulpagent vond." : {
       "localizations" : {
         "en" : {
@@ -5037,18 +5181,18 @@
         }
       }
     },
-    "Stel een commit-bericht en een pull request voor de wijzigingen in deze worktree voor (naar %@). Volg de stijl van eerdere commits in deze repo, maar schrijf in het Nederlands. Verander niets aan de bestanden en antwoord alleen in dit formaat:" : {
+    "Stel een pull request en een commit-bericht voor de wijzigingen in deze worktree voor (branch %@, naar %@). Schrijf in het Nederlands. Verander niets aan de bestanden en antwoord alleen in dit formaat:" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Propose a commit message and a pull request for the changes in this worktree (into %@). Follow the style of earlier commits in this repo, but write in English. Don't change any files and answer only in this format:"
-          }
-        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stel een commit-bericht en een pull request voor de wijzigingen in deze worktree voor (naar %@). Volg de stijl van eerdere commits in deze repo, maar schrijf in het Nederlands. Verander niets aan de bestanden en antwoord alleen in dit formaat:"
+            "value" : "Stel een pull request en een commit-bericht voor de wijzigingen in deze worktree voor (branch %1$@, naar %2$@). Schrijf in het Nederlands. Verander niets aan de bestanden en antwoord alleen in dit formaat:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propose a pull request and a commit message for the changes in this worktree (branch %1$@, into %2$@). Write in English. Change nothing in the files and answer only in this format:"
           }
         }
       }
@@ -5851,6 +5995,16 @@
         }
       }
     },
+    "belangrijk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "important"
+          }
+        }
+      }
+    },
     "beperkt (repo niet vertrouwd)" : {
       "localizations" : {
         "en" : {
@@ -5899,12 +6053,42 @@
         }
       }
     },
+    "bestond al" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pre-existing"
+          }
+        }
+      }
+    },
+    "bevinding" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "finding"
+          }
+        }
+      }
+    },
     "brew upgrade is mislukt (exit %d)." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "brew upgrade failed (exit %d)."
+          }
+        }
+      }
+    },
+    "build en afhankelijkheden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "build and dependencies"
           }
         }
       }
@@ -5921,6 +6105,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "denkt na"
+          }
+        }
+      }
+    },
+    "documentatie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "documentation"
           }
         }
       }
@@ -5969,6 +6163,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "fout"
+          }
+        }
+      }
+    },
+    "foutoplossing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bug fix"
           }
         }
       }
@@ -6213,6 +6417,16 @@
         }
       }
     },
+    "herstructurering" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "restructuring"
+          }
+        }
+      }
+    },
     "hervat" : {
       "localizations" : {
         "en" : {
@@ -6407,6 +6621,16 @@
         }
       }
     },
+    "klein" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minor"
+          }
+        }
+      }
+    },
     "legt een plan voor: %@" : {
       "localizations" : {
         "en" : {
@@ -6515,6 +6739,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nieuw"
+          }
+        }
+      }
+    },
+    "nieuwe functie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "new feature"
           }
         }
       }
@@ -6635,6 +6869,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "onderbreken mislukt: %@"
+          }
+        }
+      }
+    },
+    "onderhoud" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "maintenance"
           }
         }
       }
@@ -6793,6 +7037,16 @@
         }
       }
     },
+    "sneller" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "faster"
+          }
+        }
+      }
+    },
     "stabiel" : {
       "localizations" : {
         "en" : {
@@ -6879,6 +7133,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "takenlijst bijgewerkt"
+          }
+        }
+      }
+    },
+    "tests" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tests"
           }
         }
       }

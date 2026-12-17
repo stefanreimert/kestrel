@@ -60,6 +60,12 @@ struct DiffView: View {
             }
         }
         .task(id: worktree.id) { await store.refresh() }
+        // A finding of `/code-review` or another file to show (`AppModel.showInChanges`).
+        .onChange(of: model.changesFocus[worktree.id ?? -1], initial: true) { _, path in
+            guard let path, let id = worktree.id else { return }
+            selectedPath = Self.file(path, in: store.files.map(\.path)) ?? selectedPath
+            model.changesFocus[id] = nil
+        }
     }
 
     private var toolbar: some View {
@@ -85,13 +91,6 @@ struct DiffView: View {
                 Label(store.comments.isEmpty ? "Paneel" : "Paneel (\(store.comments.count))", systemImage: "sidebar.right")
             }
             .help("Samenvatting van Claude, controles en je opmerkingen tonen of verbergen")
-            if worktree.parentWorktreeId == nil {
-                Button("Code opruimen") {
-                    Task { await model.cleanUpCode(session: session, worktree: worktree) }
-                }
-                .help("De agent draait /simplify en /code-review over zijn hele branch en lost op wat eruit komt")
-                .disabled(!canCleanUp)
-            }
             Button("Commit & PR maken", action: commitAndPR)
                 .buttonStyle(.borderedProminent)
                 .disabled(store.changes?.isEmpty ?? true)
@@ -101,10 +100,12 @@ struct DiffView: View {
         .padding(.vertical, 8)
     }
 
-    /// *Code opruimen* needs the session idle: its three messages each wait for the answer to the one before.
-    private var canCleanUp: Bool {
-        guard session.status != .done, let id = session.id, model.codeCleanups[worktree.id ?? -1]?.isRunning != true else { return false }
-        return model.sessions?.runtime(id)?.isWorking != true
+    /// The file of the diff that `path` names: as is, or one that ends with it (a finding may name a path from the
+    /// repo root or a shorter one).
+    static func file(_ path: String, in paths: [String]) -> String? {
+        if paths.contains(path) { return path }
+        let trimmed = path.hasPrefix("./") ? String(path.dropFirst(2)) : path
+        return paths.first { $0 == trimmed || $0.hasSuffix("/" + trimmed) || trimmed.hasSuffix("/" + $0) }
     }
 
     private var fileList: some View {
@@ -435,58 +436,6 @@ private struct CommentEditor: View {
     }
 }
 
-/// What *Code opruimen* did, one row per step, with the answer in a popover.
-private struct CodeCleanupRows: View {
-    var cleanup: CodeCleanup
-    @State private var shown: CodeCleanup.Step?
-
-    var body: some View {
-        ForEach(CodeCleanup.Step.allCases) { step in
-            if let state = cleanup.states[step] {
-                Button { shown = step } label: { row(step, state) }
-                    .buttonStyle(.plain)
-                    .popover(isPresented: Binding(get: { shown == step }, set: { if !$0 { shown = nil } })) {
-                        ScrollView {
-                            Text(text(of: state)).font(.callout).textSelection(.enabled)
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(14)
-                        }
-                        .frame(width: 420, height: 300)
-                    }
-            }
-        }
-    }
-
-    private func row(_ step: CodeCleanup.Step, _ state: CodeCleanup.State) -> some View {
-        HStack(spacing: 8) {
-            switch state {
-            case .running: ProgressView().controlSize(.mini)
-            case .done: Image(systemName: "checkmark").foregroundStyle(.signalGreen)
-            case .failed: Image(systemName: "xmark").foregroundStyle(.signalRed)
-            }
-            Text(step.title).font(.system(.caption, design: .monospaced))
-            Spacer(minLength: 4)
-            Text(summary(of: state)).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
-        }
-        .contentShape(Rectangle())
-    }
-
-    private func summary(of state: CodeCleanup.State) -> String {
-        switch state {
-        case .running: String(localized: "bezig…")
-        case .done: state.summary ?? ""
-        case .failed(let message): message
-        }
-    }
-
-    private func text(of state: CodeCleanup.State) -> String {
-        switch state {
-        case .running: String(localized: "Claude is hiermee bezig.")
-        case .done(let text): text
-        case .failed(let message): message
-        }
-    }
-}
-
 /// Samenvatting van Claude, Controles, Jouw opmerkingen.
 private struct ReviewSidePanel: View {
     var session: Session
@@ -528,11 +477,11 @@ private struct ReviewSidePanel: View {
 
     @ViewBuilder private var checks: some View {
         let list = runtime.map { ClaudeCommand.checks(from: $0.conversation) } ?? []
-        let cleanup = model.codeCleanups[session.worktreeId]
+        let skills = model.reviewSkills?.runs[session.worktreeId] ?? [:]
         VStack(alignment: .leading, spacing: 8) {
             PanelHeading(title: "Controles")
-            if let cleanup { CodeCleanupRows(cleanup: cleanup) }
-            if list.isEmpty, cleanup == nil {
+            if !skills.isEmpty { ReviewSkillRows(session: session, worktreeId: session.worktreeId) }
+            if list.isEmpty, skills.isEmpty {
                 Text("Claude heeft geen tests, builds of linters gedraaid.").font(.callout).foregroundStyle(.secondary)
             } else {
                 ForEach(list) { command in
