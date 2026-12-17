@@ -11,6 +11,8 @@ struct ProjectChatView: View {
     /// Model and effort before the chat has a session; after that the session's own.
     @State private var newModel: ModelChoice?
     @State private var newEffort: EffortLevel?
+    /// A waiting message you took back; the composer puts it in its field.
+    @State private var withdrawn: UserMessage?
     /// The repo's branch and how far it is behind its default branch on origin.
     @State private var checkout: (branch: String?, behind: Int, compareRef: String)?
 
@@ -30,7 +32,7 @@ struct ProjectChatView: View {
             Divider()
             if let session, let runtime {
                 ConversationView(runtime: runtime, session: session, worktreePath: repo?.path ?? "",
-                                 toolRow: proposalRow)
+                                 toolRow: proposalRow, onWithdrawn: { withdrawn = $0 })
             } else {
                 emptyState
             }
@@ -38,7 +40,7 @@ struct ProjectChatView: View {
                 ChatComposer(project: project, session: session, runtime: runtime,
                              model: session?.model ?? newModel ?? model.settings.preferences.featureModel,
                              effort: session == nil ? newEffort : session?.effort,
-                             holdsShortcut: latestOpenProposal == nil,
+                             holdsShortcut: latestOpenProposal == nil, withdrawn: $withdrawn,
                              setModel: { choice in
                                  if let id = session?.id { model.sessions?.setModel(choice, for: id) } else { newModel = choice }
                              },
@@ -225,6 +227,8 @@ private struct ChatComposer: View {
     var effort: EffortLevel?
     /// ⌘↩ sends, unless a card waits for *Starten*.
     var holdsShortcut: Bool
+    /// A waiting message you took back (*Intrekken*): it comes back in the field.
+    @Binding var withdrawn: UserMessage?
     var setModel: (ModelChoice) -> Void
     var setEffort: (EffortLevel?) -> Void
 
@@ -276,11 +280,18 @@ private struct ChatComposer: View {
         .padding(.vertical, 10)
         .onChange(of: draft) { problem = nil }
         .onChange(of: images) { problem = nil }
+        .onChange(of: withdrawn, initial: true) {
+            guard let message = withdrawn else { return }
+            withdrawn = nil
+            restore(message, into: $draft, images: $images)
+        }
     }
 
     private var placeholder: String {
-        if runtime?.turnActive == true {
-            return String(localized: "Typ alvast verder; het bericht gaat mee na dit antwoord…")
+        if let runtime, runtime.turnActive {
+            return runtime.takesMessagesDuringTurn
+                ? String(localized: "Typ gerust verder; Claude leest het bij de volgende stap…")
+                : String(localized: "Typ alvast verder; het bericht gaat mee na dit antwoord…")
         }
         return String(localized: "Vraag iets over \(project.name), of vertel wat je wilt gaan doen")
     }

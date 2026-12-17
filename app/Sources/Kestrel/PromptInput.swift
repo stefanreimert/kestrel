@@ -19,6 +19,14 @@ enum PromptImageInput: Sendable {
 /// The help text of every prompt field that takes images (SPEC, Besluiten "Afbeeldingen en bestanden in een opdracht").
 @MainActor let promptAttachmentHelp: LocalizedStringKey = "Plak of sleep een afbeelding; andere bestanden worden een pad. Claude kan geen video bekijken."
 
+/// Puts a message you took back (*Intrekken*) in the field: its text before what you typed since, its images before
+/// the ones you added.
+@MainActor
+func restore(_ message: UserMessage, into draft: Binding<String>, images: Binding<[PromptImage]>) {
+    draft.wrappedValue = [message.text, draft.wrappedValue].filter { !$0.isEmpty }.joined(separator: "\n\n")
+    images.wrappedValue = message.images + images.wrappedValue
+}
+
 /// Adds images to a message: prepared off the main thread, at most `PromptImage.maxPerMessage`. Returns the first
 /// problem to show, if any.
 @MainActor

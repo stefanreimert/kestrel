@@ -98,6 +98,8 @@ public struct SystemInit: Sendable, Equatable {
     public var mcpServers: [MCPServerStatus]
     public var claudeCodeVersion: String?
     public var apiKeySource: String?
+    /// What this CLI can do beyond the basics, e.g. `msg_lifecycle_v1` (NOTES, "Berichten tijdens een beurt").
+    public var capabilities: [String] = []
 }
 
 public struct RateLimitInfo: Sendable, Equatable {
@@ -260,6 +262,9 @@ public enum StreamEvent: Sendable, Equatable {
     case controlRequest(requestId: String, subtype: String, request: JSONValue)
     /// The CLI withdraws one of its own requests (interrupt or SIGINT while a permission request was open).
     case controlCancel(requestId: String)
+    /// Where a message sent with a `uuid` is: `queued`, `started` (a turn took it in), `completed` or `cancelled`
+    /// (NOTES, "Berichten tijdens een beurt").
+    case commandLifecycle(uuid: String, state: String)
     /// `stream_event` deltas (only with `--include-partial-messages`).
     case partial
     case unknown(type: String)
@@ -301,6 +306,9 @@ public enum StreamEvent: Sendable, Equatable {
                                    subtype: request["subtype"]?.string ?? "", request: request)
         case "control_cancel_request":
             return .controlCancel(requestId: json["request_id"]?.string ?? "")
+        case "command_lifecycle":
+            guard let uuid = json["command_uuid"]?.string, let state = json["state"]?.string else { return .unknown(type: type) }
+            return .commandLifecycle(uuid: uuid, state: state)
         case "stream_event":
             return .partial
         default:
@@ -319,7 +327,8 @@ public enum StreamEvent: Sendable, Equatable {
                 sessionId: json["session_id"]?.string, cwd: json["cwd"]?.string, model: json["model"]?.string,
                 permissionMode: json["permissionMode"]?.string,
                 tools: (json["tools"]?.array ?? []).compactMap(\.string), mcpServers: servers,
-                claudeCodeVersion: json["claude_code_version"]?.string, apiKeySource: json["apiKeySource"]?.string))
+                claudeCodeVersion: json["claude_code_version"]?.string, apiKeySource: json["apiKeySource"]?.string,
+                capabilities: (json["capabilities"]?.array ?? []).compactMap(\.string)))
         case "status":
             return .systemStatus(permissionMode: json["permissionMode"]?.string, status: json["status"]?.string)
         case "api_retry":
@@ -403,18 +412,36 @@ public enum StdinMessage {
     }
 
     /// A user message: its images as `image` blocks first, then the text (NOTES, "Afbeeldingen en bestanden in een
-    /// bericht"). An image-only message has no text block.
-    public static func user(_ message: UserMessage) -> String {
-        line(userJSON(message, includeData: true))
+    /// bericht"). An image-only message has no text block. With `uuid` it is a message during a turn: the CLI takes
+    /// it in at its next step (`priority` `next`) and reports where it is with `command_lifecycle` (NOTES,
+    /// "Berichten tijdens een beurt").
+    public static func user(_ message: UserMessage, uuid: String? = nil) -> String {
+        line(userJSON(message, includeData: true, uuid: uuid))
     }
 
     /// The JSON of a user message; without the image data for the logs.
-    public static func userJSON(_ message: UserMessage, includeData: Bool) -> JSONValue {
+    public static func userJSON(_ message: UserMessage, includeData: Bool, uuid: String? = nil) -> JSONValue {
         var content: [JSONValue] = message.images.map { $0.block(includeData: includeData) }
         if !message.text.isEmpty || content.isEmpty {
             content.append(["type": "text", "text": .string(message.text)])
         }
-        return ["type": "user", "message": ["role": "user", "content": .array(content)]]
+        var json: [String: JSONValue] = ["type": "user", "message": ["role": "user", "content": .array(content)]]
+        if let uuid {
+            json["uuid"] = .string(uuid)
+            json["priority"] = "next"
+        }
+        return .object(json)
+    }
+
+    /// *Nu sturen*: Claude takes the waiting message in at once. The CLI stops the turn, or moves what the turn waits on
+    /// to the background (NOTES, "Berichten tijdens een beurt").
+    public static func sendNow(_ requestId: String, messageUUID: String) -> String {
+        control(requestId, ["subtype": "interrupt", "send_now": true, "message_uuid": .string(messageUUID)])
+    }
+
+    /// *Intrekken*: takes a waiting message back before a turn has taken it in.
+    public static func withdraw(_ requestId: String, messageUUID: String) -> String {
+        control(requestId, ["subtype": "cancel_async_message", "message_uuid": .string(messageUUID)])
     }
 
     public static func control(_ requestId: String, _ request: JSONValue) -> String {

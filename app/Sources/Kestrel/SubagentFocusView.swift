@@ -221,7 +221,7 @@ struct SubagentFocusView: View {
     private func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        manager?.send(UserMessage(text: text), to: sessionId, about: taskId)
+        manager?.send(UserMessage(text: text), to: sessionId, about: taskId, delivery: .duringTurn)
         draft = ""
     }
 }

@@ -1,0 +1,2 @@
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Run exactly this command with the Bash tool (not in the background): python3 -c \"import time; time.sleep(10); print(42)\" . Then reply with only the number it printed."}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Also put the word PINEAPPLE in your reply."}]},"uuid":"11111111-2222-4333-8444-555555555555","priority":"next"}

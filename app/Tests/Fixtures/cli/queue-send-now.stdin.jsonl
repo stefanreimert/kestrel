@@ -1,0 +1,3 @@
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Run exactly this command with the Bash tool (not in the background): python3 -c \"import time; time.sleep(10); print(42)\" . Then reply with only the number it printed."}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Never mind the number. Reply with only the word PINEAPPLE."}]},"uuid":"11111111-2222-4333-8444-555555555555","priority":"next"}
+{"type":"control_request","request_id":"sn-1","request":{"subtype":"interrupt","send_now":true,"message_uuid":"11111111-2222-4333-8444-555555555555"}}

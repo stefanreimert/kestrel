@@ -17,6 +17,12 @@
 # A `result` line with `"fake_continue_after":<seconds>` does not end the turn: after that pause the fake prints on
 # without waiting for stdin, like the real CLI when a subagent in the background finishes and it starts a turn itself.
 # With FAKE_CLAUDE_CONTINUE_FILE it waits until that file exists instead (at most 60 s), so a test decides when.
+#
+# Messages during a turn (NOTES, "Berichten tijdens een beurt"): a fixture line {"type":"fake_wait_stdin", "uuid":…,
+# "request_id":…} is not printed; the fake reads one line from stdin there, and from then on prints the uuid and
+# request id that line carries instead of the recorded ones in the marker. A user message with a `uuid` that starts a
+# turn gets `command_lifecycle` `queued` and `started` first, as the CLI reports a message that waited for the end of
+# the previous turn. A user message that arrives while a `can_use_tool` waits is kept for the next turn.
 set -u
 
 fixture="${FAKE_CLAUDE_FIXTURE:?FAKE_CLAUDE_FIXTURE is not set}"
@@ -35,9 +41,28 @@ fi
 
 trap 'exit 0' INT
 
-exec 3< "$fixture"
-while IFS= read -r input; do
+# The value of a string field in one line of JSON (the last one with that name).
+field() { printf '%s' "$2" | sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p"; }
+
+recorded=()
+received=()
+# A fixture line with the uuids and request ids of this run instead of the recorded ones.
+substitute() {
+  local text="$1" i
+  for i in "${!recorded[@]}"; do text="${text//${recorded[$i]}/${received[$i]}}"; done
+  printf '%s' "$text"
+}
+
+kept=""
+next_input() {
+  if [ -n "$kept" ]; then input="$kept"; kept=""; return 0; fi
+  IFS= read -r input || return 1
   [ -n "$log" ] && printf 'IN %s\n' "$input" >> "$log"
+  return 0
+}
+
+exec 3< "$fixture"
+while next_input; do
   case "$input" in
     *'"subtype":"get_context_usage"'*)
       id=$(printf '%s' "$input" | sed -n 's/.*"request_id":"\([^"]*\)".*/\1/p')
@@ -50,8 +75,26 @@ while IFS= read -r input; do
       continue
       ;;
   esac
+  uuid=$(field uuid "$input")
+  if [ -n "$uuid" ]; then
+    printf '{"type":"command_lifecycle","command_uuid":"%s","state":"queued"}\n' "$uuid"
+    printf '{"type":"command_lifecycle","command_uuid":"%s","state":"started"}\n' "$uuid"
+  fi
   ended=0
   while IFS= read -r out <&3; do
+    case "$out" in
+      *'"type":"fake_wait_stdin"'*)
+        IFS= read -r line || exit 0
+        [ -n "$log" ] && printf 'IN %s\n' "$line" >> "$log"
+        got=$(field uuid "$line")
+        [ -z "$got" ] && got=$(field message_uuid "$line")
+        if [ -n "$(field uuid "$out")" ] && [ -n "$got" ]; then recorded+=("$(field uuid "$out")"); received+=("$got"); fi
+        got=$(field request_id "$line")
+        if [ -n "$(field request_id "$out")" ] && [ -n "$got" ]; then recorded+=("$(field request_id "$out")"); received+=("$got"); fi
+        continue
+        ;;
+    esac
+    [ "${#recorded[@]}" -gt 0 ] && out=$(substitute "$out")
     [ -n "$delay" ] && sleep "$delay"
     printf '%s\n' "$out"
     case "$out" in
@@ -77,6 +120,7 @@ while IFS= read -r input; do
               printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s","response":{}}}\n' "$id"
               break
               ;;
+            *'"type":"user"'*) kept="$answer" ;;
           esac
         done
         ;;
