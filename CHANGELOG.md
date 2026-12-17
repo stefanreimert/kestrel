@@ -16,6 +16,9 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   De keuzes in een vraagkaart zijn ruimer.
 - Het veld *Wat gaan we doen?* van een nieuwe agent is meteen twee regels hoog.
 - In *Instellingen › Toezicht* staan de waarde, de stepper en de schakelaar van een signaal op één lijn.
+- *Commit & PR maken* past nu ook in een laag venster. De titel bovenaan en de knoppen *Terug naar diff* en *Commit,
+  push en PR maken* blijven in beeld; wat ertussen staat scrolt als het venster te laag is. Voorheen vielen de knoppen
+  onder de rand van het venster. In een hoog venster is het blad zo groot als zijn inhoud, zonder schuifbalk.
 
 ## [0.19.1] - Achtergrondcommando's alleen zolang ze lopen
 
