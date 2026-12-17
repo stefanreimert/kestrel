@@ -122,3 +122,12 @@ omgeving (alleen `HOME`, `USER`, `PATH`, `LANG`, `TMPDIR`) met `CLAUDE_CODE_SUBA
 | `agent-handback.jsonl` (+ `.stdin.jsonl`) | – | 1 bericht: laat één hulpagent op de voorgrond de regels van `kleuren.txt` tellen | De hulpagent eindigt met `SubagentHandback`. `task_notification.summary` en de `tool_result` van de `Agent`-aanroep zijn een verwijzing; het verslag staat in `task_notification.handback_report.text` en `tool_use_result.handbackReport.text` |
 | `transcript-agent-handback.jsonl` | – | – | Ingekort transcript van die sessie (alleen `user` en `assistant`): het verslag in `toolUseResult.handbackReport.text` |
 | `agent-handback.subagents/` | – | – | Transcript (alleen `user` en `assistant`) en `.meta.json` van de hulpagent: de `system-reminder` over `SubagentHandback`, de aanroep met `input.message` en het resultaat `{"success":true,…}` |
+
+Achtergrondcommando's (17 december 2026, Claude Code 2.1.332), met `--model haiku --permission-mode default
+--allowedTools "Bash(python3 *)" --setting-sources user --strict-mcp-config`, in een tijdelijke git-repo (paden
+vervangen door `/tmp/kestrel-probe/…`, `slash_commands`, `skills`, `plugins` en `agents` uit `init` gehaald). Stdin
+bleef 60 s open na het ene bericht.
+
+| Bestand | Stdin | Wat het laat zien |
+| --- | --- | --- |
+| `background-command.jsonl` | 1 bericht: draai een Python-commando van 25 s met `run_in_background` en eindig de beurt | `background_tasks_changed` met een `local_bash`, `task_started` (`is_backgrounded: true`), het `tool_result` met het pad van het uitvoerbestand, `result` vóór het commando klaar is; 24 s later `task_updated`, `task_notification` (`output_file`), `background_tasks_changed` (`tasks: []`) en een beurt die de CLI zelf begint |
