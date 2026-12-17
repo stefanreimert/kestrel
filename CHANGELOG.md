@@ -4,6 +4,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- *Commit & PR maken* past nu ook in een laag venster. De titel bovenaan en de knoppen *Terug naar diff* en *Commit,
+  push en PR maken* blijven in beeld; wat ertussen staat scrolt als het venster te laag is. Voorheen vielen de knoppen
+  onder de rand van het venster. In een hoog venster is het blad zo groot als zijn inhoud, zonder schuifbalk.
+
 ## [0.19.1] - Achtergrondcommando's alleen zolang ze lopen
 
 - Een commando dat Claude op de achtergrond draait, zoals een lange testrun, staat in de zijbalk en onder *Zijn
