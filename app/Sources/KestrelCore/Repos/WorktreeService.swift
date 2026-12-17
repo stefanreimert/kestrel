@@ -162,11 +162,16 @@ public struct WorktreeService: Sendable {
         return WorktreePlan(branch: branch, path: path, source: source, compareRef: compareRef, port: port)
     }
 
-    /// A new branch for `title`, e.g. `kestrel/valuta-omrekening` (spec, *Hoofdagent en uitbestede agents*): the
-    /// suggestion from it, with -2, -3, … when a branch or folder of that name exists.
-    public func freeBranch(for title: String, in repo: Repo, prefix: String = "kestrel/") async throws -> String {
-        let suggested = BranchName.suggest(from: title, prefix: prefix)
-        let base = suggested.isEmpty ? prefix + "agent" : suggested
+    /// A new branch for `title`, e.g. `feat/WEB-48-valuta-omrekening` (Besluiten, *Namen van branch, commit en PR*),
+    /// or with `prefix` the words of the title after it. With -2, -3, … when a branch or folder of that name exists.
+    public func freeBranch(for title: String, message: String = "", in repo: Repo, prefix: String? = nil) async throws -> String {
+        let base: String
+        if let prefix {
+            let suggested = BranchName.suggest(from: title, prefix: prefix)
+            base = suggested.isEmpty ? prefix + "agent" : suggested
+        } else {
+            base = BranchName.conventional(from: title, message: message)
+        }
         for attempt in 1...20 {
             let branch = attempt == 1 ? base : "\(base)-\(attempt)"
             do {

@@ -128,20 +128,23 @@ import Testing
         #expect(entries.contains { $0.path == wt.path && $0.branch == "lokaal" })
     }
 
-    /// `kestrel/<naam>` from the name or the first message, made unique (spec, *Hoofdagent en uitbestede agents*).
-    @Test func newAgentsGetAFreeKestrelBranch() async throws {
+    /// `<soort>/<issue>-<naam>` from the name or the first message, made unique (Besluiten, *Namen van branch, commit
+    /// en PR*).
+    @Test func newAgentsGetAFreeBranch() async throws {
         let f = try await makeFixture()
-        #expect(try await f.service.freeBranch(for: "Valuta-omrekening", in: f.repo) == "kestrel/valuta-omrekening")
+        #expect(try await f.service.freeBranch(for: "Valuta-omrekening", in: f.repo) == "feat/valuta-omrekening")
         #expect(try await f.service.freeBranch(for: "Toon het bedrag in € op de détailpagina, graag vandaag nog", in: f.repo)
-                == "kestrel/toon-het-bedrag-in-op")
-        #expect(try await f.service.freeBranch(for: "!!!", in: f.repo) == "kestrel/agent")
+                == "feat/toon-het-bedrag-in-op")
+        #expect(try await f.service.freeBranch(for: "Afronding", message: "WEB-12: de afronding klopt niet, fix het", in: f.repo)
+                == "fix/WEB-12-afronding")
+        #expect(try await f.service.freeBranch(for: "!!!", in: f.repo) == "feat/agent")
 
-        _ = try await f.service.create(repo: f.repo, branch: "kestrel/valuta-omrekening")
-        try await TestTools.git(["push", "-q", "origin", "main:kestrel/valuta-omrekening-2"], in: f.checkout)
+        _ = try await f.service.create(repo: f.repo, branch: "feat/valuta-omrekening")
+        try await TestTools.git(["push", "-q", "origin", "main:feat/valuta-omrekening-2"], in: f.checkout)
         try await TestTools.git(["fetch", "-q"], in: f.checkout)
-        try await TestTools.git(["branch", "kestrel/valuta-omrekening-3"], in: f.checkout)
+        try await TestTools.git(["branch", "feat/valuta-omrekening-3"], in: f.checkout)
         // Taken: a worktree, a branch on origin, a local branch.
-        #expect(try await f.service.freeBranch(for: "Valuta-omrekening", in: f.repo) == "kestrel/valuta-omrekening-4")
+        #expect(try await f.service.freeBranch(for: "Valuta-omrekening", in: f.repo) == "feat/valuta-omrekening-4")
     }
 
     @Test func aNewAgentStartsFromTheChosenBase() async throws {

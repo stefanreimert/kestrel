@@ -368,8 +368,7 @@ private struct OpenProposal: View {
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var trimmedPrompt: String { prompt.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var branch: String {
-        let suggested = BranchName.suggest(from: trimmedName.isEmpty ? trimmedPrompt : trimmedName, prefix: "kestrel/")
-        return suggested.isEmpty ? "kestrel/agent" : suggested
+        BranchName.conventional(from: trimmedName.isEmpty ? trimmedPrompt : trimmedName, message: trimmedPrompt)
     }
 
     var body: some View {
