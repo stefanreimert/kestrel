@@ -146,22 +146,38 @@ struct SubagentFocusView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             Divider()
-            VStack(alignment: .leading, spacing: 3) {
-                if output.isEmpty {
-                    Text(emptyText(node)).foregroundStyle(.secondary)
-                } else {
-                    ForEach(output) { line in
-                        OutputLineView(line: line)
-                    }
+            if node.kind == .command && output.count > Self.linesWithoutScrolling {
+                // A long command: its own box that stays at the newest line while it runs.
+                ScrollView {
+                    outputLines(node)
                 }
+                .frame(height: 400)
+                .defaultScrollAnchor(.bottom)
+            } else {
+                outputLines(node)
             }
-            .font(.system(.caption, design: .monospaced))
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
         }
         .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
+    }
+
+    /// More lines than this and a command's output scrolls in a box of its own.
+    private static let linesWithoutScrolling = 25
+
+    private func outputLines(_ node: SubagentNode) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if output.isEmpty {
+                Text(emptyText(node)).foregroundStyle(.secondary)
+            } else {
+                ForEach(output) { line in
+                    OutputLineView(line: line)
+                }
+            }
+        }
+        .font(.system(.caption, design: .monospaced))
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
     }
 
     private func liveText(_ node: SubagentNode) -> String {

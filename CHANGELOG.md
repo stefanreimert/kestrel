@@ -16,9 +16,9 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   Kestrel ermee.
 - De boom zegt waarop de agent wacht ("Op de achtergrond: …"), en het gesprek toont onderaan "1 taak loopt op de
   achtergrond…".
-- De uitvoer van een achtergrondcommando staat live in zijn focusscherm, niet pas als het klaar is. Een gestopt
-  commando houdt zijn uitvoer. Iets dat nooit stopt, zoals een dev-server die Claude zelf startte, stop je daar met
-  *Stoppen*.
+- De uitvoer van een achtergrondcommando staat live in zijn focusscherm, niet pas als het klaar is. Lange uitvoer
+  staat in een eigen vak dat bij de nieuwste regel blijft. Een gestopt commando houdt zijn uitvoer. Iets dat nooit
+  stopt, zoals een dev-server die Claude zelf startte, stop je daar met *Stoppen*.
 
 ## [0.23.1] - Het verslag van een hulpagent
 
