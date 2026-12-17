@@ -155,7 +155,8 @@ public struct TaskEvent: Sendable, Equatable {
     /// `patch.status` of `task_updated` (`completed`, `killed`, …) or `status` of `task_notification`
     /// (`completed`, `stopped`, …).
     public var status: String?
-    /// The agent's final report (`task_notification.summary`).
+    /// The agent's final report: `task_notification.handback_report.text` when it reported with `SubagentHandback`
+    /// (then `summary` only points to that call), else `task_notification.summary` (NOTES, "`SubagentHandback`").
     public var summary: String?
     public var lastToolName: String?
     public var totalTokens: Int?
@@ -351,12 +352,14 @@ public enum StreamEvent: Sendable, Equatable {
         let patch = json["patch"]
         let usage = json["usage"]
         let end = (patch?["end_time"] ?? json["end_time"])?.double.map { Date(timeIntervalSince1970: $0 > 1e12 ? $0 / 1000 : $0) }
+        // After `SubagentHandback` the summary only points to that call; the report itself is here.
+        let handback = json["handback_report"]?["text"]?.string.flatMap { $0.allSatisfy(\.isWhitespace) ? nil : $0 }
         return TaskEvent(
             kind: kind, taskId: taskId, toolUseId: json["tool_use_id"]?.string, taskType: json["task_type"]?.string,
             parentTaskId: json["parent_task_id"]?.string, depth: json["spawn_depth"]?.int,
             subagentType: json["subagent_type"]?.string, description: json["description"]?.string,
             prompt: json["prompt"]?.string, isBackgrounded: json["is_backgrounded"]?.bool,
-            status: patch?["status"]?.string ?? json["status"]?.string, summary: json["summary"]?.string,
+            status: patch?["status"]?.string ?? json["status"]?.string, summary: handback ?? json["summary"]?.string,
             lastToolName: json["last_tool_name"]?.string, totalTokens: usage?["total_tokens"]?.int,
             toolUses: usage?["tool_uses"]?.int, outputFile: json["output_file"]?.string, endTime: end)
     }
