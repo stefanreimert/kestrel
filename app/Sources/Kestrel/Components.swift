@@ -54,6 +54,17 @@ struct AdaptivePage<Primary: View, Secondary: View>: View {
     }
 }
 
+/// The "…" of a bordered *Meer* menu beside buttons. With only the symbol the menu is lower than the buttons; a
+/// hidden letter gives it the height of a text button of the same control size.
+struct MoreMenuLabel: View {
+    var body: some View {
+        ZStack {
+            Text(verbatim: "M").hidden()
+            Image(systemName: "ellipsis")
+        }
+    }
+}
+
 /// Small uppercase-ish heading for the right-hand panels.
 struct PanelHeading: View {
     var title: LocalizedStringKey

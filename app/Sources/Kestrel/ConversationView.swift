@@ -65,7 +65,7 @@ struct ConversationView: View {
                     Color.clear.frame(height: 1).id("bottom")
                 }
                 .font(.system(.callout, design: .monospaced))
-                .lineSpacing(2)
+                .lineSpacing(3)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
                 .frame(maxWidth: 900, alignment: .leading)
@@ -240,7 +240,7 @@ private struct TaskListStep: View {
             .help(ConversationLayout.names(calls))
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: "⎿").foregroundStyle(.tertiary)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
                     ForEach(items) { item in
                         let done = item.status == .completed
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -376,7 +376,7 @@ private struct StepOutputView: View {
                     Text(summary).foregroundStyle(output.isError ? Color.signalRed : Color.secondary)
                 }
                 if !output.lines.isEmpty {
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 3) {
                         ForEach(Array(shownLines.enumerated()), id: \.offset) { _, line in
                             Text(verbatim: line.isEmpty ? " " : line.replacingOccurrences(of: "\t", with: "    "))
                                 .lineLimit(showAll ? nil : 1)

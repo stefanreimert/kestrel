@@ -251,15 +251,19 @@ private struct AgentHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             crumb
-            HStack(alignment: .center, spacing: 10) {
-                Text(node?.title ?? session.title)
-                    .font(.title2.weight(.semibold))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .textSelection(.enabled)
-                if let node { StateChip(state: node.state, since: since) }
-                Spacer(minLength: 8)
-                buttons
+            // The name and the buttons on one line; when they do not fit, the buttons get a line of their own, so the
+            // name does not disappear behind them.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 10) {
+                    nameAndState
+                    Spacer(minLength: 8)
+                    buttons
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    nameAndState
+                    buttons
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             Text(meta)
                 .font(.callout)
@@ -268,6 +272,17 @@ private struct AgentHeader: View {
                 .truncationMode(.middle)
         }
         .agentRemoval($removal)
+    }
+
+    private var nameAndState: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Text(node?.title ?? session.title)
+                .font(.title2.weight(.semibold))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .textSelection(.enabled)
+            if let node { StateChip(state: node.state, since: since) }
+        }
     }
 
     private var crumb: some View {
@@ -355,7 +370,7 @@ private struct AgentHeader: View {
                     .disabled(!model.canRemoveAgent(worktreeId: worktreeId))
             }
         } label: {
-            Image(systemName: "ellipsis")
+            MoreMenuLabel()
         }
         .menuIndicator(.hidden)
         .fixedSize()

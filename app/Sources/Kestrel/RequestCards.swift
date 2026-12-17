@@ -240,7 +240,7 @@ private struct QuestionCard: View {
     }
 
     private func questionView(_ item: QuestionForm.Item, index: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 if let header = item.question.header, !header.isEmpty {
                     Text(header)
@@ -295,7 +295,7 @@ private struct ChoiceRow: View {
                       ? (selected ? "checkmark.square.fill" : "square")
                       : (selected ? "largecircle.fill.circle" : "circle"))
                     .foregroundStyle(selected ? Color.signalOrange : Color.secondary)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(choice.label).fontWeight(.semibold)
                         if choice.isRecommended {
@@ -318,7 +318,7 @@ private struct ChoiceRow: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)
-            .padding(.vertical, 8)
+            .padding(.vertical, 10)
             .background(selected ? Color.signalOrange.opacity(0.08) : Color(nsColor: .controlBackgroundColor),
                         in: RoundedRectangle(cornerRadius: 7))
             .overlay(RoundedRectangle(cornerRadius: 7)

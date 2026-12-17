@@ -98,7 +98,8 @@ struct NewAgentView: View {
                     if !images.isEmpty {
                         AttachmentStrip(images: $images)
                     }
-                    PromptTextView(text: $text, acceptsImages: true, submitsOnReturn: true, maxLines: 10,
+                    // Two lines high from the start: the first message is the task, often more than a line.
+                    PromptTextView(text: $text, acceptsImages: true, submitsOnReturn: true, maxLines: 10, minLines: 2,
                                    focusOnAppear: true, onImages: attach, onSubmit: start)
                         .padding(.horizontal, -5)
                         .overlay(alignment: .topLeading) {
@@ -111,7 +112,7 @@ struct NewAgentView: View {
                         }
                 }
                 .padding(.horizontal, 10)
-                .padding(.vertical, 8)
+                .padding(.vertical, 10)
                 .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
                 .help(promptAttachmentHelp)
