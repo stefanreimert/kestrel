@@ -56,10 +56,14 @@ public struct ToolDetails: Sendable, Equatable {
     public var hunks: [DiffHunk]
     /// A write made a new file.
     public var createdFile: Bool
+    /// The report of a helper that ended with `SubagentHandback` (`handbackReport.text`): the result text of its
+    /// `Agent` call then only points to it (NOTES, "`SubagentHandback`").
+    public var handbackReport: String?
 
-    public init(hunks: [DiffHunk] = [], createdFile: Bool = false) {
+    public init(hunks: [DiffHunk] = [], createdFile: Bool = false, handbackReport: String? = nil) {
         self.hunks = hunks
         self.createdFile = createdFile
+        self.handbackReport = handbackReport
     }
 
     /// Nil when there is nothing in it Kestrel uses, or for the plain text an error comes with.
@@ -71,6 +75,7 @@ public struct ToolDetails: Sendable, Equatable {
             return DiffHunk(oldStart: hunk["oldStart"]?.int ?? 1, newStart: hunk["newStart"]?.int ?? 1, patch: lines)
         }
         createdFile = json["type"]?.string == "create"
-        if hunks.isEmpty, !createdFile { return nil }
+        handbackReport = json["handbackReport"]?["text"]?.string.flatMap { $0.allSatisfy(\.isWhitespace) ? nil : $0 }
+        if hunks.isEmpty, !createdFile, handbackReport == nil { return nil }
     }
 }

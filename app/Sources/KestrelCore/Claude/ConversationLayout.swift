@@ -171,7 +171,9 @@ extension ToolCall {
     /// What it gave, for under the step; nil while it runs.
     public var output: StepOutput? {
         guard let result else { return nil }
-        let lines = Self.lines(of: result)
+        // A helper that reported with `SubagentHandback`: the result text only points to its report.
+        let report = name == "Agent" || name == "Task" ? details?.handbackReport : nil
+        let lines = Self.lines(of: report ?? result)
         if isError { return StepOutput(lines: lines.isEmpty ? [localized("fout")] : lines, isError: true) }
         let filled = lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         switch name {
