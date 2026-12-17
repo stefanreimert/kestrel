@@ -89,7 +89,7 @@ struct ProjectOverviewView: View {
                         Text(reason)
                     }
                 } label: {
-                    Image(systemName: "ellipsis")
+                    MoreMenuLabel()
                 }
                 .menuIndicator(.hidden)
                 .fixedSize()
@@ -156,7 +156,7 @@ struct ProjectOverviewView: View {
                 Text(reason)
             }
         } label: {
-            Image(systemName: "ellipsis")
+            MoreMenuLabel()
         }
         .menuIndicator(.hidden)
         .fixedSize()

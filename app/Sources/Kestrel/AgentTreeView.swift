@@ -454,7 +454,7 @@ private struct TreeRowView: View {
                     Spacer(minLength: 0)
                     if row.canAnswer {
                         Button("Beantwoorden") { answer() }
-                            .controlSize(.mini)
+                            .controlSize(.small)
                             .buttonStyle(.borderedProminent)
                     }
                 }
