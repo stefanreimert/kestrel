@@ -18,6 +18,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - Pauzeer je een agent, dan haalt Kestrel de berichten die nog wachten terug; ze gaan na de pauze alsnog.
 - Kan je `claude` dit nog niet, dan wacht een bericht zoals voorheen op het einde van de beurt.
 
+## [0.20.1] - Je connectors vanaf het eerste bericht
+
+- De connectors die je op claude.ai hebt verbonden, zoals Supabase, kan een agent nu al bij zijn eerste bericht
+  gebruiken. Claude Code laadt ze op de achtergrond, en tot nu toe had de eerste beurt na een start of hervatting ze
+  nog niet: Claude zei dan dat hij die tools niet had. Een sessie wacht nu bij de start op de connectors, hooguit een
+  paar seconden.
+
 ## [0.20.0] - Ruimere velden en knoppen
 
 - Kestrel gebruikt op macOS 26 en nieuwer de bediening van dat macOS. Velden, knoppen, keuzemenu's en segmenten zijn
