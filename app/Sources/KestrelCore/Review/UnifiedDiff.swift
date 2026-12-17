@@ -87,18 +87,51 @@ public struct FileDiff: Equatable, Sendable, Identifiable {
     public var id: String { path }
     public var fileName: String { (path as NSString).lastPathComponent }
 
-    public var additions: Int { hunks.reduce(0) { $0 + $1.lines.filter { $0.kind == .added }.count } }
-    public var deletions: Int { hunks.reduce(0) { $0 + $1.lines.filter { $0.kind == .removed }.count } }
+    public var additions: Int { count(.added) }
+    public var deletions: Int { count(.removed) }
 
-    /// Changes when the diff of this file changes; *Bekeken* holds until then.
+    private func count(_ kind: DiffLine.Kind) -> Int {
+        hunks.reduce(0) { total, hunk in hunk.lines.reduce(total) { $1.kind == kind ? $0 + 1 : $0 } }
+    }
+
+    /// Changes when the diff of this file changes; *Bekeken* holds until then. It hashes the whole diff of the file,
+    /// so ask `WorktreeChanges.fingerprints` where you can. Stored in the database: the bytes hashed must stay as
+    /// they are, or every file marked *Bekeken* loses its mark.
     public var fingerprint: String {
         var hasher = SHA256()
-        hasher.update(data: Data("\(change.rawValue)|\(oldPath ?? "")|\(newPath ?? "")|\(isBinary)|\(modeChange ?? "")\n".utf8))
-        for hunk in hunks {
-            hasher.update(data: Data(hunk.header.utf8))
-            for line in hunk.lines { hasher.update(data: Data("\(line.kind)\(line.text)\n".utf8)) }
+        // The lines in one buffer: a hash update per line is slow on a diff of many thousands of lines.
+        var buffer: [UInt8] = []
+        buffer.reserveCapacity(1 << 16)
+        func add(_ text: String) {
+            buffer.append(contentsOf: text.utf8)
+            if buffer.count >= 1 << 16 {
+                buffer.withUnsafeBytes { hasher.update(bufferPointer: $0) }
+                buffer.removeAll(keepingCapacity: true)
+            }
         }
+        add("\(change.rawValue)|\(oldPath ?? "")|\(newPath ?? "")|\(isBinary)|\(modeChange ?? "")\n")
+        for hunk in hunks {
+            add(hunk.header)
+            for line in hunk.lines {
+                add(line.kind.name)
+                add(line.text)
+                add("\n")
+            }
+        }
+        buffer.withUnsafeBytes { hasher.update(bufferPointer: $0) }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+extension DiffLine.Kind {
+    /// As `"\(kind)"` writes it, without the reflection that costs: part of `FileDiff.fingerprint`.
+    fileprivate var name: String {
+        switch self {
+        case .context: "context"
+        case .added: "added"
+        case .removed: "removed"
+        case .noNewline: "noNewline"
+        }
     }
 }
 

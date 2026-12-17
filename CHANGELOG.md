@@ -18,6 +18,12 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - **Altijd een vrije poort.** Luistert er bij *Starten* al iets op de poort van de agent, dan krijgt hij de eerste
   vrije poort uit het bereik van de repo, of anders een die macOS geeft. Kestrel kijkt daarbij ook naar IPv6: een
   server die alleen op `::1` luistert (zoals Vite), gold eerder als vrij.
+- *Wijzigingen* loopt niet meer vast bij een grote diff. Bij elke tekenbeurt hashte Kestrel de hele diff van
+  elk bestand opnieuw, twee keer per bestand, om te zien of het *Bekeken* is. Bij 200 gewijzigde bestanden
+  hield dat de app seconden bezig, en opnieuw bij elke wijziging terwijl Claude werkte. Dat gebeurt nu één keer
+  per keer dat de diff wordt gelezen, en niet meer op de hoofdthread. Bestanden die je als *Bekeken* had
+  gemarkeerd, houden hun vinkje.
+- Een bestand van vele duizenden regels verschijnt sneller: de regels staan in één platte lijst.
 
 ## [0.24.0] - Nalopen en namen zonder Kestrel
 
