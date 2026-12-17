@@ -270,7 +270,7 @@ public final class ProjectChat {
             die geeft de stand zoals Kestrel hem nu kent. De code van een agent lees je in zijn map (Read, Grep, Glob); \
             git-commando's in die mappen weigert Kestrel, de git-stand staat al in agents. Je stuurt agents geen \
             berichten en start of stopt ze niet; zeg de gebruiker wat hij in Kestrel kan doen.
-            """) + more
+            """) + "\n" + AgentHost.questionsLine + more
     }
 }
 
