@@ -1,6 +1,6 @@
 import Foundation
 
-/// One `user` or `assistant` line of a Claude Code transcript.
+/// One `user` or `assistant` line of a Claude Code transcript, or a message the user sent during a turn.
 public struct TranscriptEntry: Sendable, Equatable {
     public enum Role: String, Sendable {
         case user, assistant
@@ -67,10 +67,10 @@ public enum TranscriptReader {
     public static func parse(_ lines: [String], sidechain: Bool = false) -> [TranscriptEntry] {
         lines.compactMap { line in
             guard let json = JSONValue.parse(line), let type = json["type"]?.string,
-                  let role = TranscriptEntry.Role(rawValue: type),
-                  sidechain || json["isSidechain"]?.bool != true,
-                  let message = json["message"]
+                  sidechain || json["isSidechain"]?.bool != true
             else { return nil }
+            if type == "attachment" { return queuedMessage(json) }
+            guard let role = TranscriptEntry.Role(rawValue: type), let message = json["message"] else { return nil }
             return TranscriptEntry(
                 role: role,
                 blocks: ContentBlock.blocks(of: message["content"]),
@@ -79,6 +79,19 @@ public enum TranscriptReader {
                 isMeta: json["isMeta"]?.bool == true,
                 details: ToolDetails(json["toolUseResult"]))
         }
+    }
+
+    /// A message the user sent during a turn, which a turn took in: the transcript keeps it as an `attachment` of type
+    /// `queued_command`, not as a `user` line (NOTES, "Berichten tijdens een beurt"). Other queued commands, such as
+    /// the notice that a background task finished, are not the user's.
+    private static func queuedMessage(_ json: JSONValue) -> TranscriptEntry? {
+        guard let attachment = json["attachment"], attachment["type"]?.string == "queued_command",
+              (attachment["commandMode"]?.string ?? "prompt") == "prompt"
+        else { return nil }
+        let blocks = ContentBlock.blocks(of: attachment["prompt"])
+        guard !blocks.isEmpty else { return nil }
+        return TranscriptEntry(role: .user, blocks: blocks,
+                               timestamp: json["timestamp"]?.string.flatMap(parseDate), isSynthetic: false, isMeta: false)
     }
 
     private static func realPath(_ path: String) -> String? {

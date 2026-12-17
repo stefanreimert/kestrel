@@ -159,6 +159,8 @@ public struct SessionLog: Sendable, Equatable {
             return [(kind, [subtype, request["tool_name"]?.string].compactMap { $0 }.joined(separator: " · "), false)]
         case .controlCancel(let id):
             return [(.permission, localized("vraag \(String(id.prefix(8))) vervallen"), false)]
+        case .commandLifecycle(let uuid, let state):
+            return [(.control, "command_lifecycle · \(state) · \(uuid.prefix(8))", false)]
         case .partial:
             return []
         case .unknown(let type):
