@@ -73,9 +73,11 @@ public enum SubagentOutput {
         return text
     }
 
-    /// The last lines of a command's output file.
+    /// The last lines of a command's output file, without the empty line after its last newline.
     public static func lines(commandOutput text: String, limit: Int = 400) -> [OutputLine] {
-        text.split(separator: "\n", omittingEmptySubsequences: false)
+        var lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        if lines.last?.isEmpty == true { lines.removeLast() }
+        return lines
             .suffix(limit)
             .enumerated()
             .map { OutputLine(id: $0.offset, kind: .result, text: String($0.element)) }

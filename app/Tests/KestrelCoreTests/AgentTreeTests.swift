@@ -189,6 +189,8 @@ import Testing
         #expect(SubagentOutput.firstLines("a\nb") == "a\nb")
         #expect(SubagentOutput.firstLines("1\n2\n3\n4\n5\n6") == "1\n2\n3\n4\n… nog 2 regels")
         #expect(SubagentOutput.lines(commandOutput: "x\ny", limit: 1).map(\.text) == ["y"])
+        // A running command's file ends with a newline: no empty line after it.
+        #expect(SubagentOutput.lines(commandOutput: "x\n\ny\n").map(\.text) == ["x", "", "y"])
     }
 
     @Test func aBackgroundCommandOfTheMainAgentKnowsItsOutputFileAtOnce() throws {
