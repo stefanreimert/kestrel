@@ -4,6 +4,19 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.20.0] - Ruimere velden en knoppen
+
+- Kestrel gebruikt op macOS 26 en nieuwer de bediening van dat macOS. Velden, knoppen, keuzemenu's en segmenten zijn
+  24 pt hoog in plaats van 20 tot 22, kleine knoppen 20, en de werkbalk heeft de nieuwe glazen stijl. Tot nu toe
+  kreeg Kestrel de kleinere bediening van macOS 14, omdat de app als een macOS 14-app werd gebouwd. Op macOS 14 en 15
+  verandert er niets.
+- Past de naam van een agent niet naast zijn knoppen, dan staan de knoppen op een eigen regel en blijft de naam
+  helemaal zichtbaar.
+- Meer ruimte in het gesprek: regels staan verder uit elkaar, ook in de uitvoer van commando's en in *Update Todos*.
+  De keuzes in een vraagkaart zijn ruimer.
+- Het veld *Wat gaan we doen?* van een nieuwe agent is meteen twee regels hoog.
+- In *Instellingen › Toezicht* staan de waarde, de stepper en de schakelaar van een signaal op één lijn.
+
 ## [0.19.1] - Achtergrondcommando's alleen zolang ze lopen
 
 - Een commando dat Claude op de achtergrond draait, zoals een lange testrun, staat in de zijbalk en onder *Zijn
