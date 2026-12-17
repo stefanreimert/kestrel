@@ -11,6 +11,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   Die run leest alleen, zonder de instellingen en MCP-servers van de repo. Kestrel start het commando in de
   dev-server-tab en onthoudt het voor de repo; in de repo-instellingen pas je het aan. Voorheen moest je eerst zelf
   een commando invullen.
+- Vertrouw je de repo niet, of is de worktree sindsdien veranderd, dan toont het blok eerst het gevonden commando.
+  Kestrel start en onthoudt het pas als je op *Starten* klikt; met *Annuleren* gebeurt er niets.
 - Vindt Claude geen dev-server (een library, een CLI-tool), dan zegt het blok waarom, met *Zelf instellen…*. Het
   zoeken kost een paar tienden van een cent en telt mee bij de kosten van de agent.
 - **Altijd een vrije poort.** Luistert er bij *Starten* al iets op de poort van de agent, dan krijgt hij de eerste

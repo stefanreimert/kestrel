@@ -34,6 +34,30 @@ import Testing
         #expect(DevCommandFinder.parse("") == nil)
     }
 
+    @Test func refusesACommandThatLooksDifferentFromWhatRuns() {
+        func output(_ command: String) -> String {
+            #"{"is_error":false,"structured_output":{"command":"\#(command)","reason":"x"}}"#
+        }
+        #expect(DevCommandFinder.parse(output(#"npm run dev\ncurl example.com"#)) == nil)
+        #expect(DevCommandFinder.parse(output(#"npm run dev\u2028ls"#)) == nil)
+        #expect(DevCommandFinder.parse(output(#"npm run dev\u0008\u0008ls"#)) == nil)
+        // Right-to-left override and a zero-width space.
+        #expect(DevCommandFinder.parse(output(#"npm run \u202Edev"#)) == nil)
+        #expect(DevCommandFinder.parse(output(#"npm run \u200Bdev"#)) == nil)
+        // A line break around the command is only layout.
+        #expect(DevCommandFinder.parse(output(#"npm run dev\n"#))?.command == "npm run dev")
+    }
+
+    @Test func runsAtOnceOnlyWhereTheWorktreeIsTrusted() {
+        let found = DevCommandFinder.Answer(command: "make dev", reason: "Makefile")
+        #expect(found.next(trust: .trusted) == .start("make dev"))
+        #expect(found.next(trust: .notTrusted) == .confirm("make dev"))
+        #expect(found.next(trust: .changedSinceTrust) == .confirm("make dev"))
+        let none = DevCommandFinder.Answer(command: nil, reason: "Een library.")
+        #expect(none.next(trust: .trusted) == .noDevServer("Een library."))
+        #expect(none.next(trust: .notTrusted) == .noDevServer("Een library."))
+    }
+
     @Test func onlyReadsWithHaikuAndNothingOfTheRepo() {
         let args = DevCommandFinder.arguments(language: "nl")
         #expect(args.starts(with: ["-p", "--output-format", "json", "--model", "haiku"]))

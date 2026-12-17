@@ -142,6 +142,7 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
     }
 
     public var isTrusted: Bool { trustedAt != nil }
+    public var hasDevCommand: Bool { !devCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     public var url: URL { URL(fileURLWithPath: path, isDirectory: true) }
     public var worktreeRootURL: URL { PathFormatting.url(worktreeRoot) }
     public var portRange: ClosedRange<Int> { portRangeStart...max(portRangeStart, portRangeEnd) }

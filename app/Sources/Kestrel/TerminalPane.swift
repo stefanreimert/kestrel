@@ -77,7 +77,7 @@ struct TerminalPane: View {
             Menu {
                 Button("Nieuwe terminal") { store.open(.shell, worktree: worktree, repo: repo) }
                 Button("Dev-server starten") { model.startDevServer(worktree) }
-                    .disabled(model.devServerStarts[worktree.id ?? -1] == .searching)
+                    .disabled(model.devServerWaits(worktree))
             } label: {
                 Image(systemName: "plus")
             }
@@ -245,11 +245,13 @@ private struct TerminalSidePanel: View {
                     Button("Toon") { store.selected[worktree.id ?? -1] = tab.id }
                 }
                 .controlSize(.small)
-            } else if model.devServerStarts[worktree.id ?? -1] == .searching {
+            } else if model.devServerStart(worktree) == .searching {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
                     Text("Claude zoekt het startcommando…").font(.callout).foregroundStyle(.secondary)
                 }
+            } else if case .confirm(let command) = model.devServerStart(worktree) {
+                DevCommandConfirmation(command: command, worktree: worktree)
             } else {
                 if devCommand.isEmpty {
                     Text("Claude zoekt bij de eerste start het commando op; Kestrel onthoudt het voor deze repo.")
@@ -258,7 +260,7 @@ private struct TerminalSidePanel: View {
                 } else {
                     Text(devCommand).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).lineLimit(2)
                 }
-                if case .failed(let reason) = model.devServerStarts[worktree.id ?? -1] {
+                if case .failed(let reason) = model.devServerStart(worktree) {
                     Text(reason).font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let repo { Button("Repo-instellingen…") { model.repoSettings = repo } }

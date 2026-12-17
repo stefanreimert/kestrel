@@ -3559,6 +3559,16 @@
         }
       }
     },
+    "Claude vond dit startcommando. Deze worktree is niet vertrouwd, dus bekijk het voordat je het start." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude found this start command. This worktree isn't trusted, so look at it before you start it."
+          }
+        }
+      }
+    },
     "Claude vond geen dev-server in dit project." : {
       "localizations" : {
         "en" : {

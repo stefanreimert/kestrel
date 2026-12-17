@@ -5,6 +5,8 @@ import KestrelCore
 enum DevServerStart: Equatable {
     /// Claude reads the project for the command.
     case searching
+    /// Claude found this command in a worktree that is not trusted: the user looks at it first.
+    case confirm(String)
     /// No command: the project has no dev server, or Claude could not answer.
     case failed(String)
 }
@@ -12,16 +14,17 @@ enum DevServerStart: Equatable {
 extension AppModel {
     /// *Starten* of the dev server of a worktree (Besluiten, *Dev-server per worktree*): the repo's dev command, or
     /// without one the command a short Claude run on Haiku finds in the worktree, which the repo then keeps. It runs
-    /// in a terminal tab of the worktree, on its own port when that is free and else on another free one.
+    /// in a terminal tab of the worktree, on its own port when that is free and else on another free one. In a
+    /// worktree that is not trusted, the found command waits for `confirmDevServer`.
     func startDevServer(_ worktree: Worktree) {
-        guard let id = worktree.id, devServerStarts[id] != .searching else { return }
+        guard let id = worktree.id, !devServerWaits(worktree) else { return }
         if let running = terminals.tabs(for: id).first(where: { $0.kind == .devServer && !$0.exited }) {
             terminals.selected[id] = running.id
             return
         }
         devServerStarts[id] = nil
         guard let repo = repo(id: worktree.repoId), let repoId = repo.id else { return }
-        if !repo.devCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if repo.hasDevCommand {
             openDevServer(worktreeId: id, repo: repo, changed: false)
             return
         }
@@ -34,21 +37,69 @@ extension AppModel {
             do {
                 let answer = try await DevCommandFinder(claude: claudeURL).find(in: worktree.url)
                 keepCost(of: answer, worktreeId: id)
-                guard let command = answer.command else {
-                    devServerStarts[id] = .failed(answer.reason.isEmpty
-                        ? String(localized: "Claude vond geen dev-server in dit project.") : answer.reason)
+                guard let current = self.repo(id: repoId) else {
+                    devServerStarts[id] = nil
                     return
                 }
-                // The repo may have changed while Claude looked; only its command is new.
-                guard var current = self.repo(id: repoId) else { return }
-                current.devCommand = command
-                try database?.update(current)
-                devServerStarts[id] = nil
-                openDevServer(worktreeId: id, repo: current, changed: true)
-                show(String(localized: "Startcommando gevonden: \(command)"))
+                // Filled in while Claude looked, e.g. in the repo settings: that one goes first.
+                if current.hasDevCommand {
+                    devServerStarts[id] = nil
+                    openDevServer(worktreeId: id, repo: current, changed: false)
+                    return
+                }
+                switch answer.next(trust: TrustScanner().trustState(of: current, at: worktree.url)) {
+                case .start(let command):
+                    keepAndStart(command, worktreeId: id, repo: current)
+                    show(String(localized: "Startcommando gevonden: \(command)"))
+                case .confirm(let command):
+                    devServerStarts[id] = .confirm(command)
+                case .noDevServer(let reason):
+                    devServerStarts[id] = .failed(
+                        reason.isEmpty ? String(localized: "Claude vond geen dev-server in dit project.") : reason)
+                }
             } catch {
                 devServerStarts[id] = .failed(error.localizedDescription)
             }
+        }
+    }
+
+    /// What *Starten* waits for or ran into. A command to confirm is out of date once the repo has one.
+    func devServerStart(_ worktree: Worktree) -> DevServerStart? {
+        guard let start = devServerStarts[worktree.id ?? -1] else { return nil }
+        if case .confirm = start, repo(id: worktree.repoId)?.hasDevCommand == true { return nil }
+        return start
+    }
+
+    /// Claude still looks, or its command waits for the user: no second *Starten*.
+    func devServerWaits(_ worktree: Worktree) -> Bool {
+        switch devServerStart(worktree) {
+        case .searching, .confirm: true
+        case .failed, nil: false
+        }
+    }
+
+    /// *Starten* under the command the user looked at.
+    func confirmDevServer(_ worktree: Worktree, command: String) {
+        guard let id = worktree.id, devServerStart(worktree) == .confirm(command),
+              let repo = repo(id: worktree.repoId) else { return }
+        keepAndStart(command, worktreeId: id, repo: repo)
+    }
+
+    /// *Annuleren*: nothing runs and nothing is kept.
+    func cancelDevServer(_ worktree: Worktree) {
+        guard let id = worktree.id else { return }
+        devServerStarts[id] = nil
+    }
+
+    private func keepAndStart(_ command: String, worktreeId id: Int64, repo: Repo) {
+        var repo = repo
+        repo.devCommand = command
+        do {
+            try database?.update(repo)
+            devServerStarts[id] = nil
+            openDevServer(worktreeId: id, repo: repo, changed: true)
+        } catch {
+            devServerStarts[id] = .failed(error.localizedDescription)
         }
     }
 

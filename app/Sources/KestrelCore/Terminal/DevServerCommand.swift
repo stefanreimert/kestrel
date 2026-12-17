@@ -18,6 +18,19 @@ public struct DevCommandFinder: Sendable {
             self.reason = reason
             self.costs = costs
         }
+
+        /// What happens with the answer in a worktree with this trust. The command comes from the repo's own files,
+        /// so it only runs at once where a session would also use the repo's hooks; elsewhere the user sees it first.
+        public func next(trust: TrustState) -> Next {
+            guard let command else { return .noDevServer(reason) }
+            return trust == .trusted ? .start(command) : .confirm(command)
+        }
+    }
+
+    public enum Next: Sendable, Equatable {
+        case start(String)
+        case confirm(String)
+        case noDevServer(String)
     }
 
     public var claude: URL
@@ -61,14 +74,20 @@ public struct DevCommandFinder: Sendable {
         let result = try await ProcessRunner().run(
             claude, Self.arguments(), cwd: worktree, environment: environment, timeout: timeout)
         if let answer = Self.parse(result.stdout) { return answer }
-        let reason = result.timedOut
-            ? localized("Het duurde te lang.")
-            : (JSONValue.parse(result.stdout)?["result"]?.string
-                ?? result.stderr.split(whereSeparator: \.isNewline).last.map(String.init) ?? "")
+        let json = JSONValue.parse(result.stdout)
+        let reason: String
+        if result.timedOut {
+            reason = localized("Het duurde te lang.")
+        } else if let json, json["is_error"]?.bool != true {
+            reason = localized("Het antwoord was niet te gebruiken.")
+        } else {
+            reason = json?["result"]?.string ?? result.stderr.split(whereSeparator: \.isNewline).last.map(String.init) ?? ""
+        }
         throw DevCommandError(message: localized("Claude kon het startcommando niet vinden. \(reason)"))
     }
 
-    /// The answer in the CLI's JSON output (`structured_output`, else the `result` text as JSON); nil for an error.
+    /// The answer in the CLI's JSON output (`structured_output`, else the `result` text as JSON); nil for an error,
+    /// and for a command with line breaks or invisible characters: what the user sees must be what runs.
     public static func parse(_ stdout: String) -> Answer? {
         guard let json = JSONValue.parse(stdout), json["is_error"]?.bool != true else { return nil }
         let fields = json["structured_output"]?.object != nil
@@ -76,6 +95,8 @@ public struct DevCommandFinder: Sendable {
             : json["result"]?.string.flatMap(JSONValue.parse)
         guard let fields, let raw = fields["command"]?.string else { return nil }
         let command = raw.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "`")))
+        let hidden = CharacterSet.controlCharacters.union(.newlines)
+        guard !command.unicodeScalars.contains(where: hidden.contains) else { return nil }
         var costs: [CostShare] = []
         for (model, usage) in json["modelUsage"]?.object ?? [:] {
             guard let totals = ModelTotals(modelUsage: usage) else { continue }

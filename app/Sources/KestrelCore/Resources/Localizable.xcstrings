@@ -3223,6 +3223,16 @@
         }
       }
     },
+    "Het antwoord was niet te gebruiken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The answer could not be used."
+          }
+        }
+      }
+    },
     "Het bericht is leeg." : {
       "localizations" : {
         "en" : {
