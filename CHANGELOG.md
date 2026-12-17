@@ -4,7 +4,7 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
-## [0.23.0] - Bijwerken met main op jouw keuze
+## [0.21.0] - Bijwerken met main op jouw keuze
 
 - Kestrel werkt een branch niet meer vanzelf bij met main en stuurt een agent er geen bericht meer over. Voorheen
   kreeg een hoofdagent een bericht als main nieuwe commits had die zijn bestanden raakten, of als zijn branch botste
