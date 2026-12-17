@@ -1,0 +1,1 @@
+{"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Hoeveel regels heeft kleuren.txt? Beantwoord dit niet zelf: start één hulpagent met de tool Agent die het uitzoekt, op de voorgrond (niet op de achtergrond), en wacht op zijn antwoord. Antwoord daarna in één zin."}]}}

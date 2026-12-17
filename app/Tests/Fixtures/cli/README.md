@@ -96,3 +96,15 @@ Fase 9 (10 december 2026, Claude Code 2.1.311), met `--model haiku --permission-
 | Bestand | Extra flags | Stdin | Wat het laat zien |
 | --- | --- | --- | --- |
 | `stuck-repeat.jsonl` | – | 1 bericht: draai een commando dat steeds met dezelfde fout faalt, vier keer, zonder iets te veranderen | Vier keer dezelfde `Bash`-aanroep met `is_error` en dezelfde uitvoer, zonder bewerking ertussen: de vastloper van Toezicht |
+
+`SubagentHandback` (17 december 2026, Claude Code 2.1.332), met `--session-id 33333333-… --permission-mode auto
+--permission-prompt-tool stdio --forward-subagent-text --setting-sources user --strict-mcp-config`, in een lege
+omgeving (alleen `HOME`, `USER`, `PATH`, `LANG`, `TMPDIR`) met `CLAUDE_CODE_SUBAGENT_MODEL=haiku` en
+`CLAUDE_CODE_ENABLE_TODO_TOOLS=1`, in een tijdelijke git-map met `kleuren.txt` (paden vervangen door
+`/tmp/kestrel-probe/handback`, de gebruikersnaam door `user`). Er kwam geen `can_use_tool`.
+
+| Bestand | Extra flags | Stdin | Wat het laat zien |
+| --- | --- | --- | --- |
+| `agent-handback.jsonl` (+ `.stdin.jsonl`) | – | 1 bericht: laat één hulpagent op de voorgrond de regels van `kleuren.txt` tellen | De hulpagent eindigt met `SubagentHandback`. `task_notification.summary` en de `tool_result` van de `Agent`-aanroep zijn een verwijzing; het verslag staat in `task_notification.handback_report.text` en `tool_use_result.handbackReport.text` |
+| `transcript-agent-handback.jsonl` | – | – | Ingekort transcript van die sessie (alleen `user` en `assistant`): het verslag in `toolUseResult.handbackReport.text` |
+| `agent-handback.subagents/` | – | – | Transcript (alleen `user` en `assistant`) en `.meta.json` van de hulpagent: de `system-reminder` over `SubagentHandback`, de aanroep met `input.message` en het resultaat `{"success":true,…}` |
