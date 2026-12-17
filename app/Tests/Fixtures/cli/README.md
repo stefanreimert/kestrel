@@ -110,3 +110,15 @@ daar wacht de nep-`claude` op Kestrel (zie het script).
 | `queue-send-now.jsonl` (+ `.stdin.jsonl`) | 2 berichten, `interrupt` met `send_now` na 5,5 s | `send_now: stopped`, de beurt stopt (`aborted_tools`) en het bericht begint een eigen beurt; het eerste `result` heeft `fake_continue_after` |
 | `queue-withdraw.jsonl` (+ `.stdin.jsonl`) | 2 berichten, `cancel_async_message` na 5,5 s | `cancelled` en een `control_response` met `cancelled: true`; de beurt gaat door zonder het bericht |
 | `transcript-queued-command.jsonl` | – | Ingekort transcript van `queue-next` (alleen `user`, `assistant`, `queue-operation` en de `attachment` `queued_command`) |
+
+`SubagentHandback` (17 december 2026, Claude Code 2.1.332), met `--session-id 33333333-… --permission-mode auto
+--permission-prompt-tool stdio --forward-subagent-text --setting-sources user --strict-mcp-config`, in een lege
+omgeving (alleen `HOME`, `USER`, `PATH`, `LANG`, `TMPDIR`) met `CLAUDE_CODE_SUBAGENT_MODEL=haiku` en
+`CLAUDE_CODE_ENABLE_TODO_TOOLS=1`, in een tijdelijke git-map met `kleuren.txt` (paden vervangen door
+`/tmp/kestrel-probe/handback`, de gebruikersnaam door `user`). Er kwam geen `can_use_tool`.
+
+| Bestand | Extra flags | Stdin | Wat het laat zien |
+| --- | --- | --- | --- |
+| `agent-handback.jsonl` (+ `.stdin.jsonl`) | – | 1 bericht: laat één hulpagent op de voorgrond de regels van `kleuren.txt` tellen | De hulpagent eindigt met `SubagentHandback`. `task_notification.summary` en de `tool_result` van de `Agent`-aanroep zijn een verwijzing; het verslag staat in `task_notification.handback_report.text` en `tool_use_result.handbackReport.text` |
+| `transcript-agent-handback.jsonl` | – | – | Ingekort transcript van die sessie (alleen `user` en `assistant`): het verslag in `toolUseResult.handbackReport.text` |
+| `agent-handback.subagents/` | – | – | Transcript (alleen `user` en `assistant`) en `.meta.json` van de hulpagent: de `system-reminder` over `SubagentHandback`, de aanroep met `input.message` en het resultaat `{"success":true,…}` |

@@ -4,6 +4,17 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.23.1] - Het verslag van een hulpagent
+
+- Eindigt een hulpagent met `SubagentHandback`, dan toont Kestrel zijn verslag weer: in *Verslag aan …* van het
+  focusscherm, en de eerste regel onder de stap *Agent* in het gesprek, ook na een herstart. Voorheen stond daar een
+  Engelse verwijzing ("This agent's report was delivered to you …") en stond het verslag nergens in beeld. Claude
+  Code 2.1.332 laat hulpagents zo eindigen in een sessie met alle tools, zoals elke hoofdagent en uitbestede agent in
+  auto mode.
+- In de uitvoer van het focusscherm staat het verslag als tekst aan het eind, in plaats van de stap
+  *SubagentHandback* met zijn JSON-antwoord.
+- Hulpagents die al klaar waren, houden in de boom de verwijzing.
+
 ## [0.23.0] - Bijwerken met main op jouw keuze
 
 - Kestrel werkt een branch niet meer vanzelf bij met main en stuurt een agent er geen bericht meer over. Voorheen
