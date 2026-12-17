@@ -194,7 +194,27 @@ private struct FileDiffView: View {
 
     @Environment(AppModel.self) private var model
     /// The line that gets a new comment.
-    @State private var commenting: String?
+    @State private var commenting: DiffRow?
+
+    /// A hunk header or a line of it.
+    private struct DiffRow: Hashable, Identifiable {
+        var hunk: Int
+        /// Nil for the header.
+        var line: Int?
+        var id: Self { self }
+    }
+
+    /// One flat list with one view per row: a lazy stack lays that out quickly, nested ForEach of several views each
+    /// took most of a second for a file of many thousands of lines.
+    private var rows: [DiffRow] {
+        var rows: [DiffRow] = []
+        rows.reserveCapacity(file.hunks.reduce(0) { $0 + $1.lines.count + 1 })
+        for (hunk, item) in file.hunks.enumerated() {
+            rows.append(DiffRow(hunk: hunk, line: nil))
+            for line in item.lines.indices { rows.append(DiffRow(hunk: hunk, line: line)) }
+        }
+        return rows
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -205,31 +225,12 @@ private struct FileDiffView: View {
                     if let note = emptyNote {
                         Text(note).foregroundStyle(.secondary).padding(20)
                     }
-                    ForEach(Array(file.hunks.enumerated()), id: \.offset) { hunkIndex, hunk in
-                        Text(hunk.header)
-                            .font(.system(.caption, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Color.accentColor.opacity(0.08))
-                        ForEach(Array(hunk.lines.enumerated()), id: \.offset) { lineIndex, line in
-                            let key = "\(hunkIndex)-\(lineIndex)"
-                            DiffLineRow(line: line, canComment: ReviewStore.place(of: line) != nil) {
-                                commenting = commenting == key ? nil : key
-                            }
-                            ForEach(store.comments(for: file.path, line: line)) { comment in
-                                CommentBox(comment: comment, store: store, session: session)
-                            }
-                            if commenting == key {
-                                CommentEditor(initial: "", placeholder: "Opmerking voor Claude bij deze regel…") { text in
-                                    store.addComment(path: file.path, line: line, text: text)
-                                    commenting = nil
-                                } cancel: {
-                                    commenting = nil
-                                }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 6)
+                    ForEach(rows) { row in
+                        VStack(alignment: .leading, spacing: 0) {
+                            if let index = row.line {
+                                lineRow(file.hunks[row.hunk].lines[index], row: row)
+                            } else {
+                                hunkHeader(file.hunks[row.hunk])
                             }
                         }
                     }
@@ -237,6 +238,36 @@ private struct FileDiffView: View {
                 .padding(.bottom, 20)
             }
             .background(Color(nsColor: .textBackgroundColor))
+        }
+    }
+
+    private func hunkHeader(_ hunk: DiffHunk) -> some View {
+        Text(hunk.header)
+            .font(.system(.caption, design: .monospaced))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Color.accentColor.opacity(0.08))
+    }
+
+    /// The line, the comments under it and, while you write one, the editor.
+    @ViewBuilder private func lineRow(_ line: DiffLine, row: DiffRow) -> some View {
+        DiffLineRow(line: line, canComment: ReviewStore.place(of: line) != nil) {
+            commenting = commenting == row ? nil : row
+        }
+        ForEach(store.comments(for: file.path, line: line)) { comment in
+            CommentBox(comment: comment, store: store, session: session)
+        }
+        if commenting == row {
+            CommentEditor(initial: "", placeholder: "Opmerking voor Claude bij deze regel…") { text in
+                store.addComment(path: file.path, line: line, text: text)
+                commenting = nil
+            } cancel: {
+                commenting = nil
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
         }
     }
 

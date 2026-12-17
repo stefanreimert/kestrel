@@ -61,9 +61,11 @@ public final class ReviewStore {
 
     // MARK: Bekeken
 
-    /// Marked *Bekeken* and not changed since.
+    /// Marked *Bekeken* and not changed since; for a file of `files`. Cheap: the views ask it for every file each time
+    /// they draw, so it takes the fingerprint worked out with the diff instead of hashing the file again.
     public func isReviewed(_ file: FileDiff) -> Bool {
-        reviewed[file.path] == file.fingerprint
+        guard let mark = reviewed[file.path] else { return false }
+        return mark == (changes?.fingerprints[file.path] ?? file.fingerprint)
     }
 
     public var reviewedCount: Int { files.filter(isReviewed).count }

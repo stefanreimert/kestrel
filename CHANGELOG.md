@@ -4,6 +4,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- *Wijzigingen* loopt niet meer vast bij een grote diff. Bij elke tekenbeurt hashte Kestrel de hele diff van
+  elk bestand opnieuw, twee keer per bestand, om te zien of het *Bekeken* is. Bij 200 gewijzigde bestanden
+  hield dat de app seconden bezig, en opnieuw bij elke wijziging terwijl Claude werkte. Dat gebeurt nu één keer
+  per keer dat de diff wordt gelezen, en niet meer op de hoofdthread. Bestanden die je als *Bekeken* had
+  gemarkeerd, houden hun vinkje.
+- Een bestand van vele duizenden regels verschijnt sneller: de regels staan in één platte lijst.
+
 ## [0.24.0] - Nalopen en namen zonder Kestrel
 
 - **Nalopen.** Heeft de branch van een hoofdagent wijzigingen, dan staat in de zijkolom een blok *Nalopen* met

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import GRDB
 import Testing
@@ -152,6 +153,56 @@ import Testing
         #expect(a.fingerprint == b.fingerprint)
         b.hunks[0].lines[0].text = "b"
         #expect(a.fingerprint != b.fingerprint)
+    }
+
+    /// The fingerprint is stored with *Bekeken*: a faster way to compute it must give the same value as before.
+    @Test func fingerprintIsTheSameAsBefore() {
+        let lines = [
+            DiffLine(kind: .context, text: "café ☕️", oldLine: 1, newLine: 1),
+            DiffLine(kind: .removed, text: "", oldLine: 2, newLine: nil),
+            DiffLine(kind: .added, text: "\tlet x = \"y\"", oldLine: nil, newLine: 2),
+            DiffLine(kind: .noNewline, text: "No newline at end of file", oldLine: nil, newLine: nil),
+        ]
+        // More than one buffer of hashed bytes.
+        let long = (1...3_000).map { DiffLine(kind: .added, text: "line \($0) of a long file", oldLine: nil, newLine: $0) }
+        let files = [
+            FileDiff(oldPath: "old name.txt", newPath: "new name.txt", change: .renamed, modeChange: "100644 → 100755"),
+            FileDiff(oldPath: "a.swift", newPath: "a.swift", change: .modified, hunks: [
+                DiffHunk(oldStart: 1, oldCount: 2, newStart: 1, newCount: 2, section: "func f()", lines: lines),
+                DiffHunk(oldStart: 10, oldCount: 0, newStart: 10, newCount: 3_000, section: "", lines: long),
+            ]),
+            FileDiff(oldPath: nil, newPath: "blob.bin", change: .added, isBinary: true),
+        ]
+        for file in files {
+            // As it was computed up to 0.24.
+            var hasher = SHA256()
+            hasher.update(data: Data("\(file.change.rawValue)|\(file.oldPath ?? "")|\(file.newPath ?? "")|\(file.isBinary)|\(file.modeChange ?? "")\n".utf8))
+            for hunk in file.hunks {
+                hasher.update(data: Data(hunk.header.utf8))
+                for line in hunk.lines { hasher.update(data: Data("\(line.kind)\(line.text)\n".utf8)) }
+            }
+            let before = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+            #expect(file.fingerprint == before, "\(file.path)")
+        }
+    }
+
+    @Test func changesKnowTheirFingerprintsAndCounts() {
+        func file(_ path: String, _ texts: [String], kind: DiffLine.Kind = .added) -> FileDiff {
+            FileDiff(oldPath: path, newPath: path, change: .modified, hunks: [
+                DiffHunk(oldStart: 1, oldCount: 0, newStart: 1, newCount: texts.count, section: "",
+                         lines: texts.map { DiffLine(kind: kind, text: $0, oldLine: nil, newLine: 1) }),
+            ])
+        }
+        let a = file("a.txt", ["x", "y"])
+        let b = file("b.txt", ["z"], kind: .removed)
+        let changes = WorktreeChanges(files: [a, b], base: "abc")
+        #expect(changes.fingerprints == ["a.txt": a.fingerprint, "b.txt": b.fingerprint])
+        #expect(changes.additions == 2)
+        #expect(changes.deletions == 1)
+
+        // A path twice (deleted on the branch, back as an untracked file) has no one fingerprint.
+        let twice = WorktreeChanges(files: [a, file("a.txt", ["other"]), b], base: nil)
+        #expect(twice.fingerprints == ["b.txt": b.fingerprint])
     }
 }
 

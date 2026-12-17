@@ -1,18 +1,32 @@
 import Foundation
 
 /// All changes in a worktree for review: what a pull request would contain plus what is not committed yet.
+///
+/// What *Wijzigingen* shows of every file each time it draws (the fingerprint for *Bekeken*, the counts) is worked out
+/// once here, where the diff is read, not on the main thread: hashing a large diff in every draw froze the app.
 public struct WorktreeChanges: Equatable, Sendable {
-    public var files: [FileDiff]
+    public let files: [FileDiff]
     /// The commit the diff is taken against (the merge base with the base branch).
-    public var base: String?
+    public let base: String?
+    /// Path → `FileDiff.fingerprint`. A path that occurs twice is left out: its files have no one fingerprint.
+    public let fingerprints: [String: String]
+    public let additions: Int
+    public let deletions: Int
 
     public init(files: [FileDiff], base: String?) {
         self.files = files
         self.base = base
+        var fingerprints: [String: String] = [:]
+        var repeated: Set<String> = []
+        for file in files where fingerprints.updateValue(file.fingerprint, forKey: file.path) != nil {
+            repeated.insert(file.path)
+        }
+        for path in repeated { fingerprints[path] = nil }
+        self.fingerprints = fingerprints
+        additions = files.reduce(0) { $0 + $1.additions }
+        deletions = files.reduce(0) { $0 + $1.deletions }
     }
 
-    public var additions: Int { files.reduce(0) { $0 + $1.additions } }
-    public var deletions: Int { files.reduce(0) { $0 + $1.deletions } }
     public var isEmpty: Bool { files.isEmpty }
 }
 
@@ -29,6 +43,8 @@ public struct ReviewService: Sendable {
         self.git = git
     }
 
+    /// Off the main actor: reading, parsing and hashing a large diff takes a while.
+    @concurrent
     public func changes(in worktree: URL, baseBranch: String?, baseCommit: String?, ignoreWhitespace: Bool = false) async throws -> WorktreeChanges {
         let base = try await diffBase(in: worktree, baseBranch: baseBranch, baseCommit: baseCommit)
         var args = [
