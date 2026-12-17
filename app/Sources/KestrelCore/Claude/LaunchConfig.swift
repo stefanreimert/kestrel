@@ -120,6 +120,10 @@ public struct LaunchConfig: Sendable, Equatable {
         // Claude's task list (TaskCreate, TaskUpdate): off by default on the newer models in this mode; Kestrel
         // shows its progress in the tree (NOTES, "Takenlijst").
         env["CLAUDE_CODE_ENABLE_TODO_TOOLS"] = "1"
+        // The user's claude.ai connectors connect in the background; without this the first turn after a start or
+        // resume has none of their tools. The CLI now waits for them, at most a few seconds (NOTES,
+        // "claude.ai-connectors").
+        env["MCP_CONNECTION_NONBLOCKING"] = "0"
         env["WORKTREE"] = worktree.path
         if let port = options.port { env["PORT"] = String(port) }
         if let root = options.repoRoot { env["REPO_ROOT"] = root.path }
