@@ -14,8 +14,8 @@ private final class PullRequestProgress {
     }
 }
 
-/// Commit & pull request: texts proposed by Claude in the same session, base branch, reviewers,
-/// labels, then commit → push → `gh pr create` with progress.
+/// Commit & pull request: kind, issue and texts proposed by Claude in the same session, the branch name, base branch,
+/// reviewers, labels, then commit → push → `gh pr create` with progress (Besluiten, *Namen van branch, commit en PR*).
 struct PullRequestSheet: View {
     var session: Session
     var worktree: Worktree
@@ -24,7 +24,18 @@ struct PullRequestSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var commitMessage = ""
+    @State private var kind: ChangeKind = .feat
+    /// What you type as issue: `#48`, `WEB-48` or a link; empty for none.
+    @State private var issueText = ""
+    /// The title without kind and issue.
     @State private var title = ""
+    /// The name the branch is pushed under.
+    @State private var branchName = ""
+    /// Whether the branch may still get another name: not on origin and no pull request. Nil while unknown, or when
+    /// origin could not be reached.
+    @State private var renameable: Bool?
+    /// You typed the branch name yourself: kind and issue no longer change it.
+    @State private var branchEdited = false
     @State private var prBody = ""
     @State private var base = ""
     @State private var reviewers = ""
@@ -32,10 +43,6 @@ struct PullRequestSheet: View {
     @State private var isDraft = false
     @State private var cleanupAfterMerge = true
     @State private var archiveAfterMerge = true
-    /// *Code opruimen* as the first step (spec, Besluiten, *Code opruimen vóór de PR*).
-    @State private var cleanCode = true
-    /// Whether this sheet started a *Code opruimen*: only then its state shows in the steps.
-    @State private var cleaning = false
     @State private var delegated: [DelegatedWork] = []
 
     @State private var proposing = false
@@ -53,7 +60,14 @@ struct PullRequestSheet: View {
     private var repo: Repo? { model.repo(id: worktree.repoId) }
     /// One pull request per main agent; a delegated agent's work goes into his.
     private var isMainAgent: Bool { worktree.parentWorktreeId == nil }
-    private var codeCleanup: CodeCleanup? { cleaning ? model.codeCleanups[worktree.id ?? -1] : nil }
+    private var issue: IssueRef? { IssueRef(issueText) }
+    private var issueIsInvalid: Bool { !issueText.trimmingCharacters(in: .whitespaces).isEmpty && issue == nil }
+    private var fullTitle: String { ChangeTitle.compose(kind: kind, issue: issue, subject: title) }
+    private var trimmedBranch: String { branchName.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// The new name, when the branch gets one before the push.
+    private var newBranch: String? {
+        renameable == true && !trimmedBranch.isEmpty && trimmedBranch != worktree.branch ? trimmedBranch : nil
+    }
     private var changes: WorktreeChanges? { model.reviewStore(for: worktree.id ?? -1)?.changes }
     /// The pull request that was already open when the sheet appeared; new commits go into it.
     @State private var existingPR: Int?
@@ -90,6 +104,8 @@ struct PullRequestSheet: View {
         .frame(width: 640)
         .fitsInParentWindow()
         .task { await prepare() }
+        .onChange(of: kind) { namesChanged(oldIssue: issue) }
+        .onChange(of: issueText) { old, _ in namesChanged(oldIssue: IssueRef(old)) }
     }
 
     private static let middleID = "middle"
@@ -160,10 +176,42 @@ struct PullRequestSheet: View {
         .disabled(proposing)
     }
 
-    /// Title, text, base, reviewers and labels: only for a new pull request. An open one keeps its own on GitHub.
+    /// Kind, issue, title, text, branch, base, reviewers and labels: only for a new pull request. An open one keeps
+    /// its own on GitHub.
     @ViewBuilder private var pullRequestFields: some View {
-        FieldLabel(title: "Titel pull request") {
-            TextField("Titel", text: $title).textFieldStyle(.roundedBorder)
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Pull request").font(.callout.weight(.medium))
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Soort").font(.caption).foregroundStyle(.secondary)
+                    Picker("Soort", selection: $kind) {
+                        ForEach(ChangeKind.allCases) { kind in
+                            Text(verbatim: "\(kind.rawValue) — \(kind.summary)").tag(kind)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 190)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Issue").font(.caption).foregroundStyle(.secondary)
+                    TextField("#12 of ABC-12", text: $issueText)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 120)
+                        .help("Een GitHub-issue (#12) of een sleutel uit Jira, Linear en dergelijke (ABC-12). Leeg als er geen is.")
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Titel").font(.caption).foregroundStyle(.secondary)
+                    TextField("Titel", text: $title).textFieldStyle(.roundedBorder)
+                }
+            }
+            if issueIsInvalid {
+                Text("Geen issue dat Kestrel herkent: gebruik #12 of ABC-12, of laat het leeg.")
+                    .font(.caption).foregroundStyle(.signalRed)
+            } else {
+                Text("Op GitHub: \(fullTitle)")
+                    .font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
+                    .lineLimit(1).truncationMode(.tail).textSelection(.enabled)
+            }
         }
         FieldLabel(title: "Beschrijving") {
             TextEditor(text: $prBody)
@@ -174,6 +222,7 @@ struct PullRequestSheet: View {
                 .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
         }
+        branchField
         HStack(alignment: .top, spacing: 12) {
             FieldLabel(title: "Naar branch") {
                 TextField("main", text: $base).textFieldStyle(.roundedBorder).frame(width: 140)
@@ -188,15 +237,39 @@ struct PullRequestSheet: View {
         Toggle("Als concept-PR openen", isOn: $isDraft).toggleStyle(.checkbox)
     }
 
+    /// The name the branch is pushed under: to change while origin does not have it (Besluiten, *Namen van branch,
+    /// commit en PR*).
+    private var branchField: some View {
+        FieldLabel(title: "Branch") {
+            TextField(worktree.branch, text: Binding(get: { branchName }, set: { branchName = $0; branchEdited = true }))
+                .textFieldStyle(.roundedBorder)
+                .font(.system(.callout, design: .monospaced))
+                .disabled(renameable != true)
+            Group {
+                switch renameable {
+                case true?:
+                    if newBranch != nil {
+                        Text("Nog niet op origin: Kestrel hernoemt hem vóór de push. Was \(worktree.branch).")
+                    } else {
+                        Text("Nog niet op origin: je kunt de naam nog aanpassen.")
+                    }
+                case false?: Text("Staat al op origin; de naam ligt vast.")
+                case nil: Text("Kestrel kon niet nagaan of origin de branch heeft; hij houdt zijn naam.")
+                }
+            }
+            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     // MARK: Steps
 
     private var steps: some View {
         VStack(alignment: .leading, spacing: 8) {
             PanelHeading(title: "Wat er gebeurt")
-            let first = isMainAgent ? 2 : 1
-            if isMainAgent { cleanupRow }
+            let first = 1
             stepRow(first, .commit, "Commit", "git add -A · git commit" + (changes.map { " — " + ($0.files.count == 1 ? String(localized: "1 bestand") : String(localized: "\($0.files.count) bestanden")) + ", +\($0.additions) −\($0.deletions)" } ?? ""))
-            stepRow(first + 1, .push, "Push", "git push -u origin \(worktree.branch)")
+            stepRow(first + 1, .push, "Push",
+                    newBranch.map { "git branch -m · git push -u origin \($0)" } ?? "git push -u origin \(worktree.branch)")
             if let existingPR {
                 stepRow(first + 2, .create, "Pull request", "gh pr view \(existingPR) — " + String(localized: "bestaat al, geen gh pr create"))
             } else {
@@ -211,40 +284,6 @@ struct PullRequestSheet: View {
                 }
             }
         }
-    }
-
-    /// Step 1 of a main agent: `/simplify`, `/code-review` and fixing what they found, with a checkbox.
-    private var cleanupRow: some View {
-        let state = Self.state(of: codeCleanup)
-        return HStack(alignment: .firstTextBaseline, spacing: 10) {
-            stepNumber(1, state: state)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Toggle("Code opruimen", isOn: $cleanCode)
-                        .toggleStyle(.checkbox).font(.callout.weight(.medium))
-                        .disabled(running || created != nil)
-                    if let codeCleanup, codeCleanup.isRunning,
-                       let step = CodeCleanup.Step.allCases.first(where: { codeCleanup.states[$0] == .running }) {
-                        Text(step.title).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                Text("De agent draait /simplify en /code-review over de hele branch, ook het werk van zijn agents, en lost op wat eruit komt.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                if case .failed(let message) = state {
-                    Text(message).font(.caption).foregroundStyle(.signalRed).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-    }
-
-    /// The state of *Code opruimen* as a step: the first failure, running, or done.
-    static func state(of cleanup: CodeCleanup?) -> PullRequestStepState? {
-        guard let cleanup, cleanup.startedAt != nil else { return nil }
-        for step in CodeCleanup.Step.allCases {
-            if case .failed(let message) = cleanup.states[step] { return .failed("\(step.title): \(message)") }
-        }
-        if cleanup.isRunning { return .running }
-        return cleanup.succeeded ? .done(String(localized: "Klaar")) : nil
     }
 
     // MARK: Work of his agents
@@ -352,8 +391,9 @@ struct PullRequestSheet: View {
     private var canSubmit: Bool {
         !running && !proposing && model.pullRequests != nil
             && (existingPR != nil
-                || (!title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    && !base.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                || (!title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !issueIsInvalid
+                    && !base.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    && (renameable != true || !trimmedBranch.isEmpty)))
     }
 
     // MARK: Actions
@@ -363,16 +403,36 @@ struct PullRequestSheet: View {
         base = Self.branchName(worktree.baseBranch).isEmpty ? (repo?.defaultBranch ?? "main") : Self.branchName(worktree.baseBranch)
         cleanupAfterMerge = worktree.cleanupAfterMerge
         archiveAfterMerge = worktree.archiveAfterMerge
-        cleanCode = isMainAgent
         if isMainAgent, let database = model.database, let git = model.git {
             delegated = await DelegatedWork.of(worktree, database: database, sessions: model.sessions, git: git)
         }
-        commitMessage = session.title
+        // Until Claude proposes: what the branch and the session say.
+        kind = worktree.branch.split(separator: "/").first.flatMap { ChangeKind(rawValue: String($0)) }
+            ?? ChangeKind.guess(from: session.title)
+        issueText = BranchName.issue(in: worktree.branch)?.text ?? ""
         title = session.title
+        commitMessage = fullTitle
+        branchName = worktree.branch
         if model.pullRequests != nil, let gh = model.gh, let git = model.git {
             login = await PullRequestService(git: git, gh: gh).login(in: worktree.url)
         }
+        if existingPR == nil, let git = model.git {
+            renameable = (try? await git.remoteBranchExists(worktree.branch, in: worktree.url)).map { !$0 }
+            if renameable == true { retagBranch() }
+        }
         await propose()
+    }
+
+    /// Kind or issue changed: the commit's first line, the issue line in the description and the branch follow.
+    private func namesChanged(oldIssue: IssueRef?) {
+        commitMessage = ChangeTitle.retag(commitMessage, kind: kind, issue: issue)
+        prBody = PullRequestProposal.body(prBody, issue: issue, replacing: oldIssue)
+        retagBranch()
+    }
+
+    private func retagBranch() {
+        guard renameable == true, !branchEdited else { return }
+        branchName = BranchName.retag(worktree.branch, kind: kind, issue: issue) ?? worktree.branch
     }
 
     /// Asks Claude in this session for the texts; keeps the defaults when that is not possible now.
@@ -387,13 +447,19 @@ struct PullRequestSheet: View {
             return
         }
         proposing = true
-        let answer = await sessions.ask(PullRequestProposal.prompt(base: base), sessionId: id, timeout: .seconds(240))
+        let prompt = PullRequestProposal.prompt(base: base, branch: worktree.branch)
+        let answer = await sessions.ask(prompt, sessionId: id, timeout: .seconds(240))
         guard proposing else { return }
         proposing = false
         if let answer, let parsed = PullRequestProposal.parse(answer) {
-            commitMessage = parsed.commit
+            // An issue only when Claude or the branch knows it (Besluiten, *Commit- en PR-tekst*).
+            let issue = parsed.issue ?? BranchName.issue(in: worktree.branch)
+            kind = parsed.kind ?? kind
+            issueText = issue?.text ?? ""
             title = parsed.title
-            prBody = parsed.body
+            commitMessage = ChangeTitle.retag(parsed.commit, kind: kind, issue: issue)
+            prBody = PullRequestProposal.body(parsed.body, issue: issue)
+            retagBranch()
         } else {
             proposalNote = String(localized: "Claude gaf geen bruikbaar voorstel; vul de teksten zelf in.")
         }
@@ -405,20 +471,13 @@ struct PullRequestSheet: View {
         error = nil
         progress.steps = [:]
         let draft = PullRequestDraft(
-            commitMessage: commitMessage.isEmpty ? title : commitMessage, title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-            body: prBody, base: base.trimmingCharacters(in: .whitespacesAndNewlines),
-            reviewers: PullRequestDraft.names(reviewers), labels: PullRequestDraft.names(labels), isDraft: isDraft)
+            commitMessage: commitMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? fullTitle : commitMessage,
+            title: fullTitle, body: prBody, base: base.trimmingCharacters(in: .whitespacesAndNewlines),
+            reviewers: PullRequestDraft.names(reviewers), labels: PullRequestDraft.names(labels), isDraft: isDraft,
+            branch: newBranch)
         let progress = progress
-        let cleanFirst = cleanCode && isMainAgent
         Task {
             defer { running = false }
-            if cleanFirst {
-                cleaning = true
-                guard await model.cleanUpCode(session: session, worktree: worktree) else {
-                    error = String(localized: "Code opruimen is niet afgerond. Probeer het opnieuw, of zet het vinkje uit.")
-                    return
-                }
-            }
             do {
                 let info = try await monitor.create(
                     draft, for: worktree, cleanupAfterMerge: cleanupAfterMerge, archiveAfterMerge: archiveAfterMerge

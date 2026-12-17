@@ -119,6 +119,21 @@ public struct GitService: Sendable {
         try await refExists("refs/heads/" + name, in: repo)
     }
 
+    /// Whether origin has the branch now (`git ls-remote`, so it asks origin itself). Throws when origin cannot be
+    /// reached.
+    public func remoteBranchExists(_ name: String, remote: String = "origin", in repo: URL) async throws -> Bool {
+        let args = ["ls-remote", "--exit-code", "--heads", remote, "refs/heads/" + name]
+        let result = try await run(args, in: repo, timeout: .seconds(60))
+        if result.succeeded { return true }
+        if result.exitCode == 2, !result.timedOut { return false }
+        throw GitError(command: args.joined(separator: " "), message: result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// Renames the branch checked out in `worktree` (`git branch -m`).
+    public func renameBranch(_ name: String, to newName: String, in worktree: URL) async throws {
+        try await checked(["branch", "-m", name, newName], in: worktree)
+    }
+
     /// The local branches, newest commit first.
     public func localBranches(_ repo: URL) async throws -> [String] {
         let out = try await checked(["for-each-ref", "--sort=-committerdate", "--format=%(refname:short)", "refs/heads/"],
