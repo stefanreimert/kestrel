@@ -22,8 +22,16 @@ BUNDLE_ID="${KESTREL_BUNDLE_ID:-local.kestrel.Kestrel}"
 SOURCE="${KESTREL_SOURCE:-$ROOT}"
 SOURCE_XML="$(printf '%s' "$SOURCE" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
 
+# SwiftPM records the deployment target as the SDK the app was built with. macOS then runs Kestrel in its
+# compatibility mode, with the smaller controls of macOS 14 (buttons and fields 20 pt instead of 24). Recording the
+# real SDK gives the app the controls of the macOS it runs on; on macOS 14 and 15 nothing changes.
+MIN_MACOS="$(sed -n 's/.*\.macOS(\.v\([0-9]*\)).*/\1.0/p' "$PACKAGE/Package.swift")"
+SDK_VERSION="$(xcrun --sdk macosx --show-sdk-version)"
+SDK_FLAGS=(-Xlinker -platform_version -Xlinker macos -Xlinker "${MIN_MACOS:?no macOS version in Package.swift}"
+           -Xlinker "$SDK_VERSION")
+
 echo "→ Bouwen ($CONFIG, versie $VERSION)…" >&2
-swift build -c "$CONFIG" --package-path "$PACKAGE" --product Kestrel >&2
+swift build -c "$CONFIG" --package-path "$PACKAGE" --product Kestrel "${SDK_FLAGS[@]}" >&2
 BIN_DIR="$(swift build -c "$CONFIG" --package-path "$PACKAGE" --show-bin-path)"
 
 APP="$OUT/Kestrel.app"
