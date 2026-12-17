@@ -3559,6 +3559,46 @@
         }
       }
     },
+    "Claude vond dit startcommando. Deze worktree is niet vertrouwd, dus bekijk het voordat je het start." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude found this start command. This worktree isn't trusted, so look at it before you start it."
+          }
+        }
+      }
+    },
+    "Claude vond geen dev-server in dit project." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude found no dev server in this project."
+          }
+        }
+      }
+    },
+    "Claude zoekt bij de eerste start het commando op; Kestrel onthoudt het voor deze repo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude looks up the command at the first start; Kestrel remembers it for this repo."
+          }
+        }
+      }
+    },
+    "Claude zoekt het startcommando…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude is looking for the start command…"
+          }
+        }
+      }
+    },
     "Commando" : {
       "localizations" : {
         "en" : {
@@ -5393,22 +5433,6 @@
         }
       }
     },
-    "Geen dev-commando voor deze repo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No dev command for this repo."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen dev-commando voor deze repo."
-          }
-        }
-      }
-    },
     "Geen issue dat Kestrel herkent: gebruik #12 of ABC-12, of laat het leeg." : {
       "localizations" : {
         "en" : {
@@ -6449,22 +6473,6 @@
         }
       }
     },
-    "Instellen…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set up…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instellen…"
-          }
-        }
-      }
-    },
     "Instellingen" : {
       "localizations" : {
         "en" : {
@@ -6903,6 +6911,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel stops them cleanly. At the next start they continue where they were."
+          }
+        }
+      }
+    },
+    "Kestrel vindt de claude-CLI niet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel can't find the claude CLI."
           }
         }
       }
@@ -8755,22 +8773,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nog geen berichten."
-          }
-        }
-      }
-    },
-    "Nog geen dev-server-commando voor deze repo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No dev server command for this repo yet."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nog geen dev-server-commando voor deze repo."
           }
         }
       }
@@ -11157,18 +11159,12 @@
         }
       }
     },
-    "Start in een terminaltab van de worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT" : {
+    "Start in een terminaltab van de worktree, met $PORT. Leeg: Claude zoekt het bij de eerste start en Kestrel vult het hier in." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Starts in a terminal tab of the worktree, with $PORT. For example: npm run dev -- --port $PORT"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start in een terminaltab van de worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT"
+            "value" : "Starts in a terminal tab of the worktree, with $PORT. Empty: Claude looks it up at the first start and Kestrel fills it in here."
           }
         }
       }
@@ -11185,6 +11181,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start sessie"
+          }
+        }
+      }
+    },
+    "Startcommando gevonden: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start command found: %@"
           }
         }
       }
@@ -12675,18 +12681,12 @@
         }
       }
     },
-    "Voor de terminal van een worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT" : {
+    "Voor de terminal van een worktree, met $PORT. Leeg laten mag: Claude zoekt het bij de eerste start." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For the terminal of a worktree, with $PORT. For example: npm run dev -- --port $PORT"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voor de terminal van een worktree, met $PORT. Bijvoorbeeld: npm run dev -- --port $PORT"
+            "value" : "For the terminal of a worktree, with $PORT. You can leave it empty: Claude looks it up at the first start."
           }
         }
       }
@@ -13659,6 +13659,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HOW KESTREL WORKS"
+          }
+        }
+      }
+    },
+    "Zelf instellen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set it yourself…"
           }
         }
       }

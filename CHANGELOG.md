@@ -4,6 +4,21 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.25.0] - Dev-server zonder instellingen
+
+- **Dev-server starten zonder instellingen.** Heeft een repo geen dev-servercommando, dan zoekt *Starten* het nu zelf
+  op: een korte Claude-run op Haiku leest het project in de worktree en noemt het commando, met de poort uit `$PORT`.
+  Die run leest alleen, zonder de instellingen en MCP-servers van de repo. Kestrel start het commando in de
+  dev-server-tab en onthoudt het voor de repo; in de repo-instellingen pas je het aan. Voorheen moest je eerst zelf
+  een commando invullen.
+- Vertrouw je de repo niet, of is de worktree sindsdien veranderd, dan toont het blok eerst het gevonden commando.
+  Kestrel start en onthoudt het pas als je op *Starten* klikt; met *Annuleren* gebeurt er niets.
+- Vindt Claude geen dev-server (een library, een CLI-tool), dan zegt het blok waarom, met *Zelf instellen…*. Het
+  zoeken kost een paar tienden van een cent en telt mee bij de kosten van de agent.
+- **Altijd een vrije poort.** Luistert er bij *Starten* al iets op de poort van de agent, dan krijgt hij de eerste
+  vrije poort uit het bereik van de repo, of anders een die macOS geeft. Kestrel kijkt daarbij ook naar IPv6: een
+  server die alleen op `::1` luistert (zoals Vite), gold eerder als vrij.
+
 ## [0.24.1] - Wijzigingen loopt niet meer vast
 
 - *Wijzigingen* loopt niet meer vast bij een grote diff. Bij elke tekenbeurt hashte Kestrel de hele diff van

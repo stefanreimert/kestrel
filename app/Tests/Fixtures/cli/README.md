@@ -131,3 +131,12 @@ bleef 60 s open na het ene bericht.
 | Bestand | Stdin | Wat het laat zien |
 | --- | --- | --- |
 | `background-command.jsonl` | 1 bericht: draai een Python-commando van 25 s met `run_in_background` en eindig de beurt | `background_tasks_changed` met een `local_bash`, `task_started` (`is_backgrounded: true`), het `tool_result` met het pad van het uitvoerbestand, `result` vóór het commando klaar is; 24 s later `task_updated`, `task_notification` (`output_file`), `background_tasks_changed` (`tasks: []`) en een beurt die de CLI zelf begint |
+
+Dev-commando zoeken (17 december 2026, Claude Code 2.1.332): `claude -p --output-format json --model haiku --tools
+"Read,Glob,Grep" --setting-sources user --strict-mcp-config --no-session-persistence --json-schema <command, reason>`
+met de vraag van `DevCommandFinder`, in een tijdelijke git-repo. stdout zoals het binnenkwam (één JSON-object).
+
+| Bestand | Project | Wat het laat zien |
+| --- | --- | --- |
+| `dev-command.json` | `package.json` met `"dev": "vite"` en `pnpm-lock.yaml` | `structured_output` met `command` (`pnpm dev --port $PORT`) en `reason`, dezelfde JSON als tekst in `result`, `modelUsage` per model |
+| `dev-command-none.json` | Swift-library (`Package.swift`) | `command` leeg, met de reden |

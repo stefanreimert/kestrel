@@ -76,8 +76,8 @@ struct TerminalPane: View {
             }
             Menu {
                 Button("Nieuwe terminal") { store.open(.shell, worktree: worktree, repo: repo) }
-                Button("Dev-server starten") { store.open(.devServer, worktree: worktree, repo: repo) }
-                    .disabled(repo?.devCommand.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
+                Button("Dev-server starten") { model.startDevServer(worktree) }
+                    .disabled(model.devServerWaits(worktree))
             } label: {
                 Image(systemName: "plus")
             }
@@ -245,12 +245,27 @@ private struct TerminalSidePanel: View {
                     Button("Toon") { store.selected[worktree.id ?? -1] = tab.id }
                 }
                 .controlSize(.small)
-            } else if devCommand.isEmpty {
-                Text("Nog geen dev-server-commando voor deze repo.").font(.callout).foregroundStyle(.secondary)
-                if let repo { Button("Repo-instellingen…") { model.repoSettings = repo } }
+            } else if model.devServerStart(worktree) == .searching {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Claude zoekt het startcommando…").font(.callout).foregroundStyle(.secondary)
+                }
+            } else if case .confirm(let command) = model.devServerStart(worktree) {
+                DevCommandConfirmation(command: command, worktree: worktree)
             } else {
-                Text(devCommand).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).lineLimit(2)
-                Button("Dev-server starten") { store.open(.devServer, worktree: worktree, repo: repo) }
+                if devCommand.isEmpty {
+                    Text("Claude zoekt bij de eerste start het commando op; Kestrel onthoudt het voor deze repo.")
+                        .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(devCommand).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).lineLimit(2)
+                }
+                if case .failed(let reason) = model.devServerStart(worktree) {
+                    Text(reason).font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let repo { Button("Repo-instellingen…") { model.repoSettings = repo } }
+                }
+                Button("Dev-server starten") { model.startDevServer(worktree) }
             }
         }
     }
