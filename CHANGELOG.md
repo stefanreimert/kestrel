@@ -4,7 +4,7 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
-## [0.21.0] - Bijwerken met main op jouw keuze
+## [0.22.0] - Bijwerken met main op jouw keuze
 
 - Kestrel werkt een branch niet meer vanzelf bij met main en stuurt een agent er geen bericht meer over. Voorheen
   kreeg een hoofdagent een bericht als main nieuwe commits had die zijn bestanden raakten, of als zijn branch botste
@@ -25,6 +25,17 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   push zoals voorheen.
 - De regel "Kestrel heeft main in deze branch gemerged" staat in *Wat er gebeurde*, niet meer in het gesprek.
 - Is main verder en raakt het de bestanden van een agent, dan staat er een blauw teken bij hem in de zijbalk.
+
+## [0.21.0] - Losse vragen naar hulpagents
+
+- Stel je in de projectchat of aan een hoofdagent meer losse vragen in één bericht, dan krijgt elke vraag een eigen
+  hulpagent. Die lopen tegelijk; bij een hoofdagent staan ze in de boom met de vraag als naam. Daarna volgt één
+  antwoord met een kopje per vraag, in de volgorde van je bericht. Vragen die op elkaar voortbouwen, gaan samen naar
+  één hulpagent.
+- Een hoofdagent verdeelt losse taken uit één bericht net zo over hulpagents, of besteedt ze uit als ze groot zijn.
+  Taken die dezelfde bestanden veranderen, doet hij na elkaar.
+- Dit geldt voor nieuwe gesprekken. Een agent of projectchat die al liep, houdt zijn oude rol tot zijn gesprek wordt
+  samengevat; in de projectchat begint *Nieuw gesprek* meteen met de nieuwe.
 
 ## [0.20.1] - Je connectors vanaf het eerste bericht
 

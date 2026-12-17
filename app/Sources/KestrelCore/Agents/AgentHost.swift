@@ -79,7 +79,7 @@ public final class AgentHost: SessionHost {
             worktree en branch op. Maakten twee agents toch hetzelfde, houd dan één versie over.
             Hulpagents (de tool Agent) mag je ook gebruiken; die werken in jouw worktree. Aan het eind komt er één pull \
             request van jouw branch; die maakt de gebruiker in Kestrel.
-            """) + "\n" + taskListLine
+            """) + "\n" + questionsLine + " " + tasksLine + "\n" + taskListLine
     }
 
     static func delegatedRole(worktree: Worktree, parentBranch: String?) -> String {
@@ -100,6 +100,29 @@ public final class AgentHost: SessionHost {
         localized("""
             Is het werk meer dan een paar stappen, houd dan je takenlijst bij (TaskCreate en TaskUpdate): Kestrel toont \
             de gebruiker daarmee hoe ver je bent.
+            """)
+    }
+
+    /// Asks the main agent and the project chat to give each separate question in a message its own helper agent,
+    /// in parallel, and to answer each under a heading of its own (Besluiten, "Losse vragen"). Without the wait,
+    /// Claude may run them in the background and answer before they are done (NOTES, "Losse vragen").
+    static var questionsLine: String {
+        localized("""
+            Staan er in één bericht twee of meer losse vragen, beantwoord ze dan niet zelf, ook niet als ze klein lijken: \
+            start voor elke vraag een eigen hulpagent met de tool Agent, allemaal in hetzelfde antwoord, zodat ze \
+            tegelijk lopen, en niet op de achtergrond: wacht op alle antwoorden voordat je antwoordt. Geef elke \
+            hulpagent de vraag in het kort als description en de hele vraag als prompt. Vragen die op elkaar \
+            voortbouwen, gaan samen naar één hulpagent. Beantwoord daarna elke vraag onder een eigen kopje, in de \
+            volgorde van het bericht, met wat zijn hulpagent vond.
+            """)
+    }
+
+    /// The same for separate tasks, for the main agent only: its helper agents share its worktree.
+    static var tasksLine: String {
+        localized("""
+            Losse taken in één bericht verdeel je net zo over hulpagents, of je besteedt ze uit met delegate als ze \
+            groot zijn. Hulpagents delen je worktree: taken die dezelfde bestanden veranderen, doe je na elkaar, niet \
+            tegelijk.
             """)
     }
 

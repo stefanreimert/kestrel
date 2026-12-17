@@ -4235,6 +4235,22 @@
         }
       }
     },
+    "Losse taken in één bericht verdeel je net zo over hulpagents, of je besteedt ze uit met delegate als ze groot zijn. Hulpagents delen je worktree: taken die dezelfde bestanden veranderen, doe je na elkaar, niet tegelijk." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Divide separate tasks in one message over helper agents the same way, or delegate them with delegate if they are large. Helper agents share your worktree: tasks that change the same files you do one after the other, not at the same time."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Losse taken in één bericht verdeel je net zo over hulpagents, of je besteedt ze uit met delegate als ze groot zijn. Hulpagents delen je worktree: taken die dezelfde bestanden veranderen, doe je na elkaar, niet tegelijk."
+          }
+        }
+      }
+    },
     "Meld een agent klaar nadat je zijn branch in de jouwe hebt samengevoegd. Kestrel controleert dat zijn branch in de jouwe zit en zijn worktree schoon is, en ruimt dan worktree en branch op." : {
       "localizations" : {
         "en" : {
@@ -4955,6 +4971,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Signaal: %1$@. %2$@ Leg in twee zinnen uit wat er waarschijnlijk aan de hand is en wat de gebruiker het best kan doen."
+          }
+        }
+      }
+    },
+    "Staan er in één bericht twee of meer losse vragen, beantwoord ze dan niet zelf, ook niet als ze klein lijken: start voor elke vraag een eigen hulpagent met de tool Agent, allemaal in hetzelfde antwoord, zodat ze tegelijk lopen, en niet op de achtergrond: wacht op alle antwoorden voordat je antwoordt. Geef elke hulpagent de vraag in het kort als description en de hele vraag als prompt. Vragen die op elkaar voortbouwen, gaan samen naar één hulpagent. Beantwoord daarna elke vraag onder een eigen kopje, in de volgorde van het bericht, met wat zijn hulpagent vond." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If a message holds two or more separate questions, do not answer them yourself, even if they seem small: start a helper agent of its own for each question with the Agent tool, all in the same reply, so they run at the same time, and not in the background: wait for all answers before you reply. Give each helper agent the question in short as its description and the whole question as its prompt. Questions that build on each other go together to one helper agent. Then answer each question under a heading of its own, in the order of the message, with what its helper agent found."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staan er in één bericht twee of meer losse vragen, beantwoord ze dan niet zelf, ook niet als ze klein lijken: start voor elke vraag een eigen hulpagent met de tool Agent, allemaal in hetzelfde antwoord, zodat ze tegelijk lopen, en niet op de achtergrond: wacht op alle antwoorden voordat je antwoordt. Geef elke hulpagent de vraag in het kort als description en de hele vraag als prompt. Vragen die op elkaar voortbouwen, gaan samen naar één hulpagent. Beantwoord daarna elke vraag onder een eigen kopje, in de volgorde van het bericht, met wat zijn hulpagent vond."
           }
         }
       }
