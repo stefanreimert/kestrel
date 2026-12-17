@@ -15,6 +15,24 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   *SubagentHandback* met zijn JSON-antwoord.
 - Hulpagents die al klaar waren, houden in de boom de verwijzing.
 
+## [0.21.0] - Losse vragen naar hulpagents
+
+- Stel je in de projectchat of aan een hoofdagent meer losse vragen in één bericht, dan krijgt elke vraag een eigen
+  hulpagent. Die lopen tegelijk; bij een hoofdagent staan ze in de boom met de vraag als naam. Daarna volgt één
+  antwoord met een kopje per vraag, in de volgorde van je bericht. Vragen die op elkaar voortbouwen, gaan samen naar
+  één hulpagent.
+- Een hoofdagent verdeelt losse taken uit één bericht net zo over hulpagents, of besteedt ze uit als ze groot zijn.
+  Taken die dezelfde bestanden veranderen, doet hij na elkaar.
+- Dit geldt voor nieuwe gesprekken. Een agent of projectchat die al liep, houdt zijn oude rol tot zijn gesprek wordt
+  samengevat; in de projectchat begint *Nieuw gesprek* meteen met de nieuwe.
+
+## [0.20.1] - Je connectors vanaf het eerste bericht
+
+- De connectors die je op claude.ai hebt verbonden, zoals Supabase, kan een agent nu al bij zijn eerste bericht
+  gebruiken. Claude Code laadt ze op de achtergrond, en tot nu toe had de eerste beurt na een start of hervatting ze
+  nog niet: Claude zei dan dat hij die tools niet had. Een sessie wacht nu bij de start op de connectors, hooguit een
+  paar seconden.
+
 ## [0.20.0] - Ruimere velden en knoppen
 
 - Kestrel gebruikt op macOS 26 en nieuwer de bediening van dat macOS. Velden, knoppen, keuzemenu's en segmenten zijn
