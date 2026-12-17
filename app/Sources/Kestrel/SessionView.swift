@@ -11,6 +11,8 @@ struct SessionView: View {
     @Environment(AppModel.self) private var model
     @State private var showsEvents = false
     @State private var showPullRequest = false
+    /// A waiting message you took back; the composer puts it in its field.
+    @State private var withdrawn: UserMessage?
 
     private var id: Int64 { session.id ?? -1 }
     /// The tab lives in the model, so the menu (⌘4, ⌘5 and ⌘6) can choose it too.
@@ -71,8 +73,10 @@ struct SessionView: View {
                             SessionLogsView(session: session, runtime: runtime)
                         } else {
                             ConversationView(runtime: runtime, session: session, worktreePath: worktree?.path ?? "",
-                                             openTerminal: { show(.terminal) }, assignedBy: assignedBy)
-                            Composer(session: session, runtime: runtime, worktreeGone: liveWorktree == nil)
+                                             openTerminal: { show(.terminal) }, assignedBy: assignedBy,
+                                             onWithdrawn: { withdrawn = $0 })
+                            Composer(session: session, runtime: runtime, worktreeGone: liveWorktree == nil,
+                                     withdrawn: $withdrawn)
                         }
                     case .changes:
                         if let worktree = liveWorktree, let review {
@@ -795,6 +799,8 @@ private struct Composer: View {
     var runtime: SessionRuntime
     /// The worktree folder is gone: the session cannot run again.
     var worktreeGone = false
+    /// A waiting message you took back (*Intrekken*): it comes back in the field.
+    @Binding var withdrawn: UserMessage?
 
     @Environment(AppModel.self) private var model
     @State private var draft = ""
@@ -862,6 +868,11 @@ private struct Composer: View {
         .padding(.vertical, 10)
         .onChange(of: draft) { problem = nil }
         .onChange(of: images) { problem = nil }
+        .onChange(of: withdrawn, initial: true) {
+            guard let message = withdrawn else { return }
+            withdrawn = nil
+            restore(message, into: $draft, images: $images)
+        }
     }
 
     /// Under the field: what typing does now.
@@ -875,9 +886,10 @@ private struct Composer: View {
         if worktreeGone { return String(localized: "De worktree is opgeruimd; deze sessie kan niet verder.") }
         if waitingQuestion != nil { return String(localized: "Typ je eigen antwoord") }
         if waitingPlan != nil { return String(localized: "Of geef feedback op het plan…") }
-        return runtime.turnActive
-            ? String(localized: "Typ alvast verder; het bericht gaat mee na deze beurt…")
-            : String(localized: "Typ een bericht, of plak een link of tekst")
+        guard runtime.turnActive else { return String(localized: "Typ een bericht, of plak een link of tekst") }
+        return runtime.takesMessagesDuringTurn && session.pause == nil
+            ? String(localized: "Typ gerust verder; Claude leest het bij de volgende stap…")
+            : String(localized: "Typ alvast verder; het bericht gaat mee na deze beurt…")
     }
 
     /// A plan that waits for approval: what you type is feedback on it.
@@ -920,7 +932,7 @@ private struct Composer: View {
             draft = ""
             return
         }
-        model.sessions?.send(UserMessage(text: draft, images: images), to: id)
+        model.sessions?.send(UserMessage(text: draft, images: images), to: id, delivery: .duringTurn)
         draft = ""
         images = []
         model.updateKeepAwake()
@@ -975,7 +987,8 @@ struct PullRequestSection: View {
                     if !failed.isEmpty {
                         Button("Fout naar Claude sturen") {
                             if let id = session.id {
-                                model.sessions?.send(ChecksSummary.failureMessage(status.checks, pullRequest: number), to: id)
+                                model.sessions?.send(ChecksSummary.failureMessage(status.checks, pullRequest: number), to: id,
+                                                     delivery: .duringTurn)
                                 model.updateKeepAwake()
                             }
                         }

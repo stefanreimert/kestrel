@@ -124,7 +124,7 @@ struct TerminalPane: View {
             model.show(String(localized: "Er is nog geen output om te delen."))
             return
         }
-        model.sessions?.send(message, to: id)
+        model.sessions?.send(message, to: id, delivery: .duringTurn)
         model.updateKeepAwake()
         model.show(String(localized: "Output gedeeld met Claude."))
         onShared()

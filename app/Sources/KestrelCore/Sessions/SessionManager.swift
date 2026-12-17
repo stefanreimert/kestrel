@@ -11,8 +11,12 @@ public final class SessionRuntime {
     /// A turn is in progress: a message was sent and its `result` has not arrived.
     public internal(set) var turnActive = false
     public internal(set) var turnStartedAt: Date?
-    /// Messages typed during a turn; sent one by one after each `result`.
+    /// Messages that wait in Kestrel for the end of the turn: Kestrel's own, those of a paused session, and every
+    /// message for a CLI that cannot take one during a turn. Sent one by one after each `result`.
     public internal(set) var outbox: [UserMessage] = []
+    /// Messages sent during a turn that wait at the CLI until a turn takes them in (Besluiten, *Berichten tijdens een
+    /// beurt*).
+    public internal(set) var queued: [QueuedMessage] = []
     /// Model the CLI reports (`system/init`), e.g. `claude-opus-5-5`.
     public internal(set) var reportedModel: String?
     /// Context of the latest assistant message.
@@ -51,6 +55,11 @@ public final class SessionRuntime {
     @ObservationIgnored var loaded = false
     /// The process runs for a `SessionHost`.
     @ObservationIgnored var hosted = false
+    /// What the CLI said it can do in its latest `system/init`.
+    @ObservationIgnored var capabilities: Set<String> = []
+
+    /// The CLI takes a message in during a turn and says when (NOTES, "Berichten tijdens een beurt").
+    public var takesMessagesDuringTurn: Bool { capabilities.contains("msg_lifecycle_v1") }
 
     init(sessionId: Int64) {
         self.sessionId = sessionId
@@ -68,6 +77,24 @@ public final class SessionRuntime {
         /// Logging in failed; nothing to continue.
         case failed
     }
+}
+
+/// A message sent during a turn that waits at the CLI until a turn takes it in; it has *Nu sturen* and *Intrekken*
+/// (Besluiten, *Berichten tijdens een beurt*).
+public struct QueuedMessage: Sendable, Identifiable, Equatable {
+    /// The `uuid` it went to the CLI with.
+    public let id: String
+    public let message: UserMessage
+    /// *Nu sturen* or *Intrekken* was pressed and the CLI is still at it.
+    public internal(set) var isHandled = false
+}
+
+/// When a message sent during a turn reaches Claude (Besluiten, *Berichten tijdens een beurt*).
+public enum Delivery: Sendable {
+    /// At Claude's next step in the running turn, as in the terminal: what the user or a main agent sends.
+    case duringTurn
+    /// After the turn's `result`, as a turn of its own: Kestrel's own messages.
+    case afterTurn
 }
 
 /// Something the user should hear about, for notifications (SPEC, "Meldingen").
@@ -138,6 +165,15 @@ public final class SessionManager {
     public private(set) var held: Set<Int64> = []
     /// Callers of `ask` waiting for the end of a turn, by session.
     @ObservationIgnored private var turnWaiters: [Int64: [UUID: CheckedContinuation<String?, Never>]] = [:]
+    /// Messages at the CLI that Kestrel asked back, by their `uuid`.
+    @ObservationIgnored private var withdrawals: [String: Withdrawal] = [:]
+
+    private enum Withdrawal {
+        /// *Intrekken*: the message goes back to the input field.
+        case toField(CheckedContinuation<UserMessage?, Never>)
+        /// A pause: Kestrel keeps it until the session goes on.
+        case toOutbox
+    }
 
     @ObservationIgnored public let database: AppDatabase
     @ObservationIgnored let git: GitService
@@ -278,8 +314,7 @@ public final class SessionManager {
             runtime.idleTask?.cancel()
             // Subagents in the background stop with the process; their turn continues after the restart.
             let busy = runtime.isWorking
-            let leftover = runtime.outbox
-            runtime.outbox = []
+            let leftover = takeUnsent(runtime)
             runtime.stopReason = .shutdown
             update(id) { s in
                 if busy { s.resumeTurn = true }
@@ -338,22 +373,23 @@ public final class SessionManager {
         pump()
     }
 
-    /// Sends a follow-up. During a turn it waits for the `result`; without a process the session is resumed.
-    public func send(_ text: String, to id: Int64) {
-        send(UserMessage(text: text), to: id)
+    /// Sends a follow-up. During a turn a message `.duringTurn` goes to the CLI at once, which takes it in at its next
+    /// step; otherwise it waits for the `result`. Without a process the session is resumed.
+    public func send(_ text: String, to id: Int64, delivery: Delivery = .afterTurn) {
+        send(UserMessage(text: text), to: id, delivery: delivery)
     }
 
     /// A message to a subagent: it goes to the main agent, with who it is about (PLAN, fase 8 task 5).
-    public func send(_ message: UserMessage, to id: Int64, about taskId: String) {
+    public func send(_ message: UserMessage, to id: Int64, about taskId: String, delivery: Delivery = .afterTurn) {
         var message = message
         if let node = runtimes[id]?.agentTree.node(taskId), !message.isEmpty {
             message.text = node.messageAbout(message.text.trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        send(message, to: id)
+        send(message, to: id, delivery: delivery)
     }
 
     /// Sends a follow-up with images; they wait with the text in the queue, also across a restart of the app.
-    public func send(_ message: UserMessage, to id: Int64) {
+    public func send(_ message: UserMessage, to id: Int64, delivery: Delivery = .afterTurn) {
         let message = message.trimmed
         guard !message.isEmpty, let session = session(id), session.status != .done else { return }
         let runtime = runtimeFor(id)
@@ -367,6 +403,11 @@ public final class SessionManager {
             return
         }
         if runtime.process != nil, runtime.stopReason == nil {
+            // A turn runs, or one is about to start for a message at the CLI.
+            if delivery == .duringTurn, runtime.turnActive || !runtime.queued.isEmpty, runtime.takesMessagesDuringTurn,
+               sendDuringTurn(message, runtime) {
+                return
+            }
             runtime.outbox.append(message)
             if !runtime.turnActive { sendNext(runtime) }
             return
@@ -386,7 +427,7 @@ public final class SessionManager {
     /// Nil when a turn is already running, the session is archived, the turn fails or it takes longer than `timeout`.
     public func ask(_ text: String, sessionId id: Int64, timeout: Duration = .seconds(300)) async -> String? {
         guard let session = session(id), session.status != .done, runtimes[id]?.isWorking != true,
-              runtimes[id]?.outbox.isEmpty ?? true else { return nil }
+              runtimes[id]?.outbox.isEmpty ?? true, runtimes[id]?.queued.isEmpty ?? true else { return nil }
         let key = UUID()
         return await withCheckedContinuation { continuation in
             turnWaiters[id, default: [:]][key] = continuation
@@ -419,7 +460,7 @@ public final class SessionManager {
         for id in open { runtimeFor(id).conversation.appendNotice(.info(text)) }
     }
 
-    /// Ends the current turn; the process stays, so you can type on (⌘.).
+    /// Ends the current turn; the process stays, so you can type on (⌘.). Messages that wait at the CLI run after it.
     public func interrupt(_ id: Int64) {
         guard let runtime = runtimes[id], runtime.turnActive, let process = runtime.process else { return }
         let line = StdinMessage.interrupt("interrupt-\(UUID().uuidString.prefix(8))")
@@ -429,6 +470,135 @@ public final class SessionManager {
         } catch {
             runtime.log.add(.error, localized("onderbreken mislukt: \(error.localizedDescription)"), isError: true)
         }
+    }
+
+    // MARK: Messages during a turn (Besluiten, *Berichten tijdens een beurt*)
+
+    /// Writes a message the CLI takes in at its next step. It waits in `queued` until the CLI says a turn took it in.
+    private func sendDuringTurn(_ message: UserMessage, _ runtime: SessionRuntime) -> Bool {
+        guard let process = runtime.process else { return false }
+        let uuid = UUID().uuidString.lowercased()
+        do {
+            try process.write(StdinMessage.user(message, uuid: uuid))
+        } catch {
+            runtime.log.add(.error, localized("bericht versturen mislukt: \(error.localizedDescription)"), isError: true)
+            return false
+        }
+        runtime.queued.append(QueuedMessage(id: uuid, message: message))
+        runtime.log.add(.user, SessionLog.short(message), json: StdinMessage.userJSON(message, includeData: false, uuid: uuid))
+        update(runtime.sessionId) { $0.lastActivityAt = Date() }
+        return true
+    }
+
+    /// *Nu sturen*: Claude takes the waiting message in at once. The CLI stops the turn, or moves what the turn waits
+    /// on to the background; the message then starts a turn of its own or joins this one.
+    public func sendNow(_ messageId: String, in id: Int64) {
+        guard let runtime = runtimes[id], let process = runtime.process,
+              let index = runtime.queued.firstIndex(where: { $0.id == messageId }), !runtime.queued[index].isHandled
+        else { return }
+        let line = StdinMessage.sendNow("send-now-\(UUID().uuidString.prefix(8))", messageUUID: messageId)
+        do {
+            try process.write(line)
+            runtime.queued[index].isHandled = true
+            runtime.log.add(.control, localized("nu sturen"), json: JSONValue.parse(line))
+        } catch {
+            runtime.log.add(.error, localized("nu sturen mislukt: \(error.localizedDescription)"), isError: true)
+        }
+    }
+
+    /// *Intrekken*: asks a waiting message back before a turn takes it in. Returns it for the input field, or nil when
+    /// Claude already has it.
+    public func withdraw(_ messageId: String, from id: Int64) async -> UserMessage? {
+        guard let runtime = runtimes[id], let process = runtime.process,
+              let index = runtime.queued.firstIndex(where: { $0.id == messageId }), !runtime.queued[index].isHandled
+        else { return nil }
+        let line = StdinMessage.withdraw(Self.withdrawPrefix + messageId, messageUUID: messageId)
+        runtime.queued[index].isHandled = true
+        return await withCheckedContinuation { continuation in
+            withdrawals[messageId] = .toField(continuation)
+            do {
+                try process.write(line)
+                runtime.log.add(.control, localized("intrekken"), json: JSONValue.parse(line))
+            } catch {
+                runtime.log.add(.error, localized("intrekken mislukt: \(error.localizedDescription)"), isError: true)
+                withdrawalFailed(messageId, runtime: runtime)
+                return
+            }
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(10))
+                self?.withdrawalFailed(messageId, runtime: runtime)
+            }
+        }
+    }
+
+    /// A pause lets nothing through: the messages at the CLI come back and wait in Kestrel until *Hervatten*.
+    private func withdrawWaiting(_ runtime: SessionRuntime) {
+        guard let process = runtime.process else { return }
+        for index in runtime.queued.indices where withdrawals[runtime.queued[index].id] == nil {
+            let id = runtime.queued[index].id
+            let line = StdinMessage.withdraw(Self.withdrawPrefix + id, messageUUID: id)
+            guard (try? process.write(line)) != nil else { continue }
+            withdrawals[id] = .toOutbox
+            runtime.queued[index].isHandled = true
+            runtime.log.add(.control, localized("intrekken (pauze)"), json: JSONValue.parse(line))
+        }
+    }
+
+    /// The CLI did not give a message back (it already had it) or did not answer: its buttons come back.
+    private func withdrawalFailed(_ messageId: String, runtime: SessionRuntime) {
+        guard case .toField(let continuation)? = withdrawals[messageId] else { return }
+        withdrawals[messageId] = nil
+        continuation.resume(returning: nil)
+        if let index = runtime.queued.firstIndex(where: { $0.id == messageId }) { runtime.queued[index].isHandled = false }
+    }
+
+    /// Where a message sent during a turn is (NOTES, "Berichten tijdens een beurt").
+    private func lifecycle(_ uuid: String, _ state: String, runtime: SessionRuntime) {
+        guard let index = runtime.queued.firstIndex(where: { $0.id == uuid.lowercased() }) else { return }
+        let id = runtime.sessionId
+        switch state {
+        case "started":
+            let queued = runtime.queued.remove(at: index)
+            if case .toField(let continuation)? = withdrawals.removeValue(forKey: queued.id) {
+                continuation.resume(returning: nil)
+            }
+            runtime.conversation.appendUser(queued.message)
+            if !runtime.turnActive {
+                // A turn of its own: after *Nu sturen* or an interrupt, or the message came as the last turn ended.
+                turnStarted(runtime)
+                if session(id)?.pause != nil { interrupt(id) }
+            }
+        case "cancelled":
+            let queued = runtime.queued.remove(at: index)
+            switch withdrawals.removeValue(forKey: queued.id) {
+            case .toField(let continuation)?:
+                continuation.resume(returning: queued.message)
+            case .toOutbox?, nil:
+                runtime.outbox.append(queued.message)
+            }
+            if !runtime.turnActive, runtime.queued.isEmpty, !sendNext(runtime), runtime.backgroundAgents.isEmpty {
+                settleAfterTurn(runtime)
+            }
+        default:
+            break
+        }
+    }
+
+    /// Empties what still waits to be sent: the messages at the CLI, which go with its process, and the outbox. A
+    /// message the user is withdrawing goes back to the field instead.
+    private func takeUnsent(_ runtime: SessionRuntime) -> [UserMessage] {
+        var unsent: [UserMessage] = []
+        for queued in runtime.queued {
+            if case .toField(let continuation)? = withdrawals.removeValue(forKey: queued.id) {
+                continuation.resume(returning: queued.message)
+            } else {
+                unsent.append(queued.message)
+            }
+        }
+        runtime.queued = []
+        unsent += runtime.outbox
+        runtime.outbox = []
+        return unsent
     }
 
     // MARK: Pause (decision Y)
@@ -446,6 +616,7 @@ public final class SessionManager {
         if let runtime = runtimes[id] {
             runtime.conversation.appendNotice(.info(localized("Gepauzeerd: \(pause.text)")))
             runtime.log.add(.system, localized("gepauzeerd: \(pause.text)"))
+            withdrawWaiting(runtime)
             if runtime.turnActive { interrupt(id) }
         }
         if notify { onAttention?(.paused(sessionId: id)) }
@@ -456,7 +627,7 @@ public final class SessionManager {
     public func resumeSession(_ id: Int64, with message: UserMessage? = nil) {
         guard let session = session(id), session.pause != nil else { return }
         let runtime = runtimeFor(id)
-        let waited = !runtime.outbox.isEmpty || session.pendingMessage != nil
+        let waited = !runtime.outbox.isEmpty || !runtime.queued.isEmpty || session.pendingMessage != nil
         update(id) { s in
             s.pause = nil
             if runtime.pending.isEmpty { s.status = .idle }
@@ -534,7 +705,7 @@ public final class SessionManager {
         guard let session = session(id) else { return }
         if let runtime = runtimes[id], let process = runtime.process {
             runtime.stopReason = .user
-            runtime.outbox = []
+            _ = takeUnsent(runtime)
             runtime.idleTask?.cancel()
             process.stop(grace: configuration.stopGrace)
             return
@@ -559,7 +730,7 @@ public final class SessionManager {
     public func archive(_ id: Int64) {
         if let runtime = runtimes[id], let process = runtime.process {
             runtime.stopReason = .user
-            runtime.outbox = []
+            _ = takeUnsent(runtime)
             runtime.idleTask?.cancel()
             process.stop(grace: configuration.stopGrace)
         }
@@ -903,10 +1074,12 @@ public final class SessionManager {
         }
     }
 
-    /// Writes the next message from the outbox; false when there was none.
+    /// Writes the next message from the outbox; false when there was none. While a message waits at the CLI, its turn
+    /// comes first.
     @discardableResult
     private func sendNext(_ runtime: SessionRuntime) -> Bool {
-        guard !runtime.outbox.isEmpty, let process = runtime.process, session(runtime.sessionId)?.pause == nil else { return false }
+        guard !runtime.outbox.isEmpty, runtime.queued.isEmpty, let process = runtime.process,
+              session(runtime.sessionId)?.pause == nil else { return false }
         let message = runtime.outbox.removeFirst()
         let line = StdinMessage.user(message)
         do {
@@ -946,6 +1119,11 @@ public final class SessionManager {
                 runtime.log.add(.control, success ? "initialize · ok" : "initialize · \(error ?? "error")", isError: !success)
                 return
             }
+            // The CLI no longer had the message: a turn took it in (NOTES, "Berichten tijdens een beurt").
+            if case .controlResponse(let requestId?, _, _) = event, requestId.hasPrefix(Self.withdrawPrefix),
+               json?["response"]?["response"]?["cancelled"]?.bool == false {
+                withdrawalFailed(String(requestId.dropFirst(Self.withdrawPrefix.count)), runtime: runtime)
+            }
             if case .controlResponse(let requestId?, _, _) = event, requestId.hasPrefix(Self.contextPrefix) {
                 if let usage = ContextUsage(json?["response"]?["response"]) {
                     runtime.contextUsage = usage
@@ -971,6 +1149,7 @@ public final class SessionManager {
         switch event {
         case .systemInit(let info):
             runtime.reportedModel = info.model
+            runtime.capabilities = Set(info.capabilities)
             if session(id)?.cliStarted == false {
                 discardPendingImages(id)
                 update(id) { s in
@@ -1035,6 +1214,8 @@ public final class SessionManager {
             if let record = runtime.pending.first(where: { $0.requestId == requestId }) {
                 close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
             }
+        case .commandLifecycle(let uuid, let state):
+            lifecycle(uuid, state, runtime: runtime)
         default:
             break
         }
@@ -1112,8 +1293,7 @@ public final class SessionManager {
             // Wait in the queue until the limit resets, then continue this turn.
             if !runtime.rateLimitedThisTurn { pause(until: rateLimit?.resetsAt) }
             runtime.stopReason = .rateLimit
-            let leftover = runtime.outbox
-            runtime.outbox = []
+            let leftover = takeUnsent(runtime)
             update(id) { s in
                 s.status = .queued
                 s.queuedAt = Date()
@@ -1126,7 +1306,7 @@ public final class SessionManager {
         }
         if info.isAuthError {
             runtime.stopReason = .failed
-            runtime.outbox = []
+            _ = takeUnsent(runtime)
             update(id) { s in
                 s.status = .failed
                 s.lastError = info.resultText ?? localized("Inloggen bij Claude is mislukt.")
@@ -1143,6 +1323,12 @@ public final class SessionManager {
             try? process.write(StdinMessage.contextUsage(Self.contextPrefix + UUID().uuidString.prefix(8)))
         }
         if sendNext(runtime) { return }
+        // A message at the CLI gets a turn of its own now; settle in case it does not start.
+        if !runtime.queued.isEmpty {
+            settleAfterTurn(runtime, after: configuration.backgroundSettleDelay)
+            scheduleIdleStop(runtime)
+            return
+        }
         // Subagents still work: the session stays Bezig until the turn the CLI starts for their answers ends.
         guard runtime.backgroundAgents.isEmpty else { return }
         settleAfterTurn(runtime)
@@ -1201,7 +1387,7 @@ public final class SessionManager {
         resumeWaiters(id, with: nil)
         let wasTurnActive = runtime.isWorking
         let reason = runtime.stopReason
-        let leftover = runtime.outbox
+        let leftover = takeUnsent(runtime)
         runtime.backgroundTasks = []
         // Subagents and background commands end with the process.
         applyToAgentTree(runtime) { $0.stopRunning() }
@@ -1210,7 +1396,6 @@ public final class SessionManager {
         runtime.stopReason = nil
         runtime.turnActive = false
         runtime.turnStartedAt = nil
-        runtime.outbox = []
         runtime.idleTask?.cancel()
         runtime.idleTask = nil
         runtime.log.add(.system, localized("proces gestopt · exitcode \(code)"), isError: reason == nil && code != 0)
@@ -1218,6 +1403,13 @@ public final class SessionManager {
         switch reason {
         case .shutdown, .rateLimit, .failed:
             break
+        case .idle where !leftover.isEmpty:
+            // Messages that still waited at the CLI: the next process sends them.
+            update(id) { s in
+                requeue(leftover, into: &s)
+                s.status = .queued
+                s.queuedAt = Date()
+            }
         case .user, .idle:
             if session(id)?.status == .running { settleAfterTurn(runtime) }
         case nil:
@@ -1293,6 +1485,8 @@ public final class SessionManager {
 
     static let initializePrefix = "kestrel-init-"
     static let contextPrefix = "kestrel-context-"
+    /// Request ids of `cancel_async_message`: this prefix and the message's `uuid`.
+    static let withdrawPrefix = "kestrel-withdraw-"
 
     /// Puts messages back in the queue: their text after the text that waits, their images in the database.
     private func requeue(_ messages: [UserMessage], into session: inout Session) {

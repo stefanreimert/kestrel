@@ -128,7 +128,7 @@ public final class ReviewStore {
     public func send(_ selection: [ReviewComment]? = nil, to sessionId: Int64, sessions: SessionManager) -> Bool {
         let chosen = selection ?? comments
         guard !chosen.isEmpty, let session = sessions.session(sessionId), session.status != .done else { return false }
-        sessions.send(ReviewComment.message(for: chosen), to: sessionId)
+        sessions.send(ReviewComment.message(for: chosen), to: sessionId, delivery: .duringTurn)
         try? database.markSent(chosen.compactMap(\.id))
         reloadStored()
         return true
