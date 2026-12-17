@@ -201,6 +201,7 @@ final class AppModel {
         pullRequests?.start()
         sessions?.onTurnEnded = { [weak self] worktreeId in
             self?.signalMonitor?.scheduleScan(worktreeId: worktreeId)
+            self?.signalMonitor?.turnEnded(worktreeId: worktreeId)
             self?.refreshCosts()
         }
         supervisor?.onChange = { [weak self] in self?.refreshCosts() }
@@ -212,11 +213,8 @@ final class AppModel {
             }
             self.agentEvents?.conflict(key, signals: signals)
         }
-        signalMonitor?.onBaseMoved = { [weak self] repo, from, to, signals in
-            Task { await self?.agentEvents?.baseMoved(repo: repo, from: from, to: to, signals: signals) }
-        }
-        signalMonitor?.onAutoUpdated = { [weak self] worktree, result in
-            self?.show(String(localized: "\(worktree.branch) is bijgewerkt met \(result.base)."))
+        signalMonitor?.onUpdatedAfterTurn = { [weak self] worktree, result in
+            self?.report(update: result, of: worktree)
         }
         signalMonitor?.start()
         updates.activeAgents = { [weak self] in self?.sessions?.activeCount ?? 0 }
@@ -1037,22 +1035,42 @@ final class AppModel {
 
     // MARK: Updating with main
 
-    /// *Bijwerken met main*: Kestrel merges the base branch in itself; a line goes into the conversation.
-    func updateWithBase(_ worktree: Worktree) {
+    /// *Merge main* or *Rebase op main*: Kestrel brings the branch up to date itself; the line goes into *Wat er
+    /// gebeurde* (Besluiten, *Bijwerken met main*).
+    func updateWithBase(_ worktree: Worktree, method: UpdateMethod) {
         guard let signalMonitor, let id = worktree.id else { return }
         Task {
             do {
-                let result = try await signalMonitor.update(worktreeId: id)
-                if case .conflicted = result.outcome {
-                    errorMessage = result.notice
-                } else {
-                    show("\(worktree.branch): \(result.notice)")
-                }
-                worktreeChanged(id)
+                report(update: .success(try await signalMonitor.update(worktreeId: id, method: method)), of: worktree)
             } catch {
-                errorMessage = error.localizedDescription
+                report(update: .failure(error), of: worktree)
             }
         }
+    }
+
+    /// *Na deze beurt*: the update runs once Claude's turn in the worktree is over.
+    func updateAfterTurn(_ worktree: Worktree, method: UpdateMethod) {
+        guard let id = worktree.id else { return }
+        signalMonitor?.updateAfterTurn(worktreeId: id, method: method)
+    }
+
+    func cancelUpdateAfterTurn(_ worktree: Worktree) {
+        guard let id = worktree.id else { return }
+        signalMonitor?.cancelUpdateAfterTurn(worktreeId: id)
+    }
+
+    private func report(update result: Result<UpdateResult, Error>, of worktree: Worktree) {
+        switch result {
+        case .success(let update):
+            if case .conflicted = update.outcome {
+                errorMessage = "\(worktree.branch): \(update.notice)"
+            } else {
+                show("\(worktree.branch): \(update.notice)")
+            }
+        case .failure(let error):
+            errorMessage = "\(worktree.branch): \(error.localizedDescription)"
+        }
+        if let id = worktree.id { worktreeChanged(id) }
     }
 
     /// *Alles bijwerken*: every worktree of the repo that Kestrel can update itself.
@@ -1072,12 +1090,13 @@ final class AppModel {
         }
     }
 
-    /// *Laat Claude oplossen* or *Laat Claude bijwerken*: a message to the worktree's session, or a new session.
-    func askClaudeToUpdate(_ worktree: Worktree) {
+    /// *Laat Claude oplossen* or *Laat Claude bijwerken*: a message to the worktree's session, or a new session. The
+    /// way of the repo unless `method` says otherwise.
+    func askClaudeToUpdate(_ worktree: Worktree, method: UpdateMethod? = nil) {
         guard let signalMonitor, let id = worktree.id else { return }
         do {
             let hadWriter = sessions?.writer(worktreeId: id) != nil
-            guard let session = try signalMonitor.askClaudeToUpdate(worktreeId: id) else { return }
+            guard let session = try signalMonitor.askClaudeToUpdate(worktreeId: id, method: method) else { return }
             updateKeepAwake()
             show(hadWriter
                 ? String(localized: "Gestuurd naar \(session.title).")

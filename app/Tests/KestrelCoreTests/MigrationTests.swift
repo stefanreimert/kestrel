@@ -19,7 +19,11 @@ import Testing
         #expect(repos.map(\.name) == ["admin", "rides"])
         let rides = try #require(repos.first { $0.name == "rides" })
         let admin = try #require(repos.first { $0.name == "admin" })
-        #expect(rides.autoUpdate && !admin.autoUpdate)
+        // The column stays, unused since `v14` (Besluiten, *Bijwerken met main*); every repo merges.
+        let autoUpdate = try db.writer.read { try Dictionary(uniqueKeysWithValues:
+            Row.fetchAll($0, sql: "SELECT name, autoUpdate FROM repo").map { ($0["name"] as String, $0["autoUpdate"] as Bool) }) }
+        #expect(autoUpdate == ["rides": true, "admin": false])
+        #expect(repos.allSatisfy { $0.updateMethod == .merge })
         #expect(rides.allowRules == ["Bash(npm test)"])
         #expect(rides.devCommand == "npm run dev" && rides.setupScript == "npm ci")
         #expect(rides.isTrusted && !admin.isTrusted)
@@ -115,7 +119,7 @@ import Testing
         let db = try AppDatabase.open(paths: paths)
         #expect(try db.projects().map(\.name) == ["Alpha", "beta"])
         #expect(try db.projects().map(\.color) == [.blue, .green])
-        #expect(try db.repos().allSatisfy { !$0.autoUpdate })
+        #expect(try db.repos().allSatisfy { $0.updateMethod == .merge })
         #expect(try db.settings().maxParallel == 4)
     }
 
