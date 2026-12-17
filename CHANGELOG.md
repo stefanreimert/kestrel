@@ -4,6 +4,29 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.24.0] - Nalopen en namen zonder Kestrel
+
+- **Nalopen.** Heeft de branch van een hoofdagent wijzigingen, dan staat in de zijkolom een blok *Nalopen* met
+  `/simplify` en `/code-review`, zoals *Bijwerken met main* bij een achterstand. Een klik stuurt de skill naar de
+  agent; terwijl Claude bezig is heet de knop *Na deze beurt*. Er loopt er één tegelijk.
+- `/code-review` stelt alleen voor: het blok toont zijn bevindingen met ernst, bestand en regel (een klik opent het
+  bestand in *Wijzigingen*), met *Laat Claude oplossen* en *Negeren*. In het menu van de knop kies je hoe grondig:
+  *Snel*, *Normaal* (standaard) of *Grondig*. Zonder die keuze hergebruikte de skill de laatst getypte grondigheid.
+- Verandert de branch na een run, dan heet de uitkomst *verouderd*; niets draait vanzelf opnieuw. *Meer skills…*
+  toont de skills die Claude bij de start noemt, en per repo kies je in de repo-instellingen welke knoppen er staan,
+  ook een eigen skill uit de repo.
+- *Code opruimen* is weg uit *Commit en PR…* en *Wijzigingen*. Een PR wacht dus niet meer op `/simplify` en
+  `/code-review`; de uitkomst van *Nalopen* staat wel onder *Controles* in *Wijzigingen*.
+- **Namen zonder Kestrel.** Een nieuwe agent krijgt een branch `<soort>/<naam>`, bijv. `feat/valuta-omrekening`, of
+  `fix/WEB-48-afronding` als de naam of het eerste bericht een issue noemt (`#48`, `WEB-48` of een link naar het
+  issue). De map van de worktree krijgt dezelfde naam. Voorheen was dat `kestrel/<naam>`.
+- In *Commit en PR…* stelt Claude ook de soort (`feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`,
+  `chore`) en het issue voor. Kent Claude geen issue, dan blijft het leeg. Titel en commit worden
+  `<soort>(<issue>): <titel>`; de beschrijving eindigt met `Closes #48` of `Issue: WEB-48`.
+- Je bevestigt de branchnaam bij de push. Staat de branch nog niet op origin, dan past Kestrel de naam aan met de
+  soort en het issue en hernoemt hij hem vóór de push; daarna ligt hij vast. De map van de worktree houdt zijn
+  naam, omdat het gesprek eraan vastzit.
+
 ## [0.23.2] - Werk op de achtergrond telt mee
 
 - Een commando dat Claude op de achtergrond draait (zoals testen, een replay of `make ci` met `run_in_background`),

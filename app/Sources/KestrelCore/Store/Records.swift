@@ -110,6 +110,8 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
     /// main*). The column `autoUpdate` of the time Kestrel did it by itself stays unused, so an older Kestrel can
     /// still open the database.
     public var updateMethod: UpdateMethod = .merge
+    /// The skills *Nalopen* shows, separated by commas; empty for `/simplify` and `/code-review` (Besluiten, *Nalopen*).
+    public var reviewSkills: String = ""
 
     public static let databaseTableName = "repo"
 

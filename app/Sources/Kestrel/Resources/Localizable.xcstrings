@@ -59,6 +59,16 @@
         }
       }
     },
+    "#12 of ABC-12" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#12 or ABC-12"
+          }
+        }
+      }
+    },
     "%@ botst met %@ in %@." : {
       "localizations" : {
         "en" : {
@@ -3401,16 +3411,6 @@
         }
       }
     },
-    "Claude is hiermee bezig." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude is working on this."
-          }
-        }
-      }
-    },
     "Claude is nog bezig; vul de teksten zelf in of wacht tot de beurt klaar is." : {
       "localizations" : {
         "en" : {
@@ -3501,6 +3501,16 @@
         }
       }
     },
+    "Claude noemt zijn skills zodra de sessie draait" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude names its skills once the session runs"
+          }
+        }
+      }
+    },
     "Claude past het plan aan en legt het opnieuw voor." : {
       "localizations" : {
         "en" : {
@@ -3545,26 +3555,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude verwerkt ze in dezelfde sessie; de status gaat terug naar Bezig."
-          }
-        }
-      }
-    },
-    "Code opruimen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clean up code"
-          }
-        }
-      }
-    },
-    "Code opruimen is niet afgerond. Probeer het opnieuw, of zet het vinkje uit." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cleaning up code did not finish. Try again, or turn off the checkbox."
           }
         }
       }
@@ -3879,26 +3869,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De GitHub CLI (gh) is niet gevonden. Installeer die met `brew install gh`."
-          }
-        }
-      }
-    },
-    "De agent draait /simplify en /code-review over de hele branch, ook het werk van zijn agents, en lost op wat eruit komt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The agent runs /simplify and /code-review over the whole branch, including the work of its agents, and fixes what they find."
-          }
-        }
-      }
-    },
-    "De agent draait /simplify en /code-review over zijn hele branch en lost op wat eruit komt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The agent runs /simplify and /code-review over its whole branch and fixes what they find"
           }
         }
       }
@@ -4527,6 +4497,16 @@
         }
       }
     },
+    "Draaien" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run"
+          }
+        }
+      }
+    },
     "Draait automatisch in elke nieuwe worktree, voordat de sessie start. Je krijgt $PORT, $WORKTREE en $REPO_ROOT mee." : {
       "localizations" : {
         "en" : {
@@ -4575,6 +4555,26 @@
         }
       }
     },
+    "Draait na deze beurt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runs after this turn"
+          }
+        }
+      }
+    },
+    "Draait zodra Claude klaar is met deze beurt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runs as soon as Claude has finished this turn"
+          }
+        }
+      }
+    },
     "Editor" : {
       "localizations" : {
         "en" : {
@@ -4591,6 +4591,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editor and Worktrees"
+          }
+        }
+      }
+    },
+    "Een GitHub-issue (#12) of een sleutel uit Jira, Linear en dergelijke (ABC-12). Leeg als er geen is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A GitHub issue (#12) or a key from Jira, Linear and the like (ABC-12). Empty if there is none."
           }
         }
       }
@@ -5143,6 +5153,16 @@
         }
       }
     },
+    "Eén bericht aan de agent: los op wat klopt en draai de tests" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One message to the agent: fix what is right and run the tests"
+          }
+        }
+      }
+    },
     "Feedback op een plan gaat zonder afbeeldingen. Haal ze weg, of stuur ze na het plan als vervolgbericht." : {
       "localizations" : {
         "en" : {
@@ -5389,6 +5409,16 @@
         }
       }
     },
+    "Geen issue dat Kestrel herkent: gebruik #12 of ABC-12, of laat het leeg." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not an issue Kestrel recognizes: use #12 or ABC-12, or leave it empty."
+          }
+        }
+      }
+    },
     "Geen open pull requests." : {
       "localizations" : {
         "en" : {
@@ -5599,6 +5629,16 @@
         }
       }
     },
+    "Genegeerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignored"
+          }
+        }
+      }
+    },
     "Gepauzeerd" : {
       "localizations" : {
         "en" : {
@@ -5685,6 +5725,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gestuurd naar %@."
+          }
+        }
+      }
+    },
+    "Gestuurd naar Claude" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent to Claude"
           }
         }
       }
@@ -6071,6 +6121,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het transcript van deze subagent is niet (meer) te vinden."
+          }
+        }
+      }
+    },
+    "Hoe grondig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How thorough"
           }
         }
       }
@@ -6505,6 +6565,16 @@
         }
       }
     },
+    "Issue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue"
+          }
+        }
+      }
+    },
     "JIJ" : {
       "localizations" : {
         "en" : {
@@ -6747,6 +6817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel couldn't read the costs: %@"
+          }
+        }
+      }
+    },
+    "Kestrel kon niet nagaan of origin de branch heeft; hij houdt zijn naam." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel could not check whether origin has the branch; it keeps its name."
           }
         }
       }
@@ -7229,6 +7309,16 @@
         }
       }
     },
+    "Knoppen in het blok Nalopen van een hoofdagent, gescheiden door komma's. Leeg: /simplify en /code-review. Ook skills uit de repo, bijv. een eigen controle-skill." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buttons in the Review skills block of a main agent, separated by commas. Empty: /simplify and /code-review. Skills from the repo work too, e.g. a check skill of your own."
+          }
+        }
+      }
+    },
     "Komt er als het werk klaar is." : {
       "localizations" : {
         "en" : {
@@ -7595,6 +7685,16 @@
         }
       }
     },
+    "Maakt de code van de branch eenvoudiger en past hem aan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makes the code of the branch simpler and changes it."
+          }
+        }
+      }
+    },
     "Mac wakker houden zolang agents werken" : {
       "localizations" : {
         "en" : {
@@ -7717,6 +7817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meer"
+          }
+        }
+      }
+    },
+    "Meer skills…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More skills…"
           }
         }
       }
@@ -8057,6 +8167,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Naar wat op je wacht (⌘3)"
+          }
+        }
+      }
+    },
+    "Nalopen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review skills"
+          }
+        }
+      }
+    },
+    "Negeren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignore"
           }
         }
       }
@@ -8739,6 +8869,26 @@
         }
       }
     },
+    "Nog niet op origin: Kestrel hernoemt hem vóór de push. Was %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not on origin yet: Kestrel renames it before the push. Was %@."
+          }
+        }
+      }
+    },
+    "Nog niet op origin: je kunt de naam nog aanpassen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not on origin yet: you can still change the name."
+          }
+        }
+      }
+    },
     "Nog niets gemeten in deze periode." : {
       "localizations" : {
         "en" : {
@@ -9077,6 +9227,16 @@
         }
       }
     },
+    "Op GitHub: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On GitHub: %@"
+          }
+        }
+      }
+    },
     "Opdracht van %@" : {
       "localizations" : {
         "en" : {
@@ -9233,6 +9393,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open in Terminal.app"
+          }
+        }
+      }
+    },
+    "Open in Wijzigingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Changes"
           }
         }
       }
@@ -10851,6 +11021,16 @@
         }
       }
     },
+    "Skills kiezen voor deze repo…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose skills for this repo…"
+          }
+        }
+      }
+    },
     "Sluit dit tabblad" : {
       "localizations" : {
         "en" : {
@@ -10879,6 +11059,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sluiten"
+          }
+        }
+      }
+    },
+    "Soort" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        }
+      }
+    },
+    "Staat al op origin; de naam ligt vast." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already on origin; the name is fixed."
           }
         }
       }
@@ -11249,6 +11449,26 @@
         }
       }
     },
+    "Stuurt /%@ naar de agent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends /%@ to the agent"
+          }
+        }
+      }
+    },
+    "Stuurt /code-review naar de agent; het menu kiest hoe grondig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends /code-review to the agent; the menu chooses how thorough"
+          }
+        }
+      }
+    },
     "Stuurt de laatste 50 regels van dit tabblad naar %@" : {
       "localizations" : {
         "en" : {
@@ -11463,22 +11683,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titel"
-          }
-        }
-      }
-    },
-    "Titel pull request" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pull request title"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titel pull request"
           }
         }
       }
@@ -11757,6 +11961,16 @@
         }
       }
     },
+    "Toon het hele antwoord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the whole answer"
+          }
+        }
+      }
+    },
     "Toon in Finder" : {
       "localizations" : {
         "en" : {
@@ -11943,6 +12157,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove from Kestrel…"
+          }
+        }
+      }
+    },
+    "Uit plugins" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From plugins"
           }
         }
       }
@@ -12157,6 +12381,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vernieuwen"
+          }
+        }
+      }
+    },
+    "Verouderd: de branch is daarna veranderd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outdated: the branch changed since"
           }
         }
       }
@@ -13555,6 +13789,26 @@
         }
       }
     },
+    "Zoekt beveiligingsproblemen in de wijzigingen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looks for security problems in the changes."
+          }
+        }
+      }
+    },
+    "Zoekt fouten en stelt voor; jij kiest wat Claude oplost." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looks for bugs and proposes; you choose what Claude fixes."
+          }
+        }
+      }
+    },
     "Zoekveld leegmaken" : {
       "localizations" : {
         "en" : {
@@ -13739,16 +13993,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bezig"
-          }
-        }
-      }
-    },
-    "bezig…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "working…"
           }
         }
       }
@@ -14579,6 +14823,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "still running"
+          }
+        }
+      }
+    },
+    "loopt · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "running · %@"
           }
         }
       }

@@ -104,6 +104,12 @@ public final class AppDatabase: Sendable {
                 t.add(column: "updateMethod", .text).notNull().defaults(to: UpdateMethod.merge.rawValue)
             }
         }
+        // The skills of *Nalopen* per repo (Besluiten, *Nalopen*); empty means the defaults.
+        migrator.registerMigration("v15") { db in
+            try db.alter(table: "repo") { t in
+                t.add(column: "reviewSkills", .text).notNull().defaults(to: "")
+            }
+        }
         return migrator
     }
 }

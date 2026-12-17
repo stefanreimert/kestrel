@@ -104,8 +104,10 @@ final class AppModel {
     /// Estimated costs of everything (decision V), refreshed after each turn and reload.
     private(set) var costs = CostReport(CostData())
     @ObservationIgnored private var reviewStores: [Int64: ReviewStore] = [:]
-    /// The last *Code opruimen* per worktree, in this run of the app.
-    private(set) var codeCleanups: [Int64: CodeCleanup] = [:]
+    /// *Nalopen*: skills over the branch of a main agent (Besluiten, *Nalopen*).
+    private(set) var reviewSkills: ReviewSkills?
+    /// A file to show in *Wijzigingen*, per worktree, e.g. from a finding of `/code-review`.
+    var changesFocus: [Int64: String] = [:]
     @ObservationIgnored private var watchers: [Int64: [DirectoryWatcher]] = [:]
     @ObservationIgnored private var changeTasks: [Int64: Task<Void, Never>] = [:]
     let claude = ClaudeSetup()
@@ -151,6 +153,7 @@ final class AppModel {
                 self.signalMonitor = signalMonitor
                 let pullRequests = gh.map { PullRequestMonitor(database: database, service: PullRequestService(git: git, gh: $0)) }
                 self.pullRequests = pullRequests
+                reviewSkills = ReviewSkills(database: database, git: git, sessions: sessions)
                 self.supervisor = Supervisor(database: database, sessions: sessions, signalMonitor: signalMonitor)
             } else {
                 startupError = String(localized: "Git is niet gevonden. Installeer de Command Line Tools met `xcode-select --install`.")
@@ -198,10 +201,17 @@ final class AppModel {
             self?.notifier.post(checksFailed: checks, worktree: worktree)
             self?.agentEvents?.checksFailed(worktree, checks: checks)
         }
+        pullRequests?.onBranchRenamed = { [weak self] worktree in
+            guard let self, let id = worktree.id else { return }
+            self.reload()
+            self.signalMonitor?.scheduleScan(worktreeId: id)
+            self.worktreeChanged(id)
+        }
         pullRequests?.start()
         sessions?.onTurnEnded = { [weak self] worktreeId in
             self?.signalMonitor?.scheduleScan(worktreeId: worktreeId)
             self?.signalMonitor?.turnEnded(worktreeId: worktreeId)
+            self?.reviewSkills?.turnEnded(worktreeId: worktreeId)
             self?.refreshCosts()
         }
         supervisor?.onChange = { [weak self] in self?.refreshCosts() }
@@ -524,6 +534,7 @@ final class AppModel {
                 self.rows[repoId] = fresh
             }
             await self.reviewStores[id]?.refresh()
+            await self.reviewSkills?.refreshStaleness(worktreeId: id)
             for session in self.openSessions(worktreeId: id) {
                 if let sid = session.id { await self.sessions?.refreshReview(sid) }
             }
@@ -532,18 +543,10 @@ final class AppModel {
 
     // MARK: Review and pull requests
 
-    /// Runs *Code opruimen* (`/simplify`, `/code-review`, fix) in the session of a main agent; the Review shows the
-    /// outcome with the checks. False when a step got no answer.
-    @discardableResult
-    func cleanUpCode(session: Session, worktree: Worktree) async -> Bool {
-        guard let sessions, let sessionId = session.id, let worktreeId = worktree.id,
-              codeCleanups[worktreeId]?.isRunning != true else { return false }
-        let cleanup = CodeCleanup(sessionId: sessionId)
-        codeCleanups[worktreeId] = cleanup
-        let base = repo(id: worktree.repoId).flatMap { CodeCleanup.base(of: worktree, defaultBranch: $0.defaultBranch) }
-        let succeeded = await cleanup.run(sessions: sessions, base: base)
-        worktreeChanged(worktreeId)
-        return succeeded
+    /// Opens *Wijzigingen* of the agent at `path`.
+    func showInChanges(_ path: String, sessionId: Int64, worktreeId: Int64) {
+        changesFocus[worktreeId] = path
+        showAgentTab(.changes, sessionId: sessionId)
     }
 
     /// The review of a worktree, made the first time it is needed.
