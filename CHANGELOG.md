@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.24.1] - Wijzigingen loopt niet meer vast
+
 - *Wijzigingen* loopt niet meer vast bij een grote diff. Bij elke tekenbeurt hashte Kestrel de hele diff van
   elk bestand opnieuw, twee keer per bestand, om te zien of het *Bekeken* is. Bij 200 gewijzigde bestanden
   hield dat de app seconden bezig, en opnieuw bij elke wijziging terwijl Claude werkte. Dat gebeurt nu één keer
