@@ -95,6 +95,8 @@ import Testing
         try await h.wait("the turn is over") { !runtime.turnActive }
         #expect(h.manager.session(id)?.pause != nil)
         #expect(!contains(runtime, Self.extra))
+        // Kestrel writes both lines at once, but the fake ends the turn after the first and only then reads the second.
+        try await h.wait("the CLI read the interrupt") { h.sentLines.contains { $0.contains(#""subtype":"interrupt""#) } }
         let lines = h.sentLines
         let withdraw = try #require(lines.firstIndex { $0.contains("cancel_async_message") })
         let interrupt = try #require(lines.firstIndex { $0.contains(#""subtype":"interrupt""#) })
