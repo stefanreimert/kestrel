@@ -45,6 +45,10 @@ struct PullRequestSheet: View {
     @State private var running = false
     @State private var created: PullRequestInfo?
     @State private var error: String?
+    /// Height of everything between the heading and the footer; the scroll view is never taller than that.
+    @State private var middleHeight: CGFloat?
+    /// Height the scroll view got: less than `middleHeight` when the window is too low for the whole sheet.
+    @State private var visibleHeight: CGFloat?
 
     private var repo: Repo? { model.repo(id: worktree.repoId) }
     /// One pull request per main agent; a delegated agent's work goes into his.
@@ -55,21 +59,70 @@ struct PullRequestSheet: View {
     @State private var existingPR: Int?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Commit & pull request · \(session.title)").font(.headline).lineLimit(1)
-                if proposing {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.small)
-                        Text("Claude stelt de teksten voor op basis van de diff…")
-                        Button("Zelf invullen") { proposing = false }.buttonStyle(.link)
-                    }
-                    .font(.callout).foregroundStyle(.secondary)
-                } else {
-                    Text(proposalNote ?? String(localized: "Teksten voorgesteld door Claude op basis van de diff. Pas gerust aan."))
-                        .font(.callout).foregroundStyle(.secondary)
+        // The heading and the buttons stay in view; in a low window the part between them scrolls.
+        VStack(alignment: .leading, spacing: 0) {
+            heading
+                .padding([.horizontal, .top], 20)
+                .padding(.bottom, 12)
+            if scrolls { Divider() }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    middle
+                        // Room for focus rings at the edges of the scroll view.
+                        .padding(.vertical, 4)
+                        .padding(.horizontal, 20)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .onGeometryChange(for: CGFloat.self, of: \.size.height) { middleHeight = $0 }
+                        .id(Self.middleID)
                 }
+                .frame(maxHeight: middleHeight)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { visibleHeight = $0 }
+                .scrollBounceBehavior(.basedOnSize)
+                // The steps and their outcome are at the end: show them once they change.
+                .onChange(of: running) { showEnd(proxy) }
+                .onChange(of: error) { showEnd(proxy) }
             }
+            if scrolls { Divider() }
+            footer
+                .padding([.horizontal, .bottom], 20)
+                .padding(.top, 12)
+        }
+        .frame(width: 640)
+        .fitsInParentWindow()
+        .task { await prepare() }
+    }
+
+    private static let middleID = "middle"
+
+    /// Whether part of the middle is out of view; lines then mark where it scrolls under the heading and the footer.
+    private var scrolls: Bool {
+        guard let middleHeight, let visibleHeight else { return false }
+        return middleHeight > visibleHeight + 1
+    }
+
+    private func showEnd(_ proxy: ScrollViewProxy) {
+        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.middleID, anchor: .bottom) }
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Commit & pull request · \(session.title)").font(.headline).lineLimit(1)
+            if proposing {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Claude stelt de teksten voor op basis van de diff…")
+                    Button("Zelf invullen") { proposing = false }.buttonStyle(.link)
+                }
+                .font(.callout).foregroundStyle(.secondary)
+            } else {
+                Text(proposalNote ?? String(localized: "Teksten voorgesteld door Claude op basis van de diff. Pas gerust aan."))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var middle: some View {
+        VStack(alignment: .leading, spacing: 16) {
             if let existingPR, created == nil {
                 Banner(style: .info, text: "Er is al een pull request (#\(existingPR)); nieuwe commits komen daarin.")
             }
@@ -86,11 +139,7 @@ struct PullRequestSheet: View {
             } else if let error {
                 Banner(style: .failure, text: error)
             }
-            footer
         }
-        .padding(20)
-        .frame(width: 640)
-        .task { await prepare() }
     }
 
     // MARK: Fields
