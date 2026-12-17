@@ -152,6 +152,8 @@ struct PromptTextView: NSViewRepresentable {
     var submitsOnReturn = false
     /// Grows with the text up to this many lines; nil takes the height it is given.
     var maxLines: Int?
+    /// At least this many lines high, also when empty.
+    var minLines = 1
     var focusOnAppear = false
     var onImages: ([PromptImageInput]) -> Void = { _ in }
     var onSubmit: () -> Void = {}
@@ -210,7 +212,7 @@ struct PromptTextView: NSViewRepresentable {
         textView.textColor = enabled ? .textColor : .disabledControlTextColor
     }
 
-    /// The height for the text at the proposed width, between one line and `maxLines`.
+    /// The height for the text at the proposed width, between `minLines` and `maxLines`.
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSScrollView, context: Context) -> CGSize? {
         guard let maxLines else { return nil }
         let width = proposal.width ?? max(nsView.frame.width, 240)
@@ -221,7 +223,7 @@ struct PromptTextView: NSViewRepresentable {
             with: NSSize(width: max(1, width - padding), height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading])
         let line = Self.lineHeight
-        let height = min(max(ceil(bounds.height), line), line * CGFloat(maxLines))
+        let height = min(max(ceil(bounds.height), line * CGFloat(minLines)), line * CGFloat(max(maxLines, minLines)))
         return CGSize(width: width, height: height + 1)
     }
 
