@@ -192,12 +192,17 @@ public struct PullRequestService: Sendable {
             progress(.commit, .done("Commit \(short)"))
         }
 
-        // 2. Push
+        // 2. Push. After a rebase origin has the old commits: then only with a lease on the tip origin had, and only
+        // when every commit there is in the branch in rewritten form (Besluiten, *Rebase*).
         progress(.push, .running)
+        var rewritten: String?
         try await step(.push, progress) {
-            try await git.checked(["push", "--quiet", "-u", "origin", branch], in: worktree, timeout: .seconds(300))
+            rewritten = try await git.rewrittenRemoteTip(branch: branch, in: worktree)
+            var args = ["push", "--quiet", "-u"]
+            if let rewritten { args.append("--force-with-lease=\(branch):\(rewritten)") }
+            try await git.checked(args + ["origin", branch], in: worktree, timeout: .seconds(300))
         }
-        progress(.push, .done("origin/\(branch)"))
+        progress(.push, .done(rewritten == nil ? "origin/\(branch)" : localized("origin/\(branch), herschreven na rebase")))
 
         // 3. Pull request
         progress(.create, .running)

@@ -232,6 +232,51 @@ final class StepLog: @unchecked Sendable {
         #expect(pushed.trimmingCharacters(in: .whitespacesAndNewlines) == "More login")
     }
 
+    /// After a rebase origin has the old commits: the push takes a lease on origin's tip (Besluiten, *Rebase*).
+    @Test func aRebasedBranchIsPushedWithALease() async throws {
+        let dir = try TempDir()
+        let f = try await fixture(dir)
+        let draft = PullRequestDraft(commitMessage: "Add login", title: "Add login", body: "", base: "main")
+        _ = try await f.service.create(draft, in: f.checkout, branch: "feat/login") { _, _ in }
+        try await TestTools.git(["checkout", "-q", "main"], in: f.checkout)
+        try "main\n".write(to: f.checkout.appendingPathComponent("main.txt"), atomically: true, encoding: .utf8)
+        try await TestTools.git(["add", "-A"], in: f.checkout)
+        try await TestTools.git(["commit", "-q", "-m", "Main moves on"], in: f.checkout)
+        try await TestTools.git(["checkout", "-q", "feat/login"], in: f.checkout)
+        #expect(try await TestTools.gitService.rebase(onto: "main", in: f.checkout) == .merged)
+
+        let steps = StepLog()
+        _ = try await f.service.create(draft, in: f.checkout, branch: "feat/login", existing: 7) { steps.record($0, $1) }
+        #expect(steps.final[.push] == .done("origin/feat/login, herschreven na rebase"))
+        let pushed = try await TestTools.git(["rev-parse", "feat/login"], in: f.origin)
+        let local = try await TestTools.git(["rev-parse", "HEAD"], in: f.checkout)
+        #expect(pushed == local)
+    }
+
+    /// Work on origin that the branch does not have is never pushed away: git refuses the plain push.
+    @Test func aBranchMissingWorkOfOriginIsNotForced() async throws {
+        let dir = try TempDir()
+        let f = try await fixture(dir)
+        let draft = PullRequestDraft(commitMessage: "Add login", title: "Add login", body: "", base: "main")
+        _ = try await f.service.create(draft, in: f.checkout, branch: "feat/login") { _, _ in }
+        try "elders\n".write(to: f.checkout.appendingPathComponent("other.txt"), atomically: true, encoding: .utf8)
+        try await TestTools.git(["add", "-A"], in: f.checkout)
+        try await TestTools.git(["commit", "-q", "-m", "Work of someone else"], in: f.checkout)
+        try await TestTools.git(["push", "-q", "origin", "feat/login"], in: f.checkout)
+        try await TestTools.git(["reset", "-q", "--hard", "HEAD~1"], in: f.checkout)
+        try "eigen\n".write(to: f.checkout.appendingPathComponent("own.txt"), atomically: true, encoding: .utf8)
+        let onOrigin = try await TestTools.git(["rev-parse", "feat/login"], in: f.origin)
+        #expect(try await TestTools.gitService.rewrittenRemoteTip(branch: "feat/login", in: f.checkout) == nil)
+
+        let steps = StepLog()
+        await #expect(throws: (any Error).self) {
+            _ = try await f.service.create(PullRequestDraft(commitMessage: "Own work", title: "x", body: "", base: "main"),
+                                           in: f.checkout, branch: "feat/login", existing: 7) { steps.record($0, $1) }
+        }
+        guard case .failed = steps.final[.push] else { Issue.record("push should fail: \(steps.final)"); return }
+        #expect(try await TestTools.git(["rev-parse", "feat/login"], in: f.origin) == onOrigin)
+    }
+
     @Test func aClosedPullRequestGetsANewOne() async throws {
         let dir = try TempDir()
         let f = try await fixture(dir, create: "https://github.com/example/demo/pull/8")
