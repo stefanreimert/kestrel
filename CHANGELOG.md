@@ -4,6 +4,17 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.21.0] - Losse vragen naar hulpagents
+
+- Stel je in de projectchat of aan een hoofdagent meer losse vragen in één bericht, dan krijgt elke vraag een eigen
+  hulpagent. Die lopen tegelijk; bij een hoofdagent staan ze in de boom met de vraag als naam. Daarna volgt één
+  antwoord met een kopje per vraag, in de volgorde van je bericht. Vragen die op elkaar voortbouwen, gaan samen naar
+  één hulpagent.
+- Een hoofdagent verdeelt losse taken uit één bericht net zo over hulpagents, of besteedt ze uit als ze groot zijn.
+  Taken die dezelfde bestanden veranderen, doet hij na elkaar.
+- Dit geldt voor nieuwe gesprekken. Een agent of projectchat die al liep, houdt zijn oude rol tot zijn gesprek wordt
+  samengevat; in de projectchat begint *Nieuw gesprek* meteen met de nieuwe.
+
 ## [0.20.0] - Ruimere velden en knoppen
 
 - Kestrel gebruikt op macOS 26 en nieuwer de bediening van dat macOS. Velden, knoppen, keuzemenu's en segmenten zijn
