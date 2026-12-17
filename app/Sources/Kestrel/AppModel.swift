@@ -313,7 +313,7 @@ final class AppModel {
                 snapshot.progress[id] = runtime.conversation.tasks.progress
                 guard session.status.isActive else { continue }
                 if runtime.isWorking { snapshot.working.insert(id) }
-                snapshot.activity[id] = runtime.conversation.currentActivity
+                snapshot.activity[id] = runtime.backgroundActivity ?? runtime.conversation.currentActivity
                 if runtime.turnActive { snapshot.turnStarted[id] = runtime.turnStartedAt }
             }
         }

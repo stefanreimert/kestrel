@@ -1044,6 +1044,16 @@
         }
       }
     },
+    "%lld taken lopen op de achtergrond…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tasks running in the background…"
+          }
+        }
+      }
+    },
     "%lld tools" : {
       "localizations" : {
         "en" : {
@@ -1611,6 +1621,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 repo"
+          }
+        }
+      }
+    },
+    "1 taak loopt op de achtergrond…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 task running in the background…"
           }
         }
       }

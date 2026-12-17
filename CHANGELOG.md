@@ -4,6 +4,22 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.23.2] - Werk op de achtergrond telt mee
+
+- Een commando dat Claude op de achtergrond draait (zoals testen, een replay of `make ci` met `run_in_background`),
+  houdt de agent nu *Bezig*, net als een hulpagent op de achtergrond. Voorheen stond de agent op *Review* zodra de
+  beurt klaar was, terwijl het commando nog liep, en kon je al committen of een PR maken.
+- Kestrel stopt het proces van een sessie niet meer na 15 minuten zonder beurt zolang er zo'n commando loopt.
+  Voorheen ging het commando daarmee dood en moest Claude opnieuw beginnen. Als het commando klaar is, gaat Claude
+  vanzelf verder met de uitkomst.
+- Zolang het loopt, blijft de Mac wakker (met *Mac wakker houden zolang agents werken*) en wacht een update van
+  Kestrel ermee.
+- De boom zegt waarop de agent wacht ("Op de achtergrond: …"), en het gesprek toont onderaan "1 taak loopt op de
+  achtergrond…".
+- De uitvoer van een achtergrondcommando staat live in zijn focusscherm, niet pas als het klaar is. Lange uitvoer
+  staat in een eigen vak dat bij de nieuwste regel blijft. Een gestopt commando houdt zijn uitvoer. Iets dat nooit
+  stopt, zoals een dev-server die Claude zelf startte, stop je daar met *Stoppen*.
+
 ## [0.23.1] - Het verslag van een hulpagent
 
 - Eindigt een hulpagent met `SubagentHandback`, dan toont Kestrel zijn verslag weer: in *Verslag aan …* van het

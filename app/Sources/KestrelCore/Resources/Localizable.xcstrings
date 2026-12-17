@@ -823,6 +823,16 @@
         }
       }
     },
+    "%lld taken op de achtergrond" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tasks in the background"
+          }
+        }
+      }
+    },
     "%lld treffers" : {
       "localizations" : {
         "en" : {
@@ -4521,6 +4531,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Onderbroken: Kestrel werd afgesloten terwijl het setup-script liep."
+          }
+        }
+      }
+    },
+    "Op de achtergrond: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the background: %@"
           }
         }
       }

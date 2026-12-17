@@ -29,15 +29,24 @@ public final class SessionRuntime {
     public internal(set) var lastEventAt: Date?
     /// Permission requests, questions and plans that wait for the user, oldest first.
     public internal(set) var pending: [PendingRequest] = []
-    /// Tasks the CLI runs in the background (`background_tasks_changed`); they can outlast the turn.
+    /// Tasks the CLI runs in the background (`background_tasks_changed`): subagents and commands. They can outlast
+    /// the turn; when they finish, the CLI starts a turn of its own (NOTES, "Achtergrondcommando's").
     public internal(set) var backgroundTasks: [BackgroundTaskInfo] = []
     /// The subagents and background commands under the main agent (PLAN, fase 8).
     public internal(set) var agentTree = AgentTree()
 
-    /// Subagents in the background. When they finish, the CLI starts a turn of its own (NOTES).
+    /// Subagents in the background; unlike commands, they can still ask for permission.
     public var backgroundAgents: [BackgroundTaskInfo] { backgroundTasks.filter(\.isAgent) }
-    /// Claude is at work: a turn runs, or subagents do after it.
-    public var isWorking: Bool { turnActive || !backgroundAgents.isEmpty }
+    /// Claude is at work: a turn runs, or subagents or commands do after it (Besluiten, *Achtergrondtaken*).
+    public var isWorking: Bool { turnActive || !backgroundTasks.isEmpty }
+
+    /// What the session waits for between turns, for the tree: "Op de achtergrond: make test". Nil during a turn.
+    public var backgroundActivity: String? {
+        guard !turnActive, let first = backgroundTasks.first else { return nil }
+        guard backgroundTasks.count == 1 else { return localized("\(backgroundTasks.count) taken op de achtergrond") }
+        let what = first.description ?? first.subagentType ?? first.type
+        return localized("Op de achtergrond: \(what)")
+    }
 
     /// A `claude` process is running for this session (observed, unlike `process`).
     public private(set) var hasProcess = false
@@ -262,7 +271,8 @@ public final class SessionManager {
     public func output(of taskId: String, in id: Int64) -> [OutputLine] {
         guard let node = agentTree(id).node(taskId) else { return [] }
         if node.kind == .command {
-            guard let file = node.outputFile, let text = try? String(contentsOfFile: file, encoding: .utf8) else { return [] }
+            // Read while the command runs, so only its end: a long test run writes megabytes.
+            guard let file = node.outputFile, let text = SubagentOutput.tail(ofFile: file) else { return [] }
             return SubagentOutput.lines(commandOutput: text)
         }
         guard let session = session(id), let main = transcriptURL(for: session) else { return [] }
@@ -576,7 +586,7 @@ public final class SessionManager {
             case .toOutbox?, nil:
                 runtime.outbox.append(queued.message)
             }
-            if !runtime.turnActive, runtime.queued.isEmpty, !sendNext(runtime), runtime.backgroundAgents.isEmpty {
+            if !runtime.turnActive, runtime.queued.isEmpty, !sendNext(runtime), runtime.backgroundTasks.isEmpty {
                 settleAfterTurn(runtime)
             }
         default:
@@ -1167,12 +1177,16 @@ public final class SessionManager {
                 if session(id)?.pause != nil { interrupt(id) }
             }
         case .backgroundTasks(let tasks):
-            let hadAgents = !runtime.backgroundAgents.isEmpty
+            let hadTasks = !runtime.backgroundTasks.isEmpty
             runtime.backgroundTasks = tasks
-            // The CLI normally starts its own turn right away; settle in case it does not.
-            if hadAgents, runtime.backgroundAgents.isEmpty, !runtime.turnActive, runtime.stopReason == nil {
-                settleAfterTurn(runtime, after: configuration.backgroundSettleDelay)
-                scheduleIdleStop(runtime)
+            if hadTasks, tasks.isEmpty { backgroundWorkEnded(runtime) }
+        case .task(let task) where task.kind != .started:
+            // A task that ended leaves the list, also when no `background_tasks_changed` follows, so a session
+            // never stays Bezig for a task that is gone.
+            if let status = task.status.flatMap(AgentTree.status), status != .running,
+               runtime.backgroundTasks.contains(where: { $0.id == task.taskId }) {
+                runtime.backgroundTasks.removeAll { $0.id == task.taskId }
+                if runtime.backgroundTasks.isEmpty { backgroundWorkEnded(runtime) }
             }
         case .assistant(_, let usage, let parent, _, _):
             runtime.ledger.record(event)
@@ -1329,14 +1343,22 @@ public final class SessionManager {
             scheduleIdleStop(runtime)
             return
         }
-        // Subagents still work: the session stays Bezig until the turn the CLI starts for their answers ends.
-        guard runtime.backgroundAgents.isEmpty else { return }
+        // Subagents or commands still work: the session stays Bezig, and its process stays, until the turn the CLI
+        // starts for their results ends (Besluiten, *Achtergrondtaken*).
+        guard runtime.backgroundTasks.isEmpty else { return }
         settleAfterTurn(runtime)
         scheduleIdleStop(runtime)
     }
 
+    /// The last background task ended. The CLI normally starts its own turn right away; settle in case it does not.
+    private func backgroundWorkEnded(_ runtime: SessionRuntime) {
+        guard !runtime.turnActive, runtime.stopReason == nil else { return }
+        settleAfterTurn(runtime, after: configuration.backgroundSettleDelay)
+        scheduleIdleStop(runtime)
+    }
+
     /// After a turn: *Review* or *Gereed*, depending on the worktree. Only applies while no new turn started and
-    /// no subagent works in the background.
+    /// no subagent or command works in the background.
     private func settleAfterTurn(_ runtime: SessionRuntime, after delay: Duration = .zero) {
         let id = runtime.sessionId
         let turn = runtime.turnNumber

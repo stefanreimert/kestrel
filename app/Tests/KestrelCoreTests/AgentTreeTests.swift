@@ -189,6 +189,51 @@ import Testing
         #expect(SubagentOutput.firstLines("a\nb") == "a\nb")
         #expect(SubagentOutput.firstLines("1\n2\n3\n4\n5\n6") == "1\n2\n3\n4\n… nog 2 regels")
         #expect(SubagentOutput.lines(commandOutput: "x\ny", limit: 1).map(\.text) == ["y"])
+        // A running command's file ends with a newline: no empty line after it.
+        #expect(SubagentOutput.lines(commandOutput: "x\n\ny\n").map(\.text) == ["x", "", "y"])
+    }
+
+    @Test func aBackgroundCommandOfTheMainAgentKnowsItsOutputFileAtOnce() throws {
+        let lines = try Fixtures.lines("background-command.jsonl")
+        let result = try #require(lines.firstIndex { $0.contains(#""type":"result""#) })
+        var tree = AgentTree()
+        for line in lines[...result] { tree.apply(StreamEvent.decode(line).event) }
+        let command = try #require(tree.nodes.first)
+        #expect(tree.nodes.count == 1)
+        #expect(command.kind == .command && command.parentId == nil && command.isBackground && command.isRunning)
+        #expect(command.subject == "Run sleep-and-marker command in background")
+        // Before the command ends: the file named in the `tool_result`, so the focus pane can show it live.
+        let file = "/tmp/kestrel-probe/tasks/586ef116-c7d2-41e3-a22f-2b9375c04352/tasks/ba9nztegv.output"
+        #expect(command.outputFile == file)
+
+        for line in lines[(result + 1)...] { tree.apply(StreamEvent.decode(line).event) }
+        #expect(tree.nodes.first?.status == .done)
+        #expect(tree.nodes.first?.outputFile == file)
+    }
+
+    @Test func aStoppedCommandKeepsItsOutputFile() {
+        var tree = AgentTree()
+        tree.apply(TaskEvent(kind: .started, taskId: "b1", toolUseId: "tu1", taskType: "local_bash", isBackgrounded: true))
+        tree.apply(.user(blocks: [.toolResult(toolUseId: "tu1", content: "Command running in background with ID: b1. "
+                                              + "Output is being written to: /tmp/t/tasks/b1.output. You will be notified when it completes.",
+                                              isError: false)], isReplay: false, parentToolUseId: nil))
+        // Stopped with the process: the CLI sends an empty `output_file` (NOTES, "Achtergrondcommando's").
+        tree.apply(TaskEvent(kind: .notification, taskId: "b1", status: "stopped", outputFile: ""))
+        #expect(tree.node("b1")?.status == .stopped)
+        #expect(tree.node("b1")?.outputFile == "/tmp/t/tasks/b1.output")
+        #expect(AgentTree.outputFile(inToolResult: "klaar") == nil)
+    }
+
+    @Test func theTailOfALongOutputFileStartsAtAWholeLine() throws {
+        let dir = try TempDir()
+        let file = dir.url.appendingPathComponent("out.output")
+        try (1...1000).map { "regel \($0)" }.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+        let tail = try #require(SubagentOutput.tail(ofFile: file.path, bytes: 100))
+        #expect(tail.hasPrefix("regel "))
+        #expect(tail.hasSuffix("regel 1000"))
+        #expect(tail.utf8.count <= 100)
+        #expect(SubagentOutput.tail(ofFile: file.path)?.hasPrefix("regel 1\n") == true)
+        #expect(SubagentOutput.tail(ofFile: dir.url.appendingPathComponent("weg").path) == nil)
     }
 
     @Test func taskEventsDecode() throws {

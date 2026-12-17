@@ -208,6 +208,13 @@ public struct AgentTree: Sendable, Equatable {
                     update(owner) { $0.usage = $0.usage + usage }
                 }
             }
+        case .user(let blocks, _, _, _):
+            // A command in the background says at once where it writes; read that while it runs.
+            for case .toolResult(let toolUseId, let content, _) in blocks {
+                guard let node = node(toolUseId: toolUseId), node.kind == .command,
+                      let file = Self.outputFile(inToolResult: content) else { continue }
+                update(node.id) { $0.outputFile = file }
+            }
         case .task(let task):
             apply(task, at: now)
         case .result(let info) where info.wasInterrupted:
@@ -228,7 +235,8 @@ public struct AgentTree: Sendable, Equatable {
             if let description = task.description, task.kind == .progress { node.activity = description }
             if let toolUses = task.toolUses { node.toolUses = max(node.toolUses, toolUses) }
             if let summary = task.summary { node.report = summary }
-            if let file = task.outputFile { node.outputFile = file }
+            // A stopped command comes with an empty `output_file`; the file it wrote stays.
+            if let file = task.outputFile, !file.isEmpty { node.outputFile = file }
             if let status = task.status.flatMap(Self.status) {
                 node.status = status
                 if status != .running {
@@ -351,6 +359,16 @@ public struct AgentTree: Sendable, Equatable {
         case "failed", "error": .failed
         default: nil
         }
+    }
+
+    /// The file in "Command running in background with ID: … Output is being written to: <file>. You will be
+    /// notified …" (NOTES, "Achtergrondcommando's").
+    static func outputFile(inToolResult text: String) -> String? {
+        guard let marker = text.range(of: "Output is being written to: ") else { return nil }
+        let rest = text[marker.upperBound...]
+        guard let end = rest.range(of: ".output") else { return nil }
+        let file = String(rest[..<end.upperBound])
+        return file.hasPrefix("/") && !file.contains("\n") ? file : nil
     }
 
     public static func activity(_ tool: String, _ input: JSONValue) -> String {

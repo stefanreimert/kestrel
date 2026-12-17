@@ -267,8 +267,8 @@ final class SessionHarness {
 
     /// The recorded run with a subagent in the background; the first `result` pauses `pause` seconds before the CLI
     /// starts its own turn for the answer.
-    private func backgroundRun(_ h: SessionHarness, pause: Double) throws -> URL {
-        var lines = try Fixtures.lines("background-agent.jsonl")
+    private func backgroundRun(_ h: SessionHarness, pause: Double, recording: String = "background-agent.jsonl") throws -> URL {
+        var lines = try Fixtures.lines(recording)
         let first = try #require(lines.firstIndex { $0.contains(#""type":"result""#) })
         lines[first] = #"{"fake_continue_after":\#(pause),"# + lines[first].dropFirst()
         return try h.fixture("background.jsonl", lines)
@@ -331,6 +331,71 @@ final class SessionHarness {
         #expect(h.status(id) == .running)
         try Data().write(to: goOn)
         try await h.wait("settled without a turn of its own") { h.status(id) == .idle }
+        #expect(h.manager.session(id)?.lastError == nil)
+        await h.manager.shutdown()
+    }
+
+    @Test func backgroundCommandKeepsTheSessionBusyAndItsProcess() async throws {
+        let h = try await SessionHarness(fixture: basic, idleTimeout: .milliseconds(200))
+        let fixture = try backgroundRun(h, pause: 1, recording: "background-command.jsonl")
+        let goOn = fixture.deletingLastPathComponent().appendingPathComponent("continue-\(UUID().uuidString)")
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = fixture.path
+        h.configuration.extraEnvironment["FAKE_CLAUDE_CONTINUE_FILE"] = goOn.path
+        h.restart()
+        h.manager.reload()
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "draai de tests", model: .haiku).id!
+        let runtime = try #require(h.manager.runtime(id))
+
+        try await h.wait("turn ended, command still running") { !runtime.turnActive && !runtime.backgroundTasks.isEmpty }
+        #expect(runtime.backgroundTasks.map(\.type) == ["local_bash"])
+        #expect(runtime.backgroundAgents.isEmpty)
+        #expect(runtime.isWorking)
+        #expect(runtime.backgroundActivity == "Op de achtergrond: Run sleep-and-marker command in background")
+        // Longer than the idle timeout and a settle: still Bezig, not Review, and the process (and so the command)
+        // stays (Besluiten, *Achtergrondtaken*).
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(h.status(id) == .running)
+        #expect(h.manager.isBusy)
+        #expect(h.manager.activeCount == 1)
+        #expect(runtime.hasProcess)
+        #expect(await h.manager.ask("tekst?", sessionId: id) == nil)
+
+        try Data().write(to: goOn)
+        try await h.wait("Claude's own turn ended") { h.status(id) == .idle && !runtime.isWorking }
+        #expect(runtime.backgroundTasks.isEmpty)
+        #expect(runtime.backgroundActivity == nil)
+        #expect(runtime.conversation.items.contains {
+            if case .assistant(let text) = $0.kind { text.hasPrefix("The background command finished") } else { false }
+        })
+        #expect(runtime.agentTree.nodes.first?.status == .done)
+        #expect(try h.database.usage(sessionId: id).count == 2)
+        #expect(h.sentLines.count == 1)
+        try await h.wait("idle process stopped afterwards") { !runtime.hasProcess }
+        #expect(h.manager.session(id)?.lastError == nil)
+    }
+
+    @Test func sessionSettlesWhenACommandEndsWithoutAListOfTasks() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let fixture = try h.fixture("command-quiet.jsonl", [
+            #"{"type":"system","subtype":"init","session_id":"x","model":"claude-haiku-5-5"}"#,
+            #"{"type":"system","subtype":"background_tasks_changed","tasks":[{"task_id":"b1","task_type":"local_bash","description":"tests"}]}"#,
+            #"{"fake_continue_after":1.0,"type":"result","subtype":"success","is_error":false,"result":"gestart","usage":{"input_tokens":1,"output_tokens":1},"total_cost_usd":0}"#,
+            #"{"type":"system","subtype":"task_notification","task_id":"b1","status":"completed"}"#,
+        ])
+        let goOn = fixture.deletingLastPathComponent().appendingPathComponent("continue-\(UUID().uuidString)")
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = fixture.path
+        h.configuration.extraEnvironment["FAKE_CLAUDE_CONTINUE_FILE"] = goOn.path
+        h.configuration.backgroundSettleDelay = .milliseconds(200)
+        h.restart()
+        h.manager.reload()
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "test", model: .haiku).id!
+        let runtime = try #require(h.manager.runtime(id))
+        try await h.wait("command in the background") { !runtime.turnActive && !runtime.backgroundTasks.isEmpty }
+        #expect(h.status(id) == .running)
+        try Data().write(to: goOn)
+        // Only the `task_notification` says it ended; that is enough.
+        try await h.wait("settled") { h.status(id) == .idle }
+        #expect(runtime.backgroundTasks.isEmpty)
         #expect(h.manager.session(id)?.lastError == nil)
         await h.manager.shutdown()
     }

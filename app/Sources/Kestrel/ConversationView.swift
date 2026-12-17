@@ -57,8 +57,8 @@ struct ConversationView: View {
                     }
                     if runtime.turnActive && runtime.pending.isEmpty {
                         BusyRow(since: runtime.turnStartedAt)
-                    } else if !runtime.turnActive && !runtime.backgroundAgents.isEmpty {
-                        BackgroundRow(agents: runtime.backgroundAgents)
+                    } else if !runtime.turnActive && !runtime.backgroundTasks.isEmpty {
+                        BackgroundRow(tasks: runtime.backgroundTasks)
                     }
                     ForEach(runtime.queued) { queued in
                         let sent = MessageSender.split(queued.message.text)
@@ -702,19 +702,23 @@ private struct QueuedMessageLine: View {
     }
 }
 
-/// Subagents that still work after the turn; Claude continues by itself when they are done.
+/// Subagents and commands that still run after the turn; Claude continues by itself when they are done.
 private struct BackgroundRow: View {
-    var agents: [BackgroundTaskInfo]
+    var tasks: [BackgroundTaskInfo]
 
-    private var names: [String] { agents.compactMap { $0.description ?? $0.subagentType } }
+    private var names: [String] { tasks.compactMap { $0.description ?? $0.subagentType } }
 
     var body: some View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
-            if agents.count == 1 {
+            if tasks.count == 1, tasks[0].isAgent {
                 Text("1 agent werkt op de achtergrond…")
+            } else if tasks.count == 1 {
+                Text("1 taak loopt op de achtergrond…")
+            } else if tasks.allSatisfy(\.isAgent) {
+                Text("\(tasks.count) agents werken op de achtergrond…")
             } else {
-                Text("\(agents.count) agents werken op de achtergrond…")
+                Text("\(tasks.count) taken lopen op de achtergrond…")
             }
             if !names.isEmpty {
                 Text(names.joined(separator: ", "))
