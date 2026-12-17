@@ -54,7 +54,7 @@ public final class ProjectChat {
             // A repo that moved to another project takes its folder along: the chat begins anew.
             let repoId = try database.worktree(id: current.worktreeId)?.repoId
             if repos.contains(where: { $0.id == repoId }) {
-                sessions.send(message, to: id)
+                sessions.send(message, to: id, delivery: .duringTurn)
                 return sessions.session(id)
             }
             sessions.archive(id)

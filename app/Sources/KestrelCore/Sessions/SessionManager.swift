@@ -59,7 +59,7 @@ public final class SessionRuntime {
     @ObservationIgnored var capabilities: Set<String> = []
 
     /// The CLI takes a message in during a turn and says when (NOTES, "Berichten tijdens een beurt").
-    var takesMessagesDuringTurn: Bool { capabilities.contains("msg_lifecycle_v1") }
+    public var takesMessagesDuringTurn: Bool { capabilities.contains("msg_lifecycle_v1") }
 
     init(sessionId: Int64) {
         self.sessionId = sessionId

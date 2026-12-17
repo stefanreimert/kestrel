@@ -3441,6 +3441,16 @@
         }
       }
     },
+    "Claude leest dit bij de volgende stap" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude reads this at its next step"
+          }
+        }
+      }
+    },
     "Claude leest je map %@ zoals hij nu is." : {
       "localizations" : {
         "en" : {
@@ -5863,6 +5873,16 @@
         }
       }
     },
+    "Haalt het bericht terug naar het invoerveld, voordat Claude het leest" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takes the message back to the input field before Claude reads it"
+          }
+        }
+      }
+    },
     "Handleiding" : {
       "localizations" : {
         "en" : {
@@ -6433,6 +6453,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Settings…"
+          }
+        }
+      }
+    },
+    "Intrekken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Withdraw"
           }
         }
       }
@@ -8695,6 +8725,16 @@
         }
       }
     },
+    "Nu sturen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send now"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "en" : {
@@ -8845,6 +8885,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Onderbreek het antwoord; je typt direct verder"
+          }
+        }
+      }
+    },
+    "Onderbreekt wat Claude doet, zodat hij dit bericht meteen leest" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrupts what Claude is doing, so it reads this message right away"
           }
         }
       }
@@ -11635,6 +11685,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Typ een bericht, of plak een link of tekst"
+          }
+        }
+      }
+    },
+    "Typ gerust verder; Claude leest het bij de volgende stap…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep typing; Claude reads it at its next step…"
           }
         }
       }

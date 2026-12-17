@@ -170,9 +170,10 @@ public final class AgentHost: SessionHost {
                 guard let target = mainSession(of: agent, in: sessions)?.id else {
                     return .error(localized("\(agent.name) heeft geen sessie meer."))
                 }
-                // Under a line that says who it is from: to the agent it is otherwise a message like yours.
+                // Under a line that says who it is from: to the agent it is otherwise a message like yours, which it
+                // also takes in during a turn (Besluiten, *Berichten tijdens een beurt*).
                 let sender = main.name.isEmpty ? main.branch : main.name
-                sessions.send(MessageSender.fromMainAgent(text, name: sender), to: target)
+                sessions.send(MessageSender.fromMainAgent(text, name: sender), to: target, delivery: .duringTurn)
                 return MCPToolServer.ToolResult(localized("Verstuurd naar \(agent.name)."))
             case "stop_agent":
                 for running in sessions.sessions(worktreeId: agent.id!) where running.status != .done {

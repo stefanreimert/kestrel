@@ -96,3 +96,17 @@ Fase 9 (10 december 2026, Claude Code 2.1.311), met `--model haiku --permission-
 | Bestand | Extra flags | Stdin | Wat het laat zien |
 | --- | --- | --- | --- |
 | `stuck-repeat.jsonl` | – | 1 bericht: draai een commando dat steeds met dezelfde fout faalt, vier keer, zonder iets te veranderen | Vier keer dezelfde `Bash`-aanroep met `is_error` en dezelfde uitvoer, zonder bewerking ertussen: de vastloper van Toezicht |
+
+Berichten tijdens een beurt (17 december 2026, Claude Code 2.1.332), met `--model haiku --permission-mode auto
+--permission-prompt-tool stdio --setting-sources user --strict-mcp-config --allowedTools Bash`, in een tijdelijke
+git-repo (paden vervangen door `/tmp/kestrel-probe/queue`). Het `init` is ingekort tot de velden die Kestrel leest.
+Het eerste bericht draait een Bash-commando van 10 s; het tweede komt na 4 s, met `uuid` en `priority` `next`. Een
+regel `{"type":"fake_wait_stdin",…}` is geen output van de CLI: daar kwam in de opname een regel op stdin binnen, en
+daar wacht de nep-`claude` op Kestrel (zie het script).
+
+| Bestand | Stdin | Wat het laat zien |
+| --- | --- | --- |
+| `queue-next.jsonl` (+ `.stdin.jsonl`) | 2 berichten | `command_lifecycle` `queued`, `started` direct na het `tool_result`, `completed`; één `result` met `user_message_uuids` |
+| `queue-send-now.jsonl` (+ `.stdin.jsonl`) | 2 berichten, `interrupt` met `send_now` na 5,5 s | `send_now: stopped`, de beurt stopt (`aborted_tools`) en het bericht begint een eigen beurt; het eerste `result` heeft `fake_continue_after` |
+| `queue-withdraw.jsonl` (+ `.stdin.jsonl`) | 2 berichten, `cancel_async_message` na 5,5 s | `cancelled` en een `control_response` met `cancelled: true`; de beurt gaat door zonder het bericht |
+| `transcript-queued-command.jsonl` | – | Ingekort transcript van `queue-next` (alleen `user`, `assistant`, `queue-operation` en de `attachment` `queued_command`) |
