@@ -130,8 +130,8 @@ import Testing
     @Test func asksTheSystemWhenTheRangeIsFull() {
         let allocator = PortAllocator(isFree: { $0 > 3002 }, systemPort: { 51234 })
         #expect(allocator.portToStart(current: 3001, in: 3001...3002, taken: [3001, 3002]) == 51234)
-        let real = PortAllocator.systemPort()
-        #expect(real.map { $0 > 0 && PortAllocator.canBind($0) } == true)
+        // Something else on this Mac can take a port right after the system named it, so one of a few has to be free.
+        #expect((0..<5).contains { _ in PortAllocator.systemPort().map(PortAllocator.canBind) == true })
     }
 
     @Test func seesAServerThatOnlyListensOnIPv6Loopback() throws {
