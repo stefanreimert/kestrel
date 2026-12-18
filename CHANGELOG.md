@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.26.1] - Nalopen zonder /simplify
+
 - *Nalopen* toont standaard alleen nog `/code-review`. `/simplify` staat onder *Meer skills…*; wil je hem weer
   als knop, zet hem dan in de repo-instellingen bij *Skills*. Een repo die zelf skills koos, houdt die.
 
