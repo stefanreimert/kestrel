@@ -78,6 +78,8 @@ public struct ConversationItem: Identifiable, Sendable, Equatable {
         case info(String)
         /// Auto mode's classifier blocked a tool call: what it was (`Bash(rm -rf build)`) and why.
         case blocked(action: String, reason: String?)
+        /// Claude Code summarized the conversation (*Samenvatten* or by itself): the context before and after.
+        case compacted(Compaction)
     }
 
     public enum Kind: Sendable, Equatable {
@@ -194,6 +196,8 @@ public struct Conversation: Sendable, Equatable {
                 return nil
             }
             append(.notice(.blocked(action: call?.activity ?? denial.toolName, reason: denial.reason)))
+        case .compacted(let compaction):
+            append(.notice(.compacted(compaction)))
         case .result(let info):
             if info.wasInterrupted {
                 addInterrupted()
@@ -216,6 +220,10 @@ public struct Conversation: Sendable, Equatable {
                     conversation.append(.notice(.info(notice.text)))
                     waiting.removeFirst()
                 }
+            }
+            if let compaction = entry.compaction {
+                conversation.append(.notice(.compacted(compaction)))
+                continue
             }
             switch entry.role {
             case .assistant:

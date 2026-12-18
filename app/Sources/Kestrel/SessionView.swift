@@ -240,6 +240,8 @@ private struct AgentHeader: View {
     @Environment(AppModel.self) private var model
     /// *Verwijderen…*, while its confirmation is open.
     @State private var removal: AgentRemovalRequest?
+    /// *Fris verder met overdracht…*, while its sheet is open.
+    @State private var handingOff = false
 
     private var id: Int64 { session.id ?? -1 }
     private var workspace: Workspace { model.workspace }
@@ -276,6 +278,7 @@ private struct AgentHeader: View {
                 .truncationMode(.middle)
         }
         .agentRemoval($removal)
+        .sheet(isPresented: $handingOff) { HandoffSheet(session: session) }
     }
 
     private var nameAndState: some View {
@@ -364,6 +367,17 @@ private struct AgentHeader: View {
                 if isMainAgent {
                     Button("Commit en PR…", action: commitAndPR)
                 }
+            }
+            if session.projectId == nil, liveWorktree != nil, session.status != .done {
+                // Besluiten, *Schone sessie*: go on with less context.
+                Divider()
+                Button("Samenvatten") { model.sessions?.compact(id) }
+                    .disabled(!session.cliStarted)
+                Button("Fris verder met overdracht…") { handingOff = true }
+                    .disabled(!session.cliStarted)
+                Button("Leeg beginnen") { model.startEmpty(session) }
+                    .disabled(runtime?.isWorking == true)
+                Divider()
             }
             Button("Toon transcript in Finder") { model.revealTranscript(session) }
                 .disabled(!session.cliStarted)

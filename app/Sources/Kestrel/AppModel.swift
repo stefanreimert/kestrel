@@ -106,6 +106,8 @@ final class AppModel {
     @ObservationIgnored private var reviewStores: [Int64: ReviewStore] = [:]
     /// *Nalopen*: skills over the branch of a main agent (Besluiten, *Nalopen*).
     private(set) var reviewSkills: ReviewSkills?
+    /// *Fris verder met overdracht* (Besluiten, *Schone sessie*).
+    private(set) var handoffs: Handoffs?
     /// A file to show in *Wijzigingen*, per worktree, e.g. from a finding of `/code-review`.
     var changesFocus: [Int64: String] = [:]
     /// *Starten* of a dev server that is still looking for its command, or could not; per worktree id.
@@ -156,6 +158,7 @@ final class AppModel {
                 let pullRequests = gh.map { PullRequestMonitor(database: database, service: PullRequestService(git: git, gh: $0)) }
                 self.pullRequests = pullRequests
                 reviewSkills = ReviewSkills(database: database, git: git, sessions: sessions)
+                handoffs = Handoffs(database: database, git: git, sessions: sessions)
                 self.supervisor = Supervisor(database: database, sessions: sessions, signalMonitor: signalMonitor)
             } else {
                 startupError = String(localized: "Git is niet gevonden. Installeer de Command Line Tools met `xcode-select --install`.")
@@ -214,6 +217,7 @@ final class AppModel {
             self?.signalMonitor?.scheduleScan(worktreeId: worktreeId)
             self?.signalMonitor?.turnEnded(worktreeId: worktreeId)
             self?.reviewSkills?.turnEnded(worktreeId: worktreeId)
+            self?.handoffs?.turnEnded(worktreeId: worktreeId)
             self?.refreshCosts()
         }
         supervisor?.onChange = { [weak self] in self?.refreshCosts() }
@@ -998,6 +1002,35 @@ final class AppModel {
     }
 
     // MARK: Sessions
+
+    /// *Leeg beginnen* (Besluiten, *Schone sessie*): the agent gets a new session without a first message in its
+    /// worktree. The old session is archived; the changes stay.
+    func startEmpty(_ session: Session) {
+        guard let id = session.id else { return }
+        do {
+            if let fresh = try sessions?.startAfresh(id), let freshId = fresh.id {
+                reload()
+                selection = .session(freshId)
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// *Starten* in *Fris verder met overdracht*: the new session with the handover. False when it did not start.
+    func startFromHandoff(worktreeId: Int64, handover: String, next: String) async -> Bool {
+        do {
+            guard let fresh = try await handoffs?.start(worktreeId: worktreeId, handover: handover, next: next),
+                  let id = fresh.id else { return false }
+            reload()
+            selection = .session(id)
+            updateKeepAwake()
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
 
     /// Starts a session in an existing worktree and shows it.
     @discardableResult

@@ -1,6 +1,7 @@
 import Foundation
 
-/// One `user` or `assistant` line of a Claude Code transcript, or a message the user sent during a turn.
+/// One `user` or `assistant` line of a Claude Code transcript, a message the user sent during a turn, or a
+/// compaction (`system/compact_boundary`, kept as a meta `user` entry without blocks).
 public struct TranscriptEntry: Sendable, Equatable {
     public enum Role: String, Sendable {
         case user, assistant
@@ -15,6 +16,8 @@ public struct TranscriptEntry: Sendable, Equatable {
     public var isMeta: Bool
     /// What the CLI told about a tool result besides its text (`toolUseResult`).
     public var details: ToolDetails? = nil
+    /// Claude Code summarized the conversation here.
+    public var compaction: Compaction? = nil
 }
 
 /// Reads the transcripts Claude Code keeps in `~/.claude/projects/` (NOTES, "Hervatten"). Read-only.
@@ -70,13 +73,19 @@ public enum TranscriptReader {
                   sidechain || json["isSidechain"]?.bool != true
             else { return nil }
             if type == "attachment" { return queuedMessage(json) }
+            if type == "system", json["subtype"]?.string == "compact_boundary" {
+                return TranscriptEntry(role: .user, blocks: [], timestamp: json["timestamp"]?.string.flatMap(parseDate),
+                                       isSynthetic: false, isMeta: true,
+                                       compaction: Compaction(metadata: json["compactMetadata"]))
+            }
             guard let role = TranscriptEntry.Role(rawValue: type), let message = json["message"] else { return nil }
             return TranscriptEntry(
                 role: role,
                 blocks: ContentBlock.blocks(of: message["content"]),
                 timestamp: json["timestamp"]?.string.flatMap(parseDate),
                 isSynthetic: message["model"]?.string == "<synthetic>",
-                isMeta: json["isMeta"]?.bool == true,
+                // The summary of a compaction reads like a message of the user; the boundary before it says enough.
+                isMeta: json["isMeta"]?.bool == true || json["isCompactSummary"]?.bool == true,
                 details: ToolDetails(json["toolUseResult"]))
         }
     }
