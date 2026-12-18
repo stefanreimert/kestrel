@@ -182,7 +182,7 @@ struct RepoSettingsSheet: View {
     /// Which skills *Nalopen* shows for this repo (Besluiten, *Nalopen*).
     @ViewBuilder private var reviewFields: some View {
         Text("Nalopen").font(.headline)
-        FieldLabel(title: "Skills", caption: "Knoppen in het blok Nalopen van een hoofdagent, gescheiden door komma's. Leeg: /simplify en /code-review. Ook skills uit de repo, bijv. een eigen controle-skill.") {
+        FieldLabel(title: "Skills", caption: "Knoppen in het blok Nalopen van een hoofdagent, gescheiden door komma's. Leeg: /code-review. Ook skills uit de repo, bijv. een eigen controle-skill.") {
             TextField(ReviewSkills.defaults.joined(separator: ", "), text: $repo.reviewSkills)
                 .font(.system(.body, design: .monospaced))
                 .textFieldStyle(.roundedBorder)

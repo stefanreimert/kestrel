@@ -4,6 +4,9 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- *Nalopen* toont standaard alleen nog `/code-review`. `/simplify` staat onder *Meer skills…*; wil je hem weer
+  als knop, zet hem dan in de repo-instellingen bij *Skills*. Een repo die zelf skills koos, houdt die.
+
 ## [0.25.0] - Dev-server zonder instellingen
 
 - **Dev-server starten zonder instellingen.** Heeft een repo geen dev-servercommando, dan zoekt *Starten* het nu zelf

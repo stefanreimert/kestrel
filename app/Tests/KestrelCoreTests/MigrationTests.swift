@@ -121,7 +121,7 @@ import Testing
         #expect(try db.projects().map(\.color) == [.blue, .green])
         #expect(try db.repos().allSatisfy { $0.updateMethod == .merge })
         // `v15`: no skills chosen, so *Nalopen* shows the defaults.
-        #expect(try db.repos().allSatisfy { $0.reviewSkills.isEmpty && $0.reviewSkillNames == ["simplify", "code-review"] })
+        #expect(try db.repos().allSatisfy { $0.reviewSkills.isEmpty && $0.reviewSkillNames == ["code-review"] })
         #expect(try db.settings().maxParallel == 4)
     }
 
