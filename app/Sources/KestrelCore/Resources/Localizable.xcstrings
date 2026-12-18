@@ -1821,12 +1821,12 @@
         }
       }
     },
-    "Bijna vol. Laat de agent samenvatten (/compact) of begin fris; anders vat Claude Code het zelf samen." : {
+    "Bijna vol. Kies in het menu ⋯ van de agent Samenvatten of Fris verder met overdracht; anders vat Claude Code het zelf samen." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Almost full. Have the agent summarize (/compact) or start fresh; otherwise Claude Code summarizes it itself."
+            "value" : "Almost full. Choose Summarize or Continue fresh with handover in the agent's ⋯ menu; otherwise Claude Code summarizes by itself."
           }
         }
       }
@@ -1921,6 +1921,32 @@
         }
       }
     },
+    "Branch `%@`, afgesplitst van `%@`." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch `%1$@`, split off from `%2$@`."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch `%1$@`, afgesplitst van `%2$@`."
+          }
+        }
+      }
+    },
+    "Branch `%@`." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch `%@`."
+          }
+        }
+      }
+    },
     "Brengt niets mee" : {
       "localizations" : {
         "en" : {
@@ -2005,6 +2031,16 @@
         }
       }
     },
+    "Claude gaf een lege overdracht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude gave an empty handover."
+          }
+        }
+      }
+    },
     "Claude gaf geen antwoord." : {
       "localizations" : {
         "en" : {
@@ -2063,6 +2099,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit eerst je huidige werk."
+          }
+        }
+      }
+    },
+    "Commits boven de basis (%lld), de nieuwste eerst:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commits above the base (%lld), newest first:"
           }
         }
       }
@@ -2211,6 +2257,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De afbeelding is te groot (%1$lld MB); het maximum is %2$lld MB."
+          }
+        }
+      }
+    },
+    "De agent is gepauzeerd. Hervat hem eerst, of kies Leeg beginnen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent is paused. Let it go on first, or choose Start empty."
           }
         }
       }
@@ -2441,6 +2497,16 @@
         }
       }
     },
+    "De wijzigingen van de vorige sessie staan al in de worktree. Bekijk ze met git status en git diff voordat je verdergaat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The changes of the previous session are already in the worktree. Look at them with git status and git diff before you go on."
+          }
+        }
+      }
+    },
     "De worktree heeft niet-gecommitte wijzigingen. Bijwerken kan pas als alles gecommit is." : {
       "localizations" : {
         "en" : {
@@ -2563,6 +2629,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze repo is al gekoppeld als %@."
+          }
+        }
+      }
+    },
+    "Deze sessie stopt. Een nieuwe sessie in dezelfde worktree gaat verder met alleen jouw overdracht: dit gesprek ziet ze niet. Schrijf de overdracht nu, in Markdown, met deze kopjes:\n\n## Doel\n## Wat af is\n## Wat nog moet\n## Keuzes en waarom\n## Wat niet werkte\n## Belangrijke bestanden\n## Testen\n\nWees concreet: noem bestanden, functies, commando's en foutmeldingen. Laat een kopje weg als er niets onder hoort. Antwoord alleen met de overdracht, zonder inleiding, en doe verder niets: geen tools en geen wijzigingen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session stops. A new session in the same worktree goes on with only your handover: it does not see this conversation. Write the handover now, in Markdown, with these headings:\n\n## Goal\n## What is done\n## What is left\n## Choices and why\n## What did not work\n## Key files\n## Testing\n\nBe concrete: name files, functions, commands and error messages. Leave out a heading when nothing belongs under it. Answer with the handover only, without an introduction, and do nothing else: no tools and no changes."
           }
         }
       }
@@ -2891,6 +2967,16 @@
         }
       }
     },
+    "Ga verder met wat onder Wat nog moet staat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go on with what is under What is left."
+          }
+        }
+      }
+    },
     "Gearchiveerd" : {
       "localizations" : {
         "en" : {
@@ -3013,6 +3099,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geen controles"
+          }
+        }
+      }
+    },
+    "Geen niet-gecommitte wijzigingen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No uncommitted changes."
           }
         }
       }
@@ -4159,6 +4255,16 @@
         }
       }
     },
+    "Kestrel: schrijf een overdracht voor een nieuwe sessie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel: write a handover for a new session."
+          }
+        }
+      }
+    },
     "Kies minstens één repo voor het project." : {
       "localizations" : {
         "en" : {
@@ -4453,6 +4559,16 @@
         }
       }
     },
+    "Niet-gecommitte wijzigingen:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uncommitted changes:"
+          }
+        }
+      }
+    },
     "Niets te committen" : {
       "localizations" : {
         "en" : {
@@ -4565,6 +4681,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New version of Kestrel"
+          }
+        }
+      }
+    },
+    "Nog geen commits boven de basis." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No commits above the base yet."
           }
         }
       }
@@ -4711,6 +4837,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open signals:"
+          }
+        }
+      }
+    },
+    "Open taken van de vorige sessie:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open tasks of the previous session:"
           }
         }
       }
@@ -4909,6 +5045,26 @@
         }
       }
     },
+    "Overdracht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handover"
+          }
+        }
+      }
+    },
+    "Overdracht van de vorige sessie in deze worktree:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handover from the previous session in this worktree:"
+          }
+        }
+      }
+    },
     "PR #%lld" : {
       "localizations" : {
         "en" : {
@@ -4993,6 +5149,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Projects"
+          }
+        }
+      }
+    },
+    "Pull request %@ staat open." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request %@ is open."
           }
         }
       }
@@ -5599,6 +5765,16 @@
         }
       }
     },
+    "Volgende stap" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next step"
+          }
+        }
+      }
+    },
     "Voor jou" : {
       "localizations" : {
         "en" : {
@@ -5699,6 +5875,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wacht op jou"
+          }
+        }
+      }
+    },
+    "Wat Kestrel weet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What Kestrel knows"
           }
         }
       }
@@ -6145,6 +6331,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "documentation"
+          }
+        }
+      }
+    },
+    "en nog %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "and %lld more"
           }
         }
       }
