@@ -7429,12 +7429,12 @@
         }
       }
     },
-    "Knoppen in het blok Nalopen van een hoofdagent, gescheiden door komma's. Leeg: /simplify en /code-review. Ook skills uit de repo, bijv. een eigen controle-skill." : {
+    "Knoppen in het blok Nalopen van een hoofdagent, gescheiden door komma's. Leeg: /code-review. Ook skills uit de repo, bijv. een eigen controle-skill." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buttons in the Review skills block of a main agent, separated by commas. Empty: /simplify and /code-review. Skills from the repo work too, e.g. a check skill of your own."
+            "value" : "Buttons in the Review skills block of a main agent, separated by commas. Empty: /code-review. Skills from the repo work too, e.g. a check skill of your own."
           }
         }
       }

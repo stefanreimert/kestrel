@@ -4,6 +4,9 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- *Nalopen* toont standaard alleen nog `/code-review`. `/simplify` staat onder *Meer skills…*; wil je hem weer
+  als knop, zet hem dan in de repo-instellingen bij *Skills*. Een repo die zelf skills koos, houdt die.
+
 ## [0.26.0] - Schone sessie
 
 - **Verder met minder context.** Het menu ⋯ van een agent heeft drie nieuwe keuzes. `/clear` en andere commando's

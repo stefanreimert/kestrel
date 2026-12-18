@@ -7,8 +7,8 @@ import Observation
 /// "`/code-review` in CLI 2.1.332"), and you choose to have them fixed. In memory only.
 @MainActor @Observable
 public final class ReviewSkills {
-    /// The skills a repo shows when it chose none.
-    public nonisolated static let defaults = ["simplify", "code-review"]
+    /// The skills a repo shows when it chose none. `/simplify` is left out for now; it stays under *Meer skills…*.
+    public nonisolated static let defaults = ["code-review"]
 
     /// How thorough `/code-review` is. Always passed: without it the skill takes the level you typed last.
     public enum Depth: String, CaseIterable, Sendable, Identifiable {
@@ -309,7 +309,7 @@ public final class ReviewSkills {
 }
 
 extension Repo {
-    /// The skills *Nalopen* shows for this repo: the ones chosen in its settings, else `/simplify` and `/code-review`.
+    /// The skills *Nalopen* shows for this repo: the ones chosen in its settings, else `/code-review`.
     public var reviewSkillNames: [String] {
         let chosen = Self.skillNames(reviewSkills)
         return chosen.isEmpty ? ReviewSkills.defaults : chosen

@@ -139,7 +139,7 @@ import Testing
 
         var repo = Repo(name: "demo", path: "/tmp/demo", remote: nil, defaultBranch: "main", worktreeRoot: "/tmp/wt",
                         portRangeStart: 3000, portRangeEnd: 3010)
-        #expect(repo.reviewSkillNames == ["simplify", "code-review"])
+        #expect(repo.reviewSkillNames == ["code-review"])
         repo.reviewSkills = "/code-review, rebuild  code-review"
         #expect(repo.reviewSkillNames == ["code-review", "rebuild"])
     }
