@@ -198,6 +198,7 @@ private struct UserMessageRow: View {
         case .you: .secondary
         case .mainAgent: .signalPurple
         case .kestrel: .signalBlue
+        case .handoff: .signalGreen
         }
     }
 }
@@ -628,7 +629,21 @@ private struct NoticeRow: View {
         case .blocked(let action, let reason):
             reason.map { String(localized: "Auto mode hield \(action) tegen: \($0). Claude gaat verder zonder.") }
                 ?? String(localized: "Auto mode hield \(action) tegen. Claude gaat verder zonder.")
+        case .compacted(let compaction):
+            Self.text(compaction)
         }
+    }
+
+    /// "Context samengevat: 21k → 6k tokens"; when Claude Code did it by itself, that it was full.
+    private static func text(_ compaction: Compaction) -> String {
+        let auto = compaction.trigger == "auto"
+        guard let before = compaction.before, let after = compaction.after else {
+            return auto ? String(localized: "De context was vol; Claude Code vatte het gesprek samen.")
+                : String(localized: "Context samengevat.")
+        }
+        let (from, to) = (Format.tokens(before), Format.tokens(after))
+        return auto ? String(localized: "De context was vol; Claude Code vatte het gesprek samen: \(from) → \(to) tokens.")
+            : String(localized: "Context samengevat: \(from) → \(to) tokens.")
     }
 
     private var color: Color {

@@ -114,6 +114,9 @@ public struct SessionLog: Sendable, Equatable {
             return [(.permission, ([localized("auto mode blokkeerde")] + parts.compactMap { $0 }).joined(separator: " · "), true)]
         case .system(let subtype):
             return [(.system, subtype.isEmpty ? "system" : subtype, false)]
+        case .compacted(let compaction):
+            let tokens = compaction.before.flatMap { before in compaction.after.map { "\(before) → \($0) tokens" } }
+            return [(.system, ["compact_boundary", compaction.trigger, tokens].compactMap { $0 }.joined(separator: " · "), false)]
         case .task(let task):
             let parts = ["task_\(task.kind.rawValue)", task.subagentType, task.description ?? task.summary.map { Self.short($0) },
                          task.status].compactMap { $0 }
