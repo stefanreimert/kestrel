@@ -1,14 +1,18 @@
 import Foundation
 
-/// Who wrote a message in an agent's conversation. To Claude every message is a user message; in Kestrel three
-/// parties send them: you, the agent's main agent (`send_to_agent`, and the assignment of `delegate`) and Kestrel
-/// itself (what happened at a main agent's agents). The sender is in the text, so the agent that gets the message can
-/// tell them apart too and it survives a rebuild from the transcript.
+/// Who wrote a message in an agent's conversation. To Claude every message is a user message; in Kestrel they come
+/// from you, the agent's main agent (`send_to_agent`, and the assignment of `delegate`), Kestrel itself (what happened
+/// at a main agent's agents, the request for a handover) and the handover of an earlier session (*Fris verder met
+/// overdracht*). The sender is in the text, so the agent that gets the message can tell them apart too and it survives
+/// a rebuild from the transcript.
 public enum MessageSender: Sendable, Equatable {
     case you
     /// The main agent, with its name when the message carries it.
     case mainAgent(String?)
     case kestrel
+    /// The first message of a session that goes on from an earlier one in the same worktree (Besluiten, *Schone
+    /// sessie*).
+    case handoff
 
     /// "Jij", "Hoofdagent Valuta", "Kestrel": the label above a message.
     public var displayName: String {
@@ -17,6 +21,7 @@ public enum MessageSender: Sendable, Equatable {
         case .mainAgent(let name?): localized("Hoofdagent \(name)")
         case .mainAgent(nil): localized("Hoofdagent")
         case .kestrel: "Kestrel"
+        case .handoff: localized("Overdracht")
         }
     }
 
@@ -36,6 +41,16 @@ public enum MessageSender: Sendable, Equatable {
         Localization.string("Kestrel: er is iets gebeurd bij jou of je agents.", language: language)
     }
 
+    /// The first line of Kestrel's request for a handover (`Handoffs.request`).
+    static func handoffRequestHeader(language: String = Localization.language) -> String {
+        Localization.string("Kestrel: schrijf een overdracht voor een nieuwe sessie.", language: language)
+    }
+
+    /// The first line of the first message of a session that goes on from an earlier one (`Handoffs.firstMessage`).
+    static func handoffHeader(language: String = Localization.language) -> String {
+        Localization.string("Overdracht van de vorige sessie in deze worktree:", language: language)
+    }
+
     /// Who sent `text`, and the text without the line that says so. Recognised in every supported language, so a
     /// transcript from before a language switch still shows the sender.
     public static func split(_ text: String) -> (sender: MessageSender, body: String) {
@@ -43,7 +58,10 @@ public enum MessageSender: Sendable, Equatable {
         let first = lines.first.map(String.init) ?? text
         let rest = lines.count > 1 ? String(lines[1]).trimmingCharacters(in: .newlines) : ""
         for language in Localization.supported {
-            if first == kestrelHeader(language: language) { return (.kestrel, rest) }
+            if first == kestrelHeader(language: language) || first == handoffRequestHeader(language: language) {
+                return (.kestrel, rest)
+            }
+            if first == handoffHeader(language: language) { return (.handoff, rest) }
             // The header with a placeholder for the name tells what stands before and after it.
             let parts = mainAgentHeader("\u{1}", language: language).components(separatedBy: "\u{1}")
             guard parts.count == 2, first.hasPrefix(parts[0]), first.hasSuffix(parts[1]),

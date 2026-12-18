@@ -7,6 +7,24 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - *Nalopen* toont standaard alleen nog `/code-review`. `/simplify` staat onder *Meer skills…*; wil je hem weer
   als knop, zet hem dan in de repo-instellingen bij *Skills*. Een repo die zelf skills koos, houdt die.
 
+## [0.26.0] - Schone sessie
+
+- **Verder met minder context.** Het menu ⋯ van een agent heeft drie nieuwe keuzes. `/clear` en andere commando's
+  van de terminal kun je in Kestrel niet typen; deze doen hetzelfde.
+- *Samenvatten* stuurt `/compact`. Claude Code vat het gesprek samen en de agent gaat verder in dezelfde sessie.
+- *Fris verder met overdracht…* laat de agent een overdracht schrijven: doel, wat af is, wat nog moet, keuzes, wat
+  niet werkte, belangrijke bestanden en hoe je test. Je leest en verandert die in een blad en vult de volgende stap
+  in. *Starten* geeft de agent een nieuwe sessie in dezelfde worktree, met de overdracht als eerste bericht. Kestrel
+  zet er zelf de branch, commits, niet-gecommitte bestanden, de PR en de open taken onder. Is de agent bezig, dan
+  schrijft hij de overdracht na deze beurt.
+- *Leeg beginnen* geeft de agent een nieuwe sessie zonder eerste bericht; jij typt wat hij moet doen.
+- Bij beide houdt de agent zijn naam, model en effort, en blijven de wijzigingen in de worktree staan. De oude sessie
+  gaat naar het archief en blijft te lezen onder *Sessies* van de worktree. *Fris beginnen* bij een pauze van
+  Toezicht houdt nu ook de effort.
+- **Samenvatten zichtbaar.** Na het samenvatten staat in het gesprek *Context samengevat* met de tokens ervoor en
+  erna. Dat gebeurt ook als Claude Code zelf samenvat omdat de context vol is. Na een herstart van Kestrel stond
+  de samenvatting van Claude Code als lang bericht van jou in het gesprek; nu staat daar dezelfde regel.
+
 ## [0.25.0] - Dev-server zonder instellingen
 
 - **Dev-server starten zonder instellingen.** Heeft een repo geen dev-servercommando, dan zoekt *Starten* het nu zelf

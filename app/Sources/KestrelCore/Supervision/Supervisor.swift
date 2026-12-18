@@ -181,8 +181,8 @@ public final class Supervisor {
               sessionId: id, worktreeId: session.worktreeId)
     }
 
-    /// *Fris beginnen*: a new session in the same worktree with the same work; the changes stay. The old session is
-    /// archived.
+    /// *Fris beginnen*: a new session in the same worktree with the same work (Besluiten, *Schone sessie*); the
+    /// changes stay. The old session is archived.
     @discardableResult
     public func freshStart(sessionId id: Int64, hint: String? = nil) throws -> Session? {
         guard let old = sessions.session(id) else { return nil }
@@ -191,8 +191,7 @@ public final class Supervisor {
         if let hint = hint?.trimmingCharacters(in: .whitespacesAndNewlines), !hint.isEmpty {
             prompt += "\n\n" + localized("Hint van de gebruiker: \(hint)")
         }
-        sessions.archive(id)
-        let fresh = try sessions.startSession(worktreeId: old.worktreeId, prompt: prompt, model: old.model)
+        guard let fresh = try sessions.startAfresh(id, prompt: prompt) else { return nil }
         detectors[id] = nil
         resolve("stuck:session:\(id)")
         raise(.resumed, .done, subject: "fresh:session:\(id)", title: localized("Fris begonnen: \(old.title)"),
@@ -212,7 +211,7 @@ public final class Supervisor {
         }
         guard let session = sessions.session(id) else { return }
         raise(.contextFull, .info, subject: subject, title: localized("Context \(usage.percentage)%: \(session.title)"),
-              text: localized("Bijna vol. Laat de agent samenvatten (/compact) of begin fris; anders vat Claude Code het zelf samen."),
+              text: localized("Bijna vol. Kies in het menu ⋯ van de agent Samenvatten of Fris verder met overdracht; anders vat Claude Code het zelf samen."),
               sessionId: id, worktreeId: session.worktreeId)
     }
 

@@ -3527,6 +3527,16 @@
         }
       }
     },
+    "Claude schrijft de overdracht…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude is writing the handover…"
+          }
+        }
+      }
+    },
     "Claude stelt de teksten voor op basis van de diff…" : {
       "localizations" : {
         "en" : {
@@ -3773,6 +3783,32 @@
         }
       }
     },
+    "Context samengevat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context summarized."
+          }
+        }
+      }
+    },
+    "Context samengevat: %@ → %@ tokens." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context samengevat: %1$@ → %2$@ tokens."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context summarized: %1$@ → %2$@ tokens."
+          }
+        }
+      }
+    },
     "Controleren" : {
       "localizations" : {
         "en" : {
@@ -3967,6 +4003,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The uncommitted files are lost. You cannot undo this."
+          }
+        }
+      }
+    },
+    "De context was vol; Claude Code vatte het gesprek samen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The context was full; Claude Code summarized the conversation."
+          }
+        }
+      }
+    },
+    "De context was vol; Claude Code vatte het gesprek samen: %@ → %@ tokens." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De context was vol; Claude Code vatte het gesprek samen: %1$@ → %2$@ tokens."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The context was full; Claude Code summarized the conversation: %1$@ → %2$@ tokens."
           }
         }
       }
@@ -4743,6 +4805,16 @@
         }
       }
     },
+    "Een nieuwe sessie in deze worktree begint met deze overdracht, zonder de rest van het gesprek. De wijzigingen blijven staan; de huidige sessie gaat naar het archief." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new session in this worktree starts with this handover, without the rest of the conversation. The changes stay; the current session goes to the archive."
+          }
+        }
+      }
+    },
     "Een nieuwe sessie in dezelfde worktree, met dezelfde opdracht; de wijzigingen blijven staan" : {
       "localizations" : {
         "en" : {
@@ -5267,6 +5339,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start Fresh"
+          }
+        }
+      }
+    },
+    "Fris verder met overdracht · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue fresh with handover · %@"
+          }
+        }
+      }
+    },
+    "Fris verder met overdracht…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue fresh with handover…"
           }
         }
       }
@@ -6925,6 +7017,16 @@
         }
       }
     },
+    "Kestrel zet er zelf branch, commits, niet-gecommitte bestanden, PR en open taken onder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel adds the branch, commits, uncommitted files, PR and open tasks below it itself."
+          }
+        }
+      }
+    },
     "Kestrel zoekt bij het opstarten en daarna elke 6 uur naar een nieuwe release." : {
       "localizations" : {
         "en" : {
@@ -7551,6 +7653,16 @@
         }
       }
     },
+    "Leeg beginnen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start empty"
+          }
+        }
+      }
+    },
     "Leeg bestand." : {
       "localizations" : {
         "en" : {
@@ -7563,6 +7675,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leeg bestand."
+          }
+        }
+      }
+    },
+    "Leeg: verder met wat nog moet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empty: go on with what is left"
           }
         }
       }
@@ -9821,6 +9943,16 @@
         }
       }
     },
+    "Overdracht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handover"
+          }
+        }
+      }
+    },
     "Overig" : {
       "localizations" : {
         "en" : {
@@ -10695,6 +10827,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Total"
+          }
+        }
+      }
+    },
+    "Samenvatten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summarize"
           }
         }
       }
@@ -12665,6 +12807,16 @@
         }
       }
     },
+    "Volgende stap" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next step"
+          }
+        }
+      }
+    },
     "Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch. Zelf besteden ze niet verder uit." : {
       "localizations" : {
         "en" : {
@@ -12907,6 +13059,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for you · %lld"
+          }
+        }
+      }
+    },
+    "Wacht tot Claude klaar is met deze beurt…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting until Claude finishes this turn…"
           }
         }
       }

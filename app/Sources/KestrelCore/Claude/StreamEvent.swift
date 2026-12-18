@@ -242,6 +242,27 @@ public struct PermissionDenial: Sendable, Equatable {
     }
 }
 
+/// A compaction of the conversation: how many tokens the context had before and after (NOTES, "Context en
+/// compacteren"). `trigger` is `manual` for `/compact`, `auto` when Claude Code did it by itself.
+public struct Compaction: Sendable, Equatable {
+    public var trigger: String?
+    public var before: Int?
+    public var after: Int?
+
+    public init(trigger: String? = nil, before: Int? = nil, after: Int? = nil) {
+        self.trigger = trigger
+        self.before = before
+        self.after = after
+    }
+
+    /// From `compact_metadata` in stream-json (snake case) or `compactMetadata` in the transcript (camel case).
+    init(metadata: JSONValue?) {
+        self.init(trigger: metadata?["trigger"]?.string,
+                  before: (metadata?["pre_tokens"] ?? metadata?["preTokens"])?.int,
+                  after: (metadata?["post_tokens"] ?? metadata?["postTokens"])?.int)
+    }
+}
+
 /// One line of `claude --output-format stream-json`, read tolerantly: unknown types and fields are kept as
 /// `.unknown` / ignored, never an error.
 public enum StreamEvent: Sendable, Equatable {
@@ -254,7 +275,9 @@ public enum StreamEvent: Sendable, Equatable {
     case task(TaskEvent)
     /// Auto mode's classifier blocked a tool call (`system/permission_denied`); Claude got `message` as its result.
     case permissionDenied(PermissionDenial)
-    /// Any other `system` subtype (hooks, thinking tokens, tasks, compaction…).
+    /// Claude Code summarized the conversation (`system/compact_boundary`), by `/compact` or by itself.
+    case compacted(Compaction)
+    /// Any other `system` subtype (hooks, thinking tokens, tasks…).
     case system(subtype: String)
     /// `messageId` is the API message: the CLI sends one event per content block, each with the same usage.
     case assistant(blocks: [ContentBlock], usage: TokenUsage?, parentToolUseId: String?, model: String?, messageId: String?)
@@ -337,6 +360,8 @@ public enum StreamEvent: Sendable, Equatable {
                 slashCommands: (json["slash_commands"]?.array ?? []).compactMap(\.string)))
         case "status":
             return .systemStatus(permissionMode: json["permissionMode"]?.string, status: json["status"]?.string)
+        case "compact_boundary":
+            return .compacted(Compaction(metadata: json["compact_metadata"]))
         case "api_retry":
             let error = json["error"]?.string ?? json["error"]?["type"]?.string ?? json["error_status"].map { $0.compactText }
             return .apiRetry(attempt: json["attempt"]?.int, maxRetries: json["max_retries"]?.int,

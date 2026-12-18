@@ -351,16 +351,17 @@ public final class SessionManager {
 
     /// Creates a session with `prompt` as its first message, in auto mode like every agent (spec, *Toestemming*). It
     /// starts at once when a slot is free (or `waitForSlot` is false), otherwise it waits in the queue. With
-    /// `projectId` it is that project's chat, in the default mode (Besluiten, *Projectchat*).
+    /// `projectId` it is that project's chat, in the default mode (Besluiten, *Projectchat*). Without `title` the
+    /// first line of the prompt is the title.
     @discardableResult
     public func startSession(
         worktreeId: Int64, prompt: String, images: [PromptImage] = [], model: ModelChoice, effort: EffortLevel? = nil,
-        waitForSlot: Bool = true, held: Bool = false, projectId: Int64? = nil
+        waitForSlot: Bool = true, held: Bool = false, projectId: Int64? = nil, title: String? = nil
     ) throws -> Session {
         let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         let now = Date()
         var session = Session(
-            worktreeId: worktreeId, title: Session.title(for: text), model: model, effort: effort,
+            worktreeId: worktreeId, title: title ?? Session.title(for: text), model: model, effort: effort,
             permissionMode: projectId == nil ? .standard : .default, status: .queued, startedAt: now,
             pendingMessage: text.isEmpty ? nil : text, queuedAt: now)
         session.projectId = projectId
@@ -757,6 +758,25 @@ public final class SessionManager {
         }
         pump()
     }
+
+    /// *Leeg beginnen*, *Fris verder met overdracht* and Toezicht's *Fris beginnen* (Besluiten, *Schone sessie*): the
+    /// session is archived and a new one starts in the same worktree, with a new Claude session, the same title, model
+    /// and effort, and `prompt` as its first message. Without a prompt it waits for yours. The changes in the worktree
+    /// stay. Nil for a session that is gone or a project chat, which has *Nieuw gesprek*.
+    @discardableResult
+    public func startAfresh(_ id: Int64, prompt: String = "") throws -> Session? {
+        guard let old = session(id), !old.isProjectChat else { return nil }
+        archive(id)
+        return try startSession(worktreeId: old.worktreeId, prompt: prompt, model: old.model, effort: old.effort,
+                                title: old.title)
+    }
+
+    /// *Samenvatten*: `/compact` as a message (NOTES, "Context en compacteren"); during a turn it waits for its end.
+    public func compact(_ id: Int64) {
+        send(Self.compactCommand, to: id)
+    }
+
+    public static let compactCommand = "/compact"
 
     public func setModel(_ model: ModelChoice, for id: Int64) {
         update(id) { $0.model = model }
@@ -1214,6 +1234,10 @@ public final class SessionManager {
         case .permissionDenied:
             // Auto mode blocked a call; Claude goes on. A notice in the chat, the event in Logs.
             runtime.conversation.apply(event)
+        case .compacted(let compaction):
+            // *Samenvatten* or Claude Code by itself: a notice in the chat, and the smaller context at once.
+            runtime.conversation.apply(event)
+            if let after = compaction.after { runtime.contextTokens = after }
         case .systemStatus(let mode, _):
             // Into plan mode (`EnterPlanMode`) and back to auto mode after a plan approval.
             if let mode = PermissionMode(cli: mode), let session = session(id),
