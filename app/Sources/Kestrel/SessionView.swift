@@ -138,21 +138,43 @@ struct SessionView: View {
         if let repo { UntrustedRepoBar(repo: repo).padding(.bottom, 6) }
         switch session.status {
         case .queued:
-            if let until = manager?.pausedUntil {
-                Banner(style: .info, text: "Abonnementslimiet bereikt. De wachtrij gaat verder om \(until.formatted(date: .omitted, time: .shortened)).")
-                    .padding(.bottom, 6)
-            } else {
-                Banner(style: .info, text: queueText)
-                    .padding(.bottom, 6)
-            }
+            queueBanner.padding(.bottom, 6)
         case .done:
             Banner(style: .info, text: liveWorktree == nil
                    ? "Gearchiveerd. De worktree is opgeruimd, dus deze agent kan niet verder; het gesprek blijft hier te lezen."
                    : "Gearchiveerd. Stuur een bericht om de agent te hervatten.")
                 .padding(.bottom, 6)
         default:
-            EmptyView()
+            if manager?.waitsForStart(id) == true {
+                Banner(style: .info, text: "Uit de wachtrij gehaald. Het eerste bericht is bewaard.") {
+                    Button("Starten") { manager?.startWaiting(id) }
+                }
+                .padding(.bottom, 6)
+            }
         }
+    }
+
+    /// Why the agent waits, and *Nu starten* to let it go anyway. At the limit itself nothing can start.
+    @ViewBuilder private var queueBanner: some View {
+        switch manager?.queueReason(id) {
+        case .limitReached(let until)?:
+            Banner(style: .info, text: "Abonnementslimiet bereikt. De wachtrij gaat verder om \(until.formatted(date: .omitted, time: .shortened)).")
+        case .hold(.fiveHour(let percent))?:
+            Banner(style: .info, text: "In de wachtrij: het 5-uurslimiet staat op \(percent)% of hoger, dus Toezicht start geen nieuwe agents.") {
+                startNowButton
+            }
+        case .hold(.week(let percent))?:
+            Banner(style: .info, text: "In de wachtrij: het weeklimiet staat op \(percent)% of hoger, dus Toezicht start niets.") {
+                startNowButton
+            }
+        default:
+            Banner(style: .info, text: queueText) { startNowButton }
+        }
+    }
+
+    private var startNowButton: some View {
+        Button("Nu starten") { manager?.startNow(id) }
+            .help("Start de agent nu, ook als alle plekken bezet zijn of Toezicht hem tegenhoudt")
     }
 
     private var queueText: String {

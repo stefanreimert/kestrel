@@ -236,6 +236,33 @@ actor FakeSupervisorRunner: SupervisorRunning {
         #expect(!supervisor.mayLaunch(own))
     }
 
+    /// A new session of an agent that ran before (*Fris verder met overdracht*) is no new agent: near the 5-hour limit
+    /// it starts, and the queue says why another one waits.
+    @Test func nearTheLimitAnAgentGoesOnAfterAHandover() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"), worktreeCount: 2)
+        let supervisor = Supervisor(database: h.database, sessions: h.manager)
+        h.manager.launchHold = { supervisor.hold(for: $0) }
+        let old = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku).id!
+        try await h.wait("first turn") { h.status(old) == .idle && h.manager.runtime(old)?.isWorking == false }
+        h.manager.rateLimit = RateLimitInfo(status: "allowed_warning", fiveHourUtilization: 0.96,
+                                            fiveHourResetsAt: Date().addingTimeInterval(3600))
+
+        let fresh = try #require(try h.manager.startAfresh(old, prompt: "Overdracht")?.id)
+        #expect(h.status(fresh) == .running)
+        let new = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku).id!
+        #expect(h.status(new) == .queued)
+        #expect(h.manager.queueReason(new) == .hold(.fiveHour(percent: 95)))
+
+        // Above the weekly limit nothing starts, and that is the reason it gives.
+        h.manager.rateLimit = RateLimitInfo(status: "allowed", fiveHourUtilization: 0.96, sevenDayUtilization: 0.93)
+        #expect(h.manager.queueReason(new) == .hold(.week(percent: 90)))
+        #expect(supervisor.hold(for: try #require(h.manager.session(fresh))) == .week(percent: 90))
+        // *Nu starten* is your call, past the hold.
+        h.manager.startNow(new)
+        #expect(h.status(new) == .running)
+        await h.manager.shutdown()
+    }
+
     /// At the limit agents wait for the reset and go on by themselves: nothing is paused for you to resume.
     @Test func atTheLimitAgentsWaitForTheReset() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"), maxParallel: 1, worktreeCount: 2)

@@ -6433,6 +6433,38 @@
         }
       }
     },
+    "In de wachtrij: het 5-uurslimiet staat op %lld%% of hoger, dus Toezicht start geen nieuwe agents." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the queue: the 5-hour limit is at %lld%% or higher, so Oversight starts no new agents."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In de wachtrij: het 5-uurslimiet staat op %lld%% of hoger, dus Toezicht start geen nieuwe agents."
+          }
+        }
+      }
+    },
+    "In de wachtrij: het weeklimiet staat op %lld%% of hoger, dus Toezicht start niets." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the queue: the weekly limit is at %lld%% or higher, so Oversight starts nothing."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In de wachtrij: het weeklimiet staat op %lld%% of hoger, dus Toezicht start niets."
+          }
+        }
+      }
+    },
     "Ingelogd bij Claude" : {
       "localizations" : {
         "en" : {
@@ -8995,6 +9027,22 @@
         }
       }
     },
+    "Nog te doen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To do"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog te doen"
+          }
+        }
+      }
+    },
     "Nooit per tool-call. Toestaan vanuit een melding kan alleen bij veilige commando's." : {
       "localizations" : {
         "en" : {
@@ -9087,6 +9135,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nu naar Claude sturen"
+          }
+        }
+      }
+    },
+    "Nu starten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start now"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu starten"
           }
         }
       }
@@ -11231,6 +11295,22 @@
         }
       }
     },
+    "Start de agent nu, ook als alle plekken bezet zijn of Toezicht hem tegenhoudt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start the agent now, even when every slot is taken or Oversight holds it back"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start de agent nu, ook als alle plekken bezet zijn of Toezicht hem tegenhoudt"
+          }
+        }
+      }
+    },
     "Start in een terminaltab van de worktree, met $PORT. Leeg: Claude zoekt het bij de eerste start en Kestrel vult het hier in." : {
       "localizations" : {
         "en" : {
@@ -12213,6 +12293,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove from Kestrel…"
+          }
+        }
+      }
+    },
+    "Uit de wachtrij gehaald. Het eerste bericht is bewaard." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taken out of the queue. The first message is kept."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit de wachtrij gehaald. Het eerste bericht is bewaard."
           }
         }
       }

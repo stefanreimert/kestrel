@@ -500,13 +500,49 @@ final class SessionHarness {
         await h.manager.shutdown()
     }
 
-    @Test func stoppingAQueuedSessionThatNeverRanEndsIt() async throws {
+    /// Its first message is what it is for (a handover, say): it stays, and *Starten* sends it after all.
+    @Test func stoppingAQueuedSessionThatNeverRanKeepsItsFirstMessage() async throws {
         let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)
-        _ = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku)
+        let first = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku).id!
         let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku).id!
+        #expect(h.manager.queueReason(waiting) == .slots)
+        #expect(!h.manager.waitsForStart(waiting))
         h.manager.stop(waiting)
-        #expect(h.status(waiting) == .done)
+        #expect(h.status(waiting) == .idle)
         #expect(h.manager.queue.isEmpty)
+        #expect(h.manager.queueReason(waiting) == nil)
+        #expect(h.manager.session(waiting)?.pendingMessage == "twee")
+        #expect(h.manager.waitsForStart(waiting))
+
+        try await h.wait("first done") { h.status(first) == .idle && h.manager.runtime(first)?.isWorking == false }
+        h.manager.startWaiting(waiting)
+        try await h.wait("started") { h.manager.session(waiting)?.cliStarted == true }
+        #expect(h.sentLines.contains { $0.contains("twee") })
+        #expect(!h.manager.waitsForStart(waiting))
+        await h.manager.shutdown()
+    }
+
+    /// *Nu starten* goes past the slots.
+    @Test func startNowTakesAQueuedSessionPastTheSlots() async throws {
+        let h = try await SessionHarness(fixture: basic, environment: ["FAKE_CLAUDE_DELAY": "0.3"], maxParallel: 1,
+                                         worktreeCount: 2)
+        let first = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku).id!
+        let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku).id!
+        #expect(h.status(first) == .running && h.status(waiting) == .queued)
+        h.manager.startNow(waiting)
+        #expect(h.status(waiting) == .running)
+        try await h.wait("second process") { h.launches.count == 2 }
+
+        // Not at the limit itself: Claude Code would refuse the turn.
+        let third = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "drie", model: .haiku).id!
+        h.manager.pausedUntil = Date().addingTimeInterval(3600)
+        h.manager.startNow(third)
+        #expect(h.status(third) == .queued)
+        guard case .limitReached? = h.manager.queueReason(third) else {
+            Issue.record("expected the limit as the reason")
+            return
+        }
+        h.manager.pausedUntil = nil
         await h.manager.shutdown()
     }
 
@@ -630,7 +666,8 @@ final class SessionHarness {
         """
         #expect(MarkdownBlock.parse(text) == [
             .heading(level: 1, text: "Plan"),
-            .paragraph("Eerst **dit**, dan\n• een\n• twee"),
+            .paragraph("Eerst **dit**, dan"),
+            .list([MarkdownListItem(text: "een"), MarkdownListItem(text: "twee")]),
             .code(language: "swift", text: "let x = 1\n\nprint(x)"),
             .rule,
             .paragraph("Klaar."),
@@ -638,6 +675,114 @@ final class SessionHarness {
         #expect(MarkdownBlock.parse("```\nhalf") == [.code(language: nil, text: "half")])
         #expect(MarkdownBlock.parse("#geen kop") == [.paragraph("#geen kop")])
         #expect(MarkdownBlock.parse("") == [])
+    }
+
+    @Test func tables() {
+        // As Claude writes one: text right above it, a row too short and one too long.
+        let text = """
+        Stand om 19:36:
+        | Run | Geslaagd | Mislukt |
+        |---|:-:|--:|
+        | 1 | **201** | 0 |
+        | 2 | 176 |
+        | 0 | `a || b` | nog \\| bezig<br>even wachten | extra |
+
+        Klaar.
+        """
+        #expect(MarkdownBlock.parse(text) == [
+            .paragraph("Stand om 19:36:"),
+            .table(MarkdownTable(alignments: [.leading, .center, .trailing, .leading], header: ["Run", "Geslaagd", "Mislukt", ""], rows: [
+                ["1", "**201**", "0", ""],
+                ["2", "176", "", ""],
+                ["0", "`a || b`", "nog | bezig\neven wachten", "extra"],
+            ])),
+            .paragraph("Klaar."),
+        ])
+        // Without the outer pipes, with an empty cell, and ended by a line without a pipe.
+        #expect(MarkdownBlock.parse("a | b\n--- | ---\n1 |\nverder") == [
+            .table(MarkdownTable(alignments: [.leading, .leading], header: ["a", "b"], rows: [["1", ""]])),
+            .paragraph("verder"),
+        ])
+        #expect(MarkdownBlock.parse("| a | | c |\n|-|-|-|") == [
+            .table(MarkdownTable(alignments: [.leading, .leading, .leading], header: ["a", "", "c"], rows: [])),
+        ])
+        // Not tables: no line under the header (yet), a pipe in text, a rule.
+        #expect(MarkdownBlock.parse("| a | b |") == [.paragraph("| a | b |")])
+        #expect(MarkdownBlock.parse("ls | wc\nklaar") == [.paragraph("ls | wc\nklaar")])
+        #expect(MarkdownBlock.parse("tekst\n---\nmeer") == [.paragraph("tekst"), .rule, .paragraph("meer")])
+        #expect(MarkdownBlock.parse("```\n| a |\n|---|\n```") == [.code(language: nil, text: "| a |\n|---|")])
+    }
+
+    @Test func tableColumns() {
+        func widths(_ natural: [Double], in width: Double) -> [Double] {
+            MarkdownTable.columnWidths(natural: natural, minimum: 90, width: width)
+        }
+        #expect(widths([50, 100, 200], in: 400) == [50, 100, 200])
+        #expect(widths([50, 100, 200], in: 350) == [50, 100, 200])
+        // The narrow one keeps its width, the wide ones share the rest.
+        #expect(widths([300, 900, 50], in: 450) == [200, 200, 50])
+        #expect(widths([150, 900, 50], in: 450) == [150, 250, 50])
+        // Too narrow for all: the least that can be read, also when asked again with that width.
+        #expect(widths([300, 900, 50], in: 100) == [90, 90, 50])
+        #expect(widths([300, 900, 50], in: 230) == [90, 90, 50])
+        #expect(widths([], in: 100) == [])
+    }
+
+    @Test func lists() {
+        let text = """
+        1. Eerst
+          - onder één
+            met meer tekst
+            - dieper
+        2. Dan
+
+           nog een alinea
+
+        10) Laatst
+        - [x] klaar
+        - [ ] open
+        Daarna
+        """
+        #expect(MarkdownBlock.parse(text) == [
+            .list([
+                MarkdownListItem(marker: .number("1."), text: "Eerst"),
+                MarkdownListItem(level: 1, text: "onder één\nmet meer tekst"),
+                MarkdownListItem(level: 2, text: "dieper"),
+                MarkdownListItem(marker: .number("2."), text: "Dan\n\nnog een alinea"),
+                MarkdownListItem(marker: .number("10)"), text: "Laatst"),
+                MarkdownListItem(marker: .task(done: true), text: "klaar"),
+                MarkdownListItem(marker: .task(done: false), text: "open"),
+            ]),
+            .paragraph("Daarna"),
+        ])
+        // A code block or a table in a list interrupts it; the numbers go on.
+        #expect(MarkdownBlock.parse("1. a\n   ```sh\n   ls\n     -l\n   ```\n2. b\n   | x | y |\n   |---|---|") == [
+            .list([MarkdownListItem(marker: .number("1."), text: "a")]),
+            .code(language: "sh", text: "ls\n  -l"),
+            .list([MarkdownListItem(marker: .number("2."), text: "b")]),
+            .table(MarkdownTable(alignments: [.leading, .leading], header: ["x", "y"], rows: [])),
+        ])
+        // After a blank line another kind of mark is another list, on the first level only.
+        #expect(MarkdownBlock.parse("- a\n\n  1. b\n\n1. c") == [
+            .list([MarkdownListItem(text: "a"), MarkdownListItem(level: 1, marker: .number("1."), text: "b")]),
+            .list([MarkdownListItem(marker: .number("1."), text: "c")]),
+        ])
+        // Not lists.
+        #expect(MarkdownBlock.parse("**vet** en -5\n-x\n3.5 uur") == [.paragraph("**vet** en -5\n-x\n3.5 uur")])
+    }
+
+    @Test func quotesAndFences() {
+        #expect(MarkdownBlock.parse("> een\n>\n> - twee\nna") == [
+            .quote([.paragraph("een"), .list([MarkdownListItem(text: "twee")])]),
+            .paragraph("na"),
+        ])
+        #expect(MarkdownBlock.parse(">= 5 stuks") == [.paragraph(">= 5 stuks")])
+        // Any depth is read without trouble, and the text stays.
+        let deep = String(repeating: ">", count: 20_000) + " x"
+        #expect(!MarkdownBlock.parse(deep).isEmpty)
+        // A longer fence holds a shorter one; code on one line with three backticks is inline.
+        #expect(MarkdownBlock.parse("````md\n```\nx\n```\n````") == [.code(language: "md", text: "```\nx\n```")])
+        #expect(MarkdownBlock.parse("```ls```\nna") == [.paragraph("```ls```\nna")])
     }
 
     @Test func branchSuggestion() {
