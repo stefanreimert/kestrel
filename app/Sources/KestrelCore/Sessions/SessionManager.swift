@@ -159,8 +159,8 @@ public final class SessionManager {
     public var onEvent: ((Int64, StreamEvent) -> Void)?
     /// `get_context_usage` answered after a turn.
     public var onContextUsage: ((Int64, ContextUsage) -> Void)?
-    /// Whether a queued session may start now; Toezicht holds new agents back near the limit.
-    public var mayLaunch: ((Session) -> Bool)?
+    /// Why a queued session may not start now, if anything: Toezicht holds agents back near the limit.
+    public var launchHold: ((Session) -> LaunchHold?)?
     /// The queue waits until this moment because the limit was reached.
     public internal(set) var pausedUntil: Date?
     /// Last error that did not belong to one session (e.g. the database).
@@ -226,6 +226,12 @@ public final class SessionManager {
         sessions(worktreeId: worktreeId).contains { session in
             session.status.isActive || (session.id.flatMap { runtimes[$0]?.isWorking } ?? false)
         }
+    }
+
+    /// Whether the session goes on with an agent that ran before: another session in its worktree reached Claude Code
+    /// (*Fris verder met overdracht*, *Leeg beginnen*). It is no new agent.
+    public func continuesAgent(_ session: Session) -> Bool {
+        sessions.contains { $0.worktreeId == session.worktreeId && $0.id != session.id && $0.cliStarted }
     }
 
     /// The session that may write in this worktree, if any.
@@ -714,7 +720,8 @@ public final class SessionManager {
         }
     }
 
-    /// Stops the process with SIGINT. A queued session leaves the queue.
+    /// Stops the process with SIGINT. A queued session leaves the queue; one that never ran keeps its first message,
+    /// which is what it is for (a handover, say), and starts with it at *Starten* or your next message.
     public func stop(_ id: Int64) {
         guard let session = session(id) else { return }
         if let runtime = runtimes[id], let process = runtime.process {
@@ -725,17 +732,14 @@ public final class SessionManager {
             return
         }
         guard session.status == .queued else { return }
-        discardPendingImages(id)
+        if session.cliStarted { discardPendingImages(id) }
         update(id) { s in
-            s.pendingMessage = nil
-            s.resumeTurn = false
-            s.queuedAt = nil
             if s.cliStarted {
-                s.status = .idle
-            } else {
-                s.status = .done
-                s.endedAt = Date()
+                s.pendingMessage = nil
+                s.resumeTurn = false
             }
+            s.queuedAt = nil
+            s.status = .idle
         }
         Task { await refreshReview(id) }
     }
@@ -989,10 +993,44 @@ public final class SessionManager {
             }
             guard active < limit else { continue }
             // Near the subscription limit Toezicht holds new agents back (Gebruik › Bij het limiet).
-            if let mayLaunch, !mayLaunch(session) { continue }
+            if launchHold?(session) != nil { continue }
             launch(id)
             active += 1
         }
+    }
+
+    /// Why a queued session has not started; nil for a session that is not in the queue.
+    public func queueReason(_ id: Int64) -> QueueReason? {
+        guard let session = session(id), session.status == .queued else { return nil }
+        if let until = pausedUntil, until > Date() { return .limitReached(until: until) }
+        if !session.isProjectChat, let hold = launchHold?(session) { return .hold(hold) }
+        return .slots
+    }
+
+    /// *Nu starten*: a queued session starts at once, past the slots and Toezicht's hold. Not while the subscription
+    /// limit itself is reached: Claude Code would refuse the turn.
+    public func startNow(_ id: Int64) {
+        guard let session = session(id), session.status == .queued, runtimes[id]?.process == nil, !held.contains(id),
+              pausedUntil.map({ $0 <= Date() }) ?? true else { return }
+        launch(id)
+    }
+
+    /// Whether the session was taken out of the queue before Claude Code had it, with its first message kept (`stop`).
+    public func waitsForStart(_ id: Int64) -> Bool {
+        guard let session = session(id), !session.cliStarted, session.pendingMessage != nil, session.pause == nil,
+              runtimes[id]?.process == nil else { return false }
+        return session.status != .queued && session.status != .done && !session.status.isActive
+    }
+
+    /// *Starten* at a session that was taken out of the queue: it takes a place in the queue again.
+    public func startWaiting(_ id: Int64) {
+        guard waitsForStart(id) else { return }
+        update(id) { s in
+            s.status = .queued
+            s.queuedAt = Date()
+            s.lastError = nil
+        }
+        pump()
     }
 
     private func pause(until date: Date?) {

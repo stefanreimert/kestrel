@@ -147,7 +147,9 @@ public final class Handoffs {
     func facts(worktreeId: Int64, sessionId: Int64) async -> Facts? {
         guard let worktree = try? database.worktree(id: worktreeId) else { return nil }
         let base = worktree.baseBranch.isEmpty ? nil : worktree.baseBranch
-        var facts = Facts(branch: worktree.branch, base: base)
+        // From git, not from what Kestrel stored when it made the worktree: the agent may have switched branches.
+        let branch = (try? await git.currentBranch(worktree.url)) ?? nil
+        var facts = Facts(branch: branch ?? worktree.branch, base: base)
         if let base {
             facts.commits = (try? await git.commitSubjects(since: base, in: worktree.url, limit: Self.listLimit)) ?? []
             facts.commitCount = (try? await git.commitCount(from: base, to: "HEAD", in: worktree.url)) ?? nil

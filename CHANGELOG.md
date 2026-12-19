@@ -4,6 +4,16 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Fris verder bij het limiet.** Na *Fris verder met overdracht* of *Leeg beginnen* bleef de nieuwe sessie in de
+  wachtrij staan zodra het 5-uurslimiet bijna op was, terwijl de oude sessie gewoon door had gemogen. Een nieuwe
+  sessie van een agent die al liep, telt niet meer als nieuwe agent.
+- **De wachtrij zegt waarom.** De balk van een wachtende agent noemt nu de echte reden: alle plekken bezet, het
+  5-uurslimiet of het weeklimiet. Met *Nu starten* laat je hem toch gaan. Is het abonnementslimiet zelf bereikt,
+  dan kan dat niet.
+- **Uit de wachtrij zonder je bericht te verliezen.** *Stop* bij een agent die nog niet gestart was, archiveerde hem
+  en gooide zijn eerste bericht weg, ook een overdracht. Nu blijft het bericht bewaard en start *Starten* hem alsnog.
+- De overdracht noemt de branch die in de worktree is uitgecheckt, niet de branch waarmee de worktree ooit is gemaakt.
+
 ## [0.26.1] - Nalopen zonder /simplify
 
 - *Nalopen* toont standaard alleen nog `/code-review`. `/simplify` staat onder *Meer skills…*; wil je hem weer
