@@ -602,6 +602,8 @@ struct CodeBox: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+            // In the conversation the background is the same.
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
         }
     }
 }
@@ -743,41 +745,6 @@ private struct BackgroundRow: View {
             }
         }
         .foregroundStyle(.secondary)
-    }
-}
-
-/// Claude's markdown: paragraphs and lists with inline styling, headings and code blocks.
-struct MarkdownText: View {
-    var text: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(MarkdownBlock.parse(text).enumerated()), id: \.offset) { _, block in
-                switch block {
-                case .paragraph(let paragraph):
-                    Text(Self.inline(paragraph))
-                        .fixedSize(horizontal: false, vertical: true)
-                case .heading(let level, let heading):
-                    Text(Self.inline(heading))
-                        .font(level <= 2 ? .title3.weight(.semibold) : .headline)
-                        .padding(.top, 2)
-                case .code(_, let code):
-                    CodeBox(text: code)
-                case .rule:
-                    Divider()
-                }
-            }
-        }
-        .textSelection(.enabled)
-    }
-
-    /// Inline markdown, with `code` in colour as the CLI shows it.
-    static func inline(_ text: String) -> AttributedString {
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        var string = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
-        let code = string.runs.filter { $0.inlinePresentationIntent?.contains(.code) == true }.map(\.range)
-        for range in code { string[range].foregroundColor = Color.signalPurple }
-        return string
     }
 }
 

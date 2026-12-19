@@ -9081,6 +9081,22 @@
         }
       }
     },
+    "Nog te doen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To do"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog te doen"
+          }
+        }
+      }
+    },
     "Nooit per tool-call. Toestaan vanuit een melding kan alleen bij veilige commando's." : {
       "localizations" : {
         "en" : {
