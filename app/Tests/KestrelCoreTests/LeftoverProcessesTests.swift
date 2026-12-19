@@ -117,7 +117,8 @@ import Testing
             """)
     }
 
-    /// … and hides that of this one, so only its place under `claude` tells whose it is.
+    /// … and hides that of this one, so only its place under `claude` tells whose it is. Not on a Mac without System
+    /// Integrity Protection, such as a CI runner: there it shows every environment.
     private func childServer(_ h: SessionHarness) throws -> URL {
         let file = h.dir.url.appendingPathComponent("child.pid").path
         return try program("child", in: h, """
@@ -196,10 +197,11 @@ import Testing
             h.restart()
             h.manager.reload()
         }
+        // Another run of the app knows only the marker, not what was under `claude`.
+        let stays = try afterRestart && !#require(LeftoverProcesses.launch(of: child)).showsEnvironment
         await h.manager.shutdown()
         #expect(!runs(detached))
-        // Another run of the app knows only the marker, not what was under `claude`.
-        #expect(runs(child) == afterRestart)
-        if afterRestart { kill(child, SIGKILL) }
+        #expect(runs(child) == stays)
+        if stays { kill(child, SIGKILL) }
     }
 }
