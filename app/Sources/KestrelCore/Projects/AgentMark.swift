@@ -1,15 +1,23 @@
 import Foundation
 
-/// Something that stands out at an agent: a git conflict the checks found, or what Toezicht saw. The tree shows a
-/// small mark on the agent's row and the agent's screen lists them, so you do not have to go to Toezicht or the
-/// worktree screen to find out.
+/// Something that stands out at an agent: how its branch stands against main, or what Toezicht saw. What Toezicht saw
+/// is a small mark on the agent's row in the tree; the project chat gets them all.
 public struct AgentMark: Sendable, Hashable, Identifiable {
     public enum Kind: String, Sendable {
-        /// The branch conflicts with the base branch or with another agent's work.
+        /// The branch conflicts with the base branch.
         case conflict
         /// The base branch moved on and changed files of this agent's work (information: updating is your choice).
         case baseMoved
-        case stuck, overlap, contextFull, quiet
+        case stuck, contextFull, quiet
+
+        /// Whether the tree shows it. How a branch stands against main is only in *Signalen* on the agent's screen
+        /// (Besluiten, *Conflicten alleen met main*).
+        public var showsInTree: Bool {
+            switch self {
+            case .conflict, .baseMoved: false
+            case .stuck, .contextFull, .quiet: true
+            }
+        }
     }
 
     public var kind: Kind
@@ -30,10 +38,8 @@ public struct AgentMark: Sendable, Hashable, Identifiable {
 public enum AgentMarks {
     /// The marks per worktree id: conflicts and a base branch that touches its work, from the checks (`signals`), and
     /// Toezicht's open signals (`supervision`). Orange ones first.
-    public static func marks(signals: [RepoSignals], supervision: [SignalRecord], worktrees: [Worktree],
+    public static func marks(signals: [RepoSignals], supervision: [SignalRecord],
                              sessions: [Session]) -> [Int64: [AgentMark]] {
-        let names = Dictionary(worktrees.compactMap { w in w.id.map { ($0, w.name.isEmpty ? w.branch : w.name) } },
-                               uniquingKeysWith: { a, _ in a })
         var marks: [Int64: [AgentMark]] = [:]
         for repo in signals {
             for worktree in repo.worktrees where !worktree.baseConflicts.isEmpty {
@@ -50,15 +56,6 @@ public enum AgentMarks {
                 marks[worktree.worktreeId, default: []].append(
                     AgentMark(kind: .baseMoved, tone: .info, text: localized("\(repo.baseName) raakt \(list)")))
             }
-            for pair in repo.overlaps where !pair.conflicts.isEmpty {
-                for id in [pair.first, pair.second] {
-                    guard let other = pair.other(than: id), let name = names[other] else { continue }
-                    let count = pair.conflicts.count
-                    let text = count == 1 ? localized("Botst met \(name) in 1 bestand")
-                        : localized("Botst met \(name) in \(count) bestanden")
-                    marks[id, default: []].append(AgentMark(kind: .conflict, tone: .warn, text: text))
-                }
-            }
         }
         let worktreeOfSession = Dictionary(sessions.compactMap { s in s.id.map { ($0, s.worktreeId) } },
                                            uniquingKeysWith: { a, _ in a })
@@ -66,13 +63,12 @@ public enum AgentMarks {
             let kind: AgentMark.Kind
             switch signal.kind {
             case .stuck: kind = .stuck
-            case .overlap: kind = .overlap
             case .contextFull: kind = .contextFull
             case .quiet: kind = .quiet
-            case .resumed: continue
+            case .overlap, .resumed: continue
             }
             let mark = AgentMark(kind: kind, tone: signal.tone == .warn ? .warn : .info, text: signal.title)
-            for id in targets(of: signal, worktreeOfSession: worktreeOfSession) {
+            if let id = target(of: signal, worktreeOfSession: worktreeOfSession) {
                 marks[id, default: []].append(mark)
             }
         }
@@ -89,18 +85,12 @@ public enum AgentMarks {
                                            uniquingKeysWith: { a, _ in a })
         return supervision.filter { signal in
             signal.isOpen && signal.kind != .resumed
-                && targets(of: signal, worktreeOfSession: worktreeOfSession).contains(worktreeId)
+                && target(of: signal, worktreeOfSession: worktreeOfSession) == worktreeId
         }
     }
 
-    /// The worktrees a signal of Toezicht is about. *Botsing tussen hoofdagents* is about two: its subject names both.
-    static func targets(of signal: SignalRecord, worktreeOfSession: [Int64: Int64]) -> [Int64] {
-        if signal.kind == .overlap, signal.subject.hasPrefix("conflict:") {
-            let ids = signal.subject.dropFirst("conflict:".count).split(separator: "-").compactMap { Int64($0) }
-            if !ids.isEmpty { return ids }
-        }
-        if let id = signal.worktreeId { return [id] }
-        if let session = signal.sessionId, let id = worktreeOfSession[session] { return [id] }
-        return []
+    /// The worktree a signal of Toezicht is about.
+    static func target(of signal: SignalRecord, worktreeOfSession: [Int64: Int64]) -> Int64? {
+        signal.worktreeId ?? signal.sessionId.flatMap { worktreeOfSession[$0] }
     }
 }

@@ -429,7 +429,7 @@ private struct TreeRowView: View {
                     if let choice = row.model {
                         ModelChip(model: choice)
                     }
-                    if let marks = row.node?.marks, !marks.isEmpty {
+                    if let marks = row.node?.marks.filter(\.kind.showsInTree), !marks.isEmpty {
                         MarkGlyph(marks: marks)
                     }
                     if row.hasChildren {
@@ -617,7 +617,7 @@ struct StateDot: View {
     }
 }
 
-/// A small mark beside an agent's name when something stands out: a conflict, or what Toezicht saw. Orange when it
+/// A small mark beside an agent's name when Toezicht saw something. Orange when it
 /// needs you, blue for information; what it is shows on hover and in the agent's screen.
 struct MarkGlyph: View {
     var marks: [AgentMark]

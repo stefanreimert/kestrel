@@ -169,6 +169,15 @@ actor FakeSupervisorRunner: SupervisorRunning {
         await h.manager.shutdown()
     }
 
+    @Test func aCollisionFromAnOlderVersionIsNotShown() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        _ = try h.database.insert(SignalRecord(kind: .overlap, tone: .info, subject: "conflict:1-2", title: "Botsing: a en b", text: ""))
+        _ = try h.database.insert(SignalRecord(kind: .quiet, tone: .info, subject: "quiet:session:1:0", title: "Lang stil: a", text: ""))
+        let supervisor = Supervisor(database: h.database, sessions: h.manager)
+        supervisor.reload()
+        #expect(supervisor.signals.map(\.kind) == [.quiet])
+    }
+
     @Test func contextAndQuietSignals() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"), environment: ["FAKE_CLAUDE_DELAY": "0.4"])
         let supervisor = Supervisor(database: h.database, sessions: h.manager)

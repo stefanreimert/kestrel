@@ -78,10 +78,6 @@ private struct SupervisionSettingsView: View {
                 SettingRow(title: "Vastloper", detail: "Dezelfde fout vaker dan dit, zonder dat de code verandert: pauzeren.",
                            value: binding(\.stuckRepeats), range: 2...10, shown: "\(settings.stuckRepeats)×",
                            isOn: binding(\.reportStuck))
-                Toggle(isOn: binding(\.reportOverlap)) {
-                    Text("Botsing tussen hoofdagents")
-                    Text("Twee hoofdagents in dezelfde bestanden: melden, zodat jij kiest wie eerst gaat.")
-                }
                 SettingRow(title: "Context bijna vol",
                            detail: "Een agent wiens context bijna vol is, laten samenvatten of fris beginnen.",
                            value: binding(\.contextPercent), range: 50...99, step: 5, shown: "\(settings.contextPercent)%",

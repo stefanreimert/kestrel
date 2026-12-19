@@ -157,29 +157,16 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         center.add(UNNotificationRequest(identifier: "merged-\(info.number)-\(worktree.id ?? 0)", content: content, trigger: nil))
     }
 
-    /// A new conflict between worktrees or with the main branch: once per conflict (PLAN, besluit H).
-    func post(conflict key: ConflictKey, repo: Repo, signals: RepoSignals) {
+    /// A worktree that now conflicts with the main branch: once per conflict (PLAN, besluit H).
+    func post(conflict worktree: WorktreeSignals, repo: Repo) {
         guard let center, allows(.conflict) else { return }
         let content = UNMutableNotificationContent()
         content.title = String(localized: "\(repo.name): nieuw conflict")
-        let identifier: String
-        switch key {
-        case .base(let id):
-            let branch = signals.worktree(id)?.branch ?? "?"
-            let files = Self.fileList(signals.worktree(id)?.baseConflicts ?? [])
-            content.body = String(localized: "\(branch) botst met \(signals.base) in \(files).")
-            identifier = "conflict-base-\(id)"
-        case .pair(let a, let b):
-            let first = signals.worktree(a)?.branch ?? "?"
-            let second = signals.worktree(b)?.branch ?? "?"
-            let files = Self.fileList(signals.overlaps.first { $0.first == a && $0.second == b }?.conflicts ?? [])
-            content.body = String(localized: "\(first) botst met \(second) in \(files).")
-            identifier = "conflict-\(a)-\(b)"
-        }
+        content.body = String(localized: "\(worktree.branch) botst met \(repo.defaultBranch) in \(Self.fileList(worktree.baseConflicts)).")
         content.sound = sound
         content.categoryIdentifier = Category.plain
         content.userInfo = ["kind": "conflict"]
-        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+        center.add(UNNotificationRequest(identifier: "conflict-base-\(worktree.worktreeId)", content: content, trigger: nil))
     }
 
     /// A signal of Toezicht that needs you, such as a stuck agent (decision X).

@@ -121,38 +121,6 @@
         }
       }
     },
-    "%@ botst met %@ in %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ conflicts with %2$@ in %3$@."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ botst met %2$@ in %3$@."
-          }
-        }
-      }
-    },
-    "%@ en %@ werken in dezelfde bestanden (%@). Kies wie eerst gaat; de ander werkt daarna bij met main." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ and %2$@ work in the same files (%3$@). Choose who goes first; the other updates from main afterwards."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ en %@ werken in dezelfde bestanden (%@). Kies wie eerst gaat; de ander werkt daarna bij met main."
-          }
-        }
-      }
-    },
     "%@ en nog %lld" : {
       "localizations" : {
         "en" : {
@@ -1869,54 +1837,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blue"
-          }
-        }
-      }
-    },
-    "Botsing: %@ en %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collision: %1$@ and %2$@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Botsing: %@ en %@"
-          }
-        }
-      }
-    },
-    "Botst met %@ in %lld bestanden" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflicts with %1$@ in %2$lld files"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Botst met %1$@ in %2$lld bestanden"
-          }
-        }
-      }
-    },
-    "Botst met %@ in 1 bestand" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflicts with %@ in 1 file"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Botst met %@ in 1 bestand"
           }
         }
       }
@@ -3767,12 +3687,12 @@
         }
       }
     },
-    "Je bent Toezicht in Kestrel, een app die Claude Code-agents in git-worktrees laat werken, per project. Je doet zelf geen werk en hebt geen tools: alles wat je weet, staat in de berichten. Kestrel let zelf op vastlopers, overlap, volle context en stilte, en pauzeert waar nodig; jij legt uit, beantwoordt vragen van de gebruiker en schrijft het dagrapport. Bedragen zijn geschatte API-kosten (de gebruiker heeft een abonnement); noem ze altijd geschat. Antwoord kort en concreet, zonder opsmuk, in de taal van de vraag." : {
+    "Je bent Toezicht in Kestrel, een app die Claude Code-agents in git-worktrees laat werken, per project. Je doet zelf geen werk en hebt geen tools: alles wat je weet, staat in de berichten. Kestrel let zelf op vastlopers, volle context en stilte, en pauzeert waar nodig; jij legt uit, beantwoordt vragen van de gebruiker en schrijft het dagrapport. Bedragen zijn geschatte API-kosten (de gebruiker heeft een abonnement); noem ze altijd geschat. Antwoord kort en concreet, zonder opsmuk, in de taal van de vraag." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You are Oversight in Kestrel, an app that lets Claude Code agents work in git worktrees, per project. You do no work yourself and have no tools: everything you know is in the messages. Kestrel itself watches for stuck agents, overlap, full context, and silence, and pauses where needed; you explain, answer the user's questions, and write the daily report. Amounts are estimated API costs (the user has a subscription); always call them estimated. Answer briefly and concretely, without embellishment, in the language of the question."
+            "value" : "You are Oversight in Kestrel, an app that lets Claude Code agents work in git worktrees, per project. You do no work yourself and have no tools: everything you know is in the messages. Kestrel itself watches for stuck agents, full context, and silence, and pauses where needed; you explain, answer the user's questions, and write the daily report. Amounts are estimated API costs (the user has a subscription); always call them estimated. Answer briefly and concretely, without embellishment, in the language of the question."
           }
         }
       }
@@ -4611,18 +4531,12 @@
         }
       }
     },
-    "Nieuw conflict met main of tussen hoofdagents" : {
+    "Nieuw conflict met main" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New conflict with main or between main agents"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nieuw conflict met main of tussen hoofdagents"
+            "value" : "New conflict with main"
           }
         }
       }
@@ -6099,22 +6013,6 @@
         }
       }
     },
-    "agent %@ (%@)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "agent %1$@ (%2$@)"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "agent %1$@ (%2$@)"
-          }
-        }
-      }
-    },
     "agent van %@" : {
       "localizations" : {
         "en" : {
@@ -6779,16 +6677,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "jij"
-          }
-        }
-      }
-    },
-    "jouw branch (%@)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "your branch (%@)"
           }
         }
       }

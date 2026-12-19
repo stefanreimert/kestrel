@@ -1,7 +1,7 @@
 import Foundation
 
-/// Reads what git can see about a repo's worktrees, without tokens (PLAN, fase 5 task 2): changed files and overlap,
-/// conflicts with the base branch and between worktrees, and how far behind each one is.
+/// Reads what git can see about a repo's worktrees, without tokens (PLAN, fase 5 task 2): changed files,
+/// conflicts with the base branch, and how far behind each one is.
 ///
 /// Uncommitted work counts: each worktree is read through a snapshot commit of its working tree
 /// (`GitService.snapshot`), so the prediction is about the work as it is, not only what was committed. Nothing in
@@ -32,31 +32,14 @@ public struct SignalScanner: Sendable {
         let base = await baseRef(for: repo)
         let baseCommit = try? await git.commit(base, in: repo.url)
         var signals = RepoSignals(repoId: repo.id ?? -1, base: base, baseCommit: baseCommit, scannedAt: now)
-        var snapshots: [Int64: String] = [:]
         let watched = Self.watched(worktrees)
 
         for worktree in watched {
             guard let id = worktree.id else { continue }
             do {
-                let (result, snapshot) = try await read(worktree, base: base, repo: repo.url)
-                signals.worktrees.append(result)
-                snapshots[id] = snapshot
+                signals.worktrees.append(try await read(worktree, base: base, repo: repo.url))
             } catch {
                 signals.worktrees.append(WorktreeSignals(worktreeId: id, branch: worktree.branch, error: Self.message(error)))
-            }
-        }
-
-        // Pairs that change the same files, and whether their work conflicts there.
-        let readable = signals.worktrees.filter { snapshots[$0.worktreeId] != nil }
-        for (index, a) in readable.enumerated() {
-            for b in readable.dropFirst(index + 1) {
-                let shared = a.paths.intersection(b.paths)
-                guard !shared.isEmpty, let snapA = snapshots[a.worktreeId], let snapB = snapshots[b.worktreeId] else { continue }
-                // Conflicts elsewhere come from the base branch; those are reported per worktree.
-                let conflicts = (try? await git.mergeTree(base: snapA, branch: snapB, in: repo.url).conflictedFiles)?
-                    .filter(shared.contains) ?? []
-                signals.overlaps.append(WorktreeOverlap(first: a.worktreeId, second: b.worktreeId,
-                                                        files: shared.sorted(), conflicts: conflicts))
             }
         }
         return signals
@@ -64,7 +47,7 @@ public struct SignalScanner: Sendable {
 
     /// One worktree: its snapshot, changed files, how far behind and ahead it is, which of its files the base changed
     /// since, and whether merging the base would conflict.
-    private func read(_ worktree: Worktree, base: String, repo: URL) async throws -> (WorktreeSignals, String) {
+    private func read(_ worktree: Worktree, base: String, repo: URL) async throws -> WorktreeSignals {
         guard let head = try await git.commit("HEAD", in: worktree.url),
               let snapshot = try await git.snapshot(worktree.url) else {
             throw GitError(command: "rev-parse HEAD", message: localized("De worktree heeft nog geen commits."))
@@ -81,13 +64,12 @@ public struct SignalScanner: Sendable {
                 .filter(paths.contains).sorted()
             conflicts = try await git.mergeTree(base: base, branch: snapshot, in: repo).conflictedFiles
         }
-        let result = WorktreeSignals(
+        return WorktreeSignals(
             worktreeId: worktree.id ?? -1, branch: worktree.branch, files: files, hasUncommittedChanges: snapshot != head,
             behind: behind, ahead: ahead, baseTouches: Array(Set(touches)).sorted(), baseConflicts: conflicts)
-        return (result, snapshot)
     }
 
     static func message(_ error: Error) -> String {
-        (error as? LocalizedError)?.errorDescription ?? String(describing: error)
+        (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
     }
 }

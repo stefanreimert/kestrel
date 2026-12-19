@@ -226,8 +226,8 @@ struct WelcomeSheet: View {
                 .padding(.top, 8)
             card("Projecten", "Een project groepeert één of meer repo’s. Notities per map horen in een CLAUDE.md in die map; Claude leest die zelf.")
             card("Agents", "Het plusje achter een project opent een lege chat. Bij je eerste bericht krijgt de agent een eigen worktree, branch en dev-serverpoort. Hij start in auto mode.")
-            card("Uitbesteden", "Een agent kan werk uitbesteden aan agents in een eigen worktree. Hij voegt hun werk samen, let op main en botsingen, en maakt één PR.")
-            card("Toezicht en Voor jou", "Toezicht houdt alles in de gaten: vastlopers, botsingen en limieten. Wat op jou wacht, zoals vragen, plannen, fouten en reviews, staat in Voor jou.")
+            card("Uitbesteden", "Een agent kan werk uitbesteden aan agents in een eigen worktree. Hij voegt hun werk samen, let op main en maakt één PR.")
+            card("Toezicht en Voor jou", "Toezicht houdt alles in de gaten: vastlopers en limieten. Wat op jou wacht, zoals vragen, plannen, fouten en reviews, staat in Voor jou.")
         }
     }
 
