@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.27.0] - Leesbare antwoorden en vragen als kaart
+
 - **Tabellen in het gesprek.** Een tabel van Claude stond als losse tekst met streepjes in het gesprek. Nu is het een
   echte tabel: kolommen zo breed als hun tekst, lange tekst loopt door in de cel, en een tabel met te veel kolommen
   schuif je opzij. Dat geldt ook in plannen, in *Samenvatting van Claude* en bij *Nalopen*.
