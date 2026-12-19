@@ -60,27 +60,34 @@ struct CrashReportSheet: View {
         }
     }
 
-    /// Kestrel's own functions stand out; the rest is macOS.
+    /// One text, so you can select all of it. Kestrel's own functions stand out, with their file and line in front;
+    /// the others have the part of macOS they belong to there.
     private var stack: some View {
         ScrollView([.horizontal, .vertical]) {
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 3) {
-                ForEach(Array(report.frames.enumerated()), id: \.offset) { _, frame in
-                    GridRow {
-                        Text(verbatim: frame.image).foregroundStyle(.secondary)
-                        Text(verbatim: frame.symbol).fontWeight(frame.isOwn ? .semibold : .regular)
-                            .foregroundStyle(frame.isOwn ? .primary : .secondary)
-                        Text(verbatim: frame.location ?? "").foregroundStyle(.secondary)
-                    }
-                }
-            }
-            .font(.system(.caption, design: .monospaced))
-            .textSelection(.enabled)
-            .fixedSize()
-            .padding(10)
+            Text(stackText)
+                .font(.system(.caption, design: .monospaced))
+                .lineSpacing(3)
+                .textSelection(.enabled)
+                .fixedSize()
+                .padding(10)
         }
         .frame(minHeight: 120, idealHeight: 260)
         .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
+    }
+
+    private var stackText: AttributedString {
+        let places = report.frames.map { $0.isOwn ? $0.location ?? $0.image : $0.image }
+        let width = places.map(\.count).max() ?? 0
+        var text = AttributedString()
+        for (index, (frame, place)) in zip(report.frames, places).enumerated() {
+            var line = AttributedString(
+                (index > 0 ? "\n" : "") + place.padding(toLength: width + 2, withPad: " ", startingAt: 0) + frame.symbol)
+            line.foregroundColor = frame.isOwn ? .primary : .secondary
+            if frame.isOwn { line.inlinePresentationIntent = .stronglyEmphasized }
+            text += line
+        }
+        return text
     }
 
     @ViewBuilder private var actions: some View {

@@ -30,6 +30,10 @@ import Testing
         #expect(IssueRef.find(in: "Lees het bestand als UTF-8 en sorteer volgens ISO-8601") == nil)
         #expect(IssueRef.find(in: "Maak 2 knoppen") == nil)
         #expect(IssueRef.find(in: "kleur#48") == nil)
+        // Nor what a pasted log or stack says in a code block, closed or not.
+        #expect(IssueRef.find(in: "Dit ging mis:\n```\nclosure #1 in f()\n```\nLos het op") == nil)
+        #expect(IssueRef.find(in: "Dit ging mis:\n```\nclosure #1 in f()") == nil)
+        #expect(IssueRef.find(in: "```\nclosure #1 in f()\n```\nZie #48")?.text == "#48")
     }
 
     @Test func issueField() {

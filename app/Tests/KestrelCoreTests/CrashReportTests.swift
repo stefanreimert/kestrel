@@ -131,6 +131,9 @@ import Testing
         #expect(prompt.contains("tag v0.26.1"))
         #expect(prompt.contains("KestrelApp.swift:167"))
         #expect(try !Self.report("index-out-of-range").agentPrompt.contains("Melding:"))
+        // "closure #1 in …" on the stack is not issue 1.
+        #expect(try BranchName.conventional(from: "Crash oplossen", message: Self.report("index-out-of-range").agentPrompt)
+                == "fix/crash-oplossen")
     }
 
     @Test func findsTheRepoKestrelWasBuiltFrom() throws {
