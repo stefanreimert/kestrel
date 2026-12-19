@@ -41,7 +41,7 @@ struct ContentView: View {
         .sheet(item: $model.repoSettings) { RepoSettingsSheet(repo: $0) }
         .sheet(item: $model.trustReview) { TrustReviewSheet(request: $0) }
         .sheet(isPresented: $model.showClaudeSetup) { ClaudeSetupSheet() }
-        .sheet(isPresented: $model.showWelcome, onDismiss: { model.closeWelcome() }) { WelcomeSheet() }
+        .sheet(isPresented: $model.showWelcome, onDismiss: { model.welcomeDismissed() }) { WelcomeSheet() }
         .sheet(isPresented: $model.showNewProject) { NewProjectSheet() }
         .sheet(item: $model.fetchFromGitHub) { FetchFromGitHubSheet(request: $0) }
         .sheet(item: $model.crashSheet) { CrashReportSheet(report: $0) }

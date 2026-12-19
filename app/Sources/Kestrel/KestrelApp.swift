@@ -120,6 +120,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // When started as a bare binary (swift run) there is no bundle telling macOS this is a regular app.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(sheetOpens), name: NSWindow.willBeginSheetNotification, object: nil)
+    }
+
+    /// With a sheet open, AppKit refuses to quit before it even asks `applicationShouldTerminate`, unless the sheet
+    /// says otherwise. Kestrel's sheets all do: quitting closes them, as if you cancelled them. This covers every
+    /// sheet, alert and confirmation in every window; SwiftUI's `presentationPreventsAppTermination` needs macOS
+    /// 15.4 and has to be set on each of them.
+    @objc private func sheetOpens(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        // The sheet is not attached to its window yet.
+        DispatchQueue.main.async {
+            for sheet in window.sheets { sheet.preventsApplicationTerminationWhenModal = false }
+        }
     }
 
     /// *In de menubalk blijven na sluiten van het venster* (Instellingen › Algemeen).
@@ -132,6 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         // Also without a running agent: a session that stopped earlier can have left something running.
         guard let model else { return .terminateNow }
+        model.quitting = true
         let working = model.activeTurns
         if working > 0, !model.quitWithoutAsking, model.settings.preferences.quitWithAgents == .ask {
             let alert = NSAlert()
@@ -141,7 +156,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             alert.addButton(withTitle: String(localized: "Annuleer"))
             alert.showsSuppressionButton = true
             alert.suppressionButton?.title = String(localized: "Niet meer vragen")
-            guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+            guard alert.runModal() == .alertFirstButtonReturn else {
+                model.quitCancelled()
+                return .terminateCancel
+            }
             if alert.suppressionButton?.state == .on {
                 model.update { $0.preferences.quitWithAgents = .stopAndResume }
             }

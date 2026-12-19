@@ -39,6 +39,22 @@ extension AppModel {
         }
     }
 
+    /// The welcome sheet has gone: you closed it, or Kestrel quits. AppKit closes the sheets right before it asks
+    /// `applicationShouldTerminate`, so only after this turn of the main thread is it known which. Quitting doesn't
+    /// count as having seen the screen: it comes back at the next start.
+    func welcomeDismissed() {
+        Task {
+            if quitting { welcomeClosedByQuitting = true } else { closeWelcome() }
+        }
+    }
+
+    /// *Annuleer* when Kestrel asked whether to quit: the welcome screen AppKit closed for it opens again.
+    func quitCancelled() {
+        quitting = false
+        if welcomeClosedByQuitting { showWelcome = true }
+        welcomeClosedByQuitting = false
+    }
+
     // MARK: ⌘K
 
     /// ⌘K over what the app knows now.
