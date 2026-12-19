@@ -1340,16 +1340,6 @@
         }
       }
     },
-    "*Melden op GitHub…* opent een ingevuld issue in je browser, met alleen de versies, de soort fout en de functies. Het staat er pas als je het daar verstuurt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "*Report on GitHub…* opens a filled-in issue in your browser, with only the versions, the kind of error and the functions. It isn't posted until you submit it there."
-          }
-        }
-      }
-    },
     "+ Worktree" : {
       "localizations" : {
         "en" : {
@@ -3861,26 +3851,6 @@
         }
       }
     },
-    "Crash oplossen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fix crash"
-          }
-        }
-      }
-    },
-    "Crashrapporten" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crash reports"
-          }
-        }
-      }
-    },
     "Daarboven wacht een nieuwe agent tot er plek is. Hulpagents tellen niet mee." : {
       "localizations" : {
         "en" : {
@@ -5393,16 +5363,6 @@
         }
       }
     },
-    "Functies, de laatste bovenaan" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Functions, most recent first"
-          }
-        }
-      }
-    },
     "Gaat verder zonder iets te veranderen; wat intussen binnenkwam gaat mee" : {
       "localizations" : {
         "en" : {
@@ -6527,6 +6487,38 @@
         }
       }
     },
+    "In de wachtrij: het 5-uurslimiet staat op %lld%% of hoger, dus Toezicht start geen nieuwe agents." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the queue: the 5-hour limit is at %lld%% or higher, so Oversight starts no new agents."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In de wachtrij: het 5-uurslimiet staat op %lld%% of hoger, dus Toezicht start geen nieuwe agents."
+          }
+        }
+      }
+    },
+    "In de wachtrij: het weeklimiet staat op %lld%% of hoger, dus Toezicht start niets." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the queue: the weekly limit is at %lld%% or higher, so Oversight starts nothing."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In de wachtrij: het weeklimiet staat op %lld%% of hoger, dus Toezicht start niets."
+          }
+        }
+      }
+    },
     "Ingelogd bij Claude" : {
       "localizations" : {
         "en" : {
@@ -6919,16 +6911,6 @@
         }
       }
     },
-    "Kestrel is de vorige keer onverwacht gestopt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel quit unexpectedly last time."
-          }
-        }
-      }
-    },
     "Kestrel is een onafhankelijk project, niet van Anthropic." : {
       "localizations" : {
         "en" : {
@@ -6941,16 +6923,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel is een onafhankelijk project, niet van Anthropic."
-          }
-        }
-      }
-    },
-    "Kestrel is onverwacht gestopt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel quit unexpectedly"
           }
         }
       }
@@ -7639,16 +7611,6 @@
         }
       }
     },
-    "Laat een agent het oplossen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Have an agent fix it"
-          }
-        }
-      }
-    },
     "Laatst gecontroleerd: %@ %@" : {
       "localizations" : {
         "en" : {
@@ -8073,26 +8035,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notify at"
-          }
-        }
-      }
-    },
-    "Melden op GitHub…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Report on GitHub…"
-          }
-        }
-      }
-    },
-    "Melding" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Message"
           }
         }
       }
@@ -9231,6 +9173,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nu naar Claude sturen"
+          }
+        }
+      }
+    },
+    "Nu starten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start now"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu starten"
           }
         }
       }
@@ -11297,16 +11255,6 @@
         }
       }
     },
-    "Sluiten; het rapport blijft staan in Instellingen › Updates" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close; the report stays in Settings › Updates"
-          }
-        }
-      }
-    },
     "Soort" : {
       "localizations" : {
         "en" : {
@@ -11401,12 +11349,18 @@
         }
       }
     },
-    "Start een hoofdagent in %@ met dit rapport als eerste bericht" : {
+    "Start de agent nu, ook als alle plekken bezet zijn of Toezicht hem tegenhoudt" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Starts a main agent in %@ with this report as its first message"
+            "value" : "Start the agent now, even when every slot is taken or Oversight holds it back"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start de agent nu, ook als alle plekken bezet zijn of Toezicht hem tegenhoudt"
           }
         }
       }
@@ -11929,16 +11883,6 @@
         }
       }
     },
-    "Tijdstip" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time"
-          }
-        }
-      }
-    },
     "Titel" : {
       "localizations" : {
         "en" : {
@@ -12429,6 +12373,22 @@
         }
       }
     },
+    "Uit de wachtrij gehaald. Het eerste bericht is bewaard." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taken out of the queue. The first message is kept."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit de wachtrij gehaald. Het eerste bericht is bewaard."
+          }
+        }
+      }
+    },
     "Uit plugins" : {
       "localizations" : {
         "en" : {
@@ -12659,16 +12619,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Outdated: the branch changed since"
-          }
-        }
-      }
-    },
-    "Versie" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Version"
           }
         }
       }
@@ -16170,6 +16120,136 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "✻ Denkt na"
+          }
+        }
+      }
+    },
+    "*Melden op GitHub…* opent een ingevuld issue in je browser, met alleen de versies, de soort fout en de functies. Het staat er pas als je het daar verstuurt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "*Report on GitHub…* opens a filled-in issue in your browser, with only the versions, the kind of error and the functions. It isn't posted until you submit it there."
+          }
+        }
+      }
+    },
+    "Crash oplossen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix crash"
+          }
+        }
+      }
+    },
+    "Crashrapporten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crash reports"
+          }
+        }
+      }
+    },
+    "Functies, de laatste bovenaan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Functions, most recent first"
+          }
+        }
+      }
+    },
+    "Kestrel is de vorige keer onverwacht gestopt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel quit unexpectedly last time."
+          }
+        }
+      }
+    },
+    "Kestrel is onverwacht gestopt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel quit unexpectedly"
+          }
+        }
+      }
+    },
+    "Laat een agent het oplossen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have an agent fix it"
+          }
+        }
+      }
+    },
+    "Melden op GitHub…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report on GitHub…"
+          }
+        }
+      }
+    },
+    "Melding" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message"
+          }
+        }
+      }
+    },
+    "Sluiten; het rapport blijft staan in Instellingen › Updates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close; the report stays in Settings › Updates"
+          }
+        }
+      }
+    },
+    "Start een hoofdagent in %@ met dit rapport als eerste bericht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts a main agent in %@ with this report as its first message"
+          }
+        }
+      }
+    },
+    "Tijdstip" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time"
+          }
+        }
+      }
+    },
+    "Versie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
           }
         }
       }

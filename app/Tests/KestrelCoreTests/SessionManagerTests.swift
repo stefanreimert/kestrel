@@ -500,13 +500,49 @@ final class SessionHarness {
         await h.manager.shutdown()
     }
 
-    @Test func stoppingAQueuedSessionThatNeverRanEndsIt() async throws {
+    /// Its first message is what it is for (a handover, say): it stays, and *Starten* sends it after all.
+    @Test func stoppingAQueuedSessionThatNeverRanKeepsItsFirstMessage() async throws {
         let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)
-        _ = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku)
+        let first = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku).id!
         let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku).id!
+        #expect(h.manager.queueReason(waiting) == .slots)
+        #expect(!h.manager.waitsForStart(waiting))
         h.manager.stop(waiting)
-        #expect(h.status(waiting) == .done)
+        #expect(h.status(waiting) == .idle)
         #expect(h.manager.queue.isEmpty)
+        #expect(h.manager.queueReason(waiting) == nil)
+        #expect(h.manager.session(waiting)?.pendingMessage == "twee")
+        #expect(h.manager.waitsForStart(waiting))
+
+        try await h.wait("first done") { h.status(first) == .idle && h.manager.runtime(first)?.isWorking == false }
+        h.manager.startWaiting(waiting)
+        try await h.wait("started") { h.manager.session(waiting)?.cliStarted == true }
+        #expect(h.sentLines.contains { $0.contains("twee") })
+        #expect(!h.manager.waitsForStart(waiting))
+        await h.manager.shutdown()
+    }
+
+    /// *Nu starten* goes past the slots.
+    @Test func startNowTakesAQueuedSessionPastTheSlots() async throws {
+        let h = try await SessionHarness(fixture: basic, environment: ["FAKE_CLAUDE_DELAY": "0.3"], maxParallel: 1,
+                                         worktreeCount: 2)
+        let first = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku).id!
+        let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku).id!
+        #expect(h.status(first) == .running && h.status(waiting) == .queued)
+        h.manager.startNow(waiting)
+        #expect(h.status(waiting) == .running)
+        try await h.wait("second process") { h.launches.count == 2 }
+
+        // Not at the limit itself: Claude Code would refuse the turn.
+        let third = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "drie", model: .haiku).id!
+        h.manager.pausedUntil = Date().addingTimeInterval(3600)
+        h.manager.startNow(third)
+        #expect(h.status(third) == .queued)
+        guard case .limitReached? = h.manager.queueReason(third) else {
+            Issue.record("expected the limit as the reason")
+            return
+        }
+        h.manager.pausedUntil = nil
         await h.manager.shutdown()
     }
 

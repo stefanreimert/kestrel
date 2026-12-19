@@ -51,7 +51,7 @@ public final class Supervisor {
     public func start(every interval: Duration = .seconds(60)) {
         sessions.onEvent = { [weak self] id, event in self?.observe(event, sessionId: id) }
         sessions.onContextUsage = { [weak self] id, usage in self?.observe(usage, sessionId: id) }
-        sessions.mayLaunch = { [weak self] session in self?.mayLaunch(session) ?? true }
+        sessions.launchHold = { [weak self] session in self?.hold(for: session) }
         reload()
         tick?.cancel()
         tick = Task { [weak self] in
@@ -280,18 +280,21 @@ public final class Supervisor {
 
     /// Near the limit: no new agents from `limitHoldPercent` of the 5-hour limit; above `weekHoldPercent` of the weekly
     /// limit nothing starts.
-    func mayLaunch(_ session: Session) -> Bool {
-        guard let limit = sessions.rateLimit else { return true }
+    /// A session that goes on with an agent that ran before, after a handover say, is no new agent.
+    func hold(for session: Session) -> LaunchHold? {
+        guard let limit = sessions.rateLimit else { return nil }
         let settings = settings
-        if let used = limit.fiveHourUtilization, used * 100 >= Double(settings.limitHoldPercent),
-           !session.cliStarted {
-            return false
-        }
         if let used = limit.sevenDayUtilization, used * 100 >= Double(settings.weekHoldPercent) {
-            return false
+            return .week(percent: settings.weekHoldPercent)
         }
-        return true
+        if let used = limit.fiveHourUtilization, used * 100 >= Double(settings.limitHoldPercent),
+           !session.cliStarted, !sessions.continuesAgent(session) {
+            return .fiveHour(percent: settings.limitHoldPercent)
+        }
+        return nil
     }
+
+    func mayLaunch(_ session: Session) -> Bool { hold(for: session) == nil }
 
     // MARK: Toezicht's session
 

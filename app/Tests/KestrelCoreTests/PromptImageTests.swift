@@ -273,7 +273,8 @@ enum TestImages {
 
         h.manager.stop(stopped)
         h.manager.archive(archived)
-        #expect(try h.database.pendingImages(sessionId: stopped).isEmpty)
+        // Out of the queue the first message stays, with its images; archived it is gone.
+        #expect(try h.database.pendingImages(sessionId: stopped).count == 2)
         #expect(try h.database.pendingImages(sessionId: archived).isEmpty)
         await h.manager.shutdown()
     }

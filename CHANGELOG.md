@@ -11,6 +11,20 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   van Kestrel hebt gekoppeld.
 - *Melden op GitHub…* opent een ingevuld issue in je browser, met alleen de versies van Kestrel en macOS, de soort
   fout en de functies. Jij verstuurt het; Kestrel stuurt zelf niets.
+- Plak je een log of stack in een codeblok in je eerste bericht, dan ziet Kestrel een `#1` daarin niet meer aan voor een
+  issue in de naam van de branch.
+
+## [0.26.2] - Wachtrij en overdracht bij het limiet
+
+- **Fris verder bij het limiet.** Na *Fris verder met overdracht* of *Leeg beginnen* bleef de nieuwe sessie in de
+  wachtrij staan zodra het 5-uurslimiet bijna op was, terwijl de oude sessie gewoon door had gemogen. Een nieuwe
+  sessie van een agent die al liep, telt niet meer als nieuwe agent.
+- **De wachtrij zegt waarom.** De balk van een wachtende agent noemt nu de echte reden: alle plekken bezet, het
+  5-uurslimiet of het weeklimiet. Met *Nu starten* laat je hem toch gaan. Is het abonnementslimiet zelf bereikt,
+  dan kan dat niet.
+- **Uit de wachtrij zonder je bericht te verliezen.** *Stop* bij een agent die nog niet gestart was, archiveerde hem
+  en gooide zijn eerste bericht weg, ook een overdracht. Nu blijft het bericht bewaard en start *Starten* hem alsnog.
+- De overdracht noemt de branch die in de worktree is uitgecheckt, niet de branch waarmee de worktree ooit is gemaakt.
 
 ## [0.26.1] - Nalopen zonder /simplify
 

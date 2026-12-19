@@ -100,6 +100,16 @@ import Testing
         await h.manager.shutdown()
     }
 
+    /// The agent may have switched branches in its worktree: the handover names the one git has checked out.
+    @Test func handoverNamesTheBranchThatIsCheckedOut() async throws {
+        let h = try await harness([])
+        let handoffs = Handoffs(database: h.database, git: TestTools.gitService, sessions: h.manager)
+        #expect(await handoffs.facts(worktreeId: h.worktreeId, sessionId: 0)?.branch == "feat-0")
+        try await TestTools.git(["switch", "-qc", "kassa-korting"], in: h.worktrees[0].url)
+        #expect(await handoffs.facts(worktreeId: h.worktreeId, sessionId: 0)?.branch == "kassa-korting")
+        await h.manager.shutdown()
+    }
+
     @Test func handoverWaitsForTheEndOfTheTurnAndCanBeCancelled() async throws {
         let h = try await harness([Self.result(Self.handover)], delay: "0.3")
         let handoffs = Handoffs(database: h.database, git: TestTools.gitService, sessions: h.manager, restDelay: .milliseconds(10))
