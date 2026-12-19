@@ -4,14 +4,6 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
-- **Tabellen in het gesprek.** Een tabel van Claude stond als losse tekst met streepjes in het gesprek. Nu is het een
-  echte tabel: kolommen zo breed als hun tekst, lange tekst loopt door in de cel, en een tabel met te veel kolommen
-  schuif je opzij. Dat geldt ook in plannen, in *Samenvatting van Claude* en bij *Nalopen*.
-- Lijsten springen netjes in: tekst die doorloopt, blijft naast het teken of nummer staan, ook in lijsten binnen
-  lijsten. Afvinklijsten hebben vakjes, citaten een streep ervoor en codeblokken een rand.
-- **Vragen komen als kaart.** Claude stelde een vraag soms in gewone tekst ("Mag ik committen?"). Dan was er geen kaart
-  met keuzes en stond de agent niet in *Voor jou*. Elke agent krijgt nu bij de start mee dat hij jou iets vraagt met een
-  vraagkaart. Een gesprek dat al liep, krijgt dit pas na *Samenvatten* of in een nieuwe sessie.
 - **Een subagent volgen als zijn hoofdagent.** Het scherm van een subagent toont wat hij doet zoals het tabblad
   *Claude*: elk resultaat onder zijn eigen stap, ook als stappen tegelijk lopen, lezen en zoeken samengevouwen,
   wijzigingen als diff, opgemaakte tekst, en een klik op een stap toont invoer en resultaat. Voorheen stonden stappen
@@ -21,6 +13,17 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - Een lange opdracht is ingeklapt tot drie regels; *tonen* klapt hem uit. Het verslag staat één keer, onder het
   gesprek. Bij een gestopte subagent staat zijn omschrijving er niet meer als verslag, en een stap die nog liep,
   heet *gestopt*.
+
+## [0.27.0] - Leesbare antwoorden en vragen als kaart
+
+- **Tabellen in het gesprek.** Een tabel van Claude stond als losse tekst met streepjes in het gesprek. Nu is het een
+  echte tabel: kolommen zo breed als hun tekst, lange tekst loopt door in de cel, en een tabel met te veel kolommen
+  schuif je opzij. Dat geldt ook in plannen, in *Samenvatting van Claude* en bij *Nalopen*.
+- Lijsten springen netjes in: tekst die doorloopt, blijft naast het teken of nummer staan, ook in lijsten binnen
+  lijsten. Afvinklijsten hebben vakjes, citaten een streep ervoor en codeblokken een rand.
+- **Vragen komen als kaart.** Claude stelde een vraag soms in gewone tekst ("Mag ik committen?"). Dan was er geen kaart
+  met keuzes en stond de agent niet in *Voor jou*. Elke agent krijgt nu bij de start mee dat hij jou iets vraagt met een
+  vraagkaart. Een gesprek dat al liep, krijgt dit pas na *Samenvatten* of in een nieuwe sessie.
 
 ## [0.26.2] - Wachtrij en overdracht bij het limiet
 
