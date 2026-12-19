@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.29.0] - Crashrapporten
+
 - **Crashrapporten.** Stopt Kestrel onverwacht, dan meldt hij dat één keer bij de volgende start, met *Bekijken*. Het
   blad toont de versie, het tijdstip, de soort fout en de functies waarin het misging, uit het rapport dat macOS zelf
   schrijft. De laatste vijf staan in Instellingen › Updates.
