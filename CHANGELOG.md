@@ -12,6 +12,9 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   opruimen of verwijderen van een agent en het afsluiten van de app. De logs van de sessie noemen wat er gestopt is.
 - Stopt Kestrel een agent omdat hij 15 minuten niets deed, dan blijft zo'n server draaien tot je klaar bent met de
   agent. Apps die een agent opent, zoals je browser of editor, laat Kestrel altijd met rust.
+- **Foutmeldingen bouwen is geen foutoplossing.** Ging je opdracht over foutmeldingen of foutafhandeling ("Foutmeldingen
+  onder het veld tonen"), dan kreeg de branch `fix/…`. Nu is dat `feat/…`. Meld je dat je een foutmelding krijgt, dan
+  blijft het `fix/…`.
 
 ## [0.29.0] - Crashrapporten
 
