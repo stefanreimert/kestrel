@@ -67,7 +67,7 @@ public final class Supervisor {
 
     public func reload() {
         let day = Calendar.current.startOfDay(for: now())
-        // Without *Botsing tussen hoofdagents*, reported up to `v0.26.2`.
+        // Without *Botsing tussen hoofdagents*, reported up to `v0.27.0`.
         signals = ((try? database.signals(resolvedSince: now().addingTimeInterval(-86_400))) ?? []).filter { $0.kind != .overlap }
         messages = (try? database.supervisorMessages(since: day)) ?? []
         onChange?()

@@ -34,7 +34,7 @@ public struct AgentHistory: Sendable, Equatable {
                 events.append(Event(at: merged, text: localized("Samengevoegd en opgeruimd: \(name)"), tone: .done))
             }
         }
-        // Conflicts between branches: told up to `v0.26.2`, no longer shown.
+        // Conflicts between branches: told up to `v0.27.0`, no longer shown.
         for record in records where record.kind != .conflict {
             events.append(Event(at: record.createdAt, text: record.text, tone: record.kind == .failed ? .failed : .plain))
         }
