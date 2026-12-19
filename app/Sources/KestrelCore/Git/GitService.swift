@@ -105,6 +105,13 @@ public struct GitService: Sendable {
         return name.isEmpty ? "main" : name
     }
 
+    /// The branch that is checked out in `path`; nil on a detached HEAD.
+    public func currentBranch(_ path: URL) async throws -> String? {
+        let name = try await run(["branch", "--show-current"], in: path).stdout
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : name
+    }
+
     public func refExists(_ ref: String, in repo: URL) async throws -> Bool {
         try await run(["rev-parse", "--verify", "--quiet", ref + "^{commit}"], in: repo).succeeded
     }

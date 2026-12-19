@@ -3795,16 +3795,16 @@
     },
     "Context samengevat: %@ → %@ tokens." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Context samengevat: %1$@ → %2$@ tokens."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Context summarized: %1$@ → %2$@ tokens."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context samengevat: %1$@ → %2$@ tokens."
           }
         }
       }
@@ -4019,16 +4019,16 @@
     },
     "De context was vol; Claude Code vatte het gesprek samen: %@ → %@ tokens." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De context was vol; Claude Code vatte het gesprek samen: %1$@ → %2$@ tokens."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The context was full; Claude Code summarized the conversation: %1$@ → %2$@ tokens."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De context was vol; Claude Code vatte het gesprek samen: %1$@ → %2$@ tokens."
           }
         }
       }
@@ -6483,6 +6483,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In de wachtrij (plek %lld van %lld): de agent start zodra er een plek vrij is."
+          }
+        }
+      }
+    },
+    "In de wachtrij: het 5-uurslimiet staat op %lld%% of hoger, dus Toezicht start geen nieuwe agents." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the queue: the 5-hour limit is at %lld%% or higher, so Oversight starts no new agents."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In de wachtrij: het 5-uurslimiet staat op %lld%% of hoger, dus Toezicht start geen nieuwe agents."
+          }
+        }
+      }
+    },
+    "In de wachtrij: het weeklimiet staat op %lld%% of hoger, dus Toezicht start niets." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the queue: the weekly limit is at %lld%% or higher, so Oversight starts nothing."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In de wachtrij: het weeklimiet staat op %lld%% of hoger, dus Toezicht start niets."
           }
         }
       }
@@ -9145,6 +9177,22 @@
         }
       }
     },
+    "Nu starten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start now"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu starten"
+          }
+        }
+      }
+    },
     "Nu sturen" : {
       "localizations" : {
         "en" : {
@@ -11301,6 +11349,22 @@
         }
       }
     },
+    "Start de agent nu, ook als alle plekken bezet zijn of Toezicht hem tegenhoudt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start the agent now, even when every slot is taken or Oversight holds it back"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start de agent nu, ook als alle plekken bezet zijn of Toezicht hem tegenhoudt"
+          }
+        }
+      }
+    },
     "Start in een terminaltab van de worktree, met $PORT. Leeg: Claude zoekt het bij de eerste start en Kestrel vult het hier in." : {
       "localizations" : {
         "en" : {
@@ -12305,6 +12369,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove from Kestrel…"
+          }
+        }
+      }
+    },
+    "Uit de wachtrij gehaald. Het eerste bericht is bewaard." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taken out of the queue. The first message is kept."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit de wachtrij gehaald. Het eerste bericht is bewaard."
           }
         }
       }
