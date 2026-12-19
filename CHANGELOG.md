@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.28.0] - Subagents volgen
+
 - **Een subagent volgen als zijn hoofdagent.** Het scherm van een subagent toont wat hij doet zoals het tabblad
   *Claude*: elk resultaat onder zijn eigen stap, ook als stappen tegelijk lopen, lezen en zoeken samengevouwen,
   wijzigingen als diff, opgemaakte tekst, en een klik op een stap toont invoer en resultaat. Voorheen stonden stappen
