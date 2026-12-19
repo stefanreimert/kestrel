@@ -47,7 +47,7 @@ struct ToezichtView: View {
         VStack(alignment: .leading, spacing: 8) {
             PanelHeading(title: "Signalen")
             if list.isEmpty {
-                Text("Geen signalen. Toezicht meldt zich als een agent vastloopt of twee agents botsen.")
+                Text("Geen signalen. Toezicht meldt zich als een agent vastloopt.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
