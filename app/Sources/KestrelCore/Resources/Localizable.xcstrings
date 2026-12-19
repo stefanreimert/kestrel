@@ -7798,22 +7798,6 @@
           }
         }
       }
-    },
-    "… nog %lld regels" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "… %lld more lines"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "… nog %lld regels"
-          }
-        }
-      }
     }
   },
   "version" : "1.0"

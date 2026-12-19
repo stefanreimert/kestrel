@@ -45,8 +45,12 @@ import Testing
         try Data().write(to: projects.appendingPathComponent("\(session.claudeSessionId).jsonl"))
         try FileManager.default.copyItem(at: Fixtures.cli("agent-tree-stop.subagents"),
                                          to: folder.appendingPathComponent("subagents"))
-        #expect(h.manager.output(of: "a8342cb56da25d891", in: id).first?.text.hasPrefix("Bash") == true)
-        #expect(h.manager.output(of: "unknown", in: id).isEmpty)
+        let inner = try #require(tree.node("a8342cb56da25d891"))
+        let transcript = try #require(h.manager.subagentTranscriptURL(of: inner.id, in: id))
+        #expect(SubagentConversation.read(transcript, of: inner).conversation.items.first?.toolCall?.name == "Bash")
+        #expect(h.manager.subagentTranscriptURL(of: "unknown", in: id) == nil)
+        // A command has no transcript, only its output.
+        #expect(h.manager.subagentTranscriptURL(of: "buxbrq8br", in: id) == nil)
 
         await h.manager.shutdown()
         h.restart()

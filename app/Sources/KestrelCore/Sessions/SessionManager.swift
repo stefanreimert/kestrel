@@ -276,17 +276,18 @@ public final class SessionManager {
         return savedAgentTrees[id] ?? AgentTree()
     }
 
-    /// What a subagent did (from its transcript) or what a background command printed (from its output file).
-    public func output(of taskId: String, in id: Int64) -> [OutputLine] {
-        guard let node = agentTree(id).node(taskId) else { return [] }
-        if node.kind == .command {
-            // Read while the command runs, so only its end: a long test run writes megabytes.
-            guard let file = node.outputFile, let text = SubagentOutput.tail(ofFile: file) else { return [] }
-            return SubagentOutput.lines(commandOutput: text)
-        }
-        guard let session = session(id), let main = transcriptURL(for: session) else { return [] }
-        let url = TranscriptReader.subagentTranscript(main: main, taskId: taskId)
-        return SubagentOutput.lines(TranscriptReader.read(url, sidechain: true))
+    /// What a background command printed, from its output file. Read while the command runs, so only its end: a long
+    /// test run writes megabytes.
+    public func commandOutput(of taskId: String, in id: Int64) -> [OutputLine] {
+        guard let file = agentTree(id).node(taskId)?.outputFile, let text = CommandOutput.tail(ofFile: file) else { return [] }
+        return CommandOutput.lines(text)
+    }
+
+    /// The transcript of a subagent, for `SubagentConversation`; nil when Claude Code has none for the session.
+    public func subagentTranscriptURL(of taskId: String, in id: Int64) -> URL? {
+        guard agentTree(id).node(taskId)?.kind == .agent, let session = session(id),
+              let main = transcriptURL(for: session) else { return nil }
+        return TranscriptReader.subagentTranscript(main: main, taskId: taskId)
     }
 
     public func transcriptURL(for session: Session) -> URL? {
