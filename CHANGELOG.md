@@ -12,6 +12,15 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - **Vragen komen als kaart.** Claude stelde een vraag soms in gewone tekst ("Mag ik committen?"). Dan was er geen kaart
   met keuzes en stond de agent niet in *Voor jou*. Elke agent krijgt nu bij de start mee dat hij jou iets vraagt met een
   vraagkaart. Een gesprek dat al liep, krijgt dit pas na *Samenvatten* of in een nieuwe sessie.
+- **Een subagent volgen als zijn hoofdagent.** Het scherm van een subagent toont wat hij doet zoals het tabblad
+  *Claude*: elk resultaat onder zijn eigen stap, ook als stappen tegelijk lopen, lezen en zoeken samengevouwen,
+  wijzigingen als diff, opgemaakte tekst, en een klik op een stap toont invoer en resultaat. Voorheen stonden stappen
+  en resultaten los onder elkaar, in de volgorde waarin ze binnenkwamen.
+- Het scherm opent bij de nieuwste stap en blijft die volgen zolang je onderaan staat. Scroll je terug, dan blijft het
+  staan.
+- Een lange opdracht is ingeklapt tot drie regels; *tonen* klapt hem uit. Het verslag staat één keer, onder het
+  gesprek. Bij een gestopte subagent staat zijn omschrijving er niet meer als verslag, en een stap die nog liep,
+  heet *gestopt*.
 
 ## [0.26.2] - Wachtrij en overdracht bij het limiet
 

@@ -169,28 +169,15 @@ import Testing
         #expect(tree.nodes[1].state(waiting: false) == .stopped)
     }
 
-    @Test func aSubagentTranscriptGivesItsOutput() throws {
-        let url = Fixtures.cli("agent-tree-stop.subagents/agent-a8342cb56da25d891.jsonl")
-        // In the main transcript sidechain lines are skipped; a subagent's own transcript has only those.
-        #expect(TranscriptReader.read(url).isEmpty)
-        let lines = SubagentOutput.lines(TranscriptReader.read(url, sidechain: true))
-        #expect(lines.first?.kind == .tool)
-        #expect(lines.first?.text.hasPrefix("Bash") == true)
-        // Stopped while its command ran.
-        #expect(lines.contains { $0.kind == .error && $0.text.contains("rejected") })
-        // Its instructions are not output.
-        #expect(!lines.contains { $0.text.contains("report its output") })
-
+    @Test func aSubagentTranscriptIsBesideTheMainOne() {
         let main = URL(fileURLWithPath: "/tmp/p/-tmp-repo/abc.jsonl")
         #expect(TranscriptReader.subagentTranscript(main: main, taskId: "a1").path == "/tmp/p/-tmp-repo/abc/subagents/agent-a1.jsonl")
     }
 
-    @Test func longResultsShowTheirFirstLines() {
-        #expect(SubagentOutput.firstLines("a\nb") == "a\nb")
-        #expect(SubagentOutput.firstLines("1\n2\n3\n4\n5\n6") == "1\n2\n3\n4\n… nog 2 regels")
-        #expect(SubagentOutput.lines(commandOutput: "x\ny", limit: 1).map(\.text) == ["y"])
+    @Test func aCommandShowsTheLastLinesOfItsOutput() {
+        #expect(CommandOutput.lines("x\ny", limit: 1).map(\.text) == ["y"])
         // A running command's file ends with a newline: no empty line after it.
-        #expect(SubagentOutput.lines(commandOutput: "x\n\ny\n").map(\.text) == ["x", "", "y"])
+        #expect(CommandOutput.lines("x\n\ny\n").map(\.text) == ["x", "", "y"])
     }
 
     @Test func aBackgroundCommandOfTheMainAgentKnowsItsOutputFileAtOnce() throws {
@@ -228,12 +215,12 @@ import Testing
         let dir = try TempDir()
         let file = dir.url.appendingPathComponent("out.output")
         try (1...1000).map { "regel \($0)" }.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
-        let tail = try #require(SubagentOutput.tail(ofFile: file.path, bytes: 100))
+        let tail = try #require(CommandOutput.tail(ofFile: file.path, bytes: 100))
         #expect(tail.hasPrefix("regel "))
         #expect(tail.hasSuffix("regel 1000"))
         #expect(tail.utf8.count <= 100)
-        #expect(SubagentOutput.tail(ofFile: file.path)?.hasPrefix("regel 1\n") == true)
-        #expect(SubagentOutput.tail(ofFile: dir.url.appendingPathComponent("weg").path) == nil)
+        #expect(CommandOutput.tail(ofFile: file.path)?.hasPrefix("regel 1\n") == true)
+        #expect(CommandOutput.tail(ofFile: dir.url.appendingPathComponent("weg").path) == nil)
     }
 
     @Test func taskEventsDecode() throws {
