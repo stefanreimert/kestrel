@@ -5539,12 +5539,12 @@
         }
       }
     },
-    "Geen signalen. Toezicht meldt zich als een agent vastloopt of twee agents botsen." : {
+    "Geen signalen. Toezicht meldt zich als een agent vastloopt." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No signals. Oversight speaks up when an agent gets stuck or two agents collide."
+            "value" : "No signals. Oversight speaks up when an agent gets stuck."
           }
         }
       }
