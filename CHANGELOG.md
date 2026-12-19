@@ -4,6 +4,15 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Wat een agent laat draaien, stopt mee.** Claude Code stopt zijn MCP-servers en achtergrondcommando's zelf, maar
+  niet wat een agent had losgekoppeld (een server met `nohup … &`) en ook niet de browser van een MCP-server die hem
+  zelf niet sluit, zoals bij Playwright kan. Kestrel stopt die processen nu ook, bij *Stop*, *Archiveren*, het
+  opruimen of verwijderen van een agent en het afsluiten van de app. De logs van de sessie noemen wat er gestopt is.
+- Stopt Kestrel een agent omdat hij 15 minuten niets deed, dan blijft zo'n server draaien tot je klaar bent met de
+  agent. Apps die een agent opent, zoals je browser of editor, laat Kestrel altijd met rust.
+
+## [0.29.0] - Crashrapporten
+
 - **Crashrapporten.** Stopt Kestrel onverwacht, dan meldt hij dat één keer bij de volgende start, met *Bekijken*. Het
   blad toont de versie, het tijdstip, de soort fout en de functies waarin het misging, uit het rapport dat macOS zelf
   schrijft. De laatste vijf staan in Instellingen › Updates.
@@ -13,12 +22,6 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   fout en de functies. Jij verstuurt het; Kestrel stuurt zelf niets.
 - Plak je een log of stack in een codeblok in je eerste bericht, dan ziet Kestrel een `#1` daarin niet meer aan voor een
   issue in de naam van de branch.
-- **Wat een agent laat draaien, stopt mee.** Claude Code stopt zijn MCP-servers en achtergrondcommando's zelf, maar
-  niet wat een agent had losgekoppeld (een server met `nohup … &`) en ook niet de browser van een MCP-server die hem
-  zelf niet sluit, zoals bij Playwright kan. Kestrel stopt die processen nu ook, bij *Stop*, *Archiveren*, het
-  opruimen of verwijderen van een agent en het afsluiten van de app. De logs van de sessie noemen wat er gestopt is.
-- Stopt Kestrel een agent omdat hij 15 minuten niets deed, dan blijft zo'n server draaien tot je klaar bent met de
-  agent. Apps die een agent opent, zoals je browser of editor, laat Kestrel altijd met rust.
 
 ## [0.28.1] - Conflicten alleen met main
 
