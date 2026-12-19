@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.26.2] - Wachtrij en overdracht bij het limiet
+
 - **Fris verder bij het limiet.** Na *Fris verder met overdracht* of *Leeg beginnen* bleef de nieuwe sessie in de
   wachtrij staan zodra het 5-uurslimiet bijna op was, terwijl de oude sessie gewoon door had gemogen. Een nieuwe
   sessie van een agent die al liep, telt niet meer als nieuwe agent.
