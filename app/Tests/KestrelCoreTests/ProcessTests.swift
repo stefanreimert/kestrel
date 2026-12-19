@@ -47,24 +47,23 @@ import Testing
     }
 
     /// A finished run lets go of its pipes, also when its timeout is still far away. It kept them until then, two file
-    /// descriptors per `git` call, until the app ran out ("Bad file descriptor").
+    /// descriptors per `git` call, until the app ran out ("Bad file descriptor"). The timer that held them holds
+    /// `onLine` as well, so what that captures shows whether the timer is gone, without counting the open files of
+    /// the tests that run at the same time.
     @Test func aFinishedRunDoesNotKeepItsPipesUntilTheTimeout() async throws {
-        func openFiles() -> Int { (0..<getdtablesize()).count { fcntl($0, F_GETFD) != -1 } }
-        let before = openFiles()
-        await withTaskGroup(of: Void.self) { group in
-            for _ in 0..<8 {
-                group.addTask {
-                    for _ in 0..<50 {
-                        _ = try? await ProcessRunner().run(
-                            URL(fileURLWithPath: "/usr/bin/true"), [], environment: [:], timeout: .seconds(600))
-                    }
-                }
-            }
+        final class Token: Sendable {}
+        weak var held: Token?
+        do {
+            let token = Token()
+            held = token
+            let result = try await ProcessRunner().run(
+                URL(fileURLWithPath: "/usr/bin/true"), [], environment: [:], timeout: .seconds(600)
+            ) { _, _ in withExtendedLifetime(token) {} }
+            #expect(result.succeeded)
         }
-        // 400 runs would hold 800. Tests that run at the same time open files too, hence the room.
         let deadline = ContinuousClock.now + .seconds(20)
-        while openFiles() - before >= 400, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(100)) }
-        #expect(openFiles() - before < 400)
+        while held != nil, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(held == nil)
     }
 
     @Test func missingExecutableThrows() async throws {
