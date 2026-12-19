@@ -35,16 +35,10 @@ struct ConversationView: View {
                     let waiting = Set(runtime.pending.compactMap(\.toolUseId))
                     // A call that waits for the user is shown as its card below.
                     let shown = items.filter { !isWaiting($0, on: waiting) }
-                    ForEach(ConversationLayout.blocks(shown)) { block in
-                        switch block {
-                        case .item(let item):
-                            row(item).id(block.id)
-                        case .folded(let calls, _):
-                            FoldedSteps(calls: calls, worktreePath: worktreePath).id(block.id)
-                        case .tasks(let list, let calls, _):
-                            TaskListStep(items: list, calls: calls, worktreePath: worktreePath).id(block.id)
-                        }
-                    }
+                    ConversationRows(items: shown, worktreePath: worktreePath, sender: { item, sender in
+                        let assignment = assignedBy != nil && item.id == runtime.conversation.firstUserItemId
+                        return assignment ? assignedBy ?? sender : sender
+                    }, toolRow: toolRow)
                     ForEach(Array(runtime.pending.enumerated()), id: \.element.requestId) { index, record in
                         RequestCard(record: record, session: session, worktreePath: worktreePath)
                             .environment(\.isPrimaryRequest, index == 0)
@@ -95,14 +89,38 @@ struct ConversationView: View {
         guard case .tool(let call) = item.kind else { return false }
         return !call.isFinished && toolUseIds.contains(call.id)
     }
+}
+
+/// The rows of a conversation, for an agent and for a subagent: messages, text, steps and notices, with quiet steps
+/// folded. Goes in a lazy stack.
+struct ConversationRows: View {
+    var items: [ConversationItem]
+    /// Paths in tool calls are shown relative to this folder.
+    var worktreePath: String
+    /// Who sent a message, given the sender its text names.
+    var sender: (ConversationItem, MessageSender) -> MessageSender = { $1 }
+    /// A view of its own for a tool call; nil = the usual row.
+    var toolRow: ((ToolCall) -> AnyView?)?
+
+    var body: some View {
+        ForEach(ConversationLayout.blocks(items)) { block in
+            switch block {
+            case .item(let item):
+                row(item).id(block.id)
+            case .folded(let calls, _):
+                FoldedSteps(calls: calls, worktreePath: worktreePath).id(block.id)
+            case .tasks(let list, let calls, _):
+                TaskListStep(items: list, calls: calls, worktreePath: worktreePath).id(block.id)
+            }
+        }
+    }
 
     @ViewBuilder private func row(_ item: ConversationItem) -> some View {
         switch item.kind {
         case .user(let text, let images):
             // The sender is in the text: a main agent's message and Kestrel's own start with a line that says so.
             let sent = MessageSender.split(text)
-            let assignment = assignedBy != nil && item.id == runtime.conversation.firstUserItemId
-            UserMessageRow(text: sent.body, images: images, sender: assignment ? assignedBy ?? sent.sender : sent.sender)
+            UserMessageRow(text: sent.body, images: images, sender: sender(item, sent.sender))
         case .assistant(let text):
             Bullet(color: .primary) { MarkdownText(text: text) }
         case .thinking(let text):
@@ -657,15 +675,18 @@ private struct NoticeRow: View {
     }
 }
 
-/// "✻ Bezig… (0:41 · ⌘. onderbreekt)", ticking.
-private struct BusyRow: View {
+/// "✻ Bezig… (0:41 · ⌘. onderbreekt)", ticking; without the shortcut for a subagent, which has its own *Stop*.
+struct BusyRow: View {
     var since: Date?
+    var interruptible = true
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             HStack(spacing: 8) {
                 Text(verbatim: "✻")
-                if let since {
+                if let since, !interruptible {
+                    Text("Bezig… (\(Self.clock(context.date.timeIntervalSince(since))))").monospacedDigit()
+                } else if let since {
                     Text("Bezig… (\(Self.clock(context.date.timeIntervalSince(since))) · ⌘. onderbreekt)")
                         .monospacedDigit()
                 } else {

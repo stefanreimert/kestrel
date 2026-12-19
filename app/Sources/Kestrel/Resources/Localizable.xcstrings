@@ -2769,6 +2769,22 @@
         }
       }
     },
+    "Bezig… (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working… (%@)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezig… (%@)"
+          }
+        }
+      }
+    },
     "Bij %lld%%" : {
       "localizations" : {
         "en" : {
@@ -9011,22 +9027,6 @@
         }
       }
     },
-    "Nog niets te zien." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing to see yet."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nog niets te zien."
-          }
-        }
-      }
-    },
     "Nog te doen" : {
       "localizations" : {
         "en" : {
@@ -14117,22 +14117,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "agents zonder project"
-          }
-        }
-      }
-    },
-    "alleen kijken" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "view only"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "alleen kijken"
           }
         }
       }

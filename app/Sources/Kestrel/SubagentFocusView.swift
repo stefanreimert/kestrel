@@ -1,14 +1,19 @@
 import SwiftUI
 import KestrelCore
 
-/// The focus of a subagent or background command (PLAN fase 8): what it was asked, what it
-/// reported, its output, *Stop deze subagent*, and a message that goes to its main agent.
+/// The focus of a subagent or background command (PLAN fase 8), with *Stop deze subagent*. A subagent: what it was
+/// asked, what it did as in the *Claude* tab, its report, and a message that goes to its main agent (Besluiten,
+/// *Hulpagent van dichtbij*). A command: its output.
 struct SubagentFocusView: View {
     var sessionId: Int64
     var taskId: String
     var workspace: Workspace
 
     @Environment(AppModel.self) private var model
+    /// What a subagent did; nil until its transcript has been read.
+    @State private var shown: SubagentConversation?
+    @State private var end = EndInView()
+    /// What a command printed.
     @State private var output: [OutputLine] = []
     @State private var draft = ""
 
@@ -25,30 +30,31 @@ struct SubagentFocusView: View {
 
     var body: some View {
         if let node {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 10) {
                     header(node)
                     if waiting {
                         Banner(style: .warning, text: "Deze subagent wacht op jou. De vraag staat bij de hoofdagent.") {
                             Button("Toon vraag") { model.selection = .session(sessionId) }
                         }
                     }
-                    if let prompt = node.prompt, !prompt.isEmpty {
-                        TextBlock(label: briefLabel(node), text: prompt)
-                    }
-                    if let report = node.report, !report.isEmpty {
-                        TextBlock(label: reportLabel(node), text: report, tint: .signalGreen)
-                    }
-                    outputPanel(node)
-                    if node.kind == .agent && node.isRunning {
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+                .padding(.bottom, 10)
+                Divider()
+                if node.kind == .command {
+                    commandBody(node)
+                } else {
+                    conversation(node)
+                    if node.isRunning {
                         messageField
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 10)
                     }
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 16)
-                .frame(maxWidth: 820, alignment: .leading)
             }
-            .task(id: "\(taskId)-\(node.status.rawValue)") { await refresh(running: node.isRunning) }
+            .task(id: ReadKey(status: node.status, report: node.report)) { await refresh(node) }
         } else {
             ContentUnavailableView("Niet meer te vinden", systemImage: "questionmark.folder",
                                    description: Text("Kies links iets anders."))
@@ -121,7 +127,6 @@ struct SubagentFocusView: View {
     }
 
     private func briefLabel(_ node: SubagentNode) -> String {
-        if node.kind == .command { return String(localized: "Commando") }
         if let parent = parentName(node) { return String(localized: "Opdracht van \(parent)") }
         return String(localized: "Opdracht van de hoofdagent")
     }
@@ -131,7 +136,79 @@ struct SubagentFocusView: View {
         return String(localized: "Verslag aan de hoofdagent")
     }
 
-    // MARK: Output
+    // MARK: A subagent's conversation
+
+    private var worktreePath: String {
+        guard let id = model.session(id: sessionId)?.worktreeId else { return "" }
+        return model.worktree(id: id)?.path ?? ""
+    }
+
+    private func conversation(_ node: SubagentNode) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    if let prompt = node.prompt, !prompt.isEmpty {
+                        BriefBlock(label: briefLabel(node), text: prompt)
+                    }
+                    if let shown {
+                        if shown.conversation.isEmpty && !node.isRunning {
+                            Text("Het transcript van deze subagent is niet (meer) te vinden.").foregroundStyle(.secondary)
+                        }
+                        // Whoever writes to a subagent is the agent that started it, not you.
+                        ConversationRows(items: shown.conversation.items, worktreePath: worktreePath,
+                                         sender: { _, _ in .mainAgent(nil) })
+                        if let report = shown.report {
+                            ReportBlock(label: reportLabel(node), text: report)
+                        }
+                    }
+                    if node.isRunning && !waiting {
+                        BusyRow(since: node.startedAt, interruptible: false)
+                    }
+                    Color.clear.frame(height: 1).id("bottom")
+                        .onGeometryChange(for: Bool.self) { marker in
+                            guard let view = marker.bounds(of: .scrollView) else { return true }
+                            return marker.frame(in: .scrollView).maxY <= view.height + 24
+                        } action: { end.isVisible = $0 }
+                        // Far from the end the lazy stack drops it.
+                        .onDisappear { end.isVisible = false }
+                }
+                .font(.system(.callout, design: .monospaced))
+                .lineSpacing(3)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .frame(maxWidth: 900, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .background(Color(nsColor: .textBackgroundColor))
+            .onChange(of: shown) { old, _ in
+                if old == nil || end.isVisible { scroll(proxy, animated: old != nil) }
+            }
+        }
+    }
+
+    private func scroll(_ proxy: ScrollViewProxy, animated: Bool) {
+        withAnimation(animated ? .easeOut(duration: 0.15) : nil) { proxy.scrollTo("bottom", anchor: .bottom) }
+    }
+
+    // MARK: A command's output
+
+    private func commandBody(_ node: SubagentNode) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if let prompt = node.prompt, !prompt.isEmpty {
+                    TextBlock(label: String(localized: "Commando"), text: prompt)
+                }
+                if let report = node.report, !report.isEmpty {
+                    TextBlock(label: reportLabel(node), text: report, tint: .signalGreen)
+                }
+                outputPanel(node)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
 
     private func outputPanel(_ node: SubagentNode) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -139,14 +216,13 @@ struct SubagentFocusView: View {
                 Text("Uitvoer").fontWeight(.semibold)
                 Text(liveText(node)).foregroundStyle(.secondary)
                 Spacer()
-                Text(node.kind == .agent ? String(localized: "alleen kijken") : String(localized: "proces op de achtergrond"))
-                    .foregroundStyle(.secondary)
+                Text("proces op de achtergrond").foregroundStyle(.secondary)
             }
             .font(.caption)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             Divider()
-            if node.kind == .command && output.count > Self.linesWithoutScrolling {
+            if output.count > Self.linesWithoutScrolling {
                 // A long command: its own box that stays at the newest line while it runs.
                 ScrollView {
                     outputLines(node)
@@ -190,21 +266,43 @@ struct SubagentFocusView: View {
     }
 
     private func emptyText(_ node: SubagentNode) -> String {
-        if node.kind == .command {
-            guard node.isRunning else { return String(localized: "Geen uitvoer bewaard.") }
-            return node.outputFile == nil ? String(localized: "De uitvoer verschijnt hier als het commando klaar is.")
-                : String(localized: "Nog geen uitvoer.")
-        }
-        return node.isRunning ? String(localized: "Nog niets te zien.") : String(localized: "Het transcript van deze subagent is niet (meer) te vinden.")
+        guard node.isRunning else { return String(localized: "Geen uitvoer bewaard.") }
+        return node.outputFile == nil ? String(localized: "De uitvoer verschijnt hier als het commando klaar is.")
+            : String(localized: "Nog geen uitvoer.")
     }
 
-    /// Reads the output; while the agent runs, again every two seconds.
-    private func refresh(running: Bool) async {
-        repeat {
-            if let lines = manager?.output(of: taskId, in: sessionId), lines != output { output = lines }
-            guard running else { return }
+    // MARK: Reading
+
+    /// What changes how the transcript reads: a new status, or the report that follows it.
+    private struct ReadKey: Equatable {
+        var status: SubagentNode.Status
+        var report: String?
+    }
+
+    /// Reads the transcript or the output: every two seconds while it runs, and once more after it ended, for the
+    /// last lines the CLI still had to write.
+    private func refresh(_ node: SubagentNode) async {
+        var size: Int?
+        for turn in 0... {
+            if node.kind == .command {
+                if let lines = manager?.commandOutput(of: taskId, in: sessionId), lines != output { output = lines }
+            } else if let url = manager?.subagentTranscriptURL(of: taskId, in: sessionId) {
+                // Only lines are added to a transcript: the same size means nothing new.
+                let now = TranscriptReader.size(of: url)
+                if size == nil || now != size {
+                    size = now
+                    // A long transcript takes a while to read; the window stays responsive.
+                    let read = await Task.detached { SubagentConversation.read(url, of: node) }.value
+                    guard !Task.isCancelled else { return }
+                    if read != shown { shown = read }
+                }
+            } else if shown == nil {
+                shown = SubagentConversation([], of: node)
+            }
+            guard node.isRunning || turn == 0 else { return }
             try? await Task.sleep(for: .seconds(2))
-        } while !Task.isCancelled
+            if Task.isCancelled { return }
+        }
     }
 
     // MARK: Message
@@ -266,34 +364,76 @@ private struct TextBlock: View {
     }
 }
 
+/// Whether the end of the conversation is in view: then it follows what comes in, and else you are reading back. A
+/// class, as a change must not redraw the pane: that would cut off the scrolling that caused it.
+@MainActor private final class EndInView {
+    var isVisible = true
+}
+
+/// *Opdracht van …*: its first lines, as instructions are often long; *tonen* shows the rest.
+private struct BriefBlock: View {
+    var label: String
+    var text: String
+    @State private var expanded = false
+
+    private static let previewLines = 3
+
+    /// Whether the preview leaves something out; a long line wraps, so length counts too.
+    private var isLong: Bool { text.count > 240 || text.split(separator: "\n", omittingEmptySubsequences: false).count > Self.previewLines }
+
+    /// Without empty lines, so the few lines of the preview say something.
+    private var preview: String {
+        text.split(separator: "\n").filter { !$0.allSatisfy(\.isWhitespace) }.joined(separator: "\n")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text(label).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                if isLong {
+                    Button(expanded ? "verbergen" : "tonen") { expanded.toggle() }
+                        .buttonStyle(.plain)
+                        .font(.caption)
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+            Text(expanded || !isLong ? text : preview)
+                .lineLimit(expanded || !isLong ? nil : Self.previewLines)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+    }
+}
+
+/// *Verslag aan …*, in green: what the subagent handed over, with its markdown.
+private struct ReportBlock: View {
+    var label: String
+    var text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.caption.weight(.semibold)).foregroundStyle(Color.signalGreen)
+            MarkdownText(text: text)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color.signalGreen.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.signalGreen.opacity(0.4)))
+    }
+}
+
 private struct OutputLineView: View {
     var line: OutputLine
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(marker)
-                .foregroundStyle(line.kind == .tool ? Color.signalGreen : .secondary)
-                .frame(width: 12, alignment: .leading)
-            Text(line.text)
-                .foregroundStyle(color)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: "⎿").frame(width: 12, alignment: .leading)
+            Text(line.text).fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    private var marker: String {
-        switch line.kind {
-        case .tool: "●"
-        case .result, .error: "⎿"
-        case .text: ""
-        }
-    }
-
-    private var color: Color {
-        switch line.kind {
-        case .tool, .text: .primary
-        case .result: .secondary
-        case .error: .signalRed
-        }
+        .foregroundStyle(.secondary)
     }
 }
-

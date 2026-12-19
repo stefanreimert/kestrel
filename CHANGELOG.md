@@ -15,6 +15,18 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   toonde de fout, en een git-commando kon zonder melding leeg terugkomen. Ze gaan nu meteen dicht. Raken ze toch op,
   dan zegt Kestrel dat.
 
+## [0.28.0] - Subagents volgen
+
+- **Een subagent volgen als zijn hoofdagent.** Het scherm van een subagent toont wat hij doet zoals het tabblad
+  *Claude*: elk resultaat onder zijn eigen stap, ook als stappen tegelijk lopen, lezen en zoeken samengevouwen,
+  wijzigingen als diff, opgemaakte tekst, en een klik op een stap toont invoer en resultaat. Voorheen stonden stappen
+  en resultaten los onder elkaar, in de volgorde waarin ze binnenkwamen.
+- Het scherm opent bij de nieuwste stap en blijft die volgen zolang je onderaan staat. Scroll je terug, dan blijft het
+  staan.
+- Een lange opdracht is ingeklapt tot drie regels; *tonen* klapt hem uit. Het verslag staat één keer, onder het
+  gesprek. Bij een gestopte subagent staat zijn omschrijving er niet meer als verslag, en een stap die nog liep,
+  heet *gestopt*.
+
 ## [0.27.0] - Leesbare antwoorden en vragen als kaart
 
 - **Tabellen in het gesprek.** Een tabel van Claude stond als losse tekst met streepjes in het gesprek. Nu is het een
