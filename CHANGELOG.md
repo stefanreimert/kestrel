@@ -4,6 +4,14 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Crashrapporten.** Stopt Kestrel onverwacht, dan meldt hij dat één keer bij de volgende start, met *Bekijken*. Het
+  blad toont de versie, het tijdstip, de soort fout en de functies waarin het misging, uit het rapport dat macOS zelf
+  schrijft. De laatste vijf staan in Instellingen › Updates.
+- *Laat een agent het oplossen* start een agent met het rapport als eerste bericht. De knop staat er als je de repo
+  van Kestrel hebt gekoppeld.
+- *Melden op GitHub…* opent een ingevuld issue in je browser, met alleen de versies van Kestrel en macOS, de soort
+  fout en de functies. Jij verstuurt het; Kestrel stuurt zelf niets.
+
 ## [0.26.1] - Nalopen zonder /simplify
 
 - *Nalopen* toont standaard alleen nog `/code-review`. `/simplify` staat onder *Meer skills…*; wil je hem weer

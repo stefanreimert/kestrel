@@ -1340,6 +1340,16 @@
         }
       }
     },
+    "*Melden op GitHub…* opent een ingevuld issue in je browser, met alleen de versies, de soort fout en de functies. Het staat er pas als je het daar verstuurt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "*Report on GitHub…* opens a filled-in issue in your browser, with only the versions, the kind of error and the functions. It isn't posted until you submit it there."
+          }
+        }
+      }
+    },
     "+ Worktree" : {
       "localizations" : {
         "en" : {
@@ -3795,16 +3805,16 @@
     },
     "Context samengevat: %@ → %@ tokens." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Context samengevat: %1$@ → %2$@ tokens."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Context summarized: %1$@ → %2$@ tokens."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context samengevat: %1$@ → %2$@ tokens."
           }
         }
       }
@@ -3847,6 +3857,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Controles"
+          }
+        }
+      }
+    },
+    "Crash oplossen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix crash"
+          }
+        }
+      }
+    },
+    "Crashrapporten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crash reports"
           }
         }
       }
@@ -4019,16 +4049,16 @@
     },
     "De context was vol; Claude Code vatte het gesprek samen: %@ → %@ tokens." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De context was vol; Claude Code vatte het gesprek samen: %1$@ → %2$@ tokens."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The context was full; Claude Code summarized the conversation: %1$@ → %2$@ tokens."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De context was vol; Claude Code vatte het gesprek samen: %1$@ → %2$@ tokens."
           }
         }
       }
@@ -5359,6 +5389,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continue fresh with handover…"
+          }
+        }
+      }
+    },
+    "Functies, de laatste bovenaan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Functions, most recent first"
           }
         }
       }
@@ -6879,6 +6919,16 @@
         }
       }
     },
+    "Kestrel is de vorige keer onverwacht gestopt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel quit unexpectedly last time."
+          }
+        }
+      }
+    },
     "Kestrel is een onafhankelijk project, niet van Anthropic." : {
       "localizations" : {
         "en" : {
@@ -6891,6 +6941,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel is een onafhankelijk project, niet van Anthropic."
+          }
+        }
+      }
+    },
+    "Kestrel is onverwacht gestopt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel quit unexpectedly"
           }
         }
       }
@@ -7579,6 +7639,16 @@
         }
       }
     },
+    "Laat een agent het oplossen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have an agent fix it"
+          }
+        }
+      }
+    },
     "Laatst gecontroleerd: %@ %@" : {
       "localizations" : {
         "en" : {
@@ -8003,6 +8073,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notify at"
+          }
+        }
+      }
+    },
+    "Melden op GitHub…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report on GitHub…"
+          }
+        }
+      }
+    },
+    "Melding" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message"
           }
         }
       }
@@ -11207,6 +11297,16 @@
         }
       }
     },
+    "Sluiten; het rapport blijft staan in Instellingen › Updates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close; the report stays in Settings › Updates"
+          }
+        }
+      }
+    },
     "Soort" : {
       "localizations" : {
         "en" : {
@@ -11297,6 +11397,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start"
+          }
+        }
+      }
+    },
+    "Start een hoofdagent in %@ met dit rapport als eerste bericht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts a main agent in %@ with this report as its first message"
           }
         }
       }
@@ -11815,6 +11925,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thema"
+          }
+        }
+      }
+    },
+    "Tijdstip" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time"
           }
         }
       }
@@ -12539,6 +12659,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Outdated: the branch changed since"
+          }
+        }
+      }
+    },
+    "Versie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
           }
         }
       }
@@ -16040,6 +16170,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "✻ Denkt na"
+          }
+        }
+      }
+    },
+    "Dit komt uit het crashrapport van macOS. Kestrel verstuurt het nergens heen; jij kiest wat ermee gebeurt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This comes from the macOS crash report. Kestrel doesn't send it anywhere; you choose what happens with it."
           }
         }
       }
