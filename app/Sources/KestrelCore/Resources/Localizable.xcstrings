@@ -5993,6 +5993,22 @@
         }
       }
     },
+    "achtergebleven processen gestopt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stopped processes left running: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "achtergebleven processen gestopt: %@"
+          }
+        }
+      }
+    },
     "achtergrond" : {
       "localizations" : {
         "en" : {

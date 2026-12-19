@@ -130,9 +130,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Sessions stop with SIGINT before quitting; busy turns continue at the next launch. With agents at work,
     /// Kestrel asks first, unless you chose *Stoppen en later verder* (Instellingen › Algemeen).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let model, model.hasLiveProcesses else {
-            return .terminateNow
-        }
+        // Also without a running agent: a session that stopped earlier can have left something running.
+        guard let model else { return .terminateNow }
         let working = model.activeTurns
         if working > 0, !model.quitWithoutAsking, model.settings.preferences.quitWithAgents == .ask {
             let alert = NSAlert()

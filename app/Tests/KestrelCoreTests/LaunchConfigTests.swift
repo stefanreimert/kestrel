@@ -26,6 +26,8 @@ import Testing
         // The task list, for the progress in the tree (NOTES, "Takenlijst").
         #expect(config.environment["CLAUDE_CODE_ENABLE_TODO_TOOLS"] == "1")
         #expect(config.environment["WORKTREE"] == worktree.path)
+        // What the session leaves running is found by this (NOTES, "Wat er achterblijft na stoppen").
+        #expect(config.environment["KESTREL_SESSION_ID"] == "abc")
         #expect(config.environment["PORT"] == "3004")
         #expect(config.environment["HOME"] == "/Users/user")
         #expect(config.environment["CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD"] == nil)

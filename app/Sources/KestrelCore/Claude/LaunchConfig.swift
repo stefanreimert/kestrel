@@ -124,6 +124,9 @@ public struct LaunchConfig: Sendable, Equatable {
         // resume has none of their tools. The CLI now waits for them, at most a few seconds (NOTES,
         // "claude.ai-connectors").
         env["MCP_CONNECTION_NONBLOCKING"] = "0"
+        // Everything the session starts inherits this, so Kestrel can find what stays behind (NOTES, "Wat er
+        // achterblijft na stoppen").
+        env[LeftoverProcesses.marker] = options.sessionId
         env["WORKTREE"] = worktree.path
         if let port = options.port { env["PORT"] = String(port) }
         if let root = options.repoRoot { env["REPO_ROOT"] = root.path }
