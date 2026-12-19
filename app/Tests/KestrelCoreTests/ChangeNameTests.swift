@@ -19,6 +19,27 @@ import Testing
         #expect(ChangeKind.find(in: "Een nieuwe pagina") == nil)
     }
 
+    @Test func errorMessagesAreNoFix() {
+        #expect(ChangeKind.guess(from: "Foutmeldingen onder het veld tonen") == .feat)
+        #expect(ChangeKind.guess(from: "Toon een fout-melding bij een leeg veld") == .feat)
+        #expect(ChangeKind.guess(from: "Foutafhandeling voor de import") == .feat)
+        #expect(ChangeKind.guess(from: "Add error messages to the form") == .feat)
+        #expect(ChangeKind.guess(from: "De gebruiker krijgt een foutmelding bij een leeg veld") == .feat)
+        // Another word in the text still decides.
+        #expect(ChangeKind.guess(from: "Tests voor de foutmeldingen") == .test)
+        #expect(ChangeKind.guess(from: "Fix de foutmelding bij het inloggen") == .fix)
+        #expect(ChangeKind.guess(from: "De foutmelding bij het inloggen is fout") == .fix)
+        // Someone who runs into the message reports a fault.
+        #expect(ChangeKind.guess(from: "Ik krijg een foutmelding bij het opslaan") == .fix)
+        #expect(ChangeKind.guess(from: "Opslaan geeft een foutmelding") == .fix)
+        #expect(ChangeKind.guess(from: "I get an error message when saving") == .fix)
+        // An error itself stays a fix.
+        #expect(ChangeKind.guess(from: "Fouten in de afronding") == .fix)
+        #expect(ChangeKind.guess(from: "Error when saving a trip") == .fix)
+        let message = "Voeg validatie toe aan het bestelformulier en het adresformulier. Foutmeldingen onder het veld."
+        #expect(BranchName.conventional(from: "Formulieren valideren", message: message) == "feat/formulieren-valideren")
+    }
+
     @Test func issuesFromTextAndLinks() {
         #expect(IssueRef.find(in: "Los #48 op") == IssueRef("#48"))
         #expect(IssueRef.find(in: "WEB-48: routing omzetten") == IssueRef("WEB-48"))
