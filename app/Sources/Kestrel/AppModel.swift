@@ -165,7 +165,7 @@ final class AppModel {
                 self.pullRequests = pullRequests
                 reviewSkills = ReviewSkills(database: database, git: git, sessions: sessions)
                 handoffs = Handoffs(database: database, git: git, sessions: sessions)
-                self.supervisor = Supervisor(database: database, sessions: sessions, signalMonitor: signalMonitor)
+                self.supervisor = Supervisor(database: database, sessions: sessions)
             } else {
                 startupError = String(localized: "Git is niet gevonden. Installeer de Command Line Tools met `xcode-select --install`.")
             }
@@ -227,13 +227,8 @@ final class AppModel {
             self?.refreshCosts()
         }
         supervisor?.onChange = { [weak self] in self?.refreshCosts() }
-        signalMonitor?.onNewConflict = { [weak self] repo, key, signals in
-            guard let self else { return }
-            let worktrees = (try? self.database?.worktrees(repoId: repo.id ?? -1)) ?? []
-            if MainAgentConflicts.notifies(key, worktrees: worktrees) {
-                self.notifier.post(conflict: key, repo: repo, signals: signals)
-            }
-            self.agentEvents?.conflict(key, signals: signals)
+        signalMonitor?.onNewConflict = { [weak self] repo, worktree in
+            self?.notifier.post(conflict: worktree, repo: repo)
         }
         signalMonitor?.onUpdatedAfterTurn = { [weak self] worktree, result in
             self?.report(update: result, of: worktree)
@@ -313,7 +308,7 @@ final class AppModel {
     /// Signals of Toezicht and conflicts in repos that ask for attention: a dot on the eye in the toolbar.
     var toezichtAttention: Int {
         (supervisor?.attentionCount ?? 0)
-            + repos.compactMap { $0.id.flatMap { signalMonitor?.signals[$0]?.attentionCount } }.reduce(0, +)
+            + repos.compactMap { $0.id.flatMap { signalMonitor?.signals[$0]?.conflicts.count } }.reduce(0, +)
     }
 
     /// The tree and *Voor jou*, from what the app knows now.
@@ -342,7 +337,7 @@ final class AppModel {
         }
         snapshot.marks = AgentMarks.marks(signals: signalMonitor.map { Array($0.signals.values) } ?? [],
                                           supervision: supervisor?.openSignals ?? [],
-                                          worktrees: snapshot.worktrees, sessions: snapshot.sessions)
+                                          sessions: snapshot.sessions)
         return Workspace(snapshot)
     }
 

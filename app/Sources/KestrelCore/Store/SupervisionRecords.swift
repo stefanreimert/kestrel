@@ -22,8 +22,6 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
     /// The same error this many times without a change in between: stuck.
     public var stuckRepeats = 4
     public var reportStuck = true
-    /// *Botsing tussen hoofdagents*.
-    public var reportOverlap = true
     public var contextPercent = 90
     public var reportContext = true
     public var quietMinutes = 15
@@ -49,7 +47,6 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
         mayPause = (try? c.decode(Bool.self, forKey: .mayPause)) ?? d.mayPause
         stuckRepeats = (try? c.decode(Int.self, forKey: .stuckRepeats)) ?? d.stuckRepeats
         reportStuck = (try? c.decode(Bool.self, forKey: .reportStuck)) ?? d.reportStuck
-        reportOverlap = (try? c.decode(Bool.self, forKey: .reportOverlap)) ?? d.reportOverlap
         reportContext = (try? c.decode(Bool.self, forKey: .reportContext)) ?? d.reportContext
         reportQuiet = (try? c.decode(Bool.self, forKey: .reportQuiet)) ?? d.reportQuiet
         contextPercent = (try? c.decode(Int.self, forKey: .contextPercent)) ?? d.contextPercent
@@ -129,7 +126,10 @@ public struct TurnCostRecord: Codable, Hashable, Sendable, Identifiable, Fetchab
 /// Something Toezicht saw (decision X): it stays until it is resolved, so it is reported once.
 public struct SignalRecord: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public enum Kind: String, Codable, Sendable, CaseIterable {
-        case stuck, overlap, contextFull, quiet
+        case stuck, contextFull, quiet
+        /// Two main agents in the same files. No longer reported (Besluiten, *Conflicten alleen met main*); older
+        /// records have it.
+        case overlap
         /// The user let a paused agent go on.
         case resumed
     }

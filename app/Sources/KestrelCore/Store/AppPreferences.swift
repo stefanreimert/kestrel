@@ -26,7 +26,7 @@ public enum NotificationKind: String, Codable, CaseIterable, Sendable, Identifia
         case .failures: localized("Fouten en rode CI")
         case .merged: localized("Pull request gemerged")
         case .limit: localized("Abonnementslimiet")
-        case .conflict: localized("Nieuw conflict met main of tussen hoofdagents")
+        case .conflict: localized("Nieuw conflict met main")
         case .toezicht: localized("Toezicht: waarschuwingen en pauzes")
         case .report: localized("Dagrapport van Toezicht")
         case .update: localized("Nieuwe versie van Kestrel")

@@ -14,6 +14,31 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - Plak je een log of stack in een codeblok in je eerste bericht, dan ziet Kestrel een `#1` daarin niet meer aan voor een
   issue in de naam van de branch.
 
+## [0.28.1] - Conflicten alleen met main
+
+- **Conflicten alleen met main.** Kestrel meldt alleen nog een conflict met main, en alleen rechtsboven bij de agent,
+  onder *Signalen*. Dat twee branches in dezelfde bestanden werken, zie je nergens meer: geen bericht in het gesprek
+  van de agent (dat hem ook aan het werk zette), geen oranje driehoek in de boom, geen *Botsing* van Toezicht en geen
+  melding. De instelling *Botsing tussen hoofdagents* is weg. In Toezicht telt een conflict met main nog mee bij het
+  project, en de macOS-melding *Nieuw conflict met main* blijft; die zet je uit bij Instellingen › Meldingen.
+- De boom toont bij een agent alleen nog wat Toezicht zag: een vastloper, een volle context of lange stilte.
+- **Geen "Bad file descriptor" meer.** Kestrel hield na elk git-commando twee bestanden open tot de time-out van dat
+  commando voorbij was, ook als git allang klaar was. Werkten er meer agents tegelijk, dan raakten ze op: *Signalen*
+  toonde de fout, en een git-commando kon zonder melding leeg terugkomen. Ze gaan nu meteen dicht. Raken ze toch op,
+  dan zegt Kestrel dat.
+
+## [0.28.0] - Subagents volgen
+
+- **Een subagent volgen als zijn hoofdagent.** Het scherm van een subagent toont wat hij doet zoals het tabblad
+  *Claude*: elk resultaat onder zijn eigen stap, ook als stappen tegelijk lopen, lezen en zoeken samengevouwen,
+  wijzigingen als diff, opgemaakte tekst, en een klik op een stap toont invoer en resultaat. Voorheen stonden stappen
+  en resultaten los onder elkaar, in de volgorde waarin ze binnenkwamen.
+- Het scherm opent bij de nieuwste stap en blijft die volgen zolang je onderaan staat. Scroll je terug, dan blijft het
+  staan.
+- Een lange opdracht is ingeklapt tot drie regels; *tonen* klapt hem uit. Het verslag staat één keer, onder het
+  gesprek. Bij een gestopte subagent staat zijn omschrijving er niet meer als verslag, en een stap die nog liep,
+  heet *gestopt*.
+
 ## [0.27.0] - Leesbare antwoorden en vragen als kaart
 
 - **Tabellen in het gesprek.** Een tabel van Claude stond als losse tekst met streepjes in het gesprek. Nu is het een

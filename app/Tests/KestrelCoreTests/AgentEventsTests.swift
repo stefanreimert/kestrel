@@ -120,31 +120,6 @@ import Testing
         await h.manager.shutdown()
     }
 
-    @Test func conflictsBetweenWorktreesReachTheMainAgentOfEachSideOnce() async throws {
-        let h = try await SessionHarness(fixture: basic, worktreeCount: 2)
-        let events = events(h)
-        let (main, otherMain) = (h.worktrees[0], h.worktrees[1])
-        let tests = try child("tests", of: main, in: h)
-        let docs = try child("docs", of: main, in: h)
-        var signals = RepoSignals(repoId: main.repoId, base: "origin/main")
-        signals.worktrees = [WorktreeSignals(worktreeId: tests.id!, branch: tests.branch, baseConflicts: ["a.swift"])]
-        signals.overlaps = [
-            WorktreeOverlap(first: tests.id!, second: docs.id!, files: ["b.swift"], conflicts: ["b.swift"]),
-            WorktreeOverlap(first: main.id!, second: otherMain.id!, files: ["c.swift"], conflicts: ["c.swift"]),
-        ]
-
-        events.conflict(.base(worktreeId: tests.id!), signals: signals)
-        events.conflict(.pair(tests.id!, docs.id!), signals: signals)
-        events.conflict(.pair(main.id!, otherMain.id!), signals: signals)
-
-        // A conflict with main is not told (Besluiten, *Conflictmeldingen per hoofdagent*).
-        #expect(try texts(h, main.id!) == [
-            "Agent tests (feat-0-tests) botst met agent docs (feat-0-docs) in b.swift.",
-            "Jouw branch (feat-0) botst met feat-1 in c.swift.",
-        ])
-        #expect(try texts(h, otherMain.id!) == ["Jouw branch (feat-1) botst met feat-0 in c.swift."])
-    }
-
     @Test func ciAndAMergedPullRequestAreForTheMainAgentOnly() async throws {
         let h = try await SessionHarness(fixture: basic)
         let events = events(h)

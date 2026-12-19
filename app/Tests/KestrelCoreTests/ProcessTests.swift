@@ -46,6 +46,27 @@ import Testing
         #expect(Date().timeIntervalSince(start) < 4)
     }
 
+    /// A finished run lets go of its pipes, also when its timeout is still far away. It kept them until then, two file
+    /// descriptors per `git` call, until the app ran out ("Bad file descriptor").
+    @Test func aFinishedRunDoesNotKeepItsPipesUntilTheTimeout() async throws {
+        func openFiles() -> Int { (0..<getdtablesize()).count { fcntl($0, F_GETFD) != -1 } }
+        let before = openFiles()
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<8 {
+                group.addTask {
+                    for _ in 0..<50 {
+                        _ = try? await ProcessRunner().run(
+                            URL(fileURLWithPath: "/usr/bin/true"), [], environment: [:], timeout: .seconds(600))
+                    }
+                }
+            }
+        }
+        // 400 runs would hold 800. Tests that run at the same time open files too, hence the room.
+        let deadline = ContinuousClock.now + .seconds(20)
+        while openFiles() - before >= 400, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(openFiles() - before < 400)
+    }
+
     @Test func missingExecutableThrows() async throws {
         await #expect(throws: (any Error).self) {
             _ = try await ProcessRunner().run(URL(fileURLWithPath: "/nonexistent/tool"), [], environment: [:])

@@ -644,22 +644,6 @@
         }
       }
     },
-    "%lld bestanden, botst niet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld files, no conflict"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld bestanden, botst niet"
-          }
-        }
-      }
-    },
     "%lld bezig" : {
       "localizations" : {
         "en" : {
@@ -1473,22 +1457,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 file uncommitted"
-          }
-        }
-      }
-    },
-    "1 bestand, botst niet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 file, no conflict"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 bestand, botst niet"
           }
         }
       }
@@ -2801,6 +2769,22 @@
         }
       }
     },
+    "Bezig… (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working… (%@)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezig… (%@)"
+          }
+        }
+      }
+    },
     "Bij %lld%%" : {
       "localizations" : {
         "en" : {
@@ -3005,22 +2989,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Binair bestand; er is geen tekst-diff."
-          }
-        }
-      }
-    },
-    "Botsing tussen hoofdagents" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collision between main agents"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Botsing tussen hoofdagents"
           }
         }
       }
@@ -4717,18 +4685,12 @@
         }
       }
     },
-    "Een agent kan werk uitbesteden aan agents in een eigen worktree. Hij voegt hun werk samen, let op main en botsingen, en maakt één PR." : {
+    "Een agent kan werk uitbesteden aan agents in een eigen worktree. Hij voegt hun werk samen, let op main en maakt één PR." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An agent can delegate work to agents in a worktree of their own. It merges their work, watches main and conflicts, and makes one PR."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Een agent kan werk uitbesteden aan agents in een eigen worktree. Hij voegt hun werk samen, let op main en botsingen, en maakt één PR."
+            "value" : "An agent can delegate work to agents in a worktree of their own. It merges their work, watches main and makes one PR."
           }
         }
       }
@@ -5577,12 +5539,12 @@
         }
       }
     },
-    "Geen signalen. Toezicht meldt zich als een agent vastloopt of twee agents botsen." : {
+    "Geen signalen. Toezicht meldt zich als een agent vastloopt." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No signals. Oversight speaks up when an agent gets stuck or two agents collide."
+            "value" : "No signals. Oversight speaks up when an agent gets stuck."
           }
         }
       }
@@ -9065,22 +9027,6 @@
         }
       }
     },
-    "Nog niets te zien." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing to see yet."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nog niets te zien."
-          }
-        }
-      }
-    },
     "Nog te doen" : {
       "localizations" : {
         "en" : {
@@ -10603,22 +10549,6 @@
         }
       }
     },
-    "Raakt ook %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Also touches %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raakt ook %@"
-          }
-        }
-      }
-    },
     "Rapport" : {
       "localizations" : {
         "en" : {
@@ -12071,12 +12001,12 @@
         }
       }
     },
-    "Toezicht doet zelf geen werk en verdeelt niets. Het let op vastlopers en botsingen tussen agents, zet een tak stil als het moet, en meldt het hier." : {
+    "Toezicht doet zelf geen werk en verdeelt niets. Het let op vastlopers, zet een tak stil als het moet, en meldt het hier." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oversight does no work itself and distributes nothing. It watches for stuck agents and collisions between agents, halts a branch when needed, and reports it here."
+            "value" : "Oversight does no work itself and distributes nothing. It watches for stuck agents, halts a branch when needed, and reports it here."
           }
         }
       }
@@ -12097,18 +12027,12 @@
         }
       }
     },
-    "Toezicht houdt alles in de gaten: vastlopers, botsingen en limieten. Wat op jou wacht, zoals vragen, plannen, fouten en reviews, staat in Voor jou." : {
+    "Toezicht houdt alles in de gaten: vastlopers en limieten. Wat op jou wacht, zoals vragen, plannen, fouten en reviews, staat in Voor jou." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oversight keeps an eye on everything: stuck agents, conflicts and limits. What waits for you, such as questions, plans, errors and reviews, is in For You."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toezicht houdt alles in de gaten: vastlopers, botsingen en limieten. Wat op jou wacht, zoals vragen, plannen, fouten en reviews, staat in Voor jou."
+            "value" : "Oversight keeps an eye on everything: stuck agents and limits. What waits for you, such as questions, plans, errors and reviews, is in For You."
           }
         }
       }
@@ -12269,22 +12193,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transcript"
-          }
-        }
-      }
-    },
-    "Twee hoofdagents in dezelfde bestanden: melden, zodat jij kiest wie eerst gaat." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Two main agents in the same files: report it, so you choose who goes first."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twee hoofdagents in dezelfde bestanden: melden, zodat jij kiest wie eerst gaat."
           }
         }
       }
@@ -14213,22 +14121,6 @@
         }
       }
     },
-    "alleen kijken" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "view only"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "alleen kijken"
-          }
-        }
-      }
-    },
     "alles" : {
       "localizations" : {
         "en" : {
@@ -14557,12 +14449,12 @@
         }
       }
     },
-    "geen botsingen" : {
+    "geen conflicten met %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "no conflicts"
+            "value" : "no conflicts with %@"
           }
         }
       }

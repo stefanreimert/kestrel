@@ -15,7 +15,7 @@ public struct AgentEventRecord: Codable, Hashable, Sendable, Identifiable, Fetch
         /// (`deliveredAt` set): only *Wat er gebeurde* shows it. Before `v0.23.0`: the base branch moved on, told to
         /// the main agent.
         case mainChanged
-        /// His branch or one of his agents' branches collides with another.
+        /// Up to `v0.27.0`: his branch or one of his agents' branches collides with another. No longer told or shown.
         case conflict
         /// The CI of his pull request changed.
         case ci

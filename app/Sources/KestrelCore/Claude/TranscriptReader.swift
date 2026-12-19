@@ -67,6 +67,11 @@ public enum TranscriptReader {
             .appendingPathComponent("agent-\(taskId).jsonl")
     }
 
+    /// How many bytes a transcript has; nil when there is none.
+    public static func size(of url: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int
+    }
+
     public static func parse(_ lines: [String], sidechain: Bool = false) -> [TranscriptEntry] {
         lines.compactMap { line in
             guard let json = JSONValue.parse(line), let type = json["type"]?.string,
@@ -92,10 +97,11 @@ public enum TranscriptReader {
 
     /// A message the user sent during a turn, which a turn took in: the transcript keeps it as an `attachment` of type
     /// `queued_command`, not as a `user` line (NOTES, "Berichten tijdens een beurt"). Other queued commands, such as
-    /// the notice that a background task finished, are not the user's.
+    /// the notice that a background task finished, are not the user's; nor is `forwardedIntent` in a subagent's
+    /// transcript, where the CLI passes on what the user told the main agent.
     private static func queuedMessage(_ json: JSONValue) -> TranscriptEntry? {
         guard let attachment = json["attachment"], attachment["type"]?.string == "queued_command",
-              (attachment["commandMode"]?.string ?? "prompt") == "prompt"
+              (attachment["commandMode"]?.string ?? "prompt") == "prompt", attachment["forwardedIntent"] == nil
         else { return nil }
         let blocks = ContentBlock.blocks(of: attachment["prompt"])
         guard !blocks.isEmpty else { return nil }

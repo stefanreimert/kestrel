@@ -21,6 +21,23 @@ public enum OutputChannel: Sendable {
     case stdout, stderr
 }
 
+public enum ProcessLaunchError: Error, LocalizedError {
+    /// The app has no file descriptors left for the pipes of another process.
+    case tooManyOpenFiles
+
+    public var errorDescription: String? {
+        switch self {
+        case .tooManyOpenFiles: localized("Kestrel heeft te veel bestanden open om nog een programma te starten. Probeer het zo opnieuw.")
+        }
+    }
+}
+
+extension Pipe {
+    /// Whether the pipe was really made. Out of file descriptors, `Pipe()` does not fail: both ends are descriptor 0.
+    /// A process started with such a pipe throws "Bad file descriptor", or runs and its output is lost with exit code 0.
+    var isOpen: Bool { fileHandleForReading.fileDescriptor != fileHandleForWriting.fileDescriptor }
+}
+
 /// Runs a program with an argument list (never through a shell string) and collects its output.
 public struct ProcessRunner: Sendable {
     public init() {}
@@ -48,6 +65,7 @@ public struct ProcessRunner: Sendable {
         process.standardInput = FileHandle.nullDevice
         let outPipe = Pipe()
         let errPipe = Pipe()
+        guard outPipe.isOpen, errPipe.isOpen else { throw ProcessLaunchError.tooManyOpenFiles }
         process.standardOutput = outPipe
         process.standardError = errPipe
 
@@ -78,12 +96,12 @@ public struct ProcessRunner: Sendable {
                     state.terminated(finished.terminationStatus)
                     // A child that keeps the pipes open (a server started in the background) must not
                     // block us: finish after a short grace period even without end-of-file.
-                    Task {
+                    state.cancelWhenComplete(Task {
                         try? await Task.sleep(for: .milliseconds(500))
                         outPipe.fileHandleForReading.readabilityHandler = nil
                         errPipe.fileHandleForReading.readabilityHandler = nil
                         state.finishNow()
-                    }
+                    })
                 }
                 do {
                     try process.run()
@@ -94,14 +112,14 @@ public struct ProcessRunner: Sendable {
                     return
                 }
                 if let timeout {
-                    Task {
+                    state.cancelWhenComplete(Task {
                         try? await Task.sleep(for: timeout)
-                        guard box.process.isRunning else { return }
+                        guard !Task.isCancelled, box.process.isRunning else { return }
                         state.markTimedOut()
                         box.process.interrupt()
                         try? await Task.sleep(for: .seconds(5))
-                        if box.process.isRunning { kill(box.process.processIdentifier, SIGKILL) }
-                    }
+                        if !Task.isCancelled, box.process.isRunning { kill(box.process.processIdentifier, SIGKILL) }
+                    })
                 }
             }
         } onCancel: {
@@ -129,6 +147,10 @@ private final class RunState: @unchecked Sendable {
     private var exitCode: Int32?
     private var timedOut = false
     private var done = false
+    private var timers: [Task<Void, Never>] = []
+
+    /// The process is gone and both pipes are at their end. Only read with the lock held.
+    private var isComplete: Bool { exitCode != nil && eofOut && eofErr }
 
     init(onLine: (@Sendable (OutputChannel, String) -> Void)?) {
         self.onLine = onLine
@@ -162,17 +184,37 @@ private final class RunState: @unchecked Sendable {
             case .stdout: eofOut = true
             case .stderr: eofErr = true
             }
-            return exitCode != nil && eofOut && eofErr
+            return isComplete
         }
-        if ready { finishNow() }
+        if ready { complete() }
     }
 
     func terminated(_ status: Int32) {
         let ready = lock.withLock { () -> Bool in
             exitCode = status
-            return eofOut && eofErr
+            return isComplete
         }
-        if ready { finishNow() }
+        if ready { complete() }
+    }
+
+    /// Cancels `timer` once the run is complete. A sleeping timer holds the process and its pipes, so without this
+    /// every `git` call kept two file descriptors until its timeout, minutes after it was done, and a busy app ran out
+    /// of them. A child that still has the pipes (a server started in the background) keeps them until the timeout.
+    func cancelWhenComplete(_ timer: Task<Void, Never>) {
+        let complete = lock.withLock { () -> Bool in
+            if !isComplete { timers.append(timer) }
+            return isComplete
+        }
+        if complete { timer.cancel() }
+    }
+
+    private func complete() {
+        finishNow()
+        let timers = lock.withLock { () -> [Task<Void, Never>] in
+            defer { self.timers = [] }
+            return self.timers
+        }
+        for timer in timers { timer.cancel() }
     }
 
     func markTimedOut() {

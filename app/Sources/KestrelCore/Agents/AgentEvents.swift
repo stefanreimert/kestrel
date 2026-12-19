@@ -1,11 +1,11 @@
 import Foundation
 
 /// Wakes a main agent when something happens to him or his agents (spec, *Hoofdagent en uitbestede agents*, step 3):
-/// a turn of one of his agents ends, an agent is on *Fout*, a conflict between worktrees, red CI, his pull request
-/// was merged. Not about main: updating with it is your choice, so he hears nothing of it (Besluiten, *Bijwerken
-/// met main*). Every event is stored first (`AgentEventRecord`), so nothing is lost when the
-/// app quits. Events close together become one message: it goes `delay` after the last one, and not while the
-/// subscription limit is reached. *Wacht op jou* is for the user and is not passed on.
+/// a turn of one of his agents ends, an agent is on *Fout*, red CI, his pull request was merged. Not about main or
+/// conflicts: updating is your choice, so he hears nothing of it (Besluiten, *Conflicten alleen met main*). Every
+/// event is stored first (`AgentEventRecord`), so nothing is lost when the app quits. Events close together become one
+/// message: it goes `delay` after the last one, and not while the subscription limit is reached. *Wacht op jou* is for
+/// the user and is not passed on.
 @MainActor
 public final class AgentEvents {
     public struct Configuration: Sendable {
@@ -52,19 +52,6 @@ public final class AgentEvents {
             record(.failed, localized("Agent \(agent.name) (\(agent.branch)) staat op Fout: \(error)"), for: mainId)
         default:
             break
-        }
-    }
-
-    /// A new conflict between worktrees (`SignalMonitor.onNewConflict`): told to the main agent of each worktree in it,
-    /// once. A conflict with main is not told: it shows beside the agent and in the tree.
-    public func conflict(_ key: ConflictKey, signals: RepoSignals) {
-        guard case .pair(let first, let second) = key,
-              let a = try? database.worktree(id: first), let b = try? database.worktree(id: second) else { return }
-        let files = signals.overlaps.first { $0.first == first && $0.second == second }?.conflicts.joined(separator: ", ") ?? ""
-        var told: Set<Int64> = []
-        for (worktree, other) in [(a, b), (b, a)] {
-            guard let main = mainAgent(of: worktree), told.insert(main.id!).inserted else { continue }
-            record(.conflict, localized("\(describe(worktree, for: main).capitalizedFirst) botst met \(describe(other, for: main)) in \(files)."), for: main.id!)
         }
     }
 
@@ -132,25 +119,4 @@ public final class AgentEvents {
             + lines.map { "- " + $0 }.joined(separator: "\n") + "\n\n"
             + localized("Bekijk wat nodig is (de tool agents geeft de stand) en kies je volgende stap. Is er niets te doen, sluit je beurt dan af.")
     }
-
-    // MARK: Helpers
-
-    /// The main agent a worktree belongs to: its parent, or itself. Nil when that one is gone.
-    private func mainAgent(of worktree: Worktree) -> Worktree? {
-        guard let parentId = worktree.parentWorktreeId else { return worktree.status == .removed ? nil : worktree }
-        guard let parent = try? database.worktree(id: parentId), parent.status != .removed else { return nil }
-        return parent
-    }
-
-    /// How `main` knows a worktree: his own branch, one of his agents, or another branch.
-    private func describe(_ worktree: Worktree, for main: Worktree) -> String {
-        if worktree.id == main.id { return localized("jouw branch (\(worktree.branch))") }
-        if worktree.parentWorktreeId == main.id { return localized("agent \(worktree.name) (\(worktree.branch))") }
-        return worktree.branch
-    }
-
-}
-
-private extension String {
-    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
