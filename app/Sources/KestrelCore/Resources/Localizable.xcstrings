@@ -3299,6 +3299,22 @@
         }
       }
     },
+    "Heb je iets van de gebruiker nodig voordat je verder kunt (een keuze, een akkoord zoals \"mag ik committen?\", informatie), vraag het dan altijd met de tool AskUserQuestion en nooit in gewone tekst: Kestrel toont dan een kaart met knoppen en meldt dat je wacht. Een vraag in gewone tekst ziet de gebruiker makkelijk over het hoofd. Zet wat de gebruiker moet weten om te kiezen in de vraag en bij de opties. Vraag niet wat je zelf kunt uitzoeken, en sluit een antwoord niet af met een vrijblijvende vraag of je nog iets moet doen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you need something from the user before you can go on (a choice, an approval such as \"may I commit?\", information), always ask with the AskUserQuestion tool and never in plain text: Kestrel then shows a card with buttons and reports that you are waiting. The user easily overlooks a question in plain text. Put what the user needs to know to choose in the question and with the options. Do not ask what you can find out yourself, and do not end an answer with an open offer to do something more."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heb je iets van de gebruiker nodig voordat je verder kunt (een keuze, een akkoord zoals \"mag ik committen?\", informatie), vraag het dan altijd met de tool AskUserQuestion en nooit in gewone tekst: Kestrel toont dan een kaart met knoppen en meldt dat je wacht. Een vraag in gewone tekst ziet de gebruiker makkelijk over het hoofd. Zet wat de gebruiker moet weten om te kiezen in de vraag en bij de opties. Vraag niet wat je zelf kunt uitzoeken, en sluit een antwoord niet af met een vrijblijvende vraag of je nog iets moet doen."
+          }
+        }
+      }
+    },
     "Hervat door jou: %@" : {
       "localizations" : {
         "en" : {
