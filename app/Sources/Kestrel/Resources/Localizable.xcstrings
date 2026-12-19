@@ -16031,6 +16031,146 @@
           }
         }
       }
+    },
+    "*Melden op GitHub…* opent een ingevuld issue in je browser, met alleen de versies, de soort fout en de functies. Het staat er pas als je het daar verstuurt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "*Report on GitHub…* opens a filled-in issue in your browser, with only the versions, the kind of error and the functions. It isn't posted until you submit it there."
+          }
+        }
+      }
+    },
+    "Crash oplossen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix crash"
+          }
+        }
+      }
+    },
+    "Crashrapporten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crash reports"
+          }
+        }
+      }
+    },
+    "Functies, de laatste bovenaan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Functions, most recent first"
+          }
+        }
+      }
+    },
+    "Kestrel is de vorige keer onverwacht gestopt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel quit unexpectedly last time."
+          }
+        }
+      }
+    },
+    "Kestrel is onverwacht gestopt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel quit unexpectedly"
+          }
+        }
+      }
+    },
+    "Laat een agent het oplossen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have an agent fix it"
+          }
+        }
+      }
+    },
+    "Melden op GitHub…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report on GitHub…"
+          }
+        }
+      }
+    },
+    "Melding" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message"
+          }
+        }
+      }
+    },
+    "Sluiten; het rapport blijft staan in Instellingen › Updates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close; the report stays in Settings › Updates"
+          }
+        }
+      }
+    },
+    "Start een hoofdagent in %@ met dit rapport als eerste bericht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts a main agent in %@ with this report as its first message"
+          }
+        }
+      }
+    },
+    "Tijdstip" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time"
+          }
+        }
+      }
+    },
+    "Versie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
+          }
+        }
+      }
+    },
+    "Dit komt uit het crashrapport van macOS. Kestrel verstuurt het nergens heen; jij kiest wat ermee gebeurt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This comes from the macOS crash report. Kestrel doesn't send it anywhere; you choose what happens with it."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

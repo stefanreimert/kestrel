@@ -196,6 +196,7 @@ each change to its structure, in `~/Library/Application Support/Kestrel/backups/
 | Agents don't start, or the checklist says you're not logged in | Run `claude` in Terminal and log in, then go back to Kestrel. |
 | Kestrel can't open pull requests | Run `gh auth login` and check with `gh auth status`. |
 | The update check says it can't fetch | Check your internet connection. The clone needs to reach GitHub: `git -C ~/Developer/kestrel fetch` shows the error. |
+| Kestrel quit unexpectedly | Open Kestrel again and choose **View** in the strip at the top, or find the report in Settings › Updates. **Report on GitHub…** opens a filled-in issue in your browser; nothing is sent until you submit it. |
 | macOS asks for access to Documents during an update | The clone is under `~/Documents`. Allow it, or move the clone elsewhere and run the install script from the new place. |
 
 The messages of the install script are in Dutch, like the rest of the source; the app itself is in English and

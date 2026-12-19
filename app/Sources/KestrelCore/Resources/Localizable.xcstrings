@@ -2281,6 +2281,16 @@
         }
       }
     },
+    "De functies van de gecrashte thread, de laatste bovenaan:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The functions of the crashed thread, most recent first:"
+          }
+        }
+      }
+    },
     "De gesprekken en kosten van %lld eerdere agents verdwijnen ook uit Gebruik." : {
       "localizations" : {
         "en" : {
@@ -3433,6 +3443,22 @@
         }
       }
     },
+    "Het rapport hoort bij versie %@ (tag v%@); je branch kan nieuwer zijn, dus kijk eerst of de fout er nog in zit. Schrijf als het kan eerst een test die hierop faalt. Vind je de oorzaak niet zeker, zeg dat dan en noem wat je hebt uitgesloten." : {
+      "localizations" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het rapport hoort bij versie %1$@ (tag v%2$@); je branch kan nieuwer zijn, dus kijk eerst of de fout er nog in zit. Schrijf als het kan eerst een test die hierop faalt. Vind je de oorzaak niet zeker, zeg dat dan en noem wat je hebt uitgesloten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The report is from version %1$@ (tag v%2$@); your branch may be newer, so first check whether the bug is still there. If you can, start with a test that fails on it. If you can't find the cause for certain, say so and name what you ruled out."
+          }
+        }
+      }
+    },
     "Het setup-script kon niet starten: %@" : {
       "localizations" : {
         "en" : {
@@ -4023,6 +4049,16 @@
         }
       }
     },
+    "Kestrel is onverwacht gestopt. Zoek de oorzaak in deze repo en los die op." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel quit unexpectedly. Find the cause in this repo and fix it."
+          }
+        }
+      }
+    },
     "Kestrel heeft te veel bestanden open om nog een programma te starten. Probeer het zo opnieuw." : {
       "localizations" : {
         "en" : {
@@ -4459,6 +4495,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meld een agent klaar nadat je zijn branch in de jouwe hebt samengevoegd. Kestrel controleert dat zijn branch in de jouwe zit en zijn worktree schoon is, en ruimt dan worktree en branch op."
+          }
+        }
+      }
+    },
+    "Melding: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message: %@"
           }
         }
       }
@@ -5423,6 +5469,16 @@
         }
       }
     },
+    "Systeem: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System: %@"
+          }
+        }
+      }
+    },
     "TITEL" : {
       "localizations" : {
         "en" : {
@@ -5611,6 +5667,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vandaag geschat %1$@, waarvan Toezicht %2$@."
+          }
+        }
+      }
+    },
+    "Versie: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version: %@"
           }
         }
       }

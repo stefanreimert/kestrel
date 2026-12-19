@@ -79,6 +79,12 @@ final class AppModel {
     var repoSettings: Repo?
     var trustReview: TrustReviewRequest?
     var errorMessage: String?
+    /// The last crashes of Kestrel, newest first (Besluiten, *Crashrapporten*).
+    var crashReports: [CrashReport] = []
+    /// The crash the strip at the top tells about, until you close it.
+    var crashNotice: CrashReport?
+    /// The crash on screen in its sheet.
+    var crashSheet: CrashReport?
     private(set) var notice: String?
     /// The language chosen in Instellingen (`AppleLanguages` of the app); macOS applies it at the next launch.
     private(set) var languageChoice = LanguageChoice.stored(in: .standard, domain: AppModel.defaultsDomain)
@@ -241,6 +247,7 @@ final class AppModel {
             await claude.check()
             decideWelcome()
         }
+        Task { await lookForCrash() }
     }
 
     // MARK: Reading

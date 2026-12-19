@@ -83,8 +83,10 @@ public struct IssueRef: Sendable, Hashable {
     /// The last line of the pull request's description: GitHub closes its issue with the merge.
     public var bodyLine: String { isGitHub ? "Closes \(text)" : "Issue: \(text)" }
 
-    /// The first issue in a name or a message: a link to an issue, `#48`, or a key in capitals such as `WEB-48`.
-    public static func find(in text: String) -> IssueRef? {
+    /// The first issue in a name or a message: a link to an issue, `#48`, or a key in capitals such as `WEB-48`. Not in
+    /// a code block: a pasted stack says "closure #1 in …".
+    public static func find(in message: String) -> IssueRef? {
+        let text = message.replacing(/```[\s\S]*?(?:```|\z)/, with: " ")
         if let found = inLink(text) { return found }
         if let match = text.firstMatch(of: /(?:^|[\s(\[])#(\d{1,7})\b/) { return IssueRef(text: "#" + match.1) }
         for match in text.matches(of: /\b([A-Z][A-Z0-9]{1,9})-(\d{1,7})\b/) where !notIssues.contains(String(match.1)) {

@@ -13,9 +13,11 @@ struct UpdatesSettings: View {
         Form {
             kestrelSection
             ClaudeCodeUpdateSection()
+            CrashReportsSection()
         }
         .formStyle(.grouped)
         .frame(width: 600, height: 560)
+        .task { await model.loadCrashReports() }
         .alert("Updates", isPresented: Binding(
             get: { updates.problem != nil },
             set: { if !$0 { updates.problem = nil } }
