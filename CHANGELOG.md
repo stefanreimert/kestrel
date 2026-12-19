@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.28.1] - Conflicten alleen met main
+
 - **Conflicten alleen met main.** Kestrel meldt alleen nog een conflict met main, en alleen rechtsboven bij de agent,
   onder *Signalen*. Dat twee branches in dezelfde bestanden werken, zie je nergens meer: geen bericht in het gesprek
   van de agent (dat hem ook aan het werk zette), geen oranje driehoek in de boom, geen *Botsing* van Toezicht en geen
