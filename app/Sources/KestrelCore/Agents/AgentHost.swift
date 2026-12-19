@@ -79,7 +79,7 @@ public final class AgentHost: SessionHost {
             worktree en branch op. Maakten twee agents toch hetzelfde, houd dan één versie over.
             Hulpagents (de tool Agent) mag je ook gebruiken; die werken in jouw worktree. Aan het eind komt er één pull \
             request van jouw branch; die maakt de gebruiker in Kestrel.
-            """) + "\n" + questionsLine + " " + tasksLine + "\n" + taskListLine
+            """) + "\n" + questionsLine + " " + tasksLine + "\n" + askLine + "\n" + taskListLine
     }
 
     static func delegatedRole(worktree: Worktree, parentBranch: String?) -> String {
@@ -92,7 +92,7 @@ public final class AgentHost: SessionHost {
             komt, noem het dan in je laatste antwoord: zo ziet de hoofdagent of een andere agent hetzelfde maakte.
             Besteed zelf niets uit en maak geen pull request. Hulpagents (de tool Agent) mag je gebruiken; die werken in \
             jouw worktree.
-            """) + "\n" + taskListLine
+            """) + "\n" + askLine + "\n" + taskListLine
     }
 
     /// Asks an agent to keep Claude Code's task list for work of more than a few steps: Kestrel shows how far it is.
@@ -100,6 +100,19 @@ public final class AgentHost: SessionHost {
         localized("""
             Is het werk meer dan een paar stappen, houd dan je takenlijst bij (TaskCreate en TaskUpdate): Kestrel toont \
             de gebruiker daarmee hoe ver je bent.
+            """)
+    }
+
+    /// Asks an agent to put a question to the user with `AskUserQuestion`, so it comes as a card with buttons and in
+    /// *Voor jou* (Besluiten, *Vragen van Claude*). Without it Claude often asks in its text, where Kestrel cannot
+    /// tell that it waits (NOTES, *Vragen met een kaart*).
+    static var askLine: String {
+        localized("""
+            Heb je iets van de gebruiker nodig voordat je verder kunt (een keuze, een akkoord zoals "mag ik \
+            committen?", informatie), vraag het dan altijd met de tool AskUserQuestion en nooit in gewone tekst: Kestrel \
+            toont dan een kaart met knoppen en meldt dat je wacht. Een vraag in gewone tekst ziet de gebruiker makkelijk \
+            over het hoofd. Zet wat de gebruiker moet weten om te kiezen in de vraag en bij de opties. Vraag niet wat je \
+            zelf kunt uitzoeken, en sluit een antwoord niet af met een vrijblijvende vraag of je nog iets moet doen.
             """)
     }
 
