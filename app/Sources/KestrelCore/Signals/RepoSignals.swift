@@ -21,7 +21,6 @@ public struct WorktreeSignals: Sendable, Equatable, Identifiable {
     public var id: Int64 { worktreeId }
     public var additions: Int { files.reduce(0) { $0 + $1.additions } }
     public var deletions: Int { files.reduce(0) { $0 + $1.deletions } }
-    public var paths: Set<String> { Set(files.map(\.path)) }
 
     public init(worktreeId: Int64, branch: String, files: [ChangedFile] = [], hasUncommittedChanges: Bool = false,
                 behind: Int = 0, ahead: Int = 0, baseTouches: [String] = [], baseConflicts: [String] = [],
@@ -38,32 +37,6 @@ public struct WorktreeSignals: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Two worktrees that change the same files, and the files where their work would conflict.
-public struct WorktreeOverlap: Sendable, Equatable {
-    /// The lower id first.
-    public var first: Int64
-    public var second: Int64
-    public var files: [String]
-    public var conflicts: [String]
-
-    public init(first: Int64, second: Int64, files: [String], conflicts: [String] = []) {
-        self.first = min(first, second)
-        self.second = max(first, second)
-        self.files = files
-        self.conflicts = conflicts
-    }
-
-    public func other(than id: Int64) -> Int64? {
-        id == first ? second : (id == second ? first : nil)
-    }
-}
-
-/// A conflict that was seen, to notify once per new one (PLAN, besluit H).
-public enum ConflictKey: Sendable, Hashable {
-    case base(worktreeId: Int64)
-    case pair(Int64, Int64)
-}
-
 /// What the checks see in a repo. Kept in memory, not in the database.
 public struct RepoSignals: Sendable, Equatable {
     public var repoId: Int64
@@ -73,17 +46,14 @@ public struct RepoSignals: Sendable, Equatable {
     public var baseCommit: String?
     public var scannedAt: Date
     public var worktrees: [WorktreeSignals]
-    /// Pairs of worktrees that change the same files.
-    public var overlaps: [WorktreeOverlap]
 
     public init(repoId: Int64, base: String, baseCommit: String? = nil, scannedAt: Date = Date(),
-                worktrees: [WorktreeSignals] = [], overlaps: [WorktreeOverlap] = []) {
+                worktrees: [WorktreeSignals] = []) {
         self.repoId = repoId
         self.base = base
         self.baseCommit = baseCommit
         self.scannedAt = scannedAt
         self.worktrees = worktrees
-        self.overlaps = overlaps
     }
 
     /// The base branch without the remote, such as `main` for `origin/main`: short enough for a label.
@@ -95,25 +65,9 @@ public struct RepoSignals: Sendable, Equatable {
         worktrees.first { $0.worktreeId == id }
     }
 
-    /// The pairs `id` is part of.
-    public func overlaps(of id: Int64) -> [WorktreeOverlap] {
-        overlaps.filter { $0.first == id || $0.second == id }
-    }
-
-    /// Every conflict there is now.
-    public var conflictKeys: Set<ConflictKey> {
-        var keys = Set(worktrees.filter { !$0.baseConflicts.isEmpty }.map { ConflictKey.base(worktreeId: $0.worktreeId) })
-        for pair in overlaps where !pair.conflicts.isEmpty { keys.insert(.pair(pair.first, pair.second)) }
-        return keys
-    }
-
-    /// Whether the worktree conflicts with the base branch or another worktree.
-    public func hasConflict(_ id: Int64) -> Bool {
-        !(worktree(id)?.baseConflicts.isEmpty ?? true) || overlaps(of: id).contains { !$0.conflicts.isEmpty }
-    }
-
-    /// What deserves attention in the sidebar: worktrees with a conflict.
-    public var attentionCount: Int {
-        worktrees.filter { hasConflict($0.worktreeId) }.count
+    /// The worktrees that conflict with the base branch now. Conflicts between two branches are not looked at: you see
+    /// them when the first one is in main (Besluiten, *Conflicten alleen met main*).
+    public var conflicts: Set<Int64> {
+        Set(worktrees.filter { !$0.baseConflicts.isEmpty }.map(\.worktreeId))
     }
 }

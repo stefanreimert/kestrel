@@ -34,13 +34,9 @@ public struct AgentHistory: Sendable, Equatable {
                 events.append(Event(at: merged, text: localized("Samengevoegd en opgeruimd: \(name)"), tone: .done))
             }
         }
-        for record in records {
-            let tone: Event.Tone = switch record.kind {
-            case .failed: .failed
-            case .conflict: .waiting
-            default: .plain
-            }
-            events.append(Event(at: record.createdAt, text: record.text, tone: tone))
+        // Conflicts between branches: told up to `v0.27.0`, no longer shown.
+        for record in records where record.kind != .conflict {
+            events.append(Event(at: record.createdAt, text: record.text, tone: record.kind == .failed ? .failed : .plain))
         }
         for helper in helpers where helper.kind == .agent && helper.parentId == nil {
             let name = helper.subject.isEmpty ? helper.name : helper.subject

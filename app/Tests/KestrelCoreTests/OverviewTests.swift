@@ -30,15 +30,8 @@ struct HandoverTests {
     }
 }
 
-/// The small mark on an agent's row: conflicts from the checks and what Toezicht saw.
+/// What stands out at an agent: how it stands against main, and what Toezicht saw.
 struct AgentMarkTests {
-    func worktree(_ id: Int64, name: String) -> Worktree {
-        var worktree = Worktree(id: id, repoId: 1, path: "/tmp/wt/\(id)", branch: "kestrel/\(name.lowercased())",
-                                baseBranch: "origin/main", port: nil)
-        worktree.name = name
-        return worktree
-    }
-
     func signal(_ kind: SignalRecord.Kind, _ tone: SignalRecord.Tone, subject: String, title: String,
                 session: Int64? = nil, worktree: Int64? = nil, resolved: Bool = false) -> SignalRecord {
         SignalRecord(kind: kind, tone: tone, subject: subject, title: title, text: "", sessionId: session,
@@ -46,17 +39,12 @@ struct AgentMarkTests {
     }
 
     @Test func conflictsAndOpenSignalsBecomeMarksOrangeFirst() {
-        let worktrees = [worktree(1, name: "Valuta"), worktree(2, name: "Export"), worktree(3, name: "Rustig")]
         let signals = RepoSignals(repoId: 1, base: "origin/main", worktrees: [
             // A conflict says enough: no blue mark for the files main touches.
             WorktreeSignals(worktreeId: 1, branch: "kestrel/valuta", behind: 1, baseTouches: ["a.ts"], baseConflicts: ["a.ts", "b.ts"]),
             WorktreeSignals(worktreeId: 2, branch: "kestrel/export", behind: 3),
             WorktreeSignals(worktreeId: 3, branch: "kestrel/rustig"),
             WorktreeSignals(worktreeId: 4, branch: "kestrel/achter", behind: 2, baseTouches: ["e.ts", "f.ts", "g.ts"]),
-        ], overlaps: [
-            WorktreeOverlap(first: 1, second: 2, files: ["c.ts"], conflicts: ["c.ts"]),
-            // The same files without a conflict is no mark.
-            WorktreeOverlap(first: 2, second: 3, files: ["d.ts"]),
         ])
         let session = Session(id: 7, worktreeId: 2, title: "Export", model: .sonnet, permissionMode: .auto, status: .running)
         let supervision = [
@@ -65,22 +53,28 @@ struct AgentMarkTests {
             signal(.quiet, .info, subject: "quiet:session:7:1", title: "Lang stil: Export", session: 7, resolved: true),
             signal(.resumed, .done, subject: "resumed:session:7:2", title: "Hervat door jou: Export", session: 7),
         ]
-        let marks = AgentMarks.marks(signals: [signals], supervision: supervision, worktrees: worktrees, sessions: [session])
-        #expect(marks[1]?.map(\.text) == ["Conflict met main in 2 bestanden", "Botst met Export in 1 bestand"])
-        #expect(marks[2]?.map(\.text) == ["Botst met Valuta in 1 bestand", "Gepauzeerd: npm test", "Context 92%: Export"])
-        #expect(marks[2]?.map(\.tone) == [.warn, .warn, .info])
+        let marks = AgentMarks.marks(signals: [signals], supervision: supervision, sessions: [session])
+        #expect(marks[1]?.map(\.text) == ["Conflict met main in 2 bestanden"])
+        #expect(marks[2]?.map(\.text) == ["Gepauzeerd: npm test", "Context 92%: Export"])
+        #expect(marks[2]?.map(\.tone) == [.warn, .info])
         #expect(marks[3] == nil)
         #expect(marks[4] == [AgentMark(kind: .baseMoved, tone: .info, text: "main raakt e.ts, f.ts en nog 1")])
     }
 
-    @Test func aCollisionBetweenMainAgentsMarksBoth() {
-        let overlap = signal(.overlap, .info, subject: "conflict:1-2", title: "Botsing: Valuta en Export", worktree: 1)
-        let marks = AgentMarks.marks(signals: [], supervision: [overlap],
-                                     worktrees: [worktree(1, name: "Valuta"), worktree(2, name: "Export")], sessions: [])
-        #expect(marks[1]?.map(\.kind) == [.overlap])
-        #expect(marks[2]?.map(\.text) == ["Botsing: Valuta en Export"])
-        #expect(AgentMarks.signals(about: 2, in: [overlap], sessions: []).count == 1)
-        #expect(AgentMarks.signals(about: 3, in: [overlap], sessions: []).isEmpty)
+    @Test func theTreeShowsOnlyWhatToezichtSaw() {
+        #expect(!AgentMark.Kind.conflict.showsInTree && !AgentMark.Kind.baseMoved.showsInTree)
+        #expect(AgentMark.Kind.stuck.showsInTree && AgentMark.Kind.contextFull.showsInTree && AgentMark.Kind.quiet.showsInTree)
+    }
+
+    @Test func signalsAboutAnAgentAreFoundByItsWorktreeOrItsSession() {
+        let session = Session(id: 7, worktreeId: 2, title: "Export", model: .sonnet, permissionMode: .auto, status: .running)
+        let supervision = [
+            signal(.contextFull, .info, subject: "context:session:7", title: "Context 92%: Export", session: 7),
+            signal(.stuck, .warn, subject: "stuck:session:8", title: "Gepauzeerd: npm test", worktree: 1),
+        ]
+        #expect(AgentMarks.signals(about: 2, in: supervision, sessions: [session]).map(\.kind) == [.contextFull])
+        #expect(AgentMarks.signals(about: 1, in: supervision, sessions: [session]).map(\.kind) == [.stuck])
+        #expect(AgentMarks.signals(about: 3, in: supervision, sessions: [session]).isEmpty)
     }
 }
 

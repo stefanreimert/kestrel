@@ -45,6 +45,10 @@ public final class ClaudeProcess: @unchecked Sendable {
     public var isRunning: Bool { process.isRunning }
 
     public func start() throws {
+        guard stdinPipe.isOpen, stdoutPipe.isOpen, stderrPipe.isOpen else {
+            continuation.finish()
+            throw ProcessLaunchError.tooManyOpenFiles
+        }
         process.executableURL = config.executable
         process.arguments = config.arguments
         process.environment = config.environment

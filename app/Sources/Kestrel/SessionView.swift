@@ -600,19 +600,19 @@ private struct TheirAgents: View {
     }
 }
 
-/// *Signalen*: what Toezicht saw at this agent, how far it is behind and what conflicts, with the buttons to bring
-/// it up to date. Only there when there is something.
+/// *Signalen*: what Toezicht saw at this agent, how far it is behind main and what conflicts with it, with the
+/// buttons to bring it up to date. Only there when there is something.
 private struct AgentSignalsBox: View {
     var worktree: Worktree
 
     @Environment(AppModel.self) private var model
 
-    /// Something to show: a signal of Toezicht, a conflict, commits to catch up with, or a worktree that cannot be read.
+    /// Something to show: a signal of Toezicht, commits to catch up with, or a worktree that cannot be read.
     static func hasSomething(_ worktree: Worktree, model: AppModel) -> Bool {
         let id = worktree.id ?? -1
         if !supervision(id, model: model).isEmpty { return true }
         guard let signals = model.signalMonitor?.signals[worktree.repoId], let item = signals.worktree(id) else { return false }
-        return item.error != nil || item.behind > 0 || signals.hasConflict(id)
+        return item.error != nil || item.behind > 0
     }
 
     /// At most 3 files, then how many more.
@@ -643,20 +643,16 @@ private struct AgentSignalsBox: View {
         if let signals = model.signalMonitor?.signals[worktree.repoId], let item = signals.worktree(id) {
             if let error = item.error {
                 Text(error).font(.caption).foregroundStyle(Color.signalRed)
-            } else if item.behind > 0 || signals.hasConflict(id) {
-                if item.behind > 0 {
-                    Text(item.behind == 1 ? "1 commit achter op \(signals.baseName)" : "\(item.behind) commits achter op \(signals.baseName)")
-                        .font(.callout)
-                    if !item.baseTouches.isEmpty {
-                        Text("Raakt \(Self.files(item.baseTouches))")
-                            .font(.caption).foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .help(item.baseTouches.joined(separator: "\n"))
-                    }
+            } else if item.behind > 0 {
+                Text(item.behind == 1 ? "1 commit achter op \(signals.baseName)" : "\(item.behind) commits achter op \(signals.baseName)")
+                    .font(.callout)
+                if !item.baseTouches.isEmpty {
+                    Text("Raakt \(Self.files(item.baseTouches))")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .help(item.baseTouches.joined(separator: "\n"))
                 }
-                if signals.hasConflict(id) {
-                    SignalList(worktreeId: id, signals: signals)
-                }
+                if !item.baseConflicts.isEmpty { BaseConflict(files: item.baseConflicts, base: signals.baseName) }
                 SignalActions(worktree: worktree, base: model.repo(id: worktree.repoId)?.defaultBranch ?? "main",
                               alignment: .leading)
                     .controlSize(.small)

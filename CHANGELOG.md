@@ -4,6 +4,17 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Conflicten alleen met main.** Kestrel meldt alleen nog een conflict met main, en alleen rechtsboven bij de agent,
+  onder *Signalen*. Dat twee branches in dezelfde bestanden werken, zie je nergens meer: geen bericht in het gesprek
+  van de agent (dat hem ook aan het werk zette), geen oranje driehoek in de boom, geen *Botsing* van Toezicht en geen
+  melding. De instelling *Botsing tussen hoofdagents* is weg. In Toezicht telt een conflict met main nog mee bij het
+  project, en de macOS-melding *Nieuw conflict met main* blijft; die zet je uit bij Instellingen › Meldingen.
+- De boom toont bij een agent alleen nog wat Toezicht zag: een vastloper, een volle context of lange stilte.
+- **Geen "Bad file descriptor" meer.** Kestrel hield na elk git-commando twee bestanden open tot de time-out van dat
+  commando voorbij was, ook als git allang klaar was. Werkten er meer agents tegelijk, dan raakten ze op: *Signalen*
+  toonde de fout, en een git-commando kon zonder melding leeg terugkomen. Ze gaan nu meteen dicht. Raken ze toch op,
+  dan zegt Kestrel dat.
+
 ## [0.28.0] - Subagents volgen
 
 - **Een subagent volgen als zijn hoofdagent.** Het scherm van een subagent toont wat hij doet zoals het tabblad

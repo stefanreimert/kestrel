@@ -1,7 +1,7 @@
 import SwiftUI
 import KestrelCore
 
-/// A small coloured label: "Botst met main", "raakt".
+/// A small coloured label: "Botst met main".
 struct SignalChip: View {
     var text: Text
     var tint: Color
@@ -18,50 +18,21 @@ struct SignalChip: View {
     }
 }
 
-/// The signals of one worktree (fase 5): conflicts and overlap, each with the files.
-struct SignalList: View {
-    var worktreeId: Int64
-    var signals: RepoSignals
+/// The conflict of one worktree with main, with the files (Besluiten, *Conflicten alleen met main*).
+struct BaseConflict: View {
+    var files: [String]
+    /// The base branch, for the label.
+    var base: String
 
     var body: some View {
-        let item = signals.worktree(worktreeId)
-        let overlaps = signals.overlaps(of: worktreeId)
-        VStack(alignment: .leading, spacing: 5) {
-            if let item, !item.baseConflicts.isEmpty {
-                VStack(alignment: .leading, spacing: 2) {
-                    SignalChip(text: Text("Botst met \(signals.baseName)"), tint: .signalRed)
-                    files(item.baseConflicts)
-                }
-            }
-            ForEach(overlaps.filter { !$0.conflicts.isEmpty }, id: \.second) { pair in
-                VStack(alignment: .leading, spacing: 2) {
-                    SignalChip(text: Text("Botst met \(name(pair.other(than: worktreeId)))"), tint: .signalOrange)
-                    files(pair.conflicts)
-                }
-            }
-            ForEach(overlaps.filter(\.conflicts.isEmpty), id: \.second) { pair in
-                VStack(alignment: .leading, spacing: 2) {
-                    SignalChip(text: Text("Raakt ook \(name(pair.other(than: worktreeId)))"), tint: .signalBlue)
-                    Text(pair.files.count == 1 ? "1 bestand, botst niet" : "\(pair.files.count) bestanden, botst niet")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            if (item?.baseConflicts.isEmpty ?? true) && overlaps.isEmpty {
-                Text(verbatim: "—").foregroundStyle(.secondary)
-            }
+        VStack(alignment: .leading, spacing: 2) {
+            SignalChip(text: Text("Botst met \(base)"), tint: .signalRed)
+            Text(verbatim: files.prefix(3).joined(separator: ", ") + (files.count > 3 ? " …" : ""))
+                .font(.system(.caption, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .help(files.joined(separator: "\n"))
         }
-    }
-
-    private func files(_ paths: [String]) -> some View {
-        Text(verbatim: paths.prefix(3).joined(separator: ", ") + (paths.count > 3 ? " …" : ""))
-            .font(.system(.caption, design: .monospaced))
-            .foregroundStyle(.secondary)
-            .lineLimit(2)
-            .help(paths.joined(separator: "\n"))
-    }
-
-    private func name(_ id: Int64?) -> String {
-        id.flatMap { signals.worktree($0)?.branch } ?? "?"
     }
 }
 
@@ -224,7 +195,7 @@ struct SignalSection: View {
                 } else {
                     KeyValueRow(label: "Achterstand",
                                 value: item.behind > 0 ? String(localized: "\(item.behind) commits op \(signals.base)") : String(localized: "geen"))
-                    SignalList(worktreeId: id, signals: signals)
+                    if !item.baseConflicts.isEmpty { BaseConflict(files: item.baseConflicts, base: signals.baseName) }
                     SignalActions(worktree: worktree, base: model.repo(id: worktree.repoId)?.defaultBranch ?? "main")
                 }
             }

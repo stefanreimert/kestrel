@@ -204,8 +204,9 @@ final class SignalRepo {
 
 @Suite struct SignalScannerTests {
     /// Three worktrees: feat-a and feat-b change the same line of a.txt (feat-b only uncommitted), feat-c changes
-    /// c.txt; main changes a.txt elsewhere in a way that conflicts with feat-a.
-    @Test @MainActor func overlapConflictsAndBehind() async throws {
+    /// c.txt; main changes a.txt elsewhere in a way that conflicts with feat-a. That feat-a and feat-b conflict with
+    /// each other is no conflict: only main counts.
+    @Test @MainActor func conflictsWithMainAndBehind() async throws {
         let r = try await SignalRepo()
         try await r.add("feat-a")
         try await r.add("feat-b")
@@ -232,28 +233,7 @@ final class SignalRepo {
         #expect(b.baseConflicts.isEmpty)
         #expect(c.baseConflicts.isEmpty)
 
-        #expect(signals.overlaps.count == 1)
-        let pair = try #require(signals.overlaps.first)
-        #expect(Set([pair.first, pair.second]) == Set([r.id("feat-a"), r.id("feat-b")]))
-        #expect(pair.files == ["a.txt"])
-        #expect(pair.conflicts == ["a.txt"])
-        #expect(signals.overlaps(of: r.id("feat-c")).isEmpty)
-        #expect(signals.hasConflict(r.id("feat-b")))
-        #expect(!signals.hasConflict(r.id("feat-c")))
-        let expected: Set<ConflictKey> = [.base(worktreeId: r.id("feat-a")), .pair(pair.first, pair.second)]
-        #expect(signals.conflictKeys == expected)
-        #expect(signals.attentionCount == 2)
-    }
-
-    @Test @MainActor func overlapWithoutConflict() async throws {
-        let r = try await SignalRepo()
-        try await r.add("feat-a")
-        try await r.add("feat-b")
-        try r.edit("feat-a", "a.txt", line: 1, to: "A")
-        try r.edit("feat-b", "a.txt", line: 9, to: "B")
-        let signals = await r.scan()
-        #expect(signals.overlaps == [WorktreeOverlap(first: r.id("feat-a"), second: r.id("feat-b"), files: ["a.txt"])])
-        #expect(signals.conflictKeys.isEmpty)
+        #expect(signals.conflicts == [r.id("feat-a")])
     }
 
     @Test @MainActor func knowsWhichOfItsFilesMainTouchesAndHowFarAhead() async throws {
@@ -455,22 +435,25 @@ final class SignalRepo {
         await #expect(throws: UpdateRefusal.busy) { try await signalMonitor.update(worktreeId: r.id("feat-a")) }
     }
 
-    @Test func notifiesOncePerNewConflict() async throws {
+    @Test func notifiesOncePerNewConflictWithMain() async throws {
         let r = try await SignalRepo()
         try await r.add("feat-a")
         try await r.add("feat-b")
         try r.edit("feat-a", "a.txt", line: 2, to: "A")
         let signalMonitor = monitor(r)
-        var seen: [ConflictKey] = []
-        signalMonitor.onNewConflict = { _, key, _ in seen.append(key) }
+        var seen: [Int64] = []
+        signalMonitor.onNewConflict = { _, worktree in seen.append(worktree.worktreeId) }
+        await signalMonitor.scan(repoId: r.repoId)
+        // The same line in another branch is no conflict.
+        try r.edit("feat-b", "a.txt", line: 2, to: "B")
         await signalMonitor.scan(repoId: r.repoId)
         #expect(seen.isEmpty)
 
-        try r.edit("feat-b", "a.txt", line: 2, to: "B")
+        try await r.advanceMain { try r.edit(nil, "a.txt", line: 2, to: "main") }
         await signalMonitor.scan(repoId: r.repoId)
-        #expect(seen == [.pair(r.id("feat-a"), r.id("feat-b"))])
+        #expect(Set(seen) == [r.id("feat-a"), r.id("feat-b")])
         await signalMonitor.scan(repoId: r.repoId)
-        #expect(seen.count == 1)
+        #expect(seen.count == 2)
     }
 
     @Test func scansAgainAfterAMergeOnMain() async throws {

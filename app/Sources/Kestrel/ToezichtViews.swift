@@ -34,7 +34,7 @@ struct ToezichtView: View {
                   settings.wake == .signals ? String(localized: "wordt wakker bij signalen") : String(localized: "kijkt elke 10 minuten")]
                 .joined(separator: " · "))
                 .font(.callout).foregroundStyle(.secondary)
-            Text("Toezicht doet zelf geen werk en verdeelt niets. Het let op vastlopers en botsingen tussen agents, zet een tak stil als het moet, en meldt het hier.")
+            Text("Toezicht doet zelf geen werk en verdeelt niets. Het let op vastlopers, zet een tak stil als het moet, en meldt het hier.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -115,12 +115,12 @@ struct ToezichtView: View {
 
     /// "kasboek: 2 conflicten · Bekijken", from the signals of fase 5.
     @ViewBuilder private func repoSignals(_ repo: Repo) -> some View {
-        let count = model.signalMonitor?.signals[repo.id ?? -1]?.attentionCount ?? 0
+        let count = model.signalMonitor?.signals[repo.id ?? -1]?.conflicts.count ?? 0
         HStack(spacing: 6) {
             Image(systemName: count > 0 ? "exclamationmark.triangle.fill" : "checkmark.circle")
                 .foregroundStyle(count > 0 ? Color.signalOrange : Color.secondary)
             Text(repo.name)
-            Text(count == 0 ? String(localized: "geen botsingen") : count == 1 ? String(localized: "1 punt vraagt aandacht")
+            Text(count == 0 ? String(localized: "geen conflicten met \(repo.defaultBranch)") : count == 1 ? String(localized: "1 punt vraagt aandacht")
                  : String(localized: "\(count) punten vragen aandacht"))
                 .foregroundStyle(.secondary)
         }

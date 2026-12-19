@@ -27,7 +27,6 @@ public final class Supervisor {
 
     let database: AppDatabase
     let sessions: SessionManager
-    @ObservationIgnored weak var signalMonitor: SignalMonitor?
     @ObservationIgnored public var runner: (any SupervisorRunning)?
     @ObservationIgnored private var detectors: [Int64: StuckDetector] = [:]
     /// A session's cost at its last change to the code, for "Dat kostte $5,70".
@@ -37,11 +36,9 @@ public final class Supervisor {
     @ObservationIgnored private var lastWake: Date?
     @ObservationIgnored private var limitWarnedFor: Date?
 
-    public init(database: AppDatabase, sessions: SessionManager, signalMonitor: SignalMonitor? = nil,
-                runner: (any SupervisorRunning)? = nil) {
+    public init(database: AppDatabase, sessions: SessionManager, runner: (any SupervisorRunning)? = nil) {
         self.database = database
         self.sessions = sessions
-        self.signalMonitor = signalMonitor
         self.runner = runner
     }
 
@@ -70,7 +67,8 @@ public final class Supervisor {
 
     public func reload() {
         let day = Calendar.current.startOfDay(for: now())
-        signals = (try? database.signals(resolvedSince: now().addingTimeInterval(-86_400))) ?? []
+        // Without *Botsing tussen hoofdagents*, reported up to `v0.27.0`.
+        signals = ((try? database.signals(resolvedSince: now().addingTimeInterval(-86_400))) ?? []).filter { $0.kind != .overlap }
         messages = (try? database.supervisorMessages(since: day)) ?? []
         onChange?()
     }
@@ -200,7 +198,7 @@ public final class Supervisor {
         return fresh
     }
 
-    // MARK: Context, quiet, overlap, limits
+    // MARK: Context, quiet, limits
 
     func observe(_ usage: ContextUsage, sessionId id: Int64) {
         guard sessions.session(id)?.isProjectChat != true else { return }
@@ -215,7 +213,7 @@ public final class Supervisor {
               sessionId: id, worktreeId: session.worktreeId)
     }
 
-    /// Once a minute: agents that have been quiet for long, overlap between worktrees, the limits, the daily report.
+    /// Once a minute: agents that have been quiet for long, the limits, the daily report.
     public func check() async {
         let settings = settings
         let date = now()
@@ -230,38 +228,12 @@ public final class Supervisor {
                       sessionId: id, worktreeId: session.worktreeId)
             }
         }
-        if settings.reportOverlap { checkOverlap() }
         checkLimits(settings)
         if settings.dailyReport { await dailyReportIfDue(settings) }
         if settings.wake == .everyTenMinutes, sessions.isBusy, runner != nil,
            date.timeIntervalSince(lastWake ?? .distantPast) >= 600 {
             lastWake = date
             await askQuietly()
-        }
-    }
-
-    /// *Botsing tussen hoofdagents*: two main agents, or agents of two different main agents, change the same files.
-    /// Overlap within one main agent and its own agents is for that main agent (spec, *Toezicht en Gebruik*).
-    func checkOverlap() {
-        guard let monitor = signalMonitor else { return }
-        let worktrees = monitor.signals.keys.flatMap { (try? database.worktrees(repoId: $0)) ?? [] }
-        let byId = Dictionary(worktrees.compactMap { w in w.id.map { ($0, w) } }, uniquingKeysWith: { a, _ in a })
-        func name(_ id: Int64) -> String {
-            guard let worktree = byId[id] else { return "?" }
-            return worktree.name.isEmpty ? worktree.branch : worktree.name
-        }
-        let overlaps = monitor.signals.values.flatMap(\.overlaps)
-        var current: Set<String> = []
-        for conflict in MainAgentConflicts.conflicts(overlaps, worktrees: worktrees) {
-            current.insert(conflict.subject)
-            let files = conflict.files.prefix(3).joined(separator: ", ")
-            let (first, second) = (name(conflict.first), name(conflict.second))
-            raise(.overlap, .info, subject: conflict.subject, title: localized("Botsing: \(first) en \(second)"),
-                  text: localized("\(first) en \(second) werken in dezelfde bestanden (\(files)). Kies wie eerst gaat; de ander werkt daarna bij met main."),
-                  worktreeId: conflict.first)
-        }
-        for signal in openSignals where signal.kind == .overlap && !current.contains(signal.subject) {
-            resolve(signal.subject)
         }
     }
 

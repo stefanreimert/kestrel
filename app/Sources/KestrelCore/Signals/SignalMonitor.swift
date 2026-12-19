@@ -96,8 +96,9 @@ public final class SignalMonitor {
     public private(set) var fetchErrors: [Int64: String] = [:]
     public private(set) var fetchedAt: [Int64: Date] = [:]
 
-    /// A conflict that was not there at the previous scan (not at the first scan after launch).
-    @ObservationIgnored public var onNewConflict: (@MainActor (Repo, ConflictKey, RepoSignals) -> Void)?
+    /// A worktree that conflicts with the base branch and did not at the previous scan (not at the first scan after
+    /// launch).
+    @ObservationIgnored public var onNewConflict: (@MainActor (Repo, WorktreeSignals) -> Void)?
     /// What an update chosen with *Na deze beurt* did once the turn was over, or why it could not.
     @ObservationIgnored public var onUpdatedAfterTurn: (@MainActor (Worktree, Result<UpdateResult, Error>) -> Void)?
 
@@ -106,7 +107,7 @@ public final class SignalMonitor {
     private let git: GitService
     private let scanner: SignalScanner
     @ObservationIgnored private weak var sessions: SessionManager?
-    @ObservationIgnored private var known: [Int64: Set<ConflictKey>] = [:]
+    @ObservationIgnored private var known: [Int64: Set<Int64>] = [:]
     @ObservationIgnored private var rescan: Set<Int64> = []
     @ObservationIgnored private var scheduled: [Int64: Task<Void, Never>] = [:]
     @ObservationIgnored private var loop: Task<Void, Never>?
@@ -207,11 +208,11 @@ public final class SignalMonitor {
     /// One notification per conflict that is new since the last scan (PLAN, besluit H). The first scan of a repo
     /// after launch only takes stock.
     private func report(_ result: RepoSignals, repo: Repo) {
-        let keys = result.conflictKeys
-        defer { known[result.repoId] = keys }
+        let conflicts = result.conflicts
+        defer { known[result.repoId] = conflicts }
         guard let before = known[result.repoId] else { return }
-        for key in keys.subtracting(before).sorted(by: { "\($0)" < "\($1)" }) {
-            onNewConflict?(repo, key, result)
+        for worktree in result.worktrees where conflicts.contains(worktree.worktreeId) && !before.contains(worktree.worktreeId) {
+            onNewConflict?(repo, worktree)
         }
     }
 
