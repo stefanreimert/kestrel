@@ -29,12 +29,28 @@ public enum ChangeKind: String, CaseIterable, Sendable, Identifiable {
     /// The kind the text points to, if any.
     public static func find(in text: String) -> ChangeKind? {
         if let title = ChangeTitle.parse(text), let kind = title.kind { return kind }
-        let words = ChangeName.words(text.replacing(/https?:\/\/\S+/, with: " ")).prefix(10)
+        let first = ChangeName.words(text.replacing(/https?:\/\/\S+/, with: " ")).prefix(10)
+        let words = withoutErrorMessages(Array(first))
         for (kind, stems) in keywords where words.contains(where: { word in stems.contains { word.hasPrefix($0) } }) {
             return kind
         }
         return nil
     }
+
+    /// `words` without those for what an app shows or does about errors: "Foutmeldingen onder het veld" and "Add error
+    /// handling" ask for a feature. When you get or see such a message ("Ik krijg een foutmelding"), it does point to a
+    /// fault, so then the words stay.
+    private static func withoutErrorMessages(_ words: [String]) -> [String] {
+        guard !words.contains(where: seesError.contains) else { return words }
+        return words.joined(separator: " ")
+            .replacing(/\b(?:fout|error) ?(?:melding|bericht|tekst|pagina|afhandeling|message|text|page|handling)\w*/, with: "")
+            .split(separator: " ").map(String.init)
+    }
+
+    /// Words of someone who runs into an error. Not "krijgt": "de gebruiker krijgt een foutmelding" describes a feature.
+    private static let seesError: Set<String> = [
+        "krijg", "kreeg", "geeft", "gaf", "get", "getting", "got", "gives", "gave", "throws",
+    ]
 
     /// Word stems per kind, Dutch and English, in the order they are tried.
     private static let keywords: [(ChangeKind, [String])] = [

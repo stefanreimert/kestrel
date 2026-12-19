@@ -4,6 +4,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Foutmeldingen bouwen is geen foutoplossing.** Ging je opdracht over foutmeldingen of foutafhandeling ("Foutmeldingen
+  onder het veld tonen"), dan kreeg de branch `fix/…`. Nu is dat `feat/…`. Meld je dat je een foutmelding krijgt, dan
+  blijft het `fix/…`.
+
 ## [0.28.1] - Conflicten alleen met main
 
 - **Conflicten alleen met main.** Kestrel meldt alleen nog een conflict met main, en alleen rechtsboven bij de agent,
