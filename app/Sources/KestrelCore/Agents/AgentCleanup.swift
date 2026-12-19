@@ -42,7 +42,7 @@ public struct AgentCleanup {
     public let sessions: SessionManager
     public let worktrees: WorktreeService
     public let git: GitService
-    /// How long to wait for Claude processes to stop before removing the folder.
+    /// How long to wait for Claude processes, and what they left running, to stop before removing the folder.
     public var stopTimeout: Duration = .seconds(20)
 
     public init(database: AppDatabase, sessions: SessionManager, worktrees: WorktreeService, git: GitService) {
@@ -101,12 +101,13 @@ public struct AgentCleanup {
             : try await worktrees.remove(current, repo: repo, evenIfUnmerged: true)
     }
 
-    /// Archives the sessions of a worktree that are not done, and waits up to `stopTimeout` for their processes.
+    /// Archives the sessions of a worktree that are not done, and waits up to `stopTimeout` for their processes
+    /// and what those left running.
     private func archiveSessions(worktreeId: Int64) async {
         let open = sessions.sessions(worktreeId: worktreeId).filter { $0.status != .done }.compactMap(\.id)
         for session in open { sessions.archive(session) }
         let deadline = ContinuousClock.now + stopTimeout
-        while open.contains(where: { sessions.runtime($0)?.hasProcess == true }), ContinuousClock.now < deadline {
+        while open.contains(where: sessions.isStopping), ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(100))
         }
     }

@@ -9,7 +9,7 @@ public struct MergeCleanup {
     public let sessions: SessionManager
     public let worktrees: WorktreeService
     public let git: GitService
-    /// How long to wait for Claude processes to stop before removing the folder.
+    /// How long to wait for Claude processes, and what they left running, to stop before removing the folder.
     public var stopTimeout: Duration = .seconds(20)
 
     public init(database: AppDatabase, sessions: SessionManager, worktrees: WorktreeService, git: GitService) {
@@ -75,7 +75,7 @@ public struct MergeCleanup {
         if archive {
             for session in active { sessions.archive(session) }
             let deadline = ContinuousClock.now + stopTimeout
-            while active.contains(where: { sessions.runtime($0)?.hasProcess == true }), ContinuousClock.now < deadline {
+            while active.contains(where: sessions.isStopping), ContinuousClock.now < deadline {
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
