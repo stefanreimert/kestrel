@@ -13,6 +13,8 @@
 #   FAKE_CLAUDE_EXIT      exit code to use when the fixture runs out (optional, default 0)
 #   FAKE_CLAUDE_STDERR    text to print on stderr at start (optional)
 #   FAKE_CLAUDE_CONTINUE_FILE  see below (optional)
+#   FAKE_CLAUDE_DETACH    program to start at launch and let go, like `nohup … &` in a Bash call (optional)
+#   FAKE_CLAUDE_CHILD     program to start at launch and keep as a child, like an MCP server (optional)
 #
 # A `result` line with `"fake_continue_after":<seconds>` does not end the turn: after that pause the fake prints on
 # without waiting for stdin, like the real CLI when a subagent in the background finishes and it starts a turn itself.
@@ -37,6 +39,13 @@ if [ -n "$log" ]; then
 fi
 if [ -n "${FAKE_CLAUDE_STDERR:-}" ]; then
   echo "$FAKE_CLAUDE_STDERR" >&2
+fi
+
+if [ -n "${FAKE_CLAUDE_DETACH:-}" ]; then
+  (nohup "$FAKE_CLAUDE_DETACH" > /dev/null 2>&1 < /dev/null &)
+fi
+if [ -n "${FAKE_CLAUDE_CHILD:-}" ]; then
+  "$FAKE_CLAUDE_CHILD" > /dev/null 2>&1 < /dev/null &
 fi
 
 trap 'exit 0' INT

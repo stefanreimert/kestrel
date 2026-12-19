@@ -1069,10 +1069,6 @@ final class AppModel {
         keepAwake.set(false, reason: "")
     }
 
-    var hasLiveProcesses: Bool {
-        sessions?.runtimes.values.contains { $0.hasProcess } ?? false
-    }
-
     // MARK: Updating with main
 
     /// *Merge main* or *Rebase op main*: Kestrel brings the branch up to date itself; the line goes into *Wat er

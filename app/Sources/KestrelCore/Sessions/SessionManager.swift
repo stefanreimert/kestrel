@@ -55,6 +55,8 @@ public final class SessionRuntime {
         didSet { if hasProcess != (process != nil) { hasProcess = process != nil } }
     }
     @ObservationIgnored var stopReason: StopReason?
+    /// What ran under the process when Kestrel stopped it; what is left of it goes with the session's leftovers.
+    @ObservationIgnored var descendants: Set<LeftoverProcesses.Identity> = []
     @ObservationIgnored var idleTask: Task<Void, Never>?
     /// Turns the CLI's running totals into the cost per turn and agent (decision V).
     @ObservationIgnored var ledger = CostLedger()
@@ -135,6 +137,8 @@ public final class SessionManager {
         /// How long a SIGINT gets before SIGKILL.
         public var stopGrace: Duration = .seconds(8)
         public var shutdownTimeout: Duration = .seconds(12)
+        /// How long what a session left running gets to stop before SIGKILL.
+        public var leftoverGrace: Duration = .seconds(3)
         /// How long to wait for the turn the CLI starts itself after its background subagents finished.
         public var backgroundSettleDelay: Duration = .seconds(2)
         /// Added to every process environment (tests use it for the fake `claude`).
@@ -192,6 +196,8 @@ public final class SessionManager {
     @ObservationIgnored public let configuration: Configuration
     @ObservationIgnored private let scanner = TrustScanner()
     @ObservationIgnored private var resumeTask: Task<Void, Never>?
+    /// How many times `stopLeftovers` is at work, by session.
+    @ObservationIgnored private var stoppingLeftovers: [Int64: Int] = [:]
     @ObservationIgnored private let logger = Logger(subsystem: "local.kestrel.Kestrel", category: "sessions")
 
     public init(database: AppDatabase, git: GitService, configuration: Configuration = Configuration()) {
@@ -326,7 +332,8 @@ public final class SessionManager {
         }
     }
 
-    /// Stops every process with SIGINT and waits for them. Busy turns are marked to continue at the next launch.
+    /// Stops every process with SIGINT and waits for them, then stops what any session left running. Busy turns are
+    /// marked to continue at the next launch.
     public func shutdown() async {
         resumeTask?.cancel()
         for runtime in runtimes.values where runtime.process != nil {
@@ -346,12 +353,18 @@ public final class SessionManager {
                     }
                 }
             }
-            runtime.process?.stop(grace: configuration.stopGrace)
+            stopProcess(runtime)
         }
         let deadline = ContinuousClock.now + configuration.shutdownTimeout
-        while runtimes.values.contains(where: { $0.process != nil }), ContinuousClock.now < deadline {
+        while runtimes.values.contains(where: { $0.process != nil }) || !stoppingLeftovers.isEmpty,
+              ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(50))
         }
+        // Also of sessions whose process stopped earlier because nothing happened.
+        let remembered = runtimes.values.reduce(into: Set()) { $0.formUnion($1.descendants) }
+        let stopped = await LeftoverProcesses(grace: configuration.leftoverGrace)
+            .stop(sessionIds: Set(sessions.map(\.claudeSessionId)), remembered: remembered)
+        if !stopped.isEmpty { logger.info("stopped leftovers: \(stopped.joined(separator: ", "), privacy: .public)") }
     }
 
     // MARK: Actions
@@ -721,17 +734,19 @@ public final class SessionManager {
         }
     }
 
-    /// Stops the process with SIGINT. A queued session leaves the queue; one that never ran keeps its first message,
-    /// which is what it is for (a handover, say), and starts with it at *Starten* or your next message.
+    /// Stops the process with SIGINT, and then what the session left running. A queued session leaves the queue; one
+    /// that never ran keeps its first message, which is what it is for (a handover, say), and starts with it at
+    /// *Starten* or your next message.
     public func stop(_ id: Int64) {
         guard let session = session(id) else { return }
-        if let runtime = runtimes[id], let process = runtime.process {
+        if let runtime = runtimes[id], runtime.process != nil {
             runtime.stopReason = .user
             _ = takeUnsent(runtime)
             runtime.idleTask?.cancel()
-            process.stop(grace: configuration.stopGrace)
+            stopProcess(runtime)
             return
         }
+        stopLeftovers(id)
         guard session.status == .queued else { return }
         if session.cliStarted { discardPendingImages(id) }
         update(id) { s in
@@ -745,13 +760,15 @@ public final class SessionManager {
         Task { await refreshReview(id) }
     }
 
-    /// Marks the session as done (*Klaar*); stops its process first.
+    /// Marks the session as done (*Klaar*); stops its process first, and then what the session left running.
     public func archive(_ id: Int64) {
-        if let runtime = runtimes[id], let process = runtime.process {
+        if let runtime = runtimes[id], runtime.process != nil {
             runtime.stopReason = .user
             _ = takeUnsent(runtime)
             runtime.idleTask?.cancel()
-            process.stop(grace: configuration.stopGrace)
+            stopProcess(runtime)
+        } else {
+            stopLeftovers(id)
         }
         discardPendingImages(id)
         update(id) { s in
@@ -1383,7 +1400,7 @@ public final class SessionManager {
                 if !leftover.isEmpty { requeue(leftover, into: &s) }
             }
             runtime.conversation.appendNotice(.info(localized("Abonnementslimiet bereikt; de sessie gaat verder zodra de limiet vrij is.")))
-            runtime.process?.stop(grace: configuration.stopGrace)
+            stopProcess(runtime)
             return
         }
         if info.isAuthError {
@@ -1394,7 +1411,7 @@ public final class SessionManager {
                 s.lastError = info.resultText ?? localized("Inloggen bij Claude is mislukt.")
             }
             onAttention?(.failed(sessionId: id, message: info.resultText ?? localized("Inloggen bij Claude is mislukt.")))
-            runtime.process?.stop(grace: configuration.stopGrace)
+            stopProcess(runtime)
             pump()
             return
         }
@@ -1461,14 +1478,13 @@ public final class SessionManager {
     private func scheduleIdleStop(_ runtime: SessionRuntime) {
         runtime.idleTask?.cancel()
         let timeout = configuration.idleTimeout
-        let grace = configuration.stopGrace
-        runtime.idleTask = Task { [weak runtime] in
+        runtime.idleTask = Task { [weak self, weak runtime] in
             try? await Task.sleep(for: timeout)
             guard !Task.isCancelled, let runtime, !runtime.isWorking, runtime.stopReason == nil,
-                  let process = runtime.process else { return }
+                  runtime.process != nil else { return }
             runtime.stopReason = .idle
             runtime.log.add(.system, localized("geen activiteit: proces gestopt; het volgende bericht hervat de sessie"))
-            process.stop(grace: grace)
+            self?.stopProcess(runtime)
         }
     }
 
@@ -1489,6 +1505,9 @@ public final class SessionManager {
         runtime.idleTask?.cancel()
         runtime.idleTask = nil
         runtime.log.add(.system, localized("proces gestopt · exitcode \(code)"), isError: reason == nil && code != 0)
+        // Only when the user is done with it: after a limit, an error or a quiet quarter the session goes on, and a
+        // server it started may still be in use (Besluiten, *Achterblijvende processen*).
+        if reason == .user { stopLeftovers(id) }
 
         switch reason {
         case .shutdown, .rateLimit, .failed:
@@ -1522,6 +1541,34 @@ public final class SessionManager {
             }
         }
         pump()
+    }
+
+    /// Stops the process with SIGINT and remembers what ran under it.
+    private func stopProcess(_ runtime: SessionRuntime) {
+        guard let process = runtime.process else { return }
+        runtime.descendants.formUnion(LeftoverProcesses.descendants(of: process.processIdentifier))
+        process.stop(grace: configuration.stopGrace)
+    }
+
+    /// Stops what the session left running now that its process ended; its log says what that was.
+    private func stopLeftovers(_ id: Int64) {
+        guard let session = session(id) else { return }
+        let remembered = runtimes[id]?.descendants ?? []
+        runtimes[id]?.descendants = []
+        stoppingLeftovers[id, default: 0] += 1
+        let leftovers = LeftoverProcesses(grace: configuration.leftoverGrace)
+        Task {
+            let stopped = await leftovers.stop(sessionIds: [session.claudeSessionId], remembered: remembered)
+            let others = (stoppingLeftovers[id] ?? 1) - 1
+            stoppingLeftovers[id] = others > 0 ? others : nil
+            guard !stopped.isEmpty else { return }
+            runtimes[id]?.log.add(.system, localized("achtergebleven processen gestopt: \(stopped.joined(separator: ", "))"))
+        }
+    }
+
+    /// Its process still runs, or Kestrel still stops what it left running: its folder cannot go yet.
+    public func isStopping(_ id: Int64) -> Bool {
+        runtimes[id]?.process != nil || stoppingLeftovers[id] != nil
     }
 
     // MARK: Helpers

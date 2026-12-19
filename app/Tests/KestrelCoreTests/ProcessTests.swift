@@ -33,17 +33,20 @@ import Testing
     @Test func timeoutInterrupts() async throws {
         let start = Date()
         let result = try await ProcessRunner().run(
-            sh, ["-c", "sleep 20"], environment: ProcessEnvironment.base(), timeout: .milliseconds(300))
+            sh, ["-c", "sleep 120"], environment: ProcessEnvironment.base(), timeout: .milliseconds(300))
         #expect(result.timedOut)
-        #expect(Date().timeIntervalSince(start) < 10)
+        // Far below the 120 seconds, and far above what a slow CI runner takes.
+        #expect(Date().timeIntervalSince(start) < 60)
     }
 
     @Test func backgroundChildHoldingThePipeDoesNotBlock() async throws {
         let start = Date()
         let result = try await ProcessRunner().run(
-            sh, ["-c", "(sleep 5 &) ; echo klaar"], environment: ProcessEnvironment.base())
-        #expect(result.stdout.contains("klaar"))
-        #expect(Date().timeIntervalSince(start) < 4)
+            sh, ["-c", "sleep 120 & echo $!"], environment: ProcessEnvironment.base())
+        // Far below the 120 seconds, and far above what a slow CI runner takes. Any later and the child may be gone.
+        try #require(Date().timeIntervalSince(start) < 60)
+        let child = try #require(pid_t(result.stdout.trimmingCharacters(in: .whitespacesAndNewlines)))
+        #expect(kill(child, SIGKILL) == 0, "the child should still hold the pipe")
     }
 
     /// A finished run lets go of its pipes, also when its timeout is still far away. It kept them until then, two file
