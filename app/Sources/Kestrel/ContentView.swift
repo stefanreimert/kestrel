@@ -20,7 +20,13 @@ struct ContentView: View {
                     TreeColumn(workspace: workspace, tree: tree)
                         .navigationSplitViewColumnWidth(min: 300, ideal: 340, max: 460)
                 } detail: {
-                    FocusView(workspace: workspace)
+                    VStack(spacing: 0) {
+                        if let report = model.crashNotice {
+                            CrashStrip(report: report)
+                            Divider()
+                        }
+                        FocusView(workspace: workspace)
+                    }
                 }
                 .toolbar { toolbar(tree, workspace) }
             }
@@ -38,6 +44,7 @@ struct ContentView: View {
         .sheet(isPresented: $model.showWelcome, onDismiss: { model.closeWelcome() }) { WelcomeSheet() }
         .sheet(isPresented: $model.showNewProject) { NewProjectSheet() }
         .sheet(item: $model.fetchFromGitHub) { FetchFromGitHubSheet(request: $0) }
+        .sheet(item: $model.crashSheet) { CrashReportSheet(report: $0) }
         .alert("Dat lukte niet", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: {
