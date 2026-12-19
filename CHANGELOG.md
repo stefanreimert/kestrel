@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.30.0] - Wat een agent laat draaien, stopt mee
+
 - **Wat een agent laat draaien, stopt mee.** Claude Code stopt zijn MCP-servers en achtergrondcommando's zelf, maar
   niet wat een agent had losgekoppeld (een server met `nohup … &`) en ook niet de browser van een MCP-server die hem
   zelf niet sluit, zoals bij Playwright kan. Kestrel stopt die processen nu ook, bij *Stop*, *Archiveren*, het
