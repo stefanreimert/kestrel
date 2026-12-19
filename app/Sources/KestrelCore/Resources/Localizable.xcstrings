@@ -4087,6 +4087,16 @@
         }
       }
     },
+    "Kestrel heeft te veel bestanden open om nog een programma te starten. Probeer het zo opnieuw." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel has too many files open to start another program. Try again in a moment."
+          }
+        }
+      }
+    },
     "Kestrel kan de agents nu niet laten zien." : {
       "localizations" : {
         "en" : {
