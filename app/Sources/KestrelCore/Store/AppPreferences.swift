@@ -68,6 +68,8 @@ public struct AppPreferences: Codable, Hashable, Sendable {
     /// The Claude Code version the welcome screen last saw working; nil = it was never shown. A different version
     /// shows it again ("bij de eerste start en na een update van Claude Code").
     public var welcomedClaudeVersion: String?
+    /// When the last crash was that Kestrel told you about (Besluiten, *Crashrapporten*), so it does so once.
+    public var seenCrash: Date?
 
     public init() {}
 
@@ -83,6 +85,7 @@ public struct AppPreferences: Codable, Hashable, Sendable {
         mutedNotifications = muted.compactMap(NotificationKind.init(rawValue:))
         notificationSound = (try? c.decode(Bool.self, forKey: .notificationSound)) ?? d.notificationSound
         welcomedClaudeVersion = try? c.decodeIfPresent(String.self, forKey: .welcomedClaudeVersion)
+        seenCrash = try? c.decodeIfPresent(Date.self, forKey: .seenCrash)
     }
 
     public func notifies(_ kind: NotificationKind) -> Bool { !mutedNotifications.contains(kind) }

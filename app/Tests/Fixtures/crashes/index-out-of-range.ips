@@ -1,0 +1,306 @@
+{"app_name": "Kestrel", "timestamp": "2026-12-19 16:45:18.00 +0100", "app_version": "0.26.1", "slice_uuid": "00000000-0000-0000-0000-0000000000aa", "build_version": "366", "platform": 1, "bundleID": "local.kestrel.Kestrel", "share_with_app_devs": 0, "is_first_party": 0, "bug_type": "309", "os_version": "macOS 27.2.1 (26B131)", "roots_installed": 0, "name": "Kestrel", "incident_id": "00000000-0000-0000-0000-000000000001"}
+{
+ "version": 2,
+ "osVersion": {
+  "train": "macOS 27.2.1",
+  "build": "26B131",
+  "releaseType": "User"
+ },
+ "captureTime": "2026-12-19 16:45:14.6840 +0100",
+ "procLaunch": "2026-12-19 16:45:09.5323 +0100",
+ "procName": "Kestrel",
+ "procPath": "/Applications/Kestrel.app/Contents/MacOS/Kestrel",
+ "bundleInfo": {
+  "CFBundleShortVersionString": "0.26.1",
+  "CFBundleVersion": "366",
+  "CFBundleIdentifier": "local.kestrel.Kestrel"
+ },
+ "parentProc": "launchd",
+ "exception": {
+  "codes": "0x0000000000000001, 0x00000001047c5624",
+  "rawCodes": [
+   1,
+   4370224676
+  ],
+  "type": "EXC_BREAKPOINT",
+  "signal": "SIGTRAP"
+ },
+ "termination": {
+  "flags": 0,
+  "code": 5,
+  "namespace": "SIGNAL",
+  "indicator": "Trace/BPT trap: 5",
+  "byProc": "exc handler",
+  "byPid": 4242
+ },
+ "faultingThread": 0,
+ "legacyInfo": {
+  "threadTriggered": {
+   "queue": "com.apple.main-thread"
+  }
+ },
+ "bug_type": "309",
+ "incident": "00000000-0000-0000-0000-000000000001",
+ "userID": 501,
+ "crashReporterKey": "FAKE-REPORTER-KEY",
+ "bootSessionUUID": "FAKE-BOOT-SESSION",
+ "modelCode": "Mac99,9",
+ "threads": [
+  {
+   "triggered": true,
+   "id": 1,
+   "queue": "com.apple.main-thread",
+   "frames": [
+    {
+     "imageOffset": 1136164,
+     "sourceFile": "/<compiler-generated>",
+     "symbol": "Swift runtime failure: Index out of range",
+     "imageIndex": 0,
+     "symbolLocation": 4,
+     "inline": true
+    },
+    {
+     "imageOffset": 1136164,
+     "sourceFile": "/<compiler-generated>",
+     "symbol": "specialized Array._checkSubscript(_:wasNativeTypeChecked:)",
+     "imageIndex": 0,
+     "symbolLocation": 4,
+     "inline": true
+    },
+    {
+     "imageOffset": 1136164,
+     "sourceFile": "/<compiler-generated>",
+     "symbol": "specialized Array.subscript.getter",
+     "imageIndex": 0,
+     "symbolLocation": 4,
+     "inline": true
+    },
+    {
+     "imageOffset": 1136164,
+     "sourceLine": 166,
+     "sourceFile": "KestrelApp.swift",
+     "symbol": "specialized static TrialCrash.trap(_:)",
+     "imageIndex": 0,
+     "symbolLocation": 160
+    },
+    {
+     "imageOffset": 1127888,
+     "sourceFile": "KestrelApp.swift",
+     "symbol": "static TrialCrash.trap(_:)",
+     "imageIndex": 0,
+     "symbolLocation": 12,
+     "inline": true
+    },
+    {
+     "imageOffset": 1127888,
+     "sourceLine": 125,
+     "sourceFile": "KestrelApp.swift",
+     "symbol": "closure #1 in AppDelegate.applicationDidFinishLaunching(_:)",
+     "imageIndex": 0,
+     "symbolLocation": 144
+    },
+    {
+     "imageOffset": 2716004,
+     "sourceFile": "/<compiler-generated>",
+     "symbol": "thunk for @escaping @callee_guaranteed @Sendable () -> ()",
+     "symbolLocation": 28,
+     "imageIndex": 0
+    },
+    {
+     "imageOffset": 112032,
+     "symbol": "_dispatch_client_callout",
+     "symbolLocation": 16,
+     "imageIndex": 1
+    },
+    {
+     "imageOffset": 25012,
+     "symbol": "_dispatch_continuation_pop",
+     "symbolLocation": 596,
+     "imageIndex": 1
+    },
+    {
+     "imageOffset": 103080,
+     "symbol": "_dispatch_source_latch_and_call",
+     "symbolLocation": 392,
+     "imageIndex": 1
+    },
+    {
+     "imageOffset": 98172,
+     "symbol": "_dispatch_source_invoke",
+     "symbolLocation": 848,
+     "imageIndex": 1
+    },
+    {
+     "imageOffset": 235760,
+     "symbol": "_dispatch_main_queue_drain.cold.6",
+     "symbolLocation": 612,
+     "imageIndex": 1
+    },
+    {
+     "imageOffset": 68364,
+     "symbol": "_dispatch_main_queue_drain",
+     "symbolLocation": 176,
+     "imageIndex": 1
+    },
+    {
+     "imageOffset": 68172,
+     "symbol": "_dispatch_main_queue_callback_4CF",
+     "symbolLocation": 44,
+     "imageIndex": 1
+    },
+    {
+     "imageOffset": 780712,
+     "symbol": "__CFRUNLOOP_IS_SERVICING_THE_MAIN_DISPATCH_QUEUE__",
+     "symbolLocation": 16,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 525880,
+     "symbol": "__CFRunLoopRun",
+     "symbolLocation": 1980,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 1420304,
+     "symbol": "_CFRunLoopRunSpecificWithOptions",
+     "symbolLocation": 536,
+     "imageIndex": 2
+    },
+    {
+     "imageOffset": 767456,
+     "symbol": "RunCurrentEventLoopInMode",
+     "symbolLocation": 320,
+     "imageIndex": 3
+    },
+    {
+     "imageOffset": 780652,
+     "symbol": "ReceiveNextEventCommon",
+     "symbolLocation": 492,
+     "imageIndex": 3
+    },
+    {
+     "imageOffset": 2379192,
+     "symbol": "_BlockUntilNextEventMatchingListInMode",
+     "symbolLocation": 48,
+     "imageIndex": 3
+    },
+    {
+     "imageOffset": 3647680,
+     "symbol": "_DPSBlockUntilNextEventMatchingListInMode",
+     "symbolLocation": 292,
+     "imageIndex": 4
+    },
+    {
+     "imageOffset": 234908,
+     "symbol": "_DPSNextEvent",
+     "symbolLocation": 576,
+     "imageIndex": 4
+    },
+    {
+     "imageOffset": 8193528,
+     "symbol": "-[NSApplication(NSEventRouting) _nextEventMatchingEventMask:untilDate:inMode:dequeue:]",
+     "symbolLocation": 832,
+     "imageIndex": 4
+    },
+    {
+     "imageOffset": 8192232,
+     "symbol": "-[NSApplication(NSEventRouting) nextEventMatchingMask:untilDate:inMode:dequeue:]",
+     "symbolLocation": 344,
+     "imageIndex": 4
+    },
+    {
+     "imageOffset": 182560,
+     "symbol": "-[NSApplication run]",
+     "symbolLocation": 396,
+     "imageIndex": 4
+    },
+    {
+     "imageOffset": 19692,
+     "symbol": "NSApplicationMain",
+     "symbolLocation": 880,
+     "imageIndex": 4
+    },
+    {
+     "imageOffset": 1291268,
+     "symbol": "specialized runApp(_:)",
+     "symbolLocation": 140,
+     "imageIndex": 5
+    },
+    {
+     "imageOffset": 5645520,
+     "symbol": "runApp<A>(_:)",
+     "symbolLocation": 108,
+     "imageIndex": 5
+    },
+    {
+     "imageOffset": 8625236,
+     "symbol": "static App.main()",
+     "symbolLocation": 224,
+     "imageIndex": 5
+    },
+    {
+     "imageOffset": 1131144,
+     "sourceFile": "KestrelApp.swift",
+     "symbol": "static KestrelApp.$main()",
+     "imageIndex": 0,
+     "symbolLocation": 52,
+     "inline": true
+    },
+    {
+     "imageOffset": 1131144,
+     "sourceFile": "KestrelApp.swift",
+     "symbol": "main",
+     "symbolLocation": 64,
+     "imageIndex": 0
+    },
+    {
+     "imageOffset": 204156,
+     "symbol": "start",
+     "symbolLocation": 6652,
+     "imageIndex": 6
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "frames": []
+  }
+ ],
+ "usedImages": [
+  {
+   "name": "Kestrel",
+   "arch": "arm64",
+   "path": "/Applications/Kestrel.app/Contents/MacOS/Kestrel"
+  },
+  {
+   "name": "libdispatch.dylib",
+   "arch": "arm64",
+   "path": "/usr/lib/system/libdispatch.dylib"
+  },
+  {
+   "name": "CoreFoundation",
+   "arch": "arm64",
+   "path": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"
+  },
+  {
+   "name": "HIToolbox",
+   "arch": "arm64",
+   "path": "/System/Library/Frameworks/Carbon.framework/Versions/A/Frameworks/HIToolbox.framework/Versions/A/HIToolbox"
+  },
+  {
+   "name": "AppKit",
+   "arch": "arm64",
+   "path": "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit"
+  },
+  {
+   "name": "SwiftUI",
+   "arch": "arm64",
+   "path": "/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI"
+  },
+  {
+   "name": "dyld",
+   "arch": "arm64",
+   "path": "/usr/lib/dyld"
+  }
+ ]
+}
