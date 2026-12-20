@@ -75,6 +75,9 @@ final class AppModel {
     var checkingTools = false
     /// Set by a restart or an update: quitting then needs no question about running agents.
     var quitWithoutAsking = false
+    /// Kestrel quits, or asks whether to (`AppDelegate.applicationShouldTerminate`).
+    var quitting = false
+    var welcomeClosedByQuitting = false
     var newWorktreeRepo: Repo?
     var repoSettings: Repo?
     var trustReview: TrustReviewRequest?

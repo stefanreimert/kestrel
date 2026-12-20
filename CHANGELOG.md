@@ -7,6 +7,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - **Foutmeldingen bouwen is geen foutoplossing.** Ging je opdracht over foutmeldingen of foutafhandeling ("Foutmeldingen
   onder het veld tonen"), dan kreeg de branch `fix/…`. Nu is dat `feat/…`. Meld je dat je een foutmelding krijgt, dan
   blijft het `fix/…`.
+- **Afsluiten kan ook met het welkomstscherm open.** Stond het welkomstscherm, een ander blad zoals *Nieuw project* of
+  een bevestiging open, dan deed Kestrel bij het afsluiten niets. Nu sluit hij gewoon af: met ⌘Q, via het menu en via
+  het Dock. Werken er nog agents, dan vraagt hij het eerst, zoals altijd. Het welkomstscherm telt dan niet als gezien:
+  bij de volgende start is het er weer.
 
 ## [0.30.0] - Wat een agent laat draaien, stopt mee
 
