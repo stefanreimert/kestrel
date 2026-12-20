@@ -198,7 +198,7 @@ final class WorktreeTerminalView: LocalProcessTerminalView {
         applyColors()
     }
 
-    /// Dark in light and dark mode alike (spec, Besluiten *Donkere modus*).
+    /// Dark in light and dark mode alike (spec, Besluiten *Kleuren en icoon*).
     private func applyColors() {
         nativeForegroundColor = NSColor(srgbRed: 0xDC / 255, green: 0xE3 / 255, blue: 0xEE / 255, alpha: 1)
         nativeBackgroundColor = NSColor(srgbRed: 0x14 / 255, green: 0x18 / 255, blue: 0x24 / 255, alpha: 1)
