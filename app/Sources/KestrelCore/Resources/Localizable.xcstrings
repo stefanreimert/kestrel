@@ -3093,22 +3093,6 @@
         }
       }
     },
-    "Gereed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ready"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gereed"
-          }
-        }
-      }
-    },
     "Gestart door jou" : {
       "localizations" : {
         "en" : {
@@ -3445,16 +3429,16 @@
     },
     "Het rapport hoort bij versie %@ (tag v%@); je branch kan nieuwer zijn, dus kijk eerst of de fout er nog in zit. Schrijf als het kan eerst een test die hierop faalt. Vind je de oorzaak niet zeker, zeg dat dan en noem wat je hebt uitgesloten." : {
       "localizations" : {
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het rapport hoort bij versie %1$@ (tag v%2$@); je branch kan nieuwer zijn, dus kijk eerst of de fout er nog in zit. Schrijf als het kan eerst een test die hierop faalt. Vind je de oorzaak niet zeker, zeg dat dan en noem wat je hebt uitgesloten."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The report is from version %1$@ (tag v%2$@); your branch may be newer, so first check whether the bug is still there. If you can, start with a test that fails on it. If you can't find the cause for certain, say so and name what you ruled out."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het rapport hoort bij versie %1$@ (tag v%2$@); je branch kan nieuwer zijn, dus kijk eerst of de fout er nog in zit. Schrijf als het kan eerst een test die hierop faalt. Vind je de oorzaak niet zeker, zeg dat dan en noem wat je hebt uitgesloten."
           }
         }
       }
@@ -3645,6 +3629,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hulpagents"
+          }
+        }
+      }
+    },
+    "In rust" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idle"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In rust"
           }
         }
       }
@@ -4049,22 +4049,22 @@
         }
       }
     },
-    "Kestrel is onverwacht gestopt. Zoek de oorzaak in deze repo en los die op." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel quit unexpectedly. Find the cause in this repo and fix it."
-          }
-        }
-      }
-    },
     "Kestrel heeft te veel bestanden open om nog een programma te starten. Probeer het zo opnieuw." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel has too many files open to start another program. Try again in a moment."
+          }
+        }
+      }
+    },
+    "Kestrel is onverwacht gestopt. Zoek de oorzaak in deze repo en los die op." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel quit unexpectedly. Find the cause in this repo and fix it."
           }
         }
       }
@@ -5897,6 +5897,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wacht op jou"
+          }
+        }
+      }
+    },
+    "Wacht op samenvoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting to be merged"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wacht op samenvoegen"
           }
         }
       }

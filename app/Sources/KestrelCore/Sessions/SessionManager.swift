@@ -819,7 +819,7 @@ public final class SessionManager {
         }
     }
 
-    /// Re-reads the worktree after a turn or outside changes: *Review* with changes, otherwise *Gereed*.
+    /// Re-reads the worktree after a turn or outside changes: *Review* with changes, otherwise *In rust*.
     public func refreshReview(_ id: Int64) async {
         guard let session = session(id), session.status == .idle || session.status == .review,
               let worktree = try? database.worktree(id: session.worktreeId) else { return }
@@ -1442,7 +1442,7 @@ public final class SessionManager {
         scheduleIdleStop(runtime)
     }
 
-    /// After a turn: *Review* or *Gereed*, depending on the worktree. Only applies while no new turn started and
+    /// After a turn: *Review* or *In rust*, depending on the worktree. Only applies while no new turn started and
     /// no subagent or command works in the background.
     private func settleAfterTurn(_ runtime: SessionRuntime, after delay: Duration = .zero) {
         let id = runtime.sessionId

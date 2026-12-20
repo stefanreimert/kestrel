@@ -11,7 +11,7 @@ public enum SessionStatus: String, Codable, CaseIterable, Sendable {
         case .running: localized("Bezig")
         case .waiting: localized("Wacht op jou")
         case .review: localized("Review")
-        case .idle: localized("Gereed")
+        case .idle: localized("In rust")
         case .failed: localized("Fout")
         case .done: localized("Klaar")
         }

@@ -4,6 +4,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Duidelijkere namen voor twee statussen.** Een uitbestede agent die klaar is en wacht tot zijn hoofdagent zijn werk
+  samenvoegt, heet nu *Wacht op samenvoegen* in plaats van *Klaar*. Een agent zonder wijzigingen om naar te kijken heet
+  *In rust* in plaats van *Gereed*. *Klaar* betekent nu alleen nog: afgesloten.
+
 ## [0.31.0] - Zoekwerk en routine naar een lichter model
 
 - **Zoekwerk en routinewerk voor een lichter model.** Een hoofdagent krijgt nu de opdracht om breed zoekwerk en
