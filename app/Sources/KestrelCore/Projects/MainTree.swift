@@ -13,19 +13,16 @@ public enum TreeFilter: String, Sendable, CaseIterable {
     }
 }
 
-/// How the user looks at the tree: the filter, *Klaar verbergen*, the search field and what they folded.
+/// How the user looks at the tree: the filter, the search field and what they folded.
 public struct TreeOptions: Sendable, Equatable {
     public var filter: TreeFilter
-    /// *Klaar verbergen*: what is done stays out of view, unless something under it still shows.
-    public var hideDone: Bool
     /// The search field above the tree: agents by name or branch, or a whole project by its name.
     public var query: String
     /// Rows the user folded, by row id. With a filter or a search everything is open.
     public var collapsed: Set<String>
 
-    public init(filter: TreeFilter = .all, hideDone: Bool = false, query: String = "", collapsed: Set<String> = []) {
+    public init(filter: TreeFilter = .all, query: String = "", collapsed: Set<String> = []) {
         self.filter = filter
-        self.hideDone = hideDone
         self.query = query
         self.collapsed = collapsed
     }
@@ -215,7 +212,7 @@ private struct TreeBuilder {
     final class Branch {
         var row: TreeRow
         var children: [Branch] = []
-        /// It passes the filter and *Klaar verbergen* itself.
+        /// It passes the filter itself.
         var passesFilter = false
         /// Its name or branch has the search in it (true without a search).
         var passesQuery = false
@@ -355,7 +352,7 @@ private struct TreeBuilder {
             return result
         }
         var top = shown(tree.children(of: nil)).map { branch($0, depth: depth) }
-        guard !options.isFiltering, !options.hideDone else { return top }
+        guard !options.isFiltering else { return top }
         let finished = top.filter { !$0.row.state.isOpenWork && $0.row.below.busy + $0.row.below.waiting == 0 }
         let dropped = Set(finished.dropLast(MainTree.keepFinishedHelpers).map(\.row.id))
         guard !dropped.isEmpty else { return top }
@@ -410,7 +407,6 @@ private struct TreeBuilder {
     }
 
     func passesFilter(_ row: TreeRow) -> Bool {
-        if options.hideDone, row.state == .done || row.state == .merged || isFinishedHelper(row) { return false }
         switch options.filter {
         case .all: return true
         case .busy: return row.state == .running
@@ -431,11 +427,6 @@ private struct TreeBuilder {
         case .more:
             return false
         }
-    }
-
-    func isFinishedHelper(_ row: TreeRow) -> Bool {
-        guard case .helper(let helper, _) = row.item else { return false }
-        return helper.status == .done || helper.status == .stopped
     }
 
     /// Adds the branch to the rows when it or something under it shows. In a project that matches the search,

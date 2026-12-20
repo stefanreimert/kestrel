@@ -54,7 +54,7 @@ final class AppModel {
     /// The tab of the agent on screen, when it is not *Claude*. It belongs to that agent: another agent, or the same
     /// one after you looked elsewhere, starts at *Claude*.
     private(set) var agentTab: (sessionId: Int64, tab: AgentTab)?
-    /// The filter, *Klaar verbergen*, the search field and the folded rows of the tree (spec, *Het hoofdscherm*).
+    /// The filter, the search field and the folded rows of the tree (spec, *Het hoofdscherm*).
     var treeOptions = TreeOptions()
     var showNewProject = false
     /// *Ophalen van GitHub…* (patch v0.10.1).
@@ -240,7 +240,7 @@ final class AppModel {
         updates.activeAgents = { [weak self] in self?.sessions?.activeCount ?? 0 }
         updates.quit = { [weak self] in
             self?.quitWithoutAsking = true
-            NSApp.terminate(nil)
+            Self.quit()
         }
         updates.onNewUpdate = { [weak self] update in self?.notifier.post(update: update) }
         updates.configure(sourcePath: settings.sourcePath)
@@ -1252,10 +1252,18 @@ final class AppModel {
             try AppRelaunch(pid: ProcessInfo.processInfo.processIdentifier, app: Bundle.main.bundleURL,
                             supportDirectory: paths.supportOverride).launch()
             quitWithoutAsking = true
-            NSApp.terminate(nil)
+            Self.quit()
         } catch {
             errorMessage = String(localized: "Herstarten lukte niet: \(error.localizedDescription)")
         }
+    }
+
+    /// Quits from the run loop, not from the caller. `terminate` waits in a nested run loop for the reply to
+    /// `applicationShouldTerminate`, and that reply comes from a task on the main actor (after `shutdown()`).
+    /// Called from inside another task on the main actor, as the updater does, that task never got its turn:
+    /// Kestrel hung while quitting, and every button whose work runs in a task did nothing.
+    static func quit() {
+        NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0)
     }
 
     /// Opens Instellingen › Updates.

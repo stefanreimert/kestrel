@@ -3,7 +3,7 @@ import Testing
 @testable import KestrelCore
 
 /// The left column of the main screen (Besluiten, *Hoofdscherm: de boom*): main agent › delegated agent › helper, the
-/// filters, *Klaar verbergen*, the search field and the counts.
+/// filters, the search field and the counts.
 struct MainTreeTests {
     let start = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -349,17 +349,6 @@ struct MainTreeTests {
         #expect(self.tree(TreeOptions(filter: .waiting), snapshot: s).rows.map(\.title) == ["iOS", "Valuta", "Euro", "Export"])
     }
 
-    @Test func foldingDoneAwayKeepsWhatStillHasWorkUnderIt() {
-        let tree = tree(TreeOptions(hideDone: true))
-        #expect(titles(tree, project: 1) == ["Valuta", "  Koersen", "    Testdata", "  Euro", "Export"])
-        // A merged agent whose delegated agent still runs stays, for that agent.
-        var s = snapshot()
-        s.worktrees.append(worktree(15, name: "Nog bezig", minutes: 9, parent: 14))
-        s.sessions.append(session(7, worktree: 15, status: .running, minutes: 9))
-        let kept = MainTree(workspace: Workspace(s), helpers: helpers, options: TreeOptions(hideDone: true))
-        #expect(titles(kept, project: 1).prefix(2) == ["Oud", "  Nog bezig"])
-    }
-
     // MARK: Search
 
     @Test func searchFindsAgentsByNameOrBranchWithTheirParents() {
@@ -442,9 +431,6 @@ struct MainTreeTests {
         #expect(none.projects[1].project.name == "Kasboek")
         #expect(none.projects[1].groups.isEmpty)
         #expect(!none.projects[1].showsRepos)
-        // *Klaar verbergen* is no filter: the empty repo keeps its heading and plus.
-        let hidden = MainTree(workspace: Workspace(moreRepos()), helpers: helpers, options: TreeOptions(hideDone: true))
-        #expect(hidden.projects[1].groups.map { $0.repo?.name } == ["Api", "kasboek", "leeg"])
     }
 
     @Test func aNewAgentStandsUnderItsRepo() throws {
