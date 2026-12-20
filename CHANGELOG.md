@@ -4,6 +4,12 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Bijwerken blijft niet meer hangen.** Moest Kestrel een update eerst bouwen en werkte er geen agent, dan bleef hij
+  steken bij het afsluiten om te wisselen. Het venster reageerde nog, maar knoppen die iets moesten starten deden niets,
+  zoals de voorbeeldvragen in de projectchat en *Sturen*. Na drie minuten gaf het wisselen het op en bleef de oude
+  versie draaien. Nu sluit Kestrel netjes af, wisselt en start de nieuwe versie. Hangt een eerdere versie zo, stop hem
+  dan met *Forceer stop* (⌥⌘⎋) en installeer deze versie één keer met `scripts/install.sh`.
+
 ## [0.32.0] - Duidelijkere statusnamen
 
 - **Duidelijkere namen voor twee statussen.** Een uitbestede agent die klaar is en wacht tot zijn hoofdagent zijn werk
