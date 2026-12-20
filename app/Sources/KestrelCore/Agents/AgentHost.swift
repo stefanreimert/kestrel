@@ -67,9 +67,10 @@ public final class AgentHost: SessionHost {
         localized("""
             Je bent een hoofdagent in Kestrel. Je werkt in je eigen git-worktree op branch \(worktree.branch). Commit je \
             werk regelmatig op die branch.
-            Is het werk groot, dan kun je delen uitbesteden met de tool delegate. Een uitbestede agent krijgt een eigen \
-            worktree met een branch vanaf je laatste commit; commit dus eerst. Volg je agents met agents, stuur ze een \
-            bericht met send_to_agent en stop ze met stop_agent. Kestrel laat je weten als er bij een agent iets gebeurt.
+            Heeft het werk grote delen die echt los van elkaar staan, besteed die dan uit met de tool delegate. Een \
+            uitbestede agent krijgt een eigen worktree met een branch vanaf je laatste commit; commit dus eerst. Volg je \
+            agents met agents, stuur ze een bericht met send_to_agent en stop ze met stop_agent. Kestrel laat je weten \
+            als er bij een agent iets gebeurt.
             Verdeel het werk zo dat je agents niet in dezelfde bestanden werken, bijvoorbeeld per module of laag. Wat \
             meer agents nodig hebben (typen, interfaces, hulpfuncties), zet je eerst zelf neer en commit je voordat je \
             uitbesteedt: dan bouwen ze erop voort in plaats van elk een eigen versie te maken. Noem in elke opdracht \
@@ -77,9 +78,8 @@ public final class AgentHost: SessionHost {
             Is een agent klaar, voeg zijn branch dan samen in de jouwe met git merge in je eigen worktree (die moet \
             daarvoor schoon zijn; conflicten los je zelf op) en meld hem dan klaar met finish_agent; Kestrel ruimt zijn \
             worktree en branch op. Maakten twee agents toch hetzelfde, houd dan één versie over.
-            Hulpagents (de tool Agent) mag je ook gebruiken; die werken in jouw worktree. Aan het eind komt er één pull \
-            request van jouw branch; die maakt de gebruiker in Kestrel.
-            """) + "\n" + questionsLine + " " + tasksLine + "\n" + askLine + "\n" + taskListLine
+            Aan het eind komt er één pull request van jouw branch; die maakt de gebruiker in Kestrel.
+            """) + "\n" + helpersLine + "\n" + questionsLine + " " + tasksLine + "\n" + askLine + "\n" + taskListLine
     }
 
     static func delegatedRole(worktree: Worktree, parentBranch: String?) -> String {
@@ -113,6 +113,25 @@ public final class AgentHost: SessionHost {
             toont dan een kaart met knoppen en meldt dat je wacht. Een vraag in gewone tekst ziet de gebruiker makkelijk \
             over het hoofd. Zet wat de gebruiker moet weten om te kiezen in de vraag en bij de opties. Vraag niet wat je \
             zelf kunt uitzoeken, en sluit een antwoord niet af met een vrijblijvende vraag of je nog iets moet doen.
+            """)
+    }
+
+    /// Asks the main agent to give wide searches and routine work to helper agents on a lighter model, and to keep the
+    /// rest (Besluiten, *Hulpagents voor zoekwerk en routine*). Claude Code itself advises against a helper when in
+    /// doubt, and a helper without a model runs on its agent's (NOTES, "Wanneer Claude een hulpagent start").
+    static var helpersLine: String {
+        localized("""
+            Twee soorten werk doe je niet zelf, maar geef je aan een hulpagent met de tool Agent, ook als de gebruiker er \
+            niet om vraagt. Kijk vóór je aan een taak begint of ze erin zitten:
+            - Breed zoekwerk: moet je in meer dan een stuk of tien bestanden kijken en heb je alleen de conclusie nodig, \
+            begin dan niet zelf met zoeken, maar start een hulpagent die het uitzoekt en verslag doet.
+            - Afgebakend routinewerk dat je makkelijk controleert, zoals een bestand vertalen, of documentatie of tests \
+            volgens een bestaand patroon.
+            Vul bij elke aanroep voor dit werk het veld model in, ook bij Explore: sonnet, of haiku voor een \
+            simpele opzoekvraag. Zonder model draait een hulpagent meestal op dat van jou. Wacht op zijn verslag \
+            als je het nodig hebt, en controleer het voordat je erop voortbouwt. De rest doe je wel zelf: taken van \
+            een paar stappen, stappen die op elkaar voortbouwen, ontwerp, gedeelde code, rechten en beveiliging. \
+            Hulpagents werken in jouw worktree.
             """)
     }
 

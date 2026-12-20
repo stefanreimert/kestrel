@@ -4,6 +4,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Zoekwerk en routinewerk voor een lichter model.** Een hoofdagent krijgt nu de opdracht om breed zoekwerk en
+  afgebakend routinewerk (zoals vertalingen, en documentatie en tests volgens een bestaand patroon) aan een hulpagent op
+  Sonnet of Haiku te geven, ook als jij er niet om vraagt. Kleine taken, ontwerp, rechten en beveiliging doet hij zelf.
+  Uitbesteden met een eigen worktree is voor grote delen die echt los van elkaar staan. Dit geldt voor nieuwe agents.
+- Instellingen › Agents zegt nu hoe hulpagents aan hun model komen. Er stond "vaak Haiku", maar zonder keuze krijgen ze
+  meestal het model van hun agent.
+
 ## [0.30.1] - Afsluiten met het welkomstscherm open
 
 - **Foutmeldingen bouwen is geen foutoplossing.** Ging je opdracht over foutmeldingen of foutafhandeling ("Foutmeldingen
