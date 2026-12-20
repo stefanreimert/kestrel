@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.31.0] - Zoekwerk en routine naar een lichter model
+
 - **Zoekwerk en routinewerk voor een lichter model.** Een hoofdagent krijgt nu de opdracht om breed zoekwerk en
   afgebakend routinewerk (zoals vertalingen, en documentatie en tests volgens een bestaand patroon) aan een hulpagent op
   Sonnet of Haiku te geven, ook als jij er niet om vraagt. Kleine taken, ontwerp, rechten en beveiliging doet hij zelf.
