@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.30.1] - Afsluiten met het welkomstscherm open
+
 - **Foutmeldingen bouwen is geen foutoplossing.** Ging je opdracht over foutmeldingen of foutafhandeling ("Foutmeldingen
   onder het veld tonen"), dan kreeg de branch `fix/…`. Nu is dat `feat/…`. Meld je dat je een foutmelding krijgt, dan
   blijft het `fix/…`.
