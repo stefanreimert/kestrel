@@ -1,6 +1,7 @@
 import Foundation
 
-/// Sees an agent that is stuck (decision X): the same failing call with the same error again and again, without a
+/// Sees an agent that is stuck (Besluiten, *Toezicht*): the same failing call with the same error again and again,
+/// without a
 /// change to the code in between. Counts per agent (the main agent and each subagent apart); a successful edit
 /// clears that agent's counts. Kept per session, from the stream.
 public struct StuckDetector: Sendable {

@@ -25,14 +25,14 @@ public final class SessionRuntime {
     public internal(set) var contextUsage: ContextUsage?
     /// Tokens of all turns of the session together.
     public internal(set) var totalUsage = TokenUsage()
-    /// When the process last wrote something; Toezicht's *Lang stil* (decision X).
+    /// When the process last wrote something; Toezicht's *Lang stil* (Besluiten, *Toezicht*).
     public internal(set) var lastEventAt: Date?
     /// Permission requests, questions and plans that wait for the user, oldest first.
     public internal(set) var pending: [PendingRequest] = []
     /// Tasks the CLI runs in the background (`background_tasks_changed`): subagents and commands. They can outlast
     /// the turn; when they finish, the CLI starts a turn of its own (NOTES, "Achtergrondcommando's").
     public internal(set) var backgroundTasks: [BackgroundTaskInfo] = []
-    /// The subagents and background commands under the main agent (PLAN, fase 8).
+    /// The subagents and background commands under the main agent (Besluiten, *Boom bewaren*).
     public internal(set) var agentTree = AgentTree()
 
     /// Subagents in the background; unlike commands, they can still ask for permission.
@@ -58,7 +58,7 @@ public final class SessionRuntime {
     /// What ran under the process when Kestrel stopped it; what is left of it goes with the session's leftovers.
     @ObservationIgnored var descendants: Set<LeftoverProcesses.Identity> = []
     @ObservationIgnored var idleTask: Task<Void, Never>?
-    /// Turns the CLI's running totals into the cost per turn and agent (decision V).
+    /// Turns the CLI's running totals into the cost per turn and agent (Besluiten, *Kosten*).
     @ObservationIgnored var ledger = CostLedger()
     @ObservationIgnored var rateLimitedThisTurn = false
     @ObservationIgnored var stderrTail: [String] = []
@@ -122,11 +122,11 @@ public enum Attention: Sendable, Equatable {
     case failed(sessionId: Int64, message: String)
     /// The subscription limit was reached; the queue waits until `until`.
     case limitReached(until: Date?)
-    /// Toezicht or the user paused the session; it waits for the user (decision Y).
+    /// Toezicht or the user paused the session; it waits for the user (Besluiten, *Pauzeren*).
     case paused(sessionId: Int64)
 }
 
-/// Starts, feeds and stops the `claude` processes, keeps the queue and the statuses (SPEC, "Sessiestatussen").
+/// Starts, feeds and stops the `claude` processes, keeps the queue and the statuses (spec, *Sessies*).
 ///
 /// One process per session, kept open between turns and stopped with SIGINT after `idleTimeout`. Quitting the app
 /// stops everything with SIGINT and marks busy turns, which continue with `--resume` at the next launch.
@@ -159,7 +159,7 @@ public final class SessionManager {
     public private(set) var savedAgentTrees: [Int64: AgentTree] = [:]
     /// Latest subscription limits from `rate_limit_event`.
     public internal(set) var rateLimit: RateLimitInfo?
-    /// Every event of every session, for Toezicht (decision X).
+    /// Every event of every session, for Toezicht (Besluiten, *Toezicht*).
     public var onEvent: ((Int64, StreamEvent) -> Void)?
     /// `get_context_usage` answered after a turn.
     public var onContextUsage: ((Int64, ContextUsage) -> Void)?
@@ -313,7 +313,7 @@ public final class SessionManager {
             savedAgentTrees = try database.agentRunsBySession().mapValues { AgentTree(restoring: $0.map(\.node)) }
         } catch { report(error) }
         reload()
-        // A paused session stays paused until the user chooses (decision Y).
+        // A paused session stays paused until the user chooses (Besluiten, *Pauzeren*).
         for session in sessions where session.status.isActive && session.pause == nil {
             update(session.id!) { s in
                 s.status = .queued
@@ -413,7 +413,7 @@ public final class SessionManager {
         send(UserMessage(text: text), to: id, delivery: delivery)
     }
 
-    /// A message to a subagent: it goes to the main agent, with who it is about (PLAN, fase 8 task 5).
+    /// A message to a subagent: it goes to the main agent, with who it is about (Besluiten, *Hulpagent van dichtbij*).
     public func send(_ message: UserMessage, to id: Int64, about taskId: String, delivery: Delivery = .afterTurn) {
         var message = message
         if let node = runtimes[id]?.agentTree.node(taskId), !message.isEmpty {
@@ -635,7 +635,7 @@ public final class SessionManager {
         return unsent
     }
 
-    // MARK: Pause (decision Y)
+    // MARK: Pause (Besluiten, *Pauzeren*)
 
     /// Pauses a session: the turn is interrupted and no new turn starts, also after a restart, until the user lets it
     /// go on (`resumeSession`) or starts afresh. Messages that come in wait. Toezicht never stops an agent.
@@ -1416,7 +1416,7 @@ public final class SessionManager {
             return
         }
         // How full the context is: a hosted session keeps one long conversation, and Toezicht watches every agent
-        // (decision X). Before the next message, so the answer never lands inside a
+        // (Besluiten, *Toezicht*). Before the next message, so the answer never lands inside a
         // turn. It costs no tokens.
         if runtime.hosted || onContextUsage != nil, let process = runtime.process {
             try? process.write(StdinMessage.contextUsage(Self.contextPrefix + UUID().uuidString.prefix(8)))

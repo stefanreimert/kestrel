@@ -157,7 +157,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         center.add(UNNotificationRequest(identifier: "merged-\(info.number)-\(worktree.id ?? 0)", content: content, trigger: nil))
     }
 
-    /// A worktree that now conflicts with the main branch: once per conflict (PLAN, besluit H).
+    /// A worktree that now conflicts with the main branch: once per conflict (Besluiten, *Conflicten alleen met main*).
     func post(conflict worktree: WorktreeSignals, repo: Repo) {
         guard let center, allows(.conflict) else { return }
         let content = UNMutableNotificationContent()
@@ -169,7 +169,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         center.add(UNNotificationRequest(identifier: "conflict-base-\(worktree.worktreeId)", content: content, trigger: nil))
     }
 
-    /// A signal of Toezicht that needs you, such as a stuck agent (decision X).
+    /// A signal of Toezicht that needs you, such as a stuck agent (Besluiten, *Toezicht*).
     func post(signal: SignalRecord) {
         guard let center, allows(.toezicht), let id = signal.id else { return }
         let content = UNMutableNotificationContent()

@@ -3,7 +3,7 @@ import Testing
 @testable import KestrelCore
 
 /// The agent tree in a running session: an `Agent` call as an ordinary card, one subagent stopped, and the tree back
-/// after a restart (PLAN, fase 8).
+/// after a restart (Besluiten, *Boom bewaren*).
 @MainActor
 @Suite struct AgentSessionTests {
     private func controlResponses(_ h: SessionHarness) -> [String] {

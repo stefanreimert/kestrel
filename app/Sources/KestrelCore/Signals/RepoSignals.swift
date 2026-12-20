@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the checks see in one worktree (PLAN, fase 5).
+/// What the checks see in one worktree (Besluiten, *Overzicht van worktrees*).
 public struct WorktreeSignals: Sendable, Equatable, Identifiable {
     public var worktreeId: Int64
     public var branch: String

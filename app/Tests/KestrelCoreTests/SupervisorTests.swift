@@ -335,7 +335,7 @@ actor FakeSupervisorRunner: SupervisorRunning {
     }
 }
 
-/// *Alle agents pauzeren* and *Alles hervatten* from the menu bar (PLAN, fase 10 task 1).
+/// *Alle agents pauzeren* and *Alles hervatten* from the menu bar (spec, *Menubalk en meldingen*).
 @MainActor
 @Suite struct PauseAllTests {
     @Test func pausesWhatRunsAndWaitsAndResumesOnlyYourPauses() async throws {

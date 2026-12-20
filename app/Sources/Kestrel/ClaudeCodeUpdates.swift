@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import KestrelCore
 
-/// Claude Code bijwerken with Homebrew (Instellingen › Updates; PLAN, fase 10 task 5). Kestrel runs
+/// Claude Code bijwerken with Homebrew (Instellingen › Updates; Besluiten, *Claude Code bijwerken*). Kestrel runs
 /// `brew upgrade --cask` only when you click; running sessions keep the version they started with.
 @MainActor @Observable
 final class ClaudeCodeUpdates {

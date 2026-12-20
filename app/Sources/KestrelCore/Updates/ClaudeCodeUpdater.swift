@@ -52,7 +52,7 @@ public struct ClaudeCodeUpdateError: Error, LocalizedError, Sendable {
     public var errorDescription: String? { message }
 }
 
-/// Claude Code bijwerken (PLAN, fase 10 task 5; SPEC, *Claude Code bijwerken*): Homebrew does not update the cask by
+/// Claude Code bijwerken (Besluiten, *Claude Code bijwerken*): Homebrew does not update the cask by
 /// itself, so Kestrel asks it what is new and runs `brew upgrade --cask` when you choose to. Running sessions keep
 /// their version; new sessions get the new one.
 public struct ClaudeCodeUpdater: Sendable {

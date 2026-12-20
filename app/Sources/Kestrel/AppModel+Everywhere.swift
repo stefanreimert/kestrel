@@ -1,7 +1,7 @@
 import AppKit
 import KestrelCore
 
-/// What works from everywhere (PLAN, fase 10): the welcome screen, ⌘K, the menu bar and pausing every agent.
+/// What works from everywhere: the welcome screen, ⌘K, the menu bar and pausing every agent.
 extension AppModel {
     // MARK: First start
 

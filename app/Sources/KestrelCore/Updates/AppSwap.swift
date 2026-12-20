@@ -2,7 +2,7 @@ import Foundation
 
 /// Replaces the installed `Kestrel.app` once the running app has quit, keeps the old one in `previous/` and
 /// opens the new one. The app cannot replace itself while it runs, so a small detached script does it
-/// (PLAN, risico "De app vervangt zichzelf tijdens een update").
+/// (Besluiten, *Wisselen*).
 public struct AppSwap: Equatable, Sendable {
     /// The running app; the script waits until this process is gone.
     public var pid: Int32

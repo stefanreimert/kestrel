@@ -24,7 +24,7 @@ struct MenuBarLabel: View {
     }
 }
 
-/// The panel under the menu bar icon (PLAN, fase 10 task 1): what waits for you, what is busy,
+/// The panel under the menu bar icon (spec, *Menubalk en meldingen*): what waits for you, what is busy,
 /// the 5-hour limit, and the main actions.
 struct MenuBarPanel: View {
     @Environment(AppModel.self) private var model
@@ -192,7 +192,7 @@ struct MenuBarPanel: View {
 
     @ViewBuilder private var actions: some View {
         if let update = model.updates.available {
-            // SPEC, *Hoe de app zichzelf bijwerkt*: a newer Kestrel shows in the menu bar.
+            // Besluiten, *Melding van een update*: a newer Kestrel shows in the menu bar.
             MenuRow(String(localized: "Kestrel \(update.version.description) is beschikbaar…")) { model.showUpdates() }
             Divider().padding(.vertical, 4)
         }

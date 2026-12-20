@@ -1,6 +1,7 @@
 import Foundation
 
-/// What *Nieuw project* collected (PLAN, fase 7): name and colour, repos, and per new repo its options and trust.
+/// What *Nieuw project* collected (Besluiten, *Project en repo's*): name and colour, repos, and per new repo its
+/// options and trust.
 public struct ProjectSetup: Sendable {
     /// A repo that is not linked yet: its options as step 3 left them, and whether the user trusts it.
     public struct NewRepo: Sendable {

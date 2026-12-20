@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the menu bar panel shows (PLAN, fase 10 task 1): what waits on you and what is ready for
+/// What the menu bar panel shows (spec, *Menubalk en meldingen*): what waits on you and what is ready for
 /// review, oldest first, and per agent how many agents work on it and what it cost so far.
 public struct MenuBarSummary: Sendable {
     public struct Busy: Identifiable, Sendable, Hashable {

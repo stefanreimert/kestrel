@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import KestrelCore
 
-/// ⌘K: finding and ranking (PLAN, fase 10 task 2).
+/// ⌘K: finding and ranking (spec, *Zoeken*).
 struct SearchTests {
     let start = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -126,7 +126,7 @@ struct SearchTests {
         #expect(titles(index.search("ophalen"), .actions) == ["Ophalen van GitHub…"])
     }
 
-    /// The menu bar panel (PLAN, fase 10 task 1): agents at work with their subagents, and the cost.
+    /// The menu bar panel (spec, *Menubalk en meldingen*): agents at work with their subagents, and the cost.
     @Test func menuBarCountsAgentsAtWork() {
         let summary = MenuBarSummary(workspace(), cost: { $0.worktreeId == 100 ? 15.2 : 1 }, subagents: [2: 2, 4: 1])
         // Realtime koppeling runs with two subagents; Inloggen repareren waits, but its subagent still works.

@@ -18,7 +18,7 @@ final class AppModel {
         case repo(Int64)
         case worktree(Int64)
         case session(Int64)
-        /// A subagent or background command of a session (PLAN, fase 8).
+        /// A subagent or background command of a session (Besluiten, *Boom bewaren*).
         case subagent(sessionId: Int64, taskId: String)
         /// A new agent before its first message.
         case draft(UUID)
@@ -66,9 +66,9 @@ final class AppModel {
     private(set) var projectOfRepo: [Int64: Int64] = [:]
     var showLinkRepo = false
     var showClaudeSetup = false
-    /// ⌘K (PLAN, fase 10 task 2).
+    /// ⌘K (spec, *Zoeken*).
     var showSearch = false
-    /// *Welkom bij Kestrel*: at the first start and after an update of Claude Code (PLAN, fase 10 task 3).
+    /// *Welkom bij Kestrel*: at the first start and after an update of Claude Code (spec, *Eerste start*).
     var showWelcome = false
     /// git, gh and the GitHub login, for the welcome screen.
     var tools: ToolReport?
@@ -108,9 +108,9 @@ final class AppModel {
     private(set) var pullRequests: PullRequestMonitor?
     /// Overlap and conflicts per repo, and updating worktrees with the base branch.
     private(set) var signalMonitor: SignalMonitor?
-    /// Toezicht: signals, pausing and its own Claude session (PLAN, fase 9).
+    /// Toezicht: signals, pausing and its own Claude session (Besluiten, *Toezicht*).
     private(set) var supervisor: Supervisor?
-    /// Estimated costs of everything (decision V), refreshed after each turn and reload.
+    /// Estimated costs of everything (Besluiten, *Kosten*), refreshed after each turn and reload.
     private(set) var costs = CostReport(CostData())
     @ObservationIgnored private var reviewStores: [Int64: ReviewStore] = [:]
     /// *Nalopen*: skills over the branch of a main agent (Besluiten, *Nalopen*).

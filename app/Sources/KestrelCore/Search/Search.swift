@@ -58,7 +58,7 @@ public struct SearchResult: Identifiable, Hashable, Sendable {
     }
 }
 
-/// ⌘K (PLAN, fase 10 task 2): finds projects, agents, branches and pull requests, and offers actions. Every word
+/// ⌘K (spec, *Zoeken*): finds projects, agents, branches and pull requests, and offers actions. Every word
 /// of the query must match; a match at the start of the title ranks highest, a match
 /// only in the details (place, branch, PR) lowest; what waits for you or runs comes before what is done.
 public struct SearchIndex: Sendable {

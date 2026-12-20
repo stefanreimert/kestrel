@@ -1,9 +1,9 @@
 import Foundation
 import GRDB
 
-// The schema of the revised design (spec, *Datamodel*; PLAN, fase 6, herzien, taak 2). Migrations v1–v11 of the first
+// The schema of the revised design (spec, *Datamodel*). Migrations v1–v11 of the first
 // design became the one migration `v12`: a new database gets this schema at once; an older one keeps its repos,
-// projects, settings and the worktrees that are still there, and loses the rest (Besluiten, *Overstap*). The backup
+// projects, settings and the worktrees that are still there, and loses the rest. The backup
 // made before migrating still has everything.
 
 extension AppDatabase {
@@ -300,7 +300,7 @@ struct CarriedOver {
         for comment in reviewComments { try Self.insert(db, into: "reviewComment", comment) }
         for file in reviewedFiles { try Self.insert(db, into: "reviewedFile", file) }
 
-        // A database from before projects (v7 or older): every repo becomes a project of its own (besluit T).
+        // A database from before projects (v7 or older): every repo becomes a project of its own.
         let orphans = try Row.fetchAll(db, sql: """
             SELECT id, name, createdAt FROM repo WHERE id NOT IN (SELECT repoId FROM projectRepo)
             ORDER BY name COLLATE NOCASE, id

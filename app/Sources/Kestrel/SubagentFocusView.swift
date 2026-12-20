@@ -1,7 +1,7 @@
 import SwiftUI
 import KestrelCore
 
-/// The focus of a subagent or background command (PLAN fase 8), with *Stop deze subagent*. A subagent: what it was
+/// The focus of a subagent or background command, with *Stop deze subagent*. A subagent: what it was
 /// asked, what it did as in the *Claude* tab, its report, and a message that goes to its main agent (Besluiten,
 /// *Hulpagent van dichtbij*). A command: its output.
 struct SubagentFocusView: View {

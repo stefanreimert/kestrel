@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import KestrelCore
 
-/// The main agent's tools and the roles of main and delegated agents (PLAN, fase 6 herzien, taak 5), with the fake
+/// The main agent's tools and the roles of main and delegated agents (spec, *Hoofdagent en uitbestede agents*), with
+/// the fake
 /// `claude`.
 @MainActor
 @Suite struct AgentHostTests {

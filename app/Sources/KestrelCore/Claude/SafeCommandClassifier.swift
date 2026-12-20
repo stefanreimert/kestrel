@@ -14,7 +14,7 @@ public enum CommandSafety: Sendable, Equatable {
     }
 }
 
-/// Decides what may be approved from a notification (SPEC, Besluiten: "Goedkeuren vanuit een melding").
+/// Decides what may be approved from a notification (Besluiten, *Geen keuzes voor toestemming*).
 ///
 /// Deleting, pushing, installing and network access are never safe, and neither is anything it does not
 /// recognise: a command is safe only when every part of it is on the list below. Shell constructs it cannot

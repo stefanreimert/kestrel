@@ -43,7 +43,8 @@ extension AppDatabase {
     }
 }
 
-/// Costs added up per session, subagent, worktree and project, per day and model (decision V). Subagents count for
+/// Costs added up per session, subagent, worktree and project, per day and model (Besluiten, *Kosten*). Subagents count
+/// for
 /// their main agent.
 public struct CostReport: Sendable {
     public let data: CostData
@@ -169,7 +170,7 @@ public struct CostReport: Sendable {
     }
 }
 
-/// Estimated dollars, always marked as an estimate in the UI (decision V): "$0,40", "$23", "$1.240".
+/// Estimated dollars, always marked as an estimate in the UI (Besluiten, *Kosten*): "$0,40", "$23", "$1.240".
 public enum Money {
     public static func format(_ usd: Double, locale: Locale = Localization.locale) -> String {
         let formatter = NumberFormatter()

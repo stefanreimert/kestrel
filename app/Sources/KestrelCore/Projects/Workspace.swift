@@ -1,6 +1,6 @@
 import Foundation
 
-/// Everything the main screen needs at one moment (PLAN, fase 7 task 5): projects, the repos and worktrees, the
+/// Everything the main screen needs at one moment (spec, *Het hoofdscherm*): projects, the repos and worktrees, the
 /// sessions and what waits for the user. The app makes it from the database and the sessions; `Workspace` turns it
 /// into the tree and *Voor jou*.
 public struct WorkspaceSnapshot: Sendable {
@@ -144,7 +144,7 @@ public struct WaitingItem: Identifiable, Sendable, Hashable {
         /// An agent that is done and has changes to look at.
         case review
         case failed
-        /// Toezicht or the user paused a session (decision Y).
+        /// Toezicht or the user paused a session (Besluiten, *Pauzeren*).
         case paused
 
         public var displayName: String {

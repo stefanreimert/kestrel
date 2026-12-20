@@ -70,13 +70,14 @@ public struct UpdateResult: Sendable, Equatable {
     }
 }
 
-/// The signals of every repo (PLAN, fase 5): scans with `SignalScanner`, fetches the base branch every 5 minutes and
+/// The signals of every repo (Besluiten, *Overzicht van worktrees*): scans with `SignalScanner`, fetches the base
+/// branch every 5 minutes and
 /// after a merge, and notifies once per new conflict. It brings a worktree up to date with the base branch only when
 /// you choose it, by merge or rebase, now or after the running turn (Besluiten, *Bijwerken met main*).
 @MainActor @Observable
 public final class SignalMonitor {
     public struct Configuration: Sendable {
-        /// How often the base branch is fetched (PLAN, besluit J).
+        /// How often the base branch is fetched (Besluiten, *Overzicht van worktrees*).
         public var fetchInterval: Duration = .seconds(5 * 60)
         /// Wait this long after a change before scanning, so a burst of changes is one scan.
         public var scanDelay: Duration = .seconds(2)
@@ -205,7 +206,8 @@ public final class SignalMonitor {
         }
     }
 
-    /// One notification per conflict that is new since the last scan (PLAN, besluit H). The first scan of a repo
+    /// One notification per conflict that is new since the last scan (Besluiten, *Conflicten alleen met main*). The
+    /// first scan of a repo
     /// after launch only takes stock.
     private func report(_ result: RepoSignals, repo: Repo) {
         let conflicts = result.conflicts

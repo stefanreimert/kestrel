@@ -43,7 +43,7 @@ public struct CostShare: Sendable, Equatable {
     }
 }
 
-/// Turns the CLI's running totals into the estimated cost of each turn, per model and per agent (decision V).
+/// Turns the CLI's running totals into the estimated cost of each turn, per model and per agent (Besluiten, *Kosten*).
 ///
 /// `total_cost_usd` and `modelUsage` add up since the session began, also after `--resume` (NOTES, "Tokens en
 /// limieten"), so a turn costs the difference with the previous totals of the same session; `baseline` keeps those

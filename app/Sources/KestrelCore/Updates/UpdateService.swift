@@ -107,7 +107,7 @@ public struct UpdateCheck: Equatable, Sendable {
     }
 }
 
-/// Checks the source repository for a newer Kestrel and builds it (SPEC, "Hoe de app zichzelf bijwerkt").
+/// Checks the source repository for a newer Kestrel and builds it (Besluiten, *Update bouwen*).
 public struct UpdateService: Sendable {
     public let git: GitService
     public var runner = ProcessRunner()

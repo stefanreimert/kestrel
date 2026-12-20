@@ -1,6 +1,6 @@
 import Foundation
 
-/// How a session that Kestrel drives with its own tools starts (PLAN fase 6, herzien: the main agent's tools).
+/// How a session that Kestrel drives with its own tools starts (spec, *Hoofdagent en uitbestede agents*).
 public struct HostedLaunch: Sendable, Equatable {
     /// The role, with `--append-system-prompt`; the same text at every start (NOTES, "Systeemprompt aanvullen").
     public var systemPrompt: String

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import KestrelCore
 
-/// The main screen's model: the tree and *Voor jou* (PLAN, fase 7 task 5).
+/// The main screen's model: the tree and *Voor jou* (spec, *Het hoofdscherm*).
 struct WorkspaceTests {
     let start = Date(timeIntervalSince1970: 1_800_000_000)
 

@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-/// Status of a session, as shown in the sidebar (SPEC, "Sessiestatussen").
+/// Status of a session, as shown in the sidebar (spec, *Sessies*).
 public enum SessionStatus: String, Codable, CaseIterable, Sendable {
     case queued, running, waiting, review, idle, failed, done
 
@@ -54,7 +54,7 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public var queuedAt: Date?
     /// The CLI's totals per model at the last turn Kestrel counted; the next turn costs the difference (NOTES).
     public var costBaseline: [String: ModelTotals]?
-    /// Paused by Toezicht or by the user: no new turn until the user chooses (decision Y).
+    /// Paused by Toezicht or by the user: no new turn until the user chooses (Besluiten, *Pauzeren*).
     public var pause: SessionPause?
 
     public static let databaseTableName = "session"
