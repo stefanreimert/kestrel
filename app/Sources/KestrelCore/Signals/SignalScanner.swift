@@ -1,6 +1,7 @@
 import Foundation
 
-/// Reads what git can see about a repo's worktrees, without tokens (PLAN, fase 5 task 2): changed files,
+/// Reads what git can see about a repo's worktrees, without tokens (Besluiten, *Overzicht van worktrees*): changed
+/// files,
 /// conflicts with the base branch, and how far behind each one is.
 ///
 /// Uncommitted work counts: each worktree is read through a snapshot commit of its working tree

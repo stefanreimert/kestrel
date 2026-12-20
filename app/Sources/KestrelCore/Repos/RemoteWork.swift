@@ -1,6 +1,6 @@
 import Foundation
 
-// *Ophalen van GitHub* (PLAN, patch v0.10.1): open pull requests and pushed branches that have no worktree on this
+// *Ophalen van GitHub* (Besluiten): open pull requests and pushed branches that have no worktree on this
 // Mac become worktrees Kestrel follows, so work started elsewhere goes on here with its PR linked.
 
 /// An open pull request as `gh pr list` reports it (NOTES, *Ophalen van GitHub*).
@@ -203,7 +203,7 @@ public struct FetchOutcome: Sendable {
     public var note: String?
 }
 
-/// Lists open pull requests and branches on origin, and makes worktrees of them (PLAN, patch v0.10.1).
+/// Lists open pull requests and branches on origin, and makes worktrees of them (Besluiten, *Ophalen van GitHub*).
 public struct RemoteWorkService: Sendable {
     public let database: AppDatabase
     public let git: GitService

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import KestrelCore
 
-/// The question card's answers (PLAN, fase 7 herzien, task 3; spec, *De vraagkaart*).
+/// The question card's answers (Besluiten, *Vragen van Claude*).
 struct QuestionFormTests {
     func option(_ label: String, _ description: String? = nil) -> Question.Option {
         Question.Option(label: label, description: description)

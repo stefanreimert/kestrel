@@ -10,7 +10,8 @@ enum SettingsTab: String {
     static let storageKey = "settingsTab"
 }
 
-/// Instellingen: Algemeen, Agents, Toezicht, Projecten, Meldingen and Updates (PLAN, fase 10 task 4).
+/// Instellingen: Algemeen, Agents, Toezicht, Projecten, Meldingen and Updates (Besluiten, *Instellingen zonder vaste
+/// regels*).
 struct SettingsView: View {
     @AppStorage(SettingsTab.storageKey) private var tab = SettingsTab.general.rawValue
 

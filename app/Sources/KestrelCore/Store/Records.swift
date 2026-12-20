@@ -239,7 +239,7 @@ public struct AppSettings: Codable, Hashable, Sendable, FetchableRecord, Persist
     public var defaultEditor: String?
     /// Default parent folder for new repos' worktree folders.
     public var worktreeBaseDir: String = "~/.worktrees"
-    /// Instellingen › Toezicht (decision X).
+    /// Instellingen › Toezicht (Besluiten, *Toezicht*).
     public var supervision = SupervisionSettings()
     /// Instellingen › Algemeen, Agents and Meldingen, and the first start (fase 10).
     public var preferences = AppPreferences()

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import KestrelCore
 
-/// The *Claude* tab folds quiet steps, and the side column says what happened (PLAN, fase 7 herzien, task 2).
+/// The *Claude* tab folds quiet steps, and the side column says what happened (Besluiten, *Tijdlijn bij elke agent*).
 struct ConversationLayoutTests {
     let start = Date(timeIntervalSince1970: 1_800_000_000)
 

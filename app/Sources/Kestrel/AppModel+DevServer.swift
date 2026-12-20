@@ -122,7 +122,7 @@ extension AppModel {
         terminals.open(.devServer, worktree: worktree, repo: repo)
     }
 
-    /// What the search cost goes to the agent of the worktree, like its own turns (decision V).
+    /// What the search cost goes to the agent of the worktree, like its own turns (Besluiten, *Kosten*).
     private func keepCost(of answer: DevCommandFinder.Answer, worktreeId: Int64) {
         guard !answer.costs.isEmpty, let session = openSessions(worktreeId: worktreeId).first ?? sessions?.sessions(worktreeId: worktreeId).last,
               let sessionId = session.id else { return }

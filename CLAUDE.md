@@ -7,7 +7,8 @@ De spec (met **Besluiten** en het **Bouwplan**), de CLI-notities (NOTES: geverif
 en de ontwerpen staan niet in de repository: ze zijn privé. Lees ze vóór je begint als je erbij kunt; anders vraag
 je de gebruiker. **Besluiten** gaat voor op alles. Wat er per versie is veranderd, staat in `CHANGELOG.md`.
 
-Staat er in code of docs "(spec, …)", "Besluiten", "NOTES" of "(PLAN, …)", dan verwijst dat naar die stukken.
+Staat er in code of docs "(spec, …)", "Besluiten" of "NOTES", dan verwijst dat naar die stukken. Alleen de bevroren
+`LegacyDatabase.swift` noemt nog het eerste bouwplan ("PLAN", "besluit T"); dat staat in het archief.
 
 ## Kern van de architectuur
 

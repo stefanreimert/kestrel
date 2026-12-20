@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import KestrelCore
 
-/// Events for a main agent (PLAN, fase 6 herzien, taak 6): stored, bundled into one message, kept across a restart
+/// Events for a main agent (spec, *Hoofdagent en uitbestede agents*, step 3): stored, bundled into one message, kept
+/// across a restart
 /// and held while the limit is reached, with the fake `claude`.
 @MainActor
 @Suite struct AgentEventsTests {

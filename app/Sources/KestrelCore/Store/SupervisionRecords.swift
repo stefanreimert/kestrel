@@ -1,7 +1,8 @@
 import Foundation
 import GRDB
 
-/// Instellingen › Toezicht (decision X) and Gebruik › Bij het limiet. Stored as JSON in `settings.supervision`.
+/// Instellingen › Toezicht (Besluiten, *Toezicht*) and Gebruik › Bij het limiet. Stored as JSON in
+/// `settings.supervision`.
 public struct SupervisionSettings: Codable, Hashable, Sendable {
     /// When the Toezicht session wakes up to explain: at a signal, or also every 10 minutes while agents work.
     public enum Wake: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -59,7 +60,7 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
     }
 }
 
-/// Why a session is paused (decision Y).
+/// Why a session is paused (Besluiten, *Pauzeren*).
 public struct SessionPause: Codable, Hashable, Sendable {
     public enum Reason: String, Codable, Sendable {
         /// The same error again and again without a change.
@@ -83,7 +84,8 @@ public struct SessionPause: Codable, Hashable, Sendable {
     }
 }
 
-/// The estimated cost of one agent for one model in one turn (decision V). `taskId` nil = the session's main agent.
+/// The estimated cost of one agent for one model in one turn (Besluiten, *Kosten*). `taskId` nil = the session's main
+/// agent.
 public struct TurnCostRecord: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public var id: Int64?
     public var sessionId: Int64
@@ -123,7 +125,7 @@ public struct TurnCostRecord: Codable, Hashable, Sendable, Identifiable, Fetchab
     public var modelChoice: ModelChoice? { ModelChoice(cliModel: model) }
 }
 
-/// Something Toezicht saw (decision X): it stays until it is resolved, so it is reported once.
+/// Something Toezicht saw (Besluiten, *Toezicht*): it stays until it is resolved, so it is reported once.
 public struct SignalRecord: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public enum Kind: String, Codable, Sendable, CaseIterable {
         case stuck, contextFull, quiet

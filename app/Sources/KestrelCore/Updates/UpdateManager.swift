@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// The update flow of the running app: check for a new release, report, build, wait for the agents, back up, swap,
-/// restart (SPEC, "Hoe de app zichzelf bijwerkt"). The UI only shows this state and calls its actions.
+/// restart (Besluiten, *Updates*). The UI only shows this state and calls its actions.
 @MainActor @Observable
 public final class UpdateManager {
     public enum Phase: Equatable, Sendable {

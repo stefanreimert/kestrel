@@ -214,7 +214,8 @@ struct UpdatesSettings: View {
     }
 }
 
-/// Claude Code in Instellingen › Updates (PLAN, fase 10 task 5): the version, the cask, what Homebrew has, and
+/// Claude Code in Instellingen › Updates (Besluiten, *Claude Code bijwerken*): the version, the cask, what Homebrew
+/// has, and
 /// *Bijwerken*. Homebrew does not do it by itself; Kestrel only runs `brew upgrade` when you click.
 private struct ClaudeCodeUpdateSection: View {
     @Environment(AppModel.self) private var model

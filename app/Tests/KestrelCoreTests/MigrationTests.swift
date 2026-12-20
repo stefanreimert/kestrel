@@ -3,7 +3,7 @@ import GRDB
 import Testing
 @testable import KestrelCore
 
-/// Migration `v12`: the schema of the revised design (PLAN, fase 6, herzien, taak 2; spec, *Datamodel*).
+/// Migration `v12`: the schema of the revised design (spec, *Datamodel*).
 @Suite struct MigrationTests {
     @Test func theFirstDesignKeepsReposProjectsSettingsAndWorktrees() throws {
         let dir = try TempDir()

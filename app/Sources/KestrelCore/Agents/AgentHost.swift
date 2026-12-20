@@ -136,7 +136,8 @@ public final class AgentHost: SessionHost {
     }
 
     /// Asks the main agent and the project chat to give each separate question in a message its own helper agent,
-    /// in parallel, and to answer each under a heading of its own (Besluiten, "Losse vragen"). Without the wait,
+    /// in parallel, and to answer each under a heading of its own (Besluiten, *Losse vragen in één bericht*). Without
+    /// the wait,
     /// Claude may run them in the background and answer before they are done (NOTES, "Losse vragen").
     static var questionsLine: String {
         localized("""

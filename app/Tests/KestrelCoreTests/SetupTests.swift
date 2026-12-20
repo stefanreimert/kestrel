@@ -16,7 +16,7 @@ private func fakeTool(_ name: String, in dir: TempDir, output: String, exit: Int
     return url
 }
 
-/// The first start: git and gh (PLAN, fase 10 task 3).
+/// The first start: git and gh (spec, *Eerste start*).
 struct ToolCheckTests {
     @Test func readsVersions() {
         #expect(ToolCheck.version(in: "git version 2.54.0 (Apple Git-157)\n") == "2.54.0")
@@ -69,7 +69,7 @@ struct ToolCheckTests {
     }
 }
 
-/// Claude Code bijwerken (PLAN, fase 10 task 5).
+/// Claude Code bijwerken (Besluiten, *Claude Code bijwerken*).
 struct ClaudeCodeUpdaterTests {
     static let info = #"{"formulae":[],"casks":[{"token":"claude-code","version":"2.1.332","installed":"2.1.311","outdated":true}]}"#
 

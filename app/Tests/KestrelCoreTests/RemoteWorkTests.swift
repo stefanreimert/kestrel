@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import KestrelCore
 
-/// *Ophalen van GitHub* (PLAN, patch v0.10.1): open pull requests and pushed branches become worktrees, with a fake
+/// *Ophalen van GitHub* (Besluiten): open pull requests and pushed branches become worktrees, with a fake
 /// gh and a local `origin`.
 @Suite struct RemoteWorkTests {
     struct Harness {

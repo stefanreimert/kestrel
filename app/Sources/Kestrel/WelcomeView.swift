@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// *Welkom bij Kestrel* (PLAN, fase 10 task 3): Claude Code, the login, git and gh, a test
+/// *Welkom bij Kestrel* (spec, *Eerste start*): Claude Code, the login, git and gh, a test
 /// session and the first project, with how Kestrel works beside it. Shown at the first start, after an update of
 /// Claude Code, and when Claude Code needs you.
 struct WelcomeSheet: View {

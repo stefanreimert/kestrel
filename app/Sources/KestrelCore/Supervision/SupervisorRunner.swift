@@ -1,6 +1,7 @@
 import Foundation
 
-/// Toezicht's own Claude session (decision X): no tools, only what Kestrel gives it in the message. Tests use a fake.
+/// Toezicht's own Claude session (Besluiten, *Toezicht*): no tools, only what Kestrel gives it in the message. Tests
+/// use a fake.
 public protocol SupervisorRunning: Sendable {
     /// Sends `prompt` in the CLI session `session` (new when `resume` is false) and returns the answer and the
     /// session's cost so far (`total_cost_usd`, which adds up over the session).

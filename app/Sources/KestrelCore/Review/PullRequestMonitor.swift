@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// Opens pull requests and follows them: CI checks and merge state, every minute while a PR is open
-/// (SPEC, "CI-status", "Opruimen na merge").
+/// (Besluiten, *CI volgen*, *Opruimen na merge*).
 @MainActor @Observable
 public final class PullRequestMonitor {
     public struct Status: Equatable, Sendable {

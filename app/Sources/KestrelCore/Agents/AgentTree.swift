@@ -1,6 +1,6 @@
 import Foundation
 
-/// One subagent or background command under a session's main agent (PLAN, fase 8).
+/// One subagent or background command under a session's main agent (Besluiten, *Boom bewaren*).
 public struct SubagentNode: Sendable, Equatable, Identifiable {
     public enum Kind: String, Sendable, Codable {
         /// A subagent (`local_agent`).
@@ -45,7 +45,7 @@ public struct SubagentNode: Sendable, Equatable, Identifiable {
     public var outputFile: String?
     /// Kestrel asked the CLI to stop it and waits for the answer.
     public var stopRequested: Bool
-    /// Its estimated share of the cost of the turns it ran in (decision V, `CostLedger`).
+    /// Its estimated share of the cost of the turns it ran in (Besluiten, *Kosten*; `CostLedger`).
     public var costUsd: Double = 0
 
     public init(id: String, kind: Kind, toolUseId: String? = nil, parentId: String? = nil, depth: Int, name: String,

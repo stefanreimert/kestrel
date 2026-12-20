@@ -3,7 +3,7 @@ import GRDB
 import Testing
 @testable import KestrelCore
 
-/// Projects (PLAN, fase 7 task 1).
+/// Projects (Besluiten, *Project en repo's*).
 @Suite struct ProjectTests {
     /// Besluit T: every linked repo becomes a project of its own.
     @Test func migrationTurnsReposIntoProjects() throws {

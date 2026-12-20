@@ -3,7 +3,7 @@ import Testing
 @testable import KestrelCore
 
 /// A new agent: an empty chat until the first message, then worktree, branch, port, setup script and a session in
-/// auto mode (PLAN, fase 6 herzien, taak 3).
+/// auto mode (spec, *Hoofdagent en uitbestede agents*, step 1).
 @MainActor
 @Suite struct NewAgentTests {
     let basic = Fixtures.cli("basic-two-turns.jsonl")

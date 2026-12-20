@@ -1,9 +1,11 @@
 import Foundation
 import Observation
 
-/// Toezicht (decision X): watches every agent without doing work of its own. The signals come from Core, without
+/// Toezicht (Besluiten, *Toezicht*): watches every agent without doing work of its own. The signals come from Core,
+/// without
 /// tokens: an agent that is stuck, two worktrees in the same files, a context that is almost full, an agent that
-/// has been quiet for long. It pauses on a stuck agent (decision Y), never stops one. A Claude session without tools (Sonnet by default) only explains, answers questions and writes the
+/// has been quiet for long. It pauses on a stuck agent (Besluiten, *Pauzeren*), never stops one. A Claude session
+/// without tools (Sonnet by default) only explains, answers questions and writes the
 /// daily report.
 @MainActor @Observable
 public final class Supervisor {
@@ -133,7 +135,7 @@ public final class Supervisor {
         }
     }
 
-    // MARK: Pause and go on (decision Y)
+    // MARK: Pause and go on (Besluiten, *Pauzeren*)
 
     /// *Pauzeren* by the user.
     public func pause(sessionId: Int64) {

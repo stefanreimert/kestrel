@@ -46,7 +46,7 @@ extension AppModel {
 }
 
 /// *Ophalen van GitHub…*: the open pull requests and the branches on origin without a worktree on this Mac, with a
-/// checkbox each (PLAN, patch v0.10.1).
+/// checkbox each (Besluiten, *Ophalen van GitHub*).
 struct FetchFromGitHubSheet: View {
     var request: FetchFromGitHubRequest
 

@@ -146,7 +146,8 @@ public struct ProjectTree: Identifiable, Sendable {
 }
 
 /// The left column of the main screen (spec, *Het hoofdscherm*): per project the tree of main
-/// agent › delegated agent › helper, every layer foldable (decision AD), with the filters, *Klaar verbergen* and the
+/// agent › delegated agent › helper, every layer foldable (Besluiten, *Hoofdscherm: de boom*), with the filters, *Klaar
+/// verbergen* and the
 /// search field. Counts are over everything, whatever is shown.
 public struct MainTree: Sendable {
     public let projects: [ProjectTree]

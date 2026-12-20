@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-// MARK: - Projects (PLAN, fase 7)
+// MARK: - Projects (Besluiten, *Project en repo's*)
 
 extension AppDatabase {
     /// Inserts a project with its repos; returns the project's id. Plain SQL, because migration `v12` uses it too.

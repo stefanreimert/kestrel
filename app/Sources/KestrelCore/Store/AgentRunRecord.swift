@@ -1,8 +1,8 @@
 import Foundation
 import GRDB
 
-/// One subagent or background command of a session, kept so the tree is still there after a restart (decision AB,
-/// PLAN fase 8). Rows are never deleted with their run; they go when their session goes. The main agent is the
+/// One subagent or background command of a session, kept so the tree is still there after a restart (Besluiten,
+/// *Boom bewaren*). Rows are never deleted with their run; they go when their session goes. The main agent is the
 /// session itself and has no row.
 public struct AgentRunRecord: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public var id: Int64?

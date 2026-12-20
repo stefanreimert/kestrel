@@ -156,7 +156,7 @@ public enum ChecksSummary: Equatable, Sendable {
     }
 }
 
-/// Commit, push and `gh pr create`, CI status and merge state (SPEC, "Commit en PR", "CI-status").
+/// Commit, push and `gh pr create`, CI status and merge state (Besluiten, *Commit- en PR-tekst*, *CI volgen*).
 public struct PullRequestService: Sendable {
     public let git: GitService
     public let gh: GhService
