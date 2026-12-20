@@ -7217,22 +7217,6 @@
         }
       }
     },
-    "Klaar verbergen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide done"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klaar verbergen"
-          }
-        }
-      }
-    },
     "Klaar voor review · %lld" : {
       "localizations" : {
         "en" : {
@@ -12471,22 +12455,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stuck agent"
-          }
-        }
-      }
-    },
-    "Verberg agents die klaar of gemerged zijn" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide agents that are done or merged"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verberg agents die klaar of gemerged zijn"
           }
         }
       }

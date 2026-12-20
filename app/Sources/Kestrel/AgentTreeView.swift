@@ -100,13 +100,8 @@ struct TreeColumn: View {
     private var filterBar: some View {
         @Bindable var model = model
         return HStack(spacing: 8) {
-            // Segments as wide as their labels, so *Klaar verbergen* fits beside them.
             CompactSegments(options: TreeFilter.allCases, selection: $model.treeOptions.filter) { $0.displayName }
-            Spacer(minLength: 4)
-            Toggle("Klaar verbergen", isOn: $model.treeOptions.hideDone)
-                .toggleStyle(.button)
-                .fixedSize()
-                .help("Verberg agents die klaar of gemerged zijn")
+            Spacer(minLength: 0)
         }
         .controlSize(.small)
     }
@@ -184,7 +179,7 @@ struct TreeColumn: View {
     }
 
     private func emptyText(_ project: ProjectTree) -> String {
-        if model.treeOptions.isFiltering || model.treeOptions.hideDone {
+        if model.treeOptions.isFiltering {
             return String(localized: "Niets dat hier past")
         }
         return String(localized: "Nog geen agents. Het plusje start er een.")

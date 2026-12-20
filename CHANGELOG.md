@@ -9,6 +9,7 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   zoals de voorbeeldvragen in de projectchat en *Sturen*. Na drie minuten gaf het wisselen het op en bleef de oude
   versie draaien. Nu sluit Kestrel netjes af, wisselt en start de nieuwe versie. Hangt een eerdere versie zo, stop hem
   dan met *Forceer stop* (⌥⌘⎋) en installeer deze versie één keer met `scripts/install.sh`.
+- *Klaar verbergen* boven de boom is weg. Het filter heeft nog *Alles*, *Bezig* en *Wacht op jou*.
 
 ## [0.32.0] - Duidelijkere statusnamen
 
