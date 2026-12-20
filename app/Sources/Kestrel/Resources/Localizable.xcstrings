@@ -6343,18 +6343,18 @@
         }
       }
     },
-    "Hulpagents kiezen hun model zelf, vaak Haiku, en werken in de worktree van hun agent. Elke agent draait in auto mode." : {
+    "Hulpagents werken in de worktree van hun agent, die hun model kiest: Sonnet of Haiku voor zoekwerk en routinewerk. Kiest hij niets, dan krijgen ze meestal zijn eigen model. Elke agent draait in auto mode." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Subagents choose their own model, often Haiku, and work in their agent's worktree. Every agent runs in auto mode."
+            "value" : "Subagents work in the worktree of their agent, which chooses their model: Sonnet or Haiku for searches and routine work. If it chooses none, they usually get its own model. Every agent runs in auto mode."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hulpagents kiezen hun model zelf, vaak Haiku, en werken in de worktree van hun agent. Elke agent draait in auto mode."
+            "value" : "Hulpagents werken in de worktree van hun agent, die hun model kiest: Sonnet of Haiku voor zoekwerk en routinewerk. Kiest hij niets, dan krijgen ze meestal zijn eigen model. Elke agent draait in auto mode."
           }
         }
       }

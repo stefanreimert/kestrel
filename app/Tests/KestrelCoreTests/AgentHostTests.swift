@@ -55,6 +55,8 @@ import Testing
         // Separate questions and tasks in one message each get a helper agent; its helpers share its worktree.
         #expect(mainLaunch.systemPrompt.contains(AgentHost.questionsLine))
         #expect(mainLaunch.systemPrompt.contains(AgentHost.tasksLine))
+        // Wide searches and routine work go to a helper agent on a lighter model.
+        #expect(mainLaunch.systemPrompt.contains(AgentHost.helpersLine))
         // A question for the user goes through the tool, so it comes as a card.
         #expect(mainLaunch.systemPrompt.contains(AgentHost.askLine))
 
@@ -76,6 +78,8 @@ import Testing
         // A delegated agent gets one task from its main agent, already split: no line about separate questions.
         let childRole = try #require(s.host.launch(for: childSession, worktree: child, repo: s.repo)).systemPrompt
         #expect(!childRole.contains(AgentHost.questionsLine) && !childRole.contains(AgentHost.tasksLine))
+        // Its task is already bounded, on a model chosen for it: no line about handing work on.
+        #expect(!childRole.contains(AgentHost.helpersLine))
         #expect(childRole.contains(AgentHost.askLine))
         #expect(s.h.sentLines.filter { $0.contains(#""subtype":"initialize""#) }.count == 1)
 

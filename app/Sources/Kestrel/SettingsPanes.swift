@@ -256,7 +256,7 @@ struct AgentSettings: View {
             } header: {
                 Text("Standaardmodel")
             } footer: {
-                Caption("Hulpagents kiezen hun model zelf, vaak Haiku, en werken in de worktree van hun agent. Elke agent draait in auto mode.")
+                Caption("Hulpagents werken in de worktree van hun agent, die hun model kiest: Sonnet of Haiku voor zoekwerk en routinewerk. Kiest hij niets, dan krijgen ze meestal zijn eigen model. Elke agent draait in auto mode.")
             }
             Section {
                 SettingRow(title: "Maximum aantal agents tegelijk",
