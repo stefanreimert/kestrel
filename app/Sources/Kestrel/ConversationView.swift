@@ -713,16 +713,28 @@ private struct QueuedMessageLine: View {
 
     @Environment(AppModel.self) private var model
 
+    /// The subagents and commands the turn waits for; *Nu sturen* moves them to the background.
+    private var waitsFor: [SubagentNode] { model.sessions?.runtime(sessionId)?.foregroundTasks ?? [] }
+
+    private var when: Text {
+        let tasks = waitsFor
+        guard let only = tasks.first else { return Text("Claude leest dit bij de volgende stap") }
+        guard tasks.count == 1 else { return Text("Claude leest dit als het lopende werk klaar is") }
+        return only.kind == .agent ? Text("Claude leest dit als de subagent klaar is")
+            : Text("Claude leest dit als het commando klaar is")
+    }
+
     var body: some View {
         HStack(spacing: 8) {
-            Label("Claude leest dit bij de volgende stap", systemImage: "text.bubble")
+            Label { when } icon: { Image(systemName: "text.bubble") }
                 .foregroundStyle(.secondary)
             Spacer(minLength: 8)
             if queued.isHandled {
                 ProgressView().controlSize(.mini)
             }
             Button("Nu sturen") { model.sessions?.sendNow(queued.id, in: sessionId) }
-                .help("Onderbreekt wat Claude doet, zodat hij dit bericht meteen leest")
+                .help(waitsFor.isEmpty ? Text("Onderbreekt wat Claude doet, zodat hij dit bericht meteen leest")
+                    : Text("Zet wat Claude afwacht op de achtergrond, zodat hij dit bericht meteen leest. Het werk loopt door."))
             if mayWithdraw {
                 Button("Intrekken", action: withdraw)
                     .help("Haalt het bericht terug naar het invoerveld, voordat Claude het leest")

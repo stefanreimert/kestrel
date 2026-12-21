@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Use the Agent tool once with subagent_type \"slow\" and run_in_background false (in the foreground), and wait for its report. Then reply with its report in one line. Do not run anything yourself."}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"Status check: answer only with the word PINEAPPLE and what you are waiting for, in one short line."}]},"uuid":"fd0495f3-875a-4251-9d94-0166b4e441f5","priority":"next"}
+{"type":"control_request","request_id":"bg-1","request":{"subtype":"background_tasks","tool_use_id":"toolu_01PY3bC4ue1SDmSz4uKugYdk"}}
+{"type":"control_request","request_id":"sn-1","request":{"subtype":"interrupt","send_now":true,"message_uuid":"fd0495f3-875a-4251-9d94-0166b4e441f5"}}

@@ -68,6 +68,70 @@ import Testing
         await h.manager.shutdown()
     }
 
+    /// Starts a session whose main agent waits for the subagent `slow` in the foreground, and sends a message.
+    func waitForTheSubagent(_ h: SessionHarness) async throws -> (Int64, SessionRuntime, QueuedMessage) {
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Laat slow het script draaien", model: .haiku).id!
+        let runtime = try #require(h.manager.runtime(id))
+        try await h.wait("the subagent runs in the foreground") { runtime.foregroundTasks.map(\.name) == ["slow"] }
+        h.manager.send(UserMessage(text: "Hoe staat het ervoor?"), to: id, delivery: .duringTurn)
+        return (id, runtime, try #require(runtime.queued.first))
+    }
+
+    /// The turn waits for a subagent in the foreground: *Nu sturen* moves it to the background (`background_tasks` for
+    /// its call), Claude answers in the same turn and the subagent works on. When it is done, the CLI starts a turn
+    /// with its report (NOTES, "Als de beurt op een subagent of commando wacht").
+    @Test func sendNowMovesAForegroundSubagentToTheBackground() async throws {
+        let goOn = FileManager.default.temporaryDirectory.appendingPathComponent("continue-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: goOn) }
+        let h = try await SessionHarness(fixture: Fixtures.cli("queue-background-agent.jsonl"),
+                                         environment: ["FAKE_CLAUDE_CONTINUE_FILE": goOn.path])
+        let (id, runtime, waiting) = try await waitForTheSubagent(h)
+        h.manager.sendNow(waiting.id, in: id)
+        #expect(runtime.queued.first?.isHandled == true)
+
+        try await h.wait("answered in the same turn") { !runtime.turnActive && runtime.queued.isEmpty }
+        let subagent = try #require(runtime.agentTree.nodes.first { $0.name == "slow" })
+        #expect(subagent.isRunning && subagent.isBackground)
+        #expect(runtime.backgroundAgents.map(\.subagentType) == ["slow"])
+        #expect(h.status(id) == .running)
+        let kinds = runtime.conversation.items.map(\.kind)
+        #expect(!kinds.contains(.notice(.interrupted)))
+        #expect(kinds.contains(.user(waiting.message.text, images: [])))
+        let sent = h.sentLines
+        let move = try #require(sent.first { $0.contains(#""subtype":"background_tasks""#) })
+        #expect(move.contains(#""tool_use_id":"toolu_01QLGaKvjqL4pzw1sXpdyTPv""#))
+        #expect(!sent.contains { $0.contains(#""send_now""#) })
+
+        try Data().write(to: goOn)
+        try await h.wait("Claude's own turn with the report") { h.status(id) == .idle && !runtime.isWorking }
+        #expect(runtime.agentTree.nodes.first { $0.name == "slow" }?.status == .done)
+        #expect(try h.database.usage(sessionId: id).count == 2)
+        await h.manager.shutdown()
+    }
+
+    /// A CLI that does not move the task (here: one that cannot): *Nu sturen* stops the turn after all, as before.
+    @Test func sendNowStopsTheTurnWhenTheTaskDoesNotMove() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("queue-background-refused.jsonl"))
+        let (id, runtime, waiting) = try await waitForTheSubagent(h)
+        h.manager.sendNow(waiting.id, in: id)
+
+        try await h.wait("answered in a turn of its own") {
+            h.status(id) == .idle && !runtime.turnActive && runtime.queued.isEmpty
+        }
+        let kinds = runtime.conversation.items.map(\.kind)
+        let stopped = try #require(kinds.firstIndex(of: .notice(.interrupted)))
+        let asked = try #require(kinds.firstIndex(of: .user(waiting.message.text, images: [])))
+        #expect(stopped < asked)
+        #expect(runtime.agentTree.nodes.first { $0.name == "slow" }?.status == .stopped)
+        let sent = h.sentLines
+        let move = try #require(sent.firstIndex { $0.contains(#""subtype":"background_tasks""#) })
+        let stop = try #require(sent.firstIndex { $0.contains(#""send_now":true"#) })
+        #expect(move < stop)
+        #expect(sent[stop].contains(#""message_uuid":"\#(waiting.id)""#))
+        #expect(try h.database.usage(sessionId: id).count == 2)
+        await h.manager.shutdown()
+    }
+
     @Test func withdrawingGivesTheMessageBack() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("queue-withdraw.jsonl"))
         let (id, runtime) = try await startAndWaitForTheCommand(h)
@@ -162,6 +226,8 @@ import Testing
         #expect(!StdinMessage.user(UserMessage(text: "hoi")).contains("uuid"))
         #expect(StdinMessage.sendNow("r1", messageUUID: "abc")
             == #"{"request":{"message_uuid":"abc","send_now":true,"subtype":"interrupt"},"request_id":"r1","type":"control_request"}"# + "\n")
+        #expect(StdinMessage.backgroundTask("r3", toolUseId: "toolu_1")
+            == #"{"request":{"subtype":"background_tasks","tool_use_id":"toolu_1"},"request_id":"r3","type":"control_request"}"# + "\n")
         #expect(StdinMessage.withdraw("r2", messageUUID: "abc")
             == #"{"request":{"message_uuid":"abc","subtype":"cancel_async_message"},"request_id":"r2","type":"control_request"}"# + "\n")
     }

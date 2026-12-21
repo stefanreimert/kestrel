@@ -233,6 +233,8 @@ public struct AgentTree: Sendable, Equatable {
         if positions[task.taskId] == nil { start(task, at: now) }
         update(task.taskId) { node in
             if let description = task.description, task.kind == .progress { node.activity = description }
+            // *Nu sturen* or Ctrl+B moved it from the foreground to the background.
+            if let background = task.isBackgrounded { node.isBackground = background }
             if let toolUses = task.toolUses { node.toolUses = max(node.toolUses, toolUses) }
             if let summary = task.summary { node.report = summary }
             // A stopped command comes with an empty `output_file`; the file it wrote stays.

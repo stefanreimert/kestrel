@@ -75,6 +75,19 @@ public final class SessionRuntime {
     /// The CLI takes a message in during a turn and says when (NOTES, "Berichten tijdens een beurt").
     public var takesMessagesDuringTurn: Bool { capabilities.contains("msg_lifecycle_v1") }
 
+    /// What the main agent's turn waits for now: the subagents and commands it started in the foreground. *Nu sturen*
+    /// moves them to the background, so Claude reads the message and their work goes on (Besluiten, *Berichten tijdens
+    /// een beurt*).
+    public var foregroundTasks: [SubagentNode] {
+        guard turnActive else { return [] }
+        return agentTree.nodes.filter { $0.parentId == nil && $0.isRunning && !$0.isBackground && $0.toolUseId != nil }
+    }
+
+    /// *Nu sturen*'s `background_tasks` requests that wait for an answer: request id → the message's `uuid`.
+    @ObservationIgnored var movesAside: [String: String] = [:]
+    /// Messages for which the CLI moved at least one task to the background.
+    @ObservationIgnored var movedAside: Set<String> = []
+
     init(sessionId: Int64) {
         self.sessionId = sessionId
     }
@@ -545,18 +558,65 @@ public final class SessionManager {
         return true
     }
 
-    /// *Nu sturen*: Claude takes the waiting message in at once. The CLI stops the turn, or moves what the turn waits
-    /// on to the background; the message then starts a turn of its own or joins this one.
+    /// *Nu sturen*: Claude takes the waiting message in at once. Does the turn wait for subagents or commands in the
+    /// foreground, they go to the background, as with Ctrl+B in the terminal: the turn takes the message in and their
+    /// work goes on. Otherwise, or when the CLI moves none of them, the turn stops and the message starts a turn of its
+    /// own (NOTES, "Als de beurt op een subagent of commando wacht").
     public func sendNow(_ messageId: String, in id: Int64) {
-        guard let runtime = runtimes[id], let process = runtime.process,
+        guard let runtime = runtimes[id], runtime.process != nil,
               let index = runtime.queued.firstIndex(where: { $0.id == messageId }), !runtime.queued[index].isHandled
         else { return }
+        runtime.queued[index].isHandled = true
+        if !moveAside(runtime.foregroundTasks.compactMap(\.toolUseId), for: messageId, runtime) {
+            stopTurn(for: messageId, runtime)
+        }
+        // Should the message not reach Claude after all, its buttons come back.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(15))
+            guard let self, let index = runtime.queued.firstIndex(where: { $0.id == messageId }),
+                  runtime.queued[index].isHandled, self.withdrawals[messageId] == nil else { return }
+            runtime.queued[index].isHandled = false
+        }
+    }
+
+    /// Asks the CLI to move these calls' tasks to the background, one request each: without a `tool_use_id` it would
+    /// also move the commands a subagent runs. False when no request went out.
+    private func moveAside(_ toolUseIds: [String], for messageId: String, _ runtime: SessionRuntime) -> Bool {
+        guard let process = runtime.process else { return false }
+        for toolUseId in toolUseIds {
+            let requestId = "\(Self.moveAsidePrefix)\(UUID().uuidString.prefix(8))"
+            let line = StdinMessage.backgroundTask(requestId, toolUseId: toolUseId)
+            do {
+                try process.write(line)
+                runtime.movesAside[requestId] = messageId
+                runtime.log.add(.control, localized("naar de achtergrond"), json: JSONValue.parse(line))
+            } catch {
+                runtime.log.add(.error, localized("naar de achtergrond mislukt: \(error.localizedDescription)"), isError: true)
+            }
+        }
+        return runtime.movesAside.values.contains(messageId)
+    }
+
+    /// The CLI answered a `background_tasks` request. Once all of a message's requests are answered and none moved a
+    /// task, the turn stops for the message after all.
+    private func movedAside(_ requestId: String, moved: Bool, runtime: SessionRuntime) {
+        guard let messageId = runtime.movesAside.removeValue(forKey: requestId) else { return }
+        if moved { runtime.movedAside.insert(messageId) }
+        guard !runtime.movesAside.values.contains(messageId) else { return }
+        if runtime.movedAside.remove(messageId) == nil { stopTurn(for: messageId, runtime) }
+    }
+
+    /// `interrupt` with `send_now`: the turn makes way for the waiting message (NOTES, "Berichten tijdens een beurt").
+    private func stopTurn(for messageId: String, _ runtime: SessionRuntime) {
+        guard let process = runtime.process, let index = runtime.queued.firstIndex(where: { $0.id == messageId }) else {
+            return
+        }
         let line = StdinMessage.sendNow("send-now-\(UUID().uuidString.prefix(8))", messageUUID: messageId)
         do {
             try process.write(line)
-            runtime.queued[index].isHandled = true
             runtime.log.add(.control, localized("nu sturen"), json: JSONValue.parse(line))
         } catch {
+            runtime.queued[index].isHandled = false
             runtime.log.add(.error, localized("nu sturen mislukt: \(error.localizedDescription)"), isError: true)
         }
     }
@@ -1242,6 +1302,10 @@ public final class SessionManager {
                json?["response"]?["response"]?["cancelled"]?.bool == false {
                 withdrawalFailed(String(requestId.dropFirst(Self.withdrawPrefix.count)), runtime: runtime)
             }
+            if case .controlResponse(let requestId?, let success, _) = event, requestId.hasPrefix(Self.moveAsidePrefix) {
+                let moved = success && json?["response"]?["response"]?["backgrounded"]?.bool == true
+                movedAside(requestId, moved: moved, runtime: runtime)
+            }
             if case .controlResponse(let requestId?, _, _) = event, requestId.hasPrefix(Self.contextPrefix) {
                 if let usage = ContextUsage(json?["response"]?["response"]) {
                     runtime.contextUsage = usage
@@ -1523,6 +1587,8 @@ public final class SessionManager {
         let wasTurnActive = runtime.isWorking
         let reason = runtime.stopReason
         let leftover = takeUnsent(runtime)
+        runtime.movesAside = [:]
+        runtime.movedAside = []
         runtime.backgroundTasks = []
         // Subagents and background commands end with the process.
         applyToAgentTree(runtime) { $0.stopRunning() }
@@ -1653,6 +1719,8 @@ public final class SessionManager {
     static let contextPrefix = "kestrel-context-"
     /// Request ids of `cancel_async_message`: this prefix and the message's `uuid`.
     static let withdrawPrefix = "kestrel-withdraw-"
+    /// Request ids of *Nu sturen*'s `background_tasks`.
+    static let moveAsidePrefix = "kestrel-background-"
 
     /// Puts messages back in the queue: their text after the text that waits, their images in the database.
     private func requeue(_ messages: [UserMessage], into session: inout Session) {
