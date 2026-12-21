@@ -4,6 +4,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Strenger met veilige commando's.** Vraagt Claude Code toestemming voor een veilig commando, zoals `ls` of
+  `git status`, dan keurt Kestrel dat vanzelf goed. Dat gebeurde ook bij commando's die alleen veilig leken: een
+  `git -c …` of `PATH=… ls` die een ander programma start, of een `sort -o` of `git diff --output` die een bestand
+  schrijft. Die komen nu als kaart bij jou.
+- **Lezen buiten de worktree vraagt het je ook.** Vraagt Claude Code toestemming om de inhoud van een bestand buiten de
+  worktree te lezen, zoals `cat ~/.ssh/id_rsa`, dan beslis jij. Tijdelijke mappen (`/tmp`) vallen daar niet onder.
+
 ## [0.32.5] - Nu sturen laat werk doorlopen
 
 - **Nu sturen laat een subagent doorwerken.** Wacht Claude op een subagent of een commando dat hij op de voorgrond

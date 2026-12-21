@@ -4419,6 +4419,22 @@
         }
       }
     },
+    "Leest buiten de worktree" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reads outside the worktree"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leest buiten de worktree"
+          }
+        }
+      }
+    },
     "Legt een plan voor en wacht" : {
       "localizations" : {
         "en" : {
