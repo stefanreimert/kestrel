@@ -10,6 +10,16 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   kwam zo'n agent bovendien achter de wachtrij; nu staat hij vooraan, net als een agent die al bezig was.
 - De melding bij 80% van het 5-uurslimiet komt één keer per venster, ook als je Kestrel in dat venster herstart.
 
+## [0.32.5] - Nu sturen laat werk doorlopen
+
+- **Nu sturen laat een subagent doorwerken.** Wacht Claude op een subagent of een commando dat hij op de voorgrond
+  startte, dan zet *Nu sturen* dat werk op de achtergrond, zoals Ctrl+B in de terminal. Claude leest je bericht meteen
+  en antwoordt in dezelfde beurt, en het werk loopt door; als het klaar is, gaat Claude vanzelf verder met de uitkomst.
+  Eerst brak *Nu sturen* de beurt af en was het werk van de subagent weg. Kan Claude Code het werk niet verplaatsen,
+  dan onderbreekt *Nu sturen* de beurt zoals voorheen.
+- Onder een wachtend bericht staat waarop het wacht: "Claude leest dit als de subagent klaar is" of "… als het
+  commando klaar is". Werk dat naar de achtergrond ging, staat in de boom ook als werk op de achtergrond.
+
 ## [0.32.4] - Wachtrij na een herstart
 
 - **Na een herstart houdt Kestrel zich nog aan het limiet.** Hield Toezicht nieuwe agents tegen omdat het
