@@ -190,6 +190,11 @@ public final class SessionManager {
     public internal(set) var pausedUntil: Date? {
         didSet { if pausedUntil != oldValue { saveLimits() } }
     }
+    /// The 5-hour window Toezicht warned about (by its reset), so it warns once per window; kept over a restart
+    /// (`LimitState`).
+    public internal(set) var limitWarnedFor: Date? {
+        didSet { if limitWarnedFor != oldValue { saveLimits() } }
+    }
     /// Last error that did not belong to one session (e.g. the database).
     public var problem: String?
     /// Called for notifications: waiting requests, review, errors and the subscription limit.
@@ -342,17 +347,20 @@ public final class SessionManager {
         } catch { report(error) }
         do {
             if let limits = try database.limitState() {
+                // Each assignment saves what is set so far; the last one saves the whole state.
                 reportedLimit = limits.rateLimit
+                limitWarnedFor = limits.limitWarnedFor
                 pausedUntil = limits.pausedUntil.flatMap { $0 > Date() ? $0 : nil }
             }
         } catch { report(error) }
         reload()
-        // A paused session stays paused until the user chooses (Besluiten, *Pauzeren*).
+        // A paused session stays paused until the user chooses (Besluiten, *Pauzeren*). The others had a slot: they
+        // go first, also when Kestrel did not quit cleanly or Claude Code had not confirmed the session yet.
         for session in sessions where session.status.isActive && session.pause == nil {
             update(session.id!) { s in
                 s.status = .queued
                 s.queuedAt = s.queuedAt ?? Date()
-                if s.cliStarted { s.resumeTurn = true }
+                s.resumeTurn = true
             }
         }
         pump()
@@ -1142,7 +1150,7 @@ public final class SessionManager {
 
     private func saveLimits() {
         do {
-            try database.save(LimitState(rateLimit: reportedLimit, pausedUntil: pausedUntil))
+            try database.save(LimitState(rateLimit: reportedLimit, pausedUntil: pausedUntil, limitWarnedFor: limitWarnedFor))
         } catch {
             report(error)
         }
@@ -1222,7 +1230,8 @@ public final class SessionManager {
         }
 
         var first: [UserMessage] = []
-        if session.resumeTurn { first.append(UserMessage(text: Conversation.continuationMessage)) }
+        // Only a session Claude Code has can go on; one it had not confirmed starts again with its first message.
+        if session.resumeTurn, session.cliStarted { first.append(UserMessage(text: Conversation.continuationMessage)) }
         let pending = UserMessage(text: session.pendingMessage ?? "", images: pendingImages(id))
         if !pending.isEmpty { first.append(pending) }
         runtime.outbox = first + runtime.outbox

@@ -123,6 +123,12 @@ public final class AppDatabase: Sendable {
                 t.column("pausedUntil", .datetime)
             }
         }
+        // The 5-hour window Toezicht warned about, so a restart does not warn again (`LimitState.limitWarnedFor`).
+        migrator.registerMigration("v17") { db in
+            try db.alter(table: "limitState") { t in
+                t.add(column: "limitWarnedFor", .datetime)
+            }
+        }
         return migrator
     }
 }

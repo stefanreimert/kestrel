@@ -36,7 +36,6 @@ public final class Supervisor {
     @ObservationIgnored private var tick: Task<Void, Never>?
     @ObservationIgnored private var chat: (id: String, day: Date, started: Bool, total: Double)?
     @ObservationIgnored private var lastWake: Date?
-    @ObservationIgnored private var limitWarnedFor: Date?
 
     public init(database: AppDatabase, sessions: SessionManager, runner: (any SupervisorRunning)? = nil) {
         self.database = database
@@ -239,15 +238,18 @@ public final class Supervisor {
         }
     }
 
-    /// Gebruik › Bij het limiet: a warning at 80% of the 5-hour limit, once per window. At the limit itself agents wait
-    /// for the reset and go on by themselves (`SessionManager.pausedUntil`); there is no setting for it.
+    /// Gebruik › Bij het limiet: a warning at 80% of the 5-hour limit, once per window, also over a restart
+    /// (`SessionManager.limitWarnedFor`). At the limit itself agents wait for the reset and go on by themselves
+    /// (`SessionManager.pausedUntil`); there is no setting for it.
     func checkLimits(_ settings: SupervisionSettings) {
         // A hold may have lifted, also because its window reset and no agent reported the new one: let the queue go.
         defer { sessions.pump() }
         guard let limit = sessions.rateLimit, let used = limit.fiveHourUtilization else { return }
         let percent = Int((used * 100).rounded())
-        if percent >= settings.limitWarnPercent, limitWarnedFor != limit.fiveHourResetsAt {
-            limitWarnedFor = limit.fiveHourResetsAt
+        // The window by its reset to the second: the database keeps a date to the millisecond.
+        let window = limit.fiveHourResetsAt.map { Date(timeIntervalSince1970: $0.timeIntervalSince1970.rounded()) }
+        if percent >= settings.limitWarnPercent, sessions.limitWarnedFor != window {
+            sessions.limitWarnedFor = window
             onLimitWarning?(percent)
         }
     }
