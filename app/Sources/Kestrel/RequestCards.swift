@@ -89,7 +89,8 @@ private struct ApprovalCard: View {
     /// The subagent that asks; nil when the main agent does.
     private var subagent: String? {
         guard let agentId = record.agentId else { return nil }
-        return model.sessions?.agentTree(record.sessionId).node(agentId)?.title ?? "agent"
+        // Its task, as in the tree: with three at work "Explore" does not say which one asks.
+        return model.sessions?.agentTree(record.sessionId).node(agentId).map { "“\($0.label)”" } ?? "agent"
     }
 
     var body: some View {

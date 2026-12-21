@@ -157,7 +157,7 @@ public struct CostReport: Sendable {
         func field(_ value: String) -> String {
             value.contains(where: { $0 == "," || $0 == "\"" || $0.isNewline }) ? "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : value
         }
-        let runs = Dictionary(data.agentRuns.map { ("\($0.sessionId)/\($0.taskId)", $0.name) }) { a, _ in a }
+        let runs = Dictionary(data.agentRuns.map { ("\($0.sessionId)/\($0.taskId)", $0.node.label) }) { a, _ in a }
         for cost in data.costs {
             let project = project(ofSession: cost.sessionId)
             let agent = cost.taskId.map { runs["\(cost.sessionId)/\($0)"] ?? $0 } ?? "main"

@@ -227,6 +227,22 @@
         }
       }
     },
+    "%@ is gepauzeerd: hij leest je bericht pas als de gebruiker hem laat verdergaan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is paused: it only reads your message once the user lets it go on."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is gepauzeerd: hij leest je bericht pas als de gebruiker hem laat verdergaan."
+          }
+        }
+      }
+    },
     "%@ is gestopt. Worktree en branch %@ blijven staan." : {
       "localizations" : {
         "en" : {
@@ -1411,6 +1427,22 @@
         }
       }
     },
+    "Agent %@ (%@) is gepauzeerd: %@. De gebruiker beslist hoe hij verdergaat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ (%2$@) is paused: %3$@. The user decides how it goes on."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ (%2$@) is gepauzeerd: %3$@. De gebruiker beslist hoe hij verdergaat."
+          }
+        }
+      }
+    },
     "Agent %@ (%@) staat op Fout: %@" : {
       "localizations" : {
         "en" : {
@@ -1455,6 +1487,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent %1$@ (%2$@): de beurt is klaar, zonder wijzigingen."
+          }
+        }
+      }
+    },
+    "Agent %@ (%@): de gebruiker heeft zijn beurt onderbroken; zijn werk is nog niet af." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ (%2$@): the user interrupted its turn; its work is not done yet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ (%2$@): de gebruiker heeft zijn beurt onderbroken; zijn werk is nog niet af."
           }
         }
       }
@@ -3601,6 +3649,22 @@
         }
       }
     },
+    "Hulpagent %@%@ gestopt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagent %1$@%2$@ stopped"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagent %1$@%2$@ gestopt"
+          }
+        }
+      }
+    },
     "Hulpagent %@%@ klaar" : {
       "localizations" : {
         "en" : {
@@ -3613,6 +3677,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hulpagent %@%@ klaar"
+          }
+        }
+      }
+    },
+    "Hulpagent %@%@ mislukt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subagent %1$@%2$@ failed"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulpagent %1$@%2$@ mislukt"
           }
         }
       }
@@ -3735,6 +3815,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je agents: per agent naam, branch, status, het laatste antwoord, het aantal gewijzigde bestanden, en hoeveel commits hij voor en achter loopt op jouw branch."
+          }
+        }
+      }
+    },
+    "Je agents: per agent naam, branch, status, model, wat hij doet, zijn takenlijst, het laatste antwoord, het aantal gewijzigde bestanden, en hoeveel commits hij voor en achter loopt op jouw branch. Staat er interrupted_by of waiting_for_user, dan is zijn werk nog niet af: voeg het niet samen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your agents: per agent its name, branch, status, model, what it is doing, its task list, last answer, the number of changed files, and how many commits it is ahead of and behind your branch. If it has interrupted_by or waiting_for_user, its work is not done yet: do not merge it."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je agents: per agent naam, branch, status, model, wat hij doet, zijn takenlijst, het laatste antwoord, het aantal gewijzigde bestanden, en hoeveel commits hij voor en achter loopt op jouw branch. Staat er interrupted_by of waiting_for_user, dan is zijn werk nog niet af: voeg het niet samen."
           }
         }
       }
@@ -4561,6 +4657,22 @@
         }
       }
     },
+    "niet afgemaakt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not finished"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "niet afgemaakt"
+          }
+        }
+      }
+    },
     "Niet als veilig herkend" : {
       "localizations" : {
         "en" : {
@@ -4749,6 +4861,22 @@
         }
       }
     },
+    "Onbekend model %@; kies fable, opus, sonnet of haiku." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown model %@; choose fable, opus, sonnet or haiku."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onbekend model %@; kies fable, opus, sonnet of haiku."
+          }
+        }
+      }
+    },
     "Onbekend waar de bron staat. Kies de map met je checkout van Kestrel." : {
       "localizations" : {
         "en" : {
@@ -4797,6 +4925,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unknown tool: %@"
+          }
+        }
+      }
+    },
+    "Onderbroken, nog niet af" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrupted, not done yet"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onderbroken, nog niet af"
           }
         }
       }
@@ -5675,6 +5819,22 @@
         }
       }
     },
+    "Uitbestede agents die nog niet zijn samengevoegd (volg ze met de tool agents):" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delegated agents that are not merged in yet (follow them with the agents tool):"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitbestede agents die nog niet zijn samengevoegd (volg ze met de tool agents):"
+          }
+        }
+      }
+    },
     "Uitbesteden lukte niet: %@" : {
       "localizations" : {
         "en" : {
@@ -6369,6 +6529,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "finding"
+          }
+        }
+      }
+    },
+    "bezig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "busy"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bezig"
           }
         }
       }
@@ -7229,6 +7405,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "onderbreken mislukt: %@"
+          }
+        }
+      }
+    },
+    "onderbroken, nog niet af" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "interrupted, not done yet"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "onderbroken, nog niet af"
           }
         }
       }
