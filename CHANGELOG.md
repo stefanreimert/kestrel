@@ -10,6 +10,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   schrijft. Die komen nu als kaart bij jou.
 - **Lezen buiten de worktree vraagt het je ook.** Vraagt Claude Code toestemming om de inhoud van een bestand buiten de
   worktree te lezen, zoals `cat ~/.ssh/id_rsa`, dan beslis jij. Tijdelijke mappen (`/tmp`) vallen daar niet onder.
+- **Een agent die net startte, gaat na een herstart gewoon van start.** Sloot je Kestrel af vlak nadat een agent
+  startte, voordat Claude Code de sessie had bevestigd, dan kreeg hij na de herstart eerst "Ga verder waar je gebleven
+  was" en pas een beurt later zijn eigen opdracht. Nu krijgt hij meteen zijn opdracht. Stopte Kestrel onverwacht, dan
+  kwam zo'n agent bovendien achter de wachtrij; nu staat hij vooraan, net als een agent die al bezig was.
+- De melding bij 80% van het 5-uurslimiet komt één keer per venster, ook als je Kestrel in dat venster herstart.
 
 ## [0.32.5] - Nu sturen laat werk doorlopen
 

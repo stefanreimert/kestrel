@@ -526,6 +526,56 @@ final class SessionHarness {
         await h.manager.shutdown()
     }
 
+    /// Kestrel quit within a second of an agent's start, before Claude Code confirmed it: it had a slot too. After the
+    /// restart it goes on first, as a new session with its first message, and not with "go on" to a session that has
+    /// nothing to go on with.
+    @Test func afterARestartAnAgentThatWasStartingGoesBeforeTheQueue() async throws {
+        let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)
+        // No `init`: the fake waits before Claude Code would confirm the session.
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = try h.fixture("starting.jsonl", [
+            #"{"type":"fake_wait_stdin"}"#,
+        ]).path
+        h.restart()
+        h.manager.reload()
+        let starting = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "eerste opdracht", model: .haiku).id!
+        let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "wacht", model: .haiku).id!
+        try await h.wait("first message sent") { h.sentLines.contains { $0.contains("eerste opdracht") } }
+        #expect(h.manager.session(starting)?.cliStarted == false)
+        #expect(h.manager.queue.map(\.id) == [waiting])
+        await h.manager.shutdown()
+
+        h.restart()
+        h.manager.restore()
+        #expect(h.status(starting) == .running)
+        #expect(h.status(waiting) == .queued)
+        try await h.wait("starting agent launched again") { h.launches.count == 2 }
+        #expect(!h.launches[1].contains("--resume"))
+        try await h.wait("first message sent again") { h.sentLines.filter { $0.contains("eerste opdracht") }.count == 2 }
+        let continuation = Conversation.continuationMessage(language: "nl")
+        #expect(!h.sentLines.contains { $0.contains(continuation) })
+        await h.manager.shutdown()
+    }
+
+    /// Kestrel stopped without quitting (a crash, a forced quit) while an agent was starting: its session is still
+    /// running in the database. It goes before an agent that waited for a slot all along.
+    @Test func afterACrashAnAgentThatWasStartingGoesBeforeTheQueue() async throws {
+        let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)
+        let waiting = try h.database.insert(Session(
+            worktreeId: h.worktrees[1].id!, title: "wacht", model: .haiku, permissionMode: .default, status: .queued,
+            pendingMessage: "wacht", queuedAt: Date().addingTimeInterval(-60))).id!
+        let starting = try h.database.insert(Session(
+            worktreeId: h.worktrees[0].id!, title: "eerste opdracht", model: .haiku, permissionMode: .default,
+            status: .running, pendingMessage: "eerste opdracht")).id!
+
+        h.restart()
+        h.manager.restore()
+        #expect(h.status(starting) == .running)
+        #expect(h.status(waiting) == .queued)
+        try await h.wait("first message sent") { h.sentLines.contains { $0.contains("eerste opdracht") } }
+        #expect(!h.launches[0].contains("--resume"))
+        await h.manager.shutdown()
+    }
+
     /// At the limit the queue waits for the reset, also after a restart; then the agent the limit cut off goes first.
     @Test func theWaitAtTheLimitSurvivesARestart() async throws {
         let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)
