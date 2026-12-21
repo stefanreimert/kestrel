@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.32.2] - Wachtrij zichtbaar in de boom
+
 - **Een agent in de wachtrij staat ook onder *Bezig*.** Startte een agent niet meteen, omdat alle plekken bezet waren
   of omdat het limiet bijna op was, dan verdween hij onder het filter *Bezig* uit de boom. Nu staat hij er, en de regel
   eronder zegt waarom hij wacht: "alle plekken bezet", "5-uurslimiet op 95% of hoger", "weeklimiet op 90% of hoger" of
