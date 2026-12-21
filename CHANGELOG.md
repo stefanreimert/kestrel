@@ -4,6 +4,21 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Een onderbroken agent telt niet meer als klaar.** Onderbrak of stopte je een uitbestede agent, dan hoorde zijn
+  hoofdagent dat de beurt klaar was, en kon hij half werk samenvoegen. Nu hoort hij dat het werk nog niet af is, en
+  staat de agent in de boom op *Gestopt* met "onderbroken, nog niet af". Hij hoort het ook als een agent wordt
+  gepauzeerd. *Samenvatten* en een overdracht meldt Kestrel niet meer als een klare beurt.
+- **Een hoofdagent ziet beter hoe zijn agents ervoor staan.** Hij ziet per agent ook het model, wat hij doet, zijn
+  takenlijst, waarop hij bij jou wacht en of zijn beurt is onderbroken. Het laatste antwoord is er nu ook na een
+  herstart.
+- **Hulpagents zijn beter te volgen.** De boom zegt of een hulpagent klaar, mislukt of gestopt is, en waarom hij
+  mislukte; eerst stond er altijd "klaar". Gebruik en de CSV noemen zijn taak in plaats van alleen *Explore*. *Zijn
+  agents* toont bij wie bezig is het model en wat hij doet.
+- **Fris verder met overdracht** noemt ook de uitbestede agents die nog niet zijn samengevoegd, en een overdracht van een
+  vorige sessie komt niet meer terug in een nieuwe. Is de agent intussen weer bezig, dan waarschuwt het blad dat
+  *Starten* die beurt afbreekt.
+- Een gepauzeerde agent met een openstaande vraag blijft op *Wacht op jou* staan.
+
 ## [0.32.7] - Strenger met veilige commando's
 
 - **Strenger met veilige commando's.** Vraagt Claude Code toestemming voor een veilig commando, zoals `ls` of
