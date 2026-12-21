@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.32.5] - Nu sturen laat werk doorlopen
+
 - **Nu sturen laat een subagent doorwerken.** Wacht Claude op een subagent of een commando dat hij op de voorgrond
   startte, dan zet *Nu sturen* dat werk op de achtergrond, zoals Ctrl+B in de terminal. Claude leest je bericht meteen
   en antwoordt in dezelfde beurt, en het werk loopt door; als het klaar is, gaat Claude vanzelf verder met de uitkomst.
