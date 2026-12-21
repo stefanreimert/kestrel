@@ -344,6 +344,37 @@ actor FakeSupervisorRunner: SupervisorRunning {
         await h.manager.shutdown()
     }
 
+    /// The warning at 80% comes once per window, also when Kestrel restarts in that window; a new window warns again.
+    @Test func theLimitWarningComesOncePerWindowAlsoOverARestart() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        var warned: [Int] = []
+        var supervisor = Supervisor(database: h.database, sessions: h.manager)
+        supervisor.onLimitWarning = { warned.append($0) }
+        // Claude Code may report the reset with milliseconds; the database keeps them, not finer.
+        let reset = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 + 3600).rounded() + 0.4567)
+        h.manager.rateLimit = RateLimitInfo(status: "allowed_warning", fiveHourUtilization: 0.85, fiveHourResetsAt: reset)
+        supervisor.checkLimits(supervisor.settings)
+        #expect(warned == [85])
+
+        h.restart()
+        h.manager.restore()
+        supervisor = Supervisor(database: h.database, sessions: h.manager)
+        supervisor.onLimitWarning = { warned.append($0) }
+        #expect(h.manager.rateLimit?.fiveHourUtilization == 0.85)
+        supervisor.checkLimits(supervisor.settings)
+        #expect(warned == [85])
+        // The same window reported again by an agent after the restart.
+        h.manager.rateLimit = RateLimitInfo(status: "allowed_warning", fiveHourUtilization: 0.88, fiveHourResetsAt: reset)
+        supervisor.checkLimits(supervisor.settings)
+        #expect(warned == [85])
+
+        h.manager.rateLimit = RateLimitInfo(status: "allowed_warning", fiveHourUtilization: 0.82,
+                                            fiveHourResetsAt: reset.addingTimeInterval(5 * 3600))
+        supervisor.checkLimits(supervisor.settings)
+        #expect(warned == [85, 82])
+        await h.manager.shutdown()
+    }
+
     /// The limits are kept for a restart, but not a window without a reset: nothing would say when it stops counting.
     @Test func limitsAreKeptButNotAWindowWithoutAReset() throws {
         let database = try AppDatabase.inMemory()

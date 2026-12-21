@@ -148,8 +148,9 @@ public struct UsageRecord: Codable, Hashable, Sendable, Identifiable, FetchableR
     }
 }
 
-/// The subscription limits Claude Code reported last and how long the queue waits at the limit, so a restart keeps
-/// them (Besluiten, *Geen instellingen voor het 5-uurslimiet*). One row; `status` is nil before any `rate_limit_event`.
+/// The subscription limits Claude Code reported last, how long the queue waits at the limit and which window Toezicht
+/// warned about, so a restart keeps them (Besluiten, *Geen instellingen voor het 5-uurslimiet*). One row; `status` is
+/// nil before any `rate_limit_event`.
 public struct LimitState: Codable, Hashable, Sendable, FetchableRecord, PersistableRecord {
     public var id: Int64 = 1
     public var status: String?
@@ -159,10 +160,12 @@ public struct LimitState: Codable, Hashable, Sendable, FetchableRecord, Persista
     public var sevenDayUtilization: Double?
     public var sevenDayResetsAt: Date?
     public var pausedUntil: Date?
+    /// The reset of the 5-hour window Toezicht warned about (`Supervisor.checkLimits`).
+    public var limitWarnedFor: Date?
 
     public static let databaseTableName = "limitState"
 
-    public init(rateLimit: RateLimitInfo?, pausedUntil: Date?) {
+    public init(rateLimit: RateLimitInfo?, pausedUntil: Date?, limitWarnedFor: Date? = nil) {
         status = rateLimit?.status
         resetsAt = rateLimit?.resetsAt
         fiveHourUtilization = rateLimit?.fiveHourUtilization
@@ -170,6 +173,7 @@ public struct LimitState: Codable, Hashable, Sendable, FetchableRecord, Persista
         sevenDayUtilization = rateLimit?.sevenDayUtilization
         sevenDayResetsAt = rateLimit?.sevenDayResetsAt
         self.pausedUntil = pausedUntil
+        self.limitWarnedFor = limitWarnedFor
     }
 
     /// The limits as saved. A window without its reset is left out: nothing would say when it stops counting, and

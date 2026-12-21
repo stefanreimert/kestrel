@@ -177,6 +177,11 @@ public final class SessionManager {
     public internal(set) var pausedUntil: Date? {
         didSet { if pausedUntil != oldValue { saveLimits() } }
     }
+    /// The 5-hour window Toezicht warned about (by its reset), so it warns once per window; kept over a restart
+    /// (`LimitState`).
+    public internal(set) var limitWarnedFor: Date? {
+        didSet { if limitWarnedFor != oldValue { saveLimits() } }
+    }
     /// Last error that did not belong to one session (e.g. the database).
     public var problem: String?
     /// Called for notifications: waiting requests, review, errors and the subscription limit.
@@ -329,7 +334,9 @@ public final class SessionManager {
         } catch { report(error) }
         do {
             if let limits = try database.limitState() {
+                // Each assignment saves what is set so far; the last one saves the whole state.
                 reportedLimit = limits.rateLimit
+                limitWarnedFor = limits.limitWarnedFor
                 pausedUntil = limits.pausedUntil.flatMap { $0 > Date() ? $0 : nil }
             }
         } catch { report(error) }
@@ -1083,7 +1090,7 @@ public final class SessionManager {
 
     private func saveLimits() {
         do {
-            try database.save(LimitState(rateLimit: reportedLimit, pausedUntil: pausedUntil))
+            try database.save(LimitState(rateLimit: reportedLimit, pausedUntil: pausedUntil, limitWarnedFor: limitWarnedFor))
         } catch {
             report(error)
         }
