@@ -203,7 +203,25 @@ import Testing
         #expect(ModelChoice.allCases == [.fable, .opus, .sonnet, .haiku])
         #expect(ModelChoice.allCases.map(\.weight) == [4, 3, 2, 1])
         #expect(ModelChoice.fable.rawValue == "fable")
-        #expect(ModelChoice.fable.displayName == "Fable 5.2")
+    }
+
+    /// The version comes from the CLI, so a new one needs no change in Kestrel.
+    @Test func namesTheVersionTheCLIReports() {
+        #expect(ModelChoice.versionedName(cliModel: "claude-opus-5-6") == "Opus 5.6")
+        #expect(ModelChoice.versionedName(cliModel: "claude-opus-5-6[1m]") == "Opus 5.6")
+        #expect(ModelChoice.versionedName(cliModel: "claude-haiku-4-5-20251001") == "Haiku 4.5")
+        #expect(ModelChoice.versionedName(cliModel: "claude-sonnet-6") == "Sonnet 6")
+        #expect(ModelChoice.versionedName(cliModel: "us.anthropic.claude-opus-5-5-v1:0") == "Opus 5.5")
+        #expect(ModelChoice.versionedName(cliModel: "sonnet") == "Sonnet")
+        #expect(ModelChoice.versionedName(cliModel: "something-else") == nil)
+        #expect(ModelChoice.versionedName(cliModel: nil) == nil)
+    }
+
+    /// After a switch the reported model is still the old one until the next turn.
+    @Test func takesTheVersionOnlyFromTheSameModel() {
+        #expect(ModelChoice.opus.name(reported: "claude-opus-5-6", "claude-opus-5-5") == "Opus 5.6")
+        #expect(ModelChoice.opus.name(reported: nil, "claude-opus-5-5") == "Opus 5.5")
+        #expect(ModelChoice.sonnet.name(reported: "claude-opus-5-6", nil) == "Sonnet")
     }
 
     /// The model in the stream is the full name, sometimes with a context suffix.

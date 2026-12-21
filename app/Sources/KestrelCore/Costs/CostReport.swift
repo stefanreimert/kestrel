@@ -50,6 +50,7 @@ public struct CostReport: Sendable {
     public let data: CostData
     private var bySession: [Int64: Double] = [:]
     private var bySubagent: [String: Double] = [:]
+    private var modelsOfSession: [Int64: [ModelChoice: String]] = [:]
     private var sessionsOfWorktree: [Int64: [Int64]] = [:]
     private var worktreeById: [Int64: Worktree] = [:]
     private var sessionById: [Int64: Session] = [:]
@@ -58,6 +59,9 @@ public struct CostReport: Sendable {
         self.data = data
         for cost in data.costs {
             bySession[cost.sessionId, default: 0] += cost.costUsd
+            if cost.taskId == nil, let choice = cost.modelChoice {
+                modelsOfSession[cost.sessionId, default: [:]][choice] = cost.model
+            }
             if let task = cost.taskId { bySubagent["\(cost.sessionId)/\(task)", default: 0] += cost.costUsd }
         }
         for session in data.sessions {
@@ -75,6 +79,9 @@ public struct CostReport: Sendable {
 
     /// A main agent with its subagents.
     public func session(_ id: Int64) -> Double { bySession[id] ?? 0 }
+
+    /// The CLI's name of the version a main agent last used of a model, also after a restart of Kestrel.
+    public func lastModel(ofSession id: Int64, _ choice: ModelChoice) -> String? { modelsOfSession[id]?[choice] }
 
     /// One subagent alone.
     public func subagent(sessionId: Int64, taskId: String) -> Double { bySubagent["\(sessionId)/\(taskId)"] ?? 0 }

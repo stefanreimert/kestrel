@@ -7,16 +7,7 @@ public enum ModelChoice: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var id: String { rawValue }
 
-    public var displayName: String {
-        switch self {
-        case .fable: "Fable 5.2"
-        case .opus: "Opus 5.5"
-        case .sonnet: "Sonnet 5.5"
-        case .haiku: "Haiku 5.5"
-        }
-    }
-
-    /// The short name, as in the plan: "Opus".
+    /// "Opus", without a version: which version an alias gives is up to the CLI (Besluiten, *Modelversies*).
     public var shortName: String {
         switch self {
         case .fable: "Fable"
@@ -31,6 +22,24 @@ public enum ModelChoice: String, Codable, CaseIterable, Sendable, Identifiable {
         guard let model = cliModel?.lowercased() else { return nil }
         guard let choice = ModelChoice.allCases.first(where: { model.contains($0.rawValue) }) else { return nil }
         self = choice
+    }
+
+    /// The name with the version the CLI reported: `claude-opus-5-6[1m]` is "Opus 5.6", and `opus` just "Opus". Nil
+    /// for a model that is none of the choices.
+    public static func versionedName(cliModel: String?) -> String? {
+        guard let model = cliModel?.lowercased(), let choice = ModelChoice(cliModel: model),
+              let family = model.range(of: choice.rawValue) else { return nil }
+        // "-5-6[1m]" or "-4-5-20251001": the numbers right after the name, without the date.
+        let numbers = model[family.upperBound...].prefix { $0 == "-" || $0.isNumber }.split(separator: "-")
+            .prefix { $0.count <= 2 }.prefix(2)
+        let version = numbers.map { String($0) }.joined(separator: ".")
+        return version.isEmpty ? choice.shortName : "\(choice.shortName) \(version)"
+    }
+
+    /// This choice with the version of the first reported model that belongs to it, or without one when none does:
+    /// a new agent, or one that just switched to this model.
+    public func name(reported: String?...) -> String {
+        reported.first { ModelChoice(cliModel: $0) == self }.flatMap { Self.versionedName(cliModel: $0) } ?? shortName
     }
 
     /// Fable costs most, Haiku least.

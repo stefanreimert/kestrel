@@ -419,9 +419,10 @@ private struct AgentHeader: View {
         .help("Meer")
     }
 
-    /// "Sonnet · high · 42 min · worktree valuta-omrekening · poort 3002 · geschat $1,20".
+    /// "Sonnet 5.6 · high · 42 min · worktree valuta-omrekening · poort 3002 · geschat $1,20".
     private var meta: String {
-        var parts = [session.effort.map { "\(session.model.shortName) · \($0.rawValue)" } ?? session.model.shortName]
+        let name = model.modelName(of: session)
+        var parts = [session.effort.map { "\(name) · \($0.rawValue)" } ?? name]
         parts.append(Format.age(since: session.startedAt))
         if let worktree {
             parts.append(String(localized: "worktree \(URL(fileURLWithPath: worktree.path).lastPathComponent)"))

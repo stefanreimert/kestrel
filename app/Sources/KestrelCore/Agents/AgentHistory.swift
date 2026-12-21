@@ -40,7 +40,7 @@ public struct AgentHistory: Sendable, Equatable {
         }
         for helper in helpers where helper.kind == .agent && helper.parentId == nil {
             let name = helper.subject.isEmpty ? helper.name : helper.subject
-            let model = helper.modelChoice.map { " (\($0.displayName))" } ?? ""
+            let model = ModelChoice.versionedName(cliModel: helper.model).map { " (\($0))" } ?? ""
             let text = helper.isRunning ? localized("Hulpagent \(name)\(model) gestart")
                 : localized("Hulpagent \(name)\(model) klaar")
             events.append(Event(at: helper.endedAt ?? helper.startedAt, text: text, tone: .plain))
