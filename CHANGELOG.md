@@ -4,6 +4,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **De modelversie komt nu van Claude Code zelf.** Bij een agent en zijn hulpagents staat de versie waarop ze echt
+  draaien, zoals *Opus 5.6*. Bij een keuze, zoals in Instellingen › Agents, staat alleen de naam: welke versie je
+  krijgt, bepaalt je Claude Code. Een nieuwe versie van een model vraagt zo geen update van Kestrel meer. Voor Opus 5.6
+  en Sonnet 5.6 heb je Claude Code 2.1.354 of nieuwer nodig.
+
 ## [0.32.2] - Wachtrij zichtbaar in de boom
 
 - **Een agent in de wachtrij staat ook onder *Bezig*.** Startte een agent niet meteen, omdat alle plekken bezet waren

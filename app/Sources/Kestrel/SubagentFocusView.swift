@@ -114,7 +114,7 @@ struct SubagentFocusView: View {
     /// "subagent · Haiku 5.5 · 14k tokens · 6 tools".
     private func meta(_ node: SubagentNode) -> String {
         var parts = [node.role]
-        if let model = node.modelChoice { parts.append(model.displayName) } else if let model = node.model { parts.append(model) }
+        if let model = ModelChoice.versionedName(cliModel: node.model) ?? node.model { parts.append(model) }
         if node.isBackground && node.kind == .agent { parts.append(String(localized: "op de achtergrond")) }
         if node.usage.total > 0 { parts.append(String(localized: "\(Format.tokens(node.usage.total)) tokens")) }
         if node.toolUses > 0 { parts.append(node.toolUses == 1 ? String(localized: "1 tool") : String(localized: "\(node.toolUses) tools")) }

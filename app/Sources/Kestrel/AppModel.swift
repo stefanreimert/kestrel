@@ -112,6 +112,12 @@ final class AppModel {
     private(set) var supervisor: Supervisor?
     /// Estimated costs of everything (Besluiten, *Kosten*), refreshed after each turn and reload.
     private(set) var costs = CostReport(CostData())
+
+    /// "Opus 5.6": an agent's model with the version it runs on, as the CLI reported it now or at its last turn.
+    func modelName(of session: Session) -> String {
+        guard let id = session.id else { return session.model.shortName }
+        return session.model.name(reported: sessions?.runtime(id)?.reportedModel, costs.lastModel(ofSession: id, session.model))
+    }
     @ObservationIgnored private var reviewStores: [Int64: ReviewStore] = [:]
     /// *Nalopen*: skills over the branch of a main agent (Besluiten, *Nalopen*).
     private(set) var reviewSkills: ReviewSkills?

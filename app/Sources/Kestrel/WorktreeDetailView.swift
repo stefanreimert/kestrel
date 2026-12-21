@@ -112,7 +112,7 @@ struct WorktreeDetailView: View {
                         .font(.caption).foregroundStyle(.signalOrange)
                         .lineLimit(2)
                 } else {
-                    Text("\(model.settings.preferences.featureModel.displayName) · \(PermissionMode.standard.displayName)")
+                    Text("\(model.settings.preferences.featureModel.shortName) · \(PermissionMode.standard.displayName)")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -157,7 +157,7 @@ struct WorktreeDetailView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(session.title).lineLimit(1)
-                                    Text("\(session.model.displayName) · \(session.lastActivityAt.formatted(.relative(presentation: .named)))")
+                                    Text("\(model.modelName(of: session)) · \(session.lastActivityAt.formatted(.relative(presentation: .named)))")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()

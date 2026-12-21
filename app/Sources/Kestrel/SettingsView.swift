@@ -57,7 +57,7 @@ private struct SupervisionSettingsView: View {
         Form {
             Section {
                 Picker("Model", selection: binding(\.model)) {
-                    ForEach(ModelChoice.allCases) { Text($0.displayName).tag($0) }
+                    ForEach(ModelChoice.allCases) { Text($0.shortName).tag($0) }
                 }
                 Picker(selection: binding(\.wake)) {
                     ForEach(SupervisionSettings.Wake.allCases) { Text($0.displayName).tag($0) }
