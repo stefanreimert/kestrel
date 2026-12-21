@@ -500,6 +500,32 @@ final class SessionHarness {
         await h.manager.shutdown()
     }
 
+    /// The agent that was busy when Kestrel quit goes on first; an agent that waited for a slot waits on.
+    @Test func afterARestartTheBusyAgentGoesBeforeTheQueue() async throws {
+        let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = try h.fixture("busy.jsonl", [
+            #"{"type":"system","subtype":"init","session_id":"x","model":"claude-haiku-5-5"}"#,
+            #"{"type":"fake_wait_stdin"}"#,
+            #"{"type":"result","subtype":"success","is_error":false,"result":"klaar","usage":{"input_tokens":1,"output_tokens":1},"total_cost_usd":0}"#,
+        ]).path
+        h.restart()
+        h.manager.reload()
+        let busy = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "lang werk", model: .haiku).id!
+        let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "wacht", model: .haiku).id!
+        try await h.wait("busy") { h.manager.session(busy)?.cliStarted == true && h.manager.runtime(busy)?.turnActive == true }
+        #expect(h.manager.queue.map(\.id) == [waiting])
+        await h.manager.shutdown()
+
+        h.restart()
+        h.manager.restore()
+        #expect(h.status(busy) == .running)
+        #expect(h.status(waiting) == .queued)
+        let claudeSessionId = try #require(h.manager.session(busy)?.claudeSessionId)
+        try await h.wait("busy agent resumed") { h.launches.count == 2 }
+        #expect(h.launches[1].contains("--resume \(claudeSessionId)"))
+        await h.manager.shutdown()
+    }
+
     /// Its first message is what it is for (a handover, say): it stays, and *Starten* sends it after all.
     @Test func stoppingAQueuedSessionThatNeverRanKeepsItsFirstMessage() async throws {
         let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)

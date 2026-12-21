@@ -216,9 +216,13 @@ public final class SessionManager {
         sessions.filter { $0.worktreeId == worktreeId }
     }
 
-    /// Sessions waiting for a slot, in order.
+    /// Sessions waiting for a slot, in order: a turn that was cut off (by quitting or the limit) first, as it had a slot
+    /// already; then the longest waiting.
     public var queue: [Session] {
-        sessions.filter { $0.status == .queued }.sorted { ($0.queuedAt ?? $0.startedAt) < ($1.queuedAt ?? $1.startedAt) }
+        sessions.filter { $0.status == .queued }.sorted { a, b in
+            if a.resumeTurn != b.resumeTurn { return a.resumeTurn }
+            return (a.queuedAt ?? a.startedAt) < (b.queuedAt ?? b.startedAt)
+        }
     }
 
     /// A paused session waits for the user, but takes no slot; nor does a project chat.
