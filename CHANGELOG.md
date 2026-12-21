@@ -10,6 +10,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   schrijft. Die komen nu als kaart bij jou.
 - **Lezen buiten de worktree vraagt het je ook.** Vraagt Claude Code toestemming om de inhoud van een bestand buiten de
   worktree te lezen, zoals `cat ~/.ssh/id_rsa`, dan beslis jij. Tijdelijke mappen (`/tmp`) vallen daar niet onder.
+- **Oude back-ups ruimt Kestrel zelf op.** Kestrel maakt bij elke update en elke wijziging van de database een back-up,
+  maar gooide er nooit een weg. Nu blijven de tien nieuwste staan. Andere bestanden in die map laat Kestrel met rust.
 
 ## [0.32.6] - Restjes na een herstart
 

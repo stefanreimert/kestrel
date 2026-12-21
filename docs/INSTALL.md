@@ -171,7 +171,8 @@ git -C ~/Developer/kestrel checkout v0.13.2
 
 Your data stays as it is: an older version opens a newer database. To return to the newest version, run
 `git -C ~/Developer/kestrel checkout main` and the install script again. Kestrel also backs up its database before
-each change to its structure, in `~/Library/Application Support/Kestrel/backups/`.
+each update and each change to its structure, in `~/Library/Application Support/Kestrel/backups/`, and keeps the ten
+newest backups.
 
 ## Uninstalling
 

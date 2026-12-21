@@ -57,6 +57,43 @@ import Testing
         #expect(try copy.read { try Int.fetchOne($0, sql: "SELECT maxParallel FROM settings") } == 6)
     }
 
+    @Test func onlyTheNewestBackupsStay() throws {
+        let dir = try TempDir()
+        let paths = AppPaths(supportDirectory: dir.url)
+        let db = try AppDatabase.open(paths: paths)
+        let folder = paths.backupDirectory
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for name in ["mine.sqlite", "kestrel-notes.txt", "kestrel-copy.sqlite"] {
+            try Data().write(to: folder.appendingPathComponent(name))
+        }
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let files = try (0..<13).map { day in
+            try db.backup(to: folder, label: "voor-0.\(day).0", now: start.addingTimeInterval(Double(day) * 86_400))
+        }
+        let left = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path))
+        #expect(left == Set(files.suffix(10).map(\.lastPathComponent) + ["mine.sqlite", "kestrel-notes.txt", "kestrel-copy.sqlite"]))
+
+        // Also with a clock that was set back, the backup just made stays.
+        let early = try db.backup(to: folder, label: "voor-1.0.0", now: Date(timeIntervalSince1970: 0))
+        #expect(FileManager.default.fileExists(atPath: early.path))
+    }
+
+    @Test func aMigrationPrunesOldBackups() throws {
+        let dir = try TempDir()
+        let paths = AppPaths(supportDirectory: dir.url)
+        try DatabaseQueue(path: paths.databaseFile.path).close()
+        try FileManager.default.createDirectory(at: paths.backupDirectory, withIntermediateDirectories: true)
+        for day in 10..<25 {
+            try Data().write(to: paths.backupDirectory.appendingPathComponent("kestrel-202611\(day)-120000-v1.sqlite"))
+        }
+        let db = try AppDatabase.open(paths: paths)
+        let backup = try #require(db.backupFile)
+        let left = try FileManager.default.contentsOfDirectory(atPath: paths.backupDirectory.path).sorted()
+        #expect(left.count == 10)
+        #expect(left.first == "kestrel-20261116-120000-v1.sqlite")
+        #expect(left.contains(backup.lastPathComponent))
+    }
+
     @Test func pendingMigrationOnExistingFileMakesBackupFirst() throws {
         let dir = try TempDir()
         let paths = AppPaths(supportDirectory: dir.url)

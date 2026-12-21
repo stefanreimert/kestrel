@@ -42,6 +42,8 @@ public final class AppDatabase: Sendable {
             }
         }
         try migrator.migrate(queue)
+        // Only after the migration worked: until then every backup may be needed.
+        if let backup { pruneBackups(in: paths.backupDirectory, keeping: backup) }
         return AppDatabase(writer: queue, backupFile: backup)
     }
 
@@ -53,7 +55,23 @@ public final class AppDatabase: Sendable {
         let target = try DatabaseQueue(path: file.path)
         try writer.backup(to: target)
         try target.close()
+        Self.pruneBackups(in: directory, keeping: file)
         return file
+    }
+
+    static let keptBackups = 10
+
+    /// Removes all but the newest backups, by the time in their name. Other files in the folder stay, and so does
+    /// `newest`, the one just made. A backup that cannot be removed is no reason to stop an update or a start.
+    private static func pruneBackups(in directory: URL, keeping newest: URL) {
+        let fm = FileManager.default
+        let names = ((try? fm.contentsOfDirectory(atPath: directory.path)) ?? []).filter {
+            $0.range(of: #"^kestrel-\d{8}-\d{6}-.+\.sqlite$"#, options: .regularExpression) != nil
+        }
+        let older = names.filter { $0 != newest.lastPathComponent }.sorted(by: >)
+        for name in older.dropFirst(keptBackups - 1) {
+            try? fm.removeItem(at: directory.appendingPathComponent(name))
+        }
     }
 
     /// An empty, migrated in-memory database (for tests and previews).
