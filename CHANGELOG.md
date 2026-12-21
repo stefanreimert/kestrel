@@ -4,6 +4,9 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Oude back-ups ruimt Kestrel zelf op.** Kestrel maakt bij elke update en elke wijziging van de database een back-up,
+  maar gooide er nooit een weg. Nu blijven de tien nieuwste staan. Andere bestanden in die map laat Kestrel met rust.
+
 ## [0.32.5] - Nu sturen laat werk doorlopen
 
 - **Nu sturen laat een subagent doorwerken.** Wacht Claude op een subagent of een commando dat hij op de voorgrond
