@@ -157,6 +157,7 @@ public struct TaskEvent: Sendable, Equatable {
     public var subagentType: String?
     public var description: String?
     public var prompt: String?
+    /// `is_backgrounded` of `task_started`, or of `task_updated`'s `patch` when the task moved to the background.
     public var isBackgrounded: Bool?
     /// `patch.status` of `task_updated` (`completed`, `killed`, …) or `status` of `task_notification`
     /// (`completed`, `stopped`, …).
@@ -398,7 +399,7 @@ public enum StreamEvent: Sendable, Equatable {
             kind: kind, taskId: taskId, toolUseId: json["tool_use_id"]?.string, taskType: json["task_type"]?.string,
             parentTaskId: json["parent_task_id"]?.string, depth: json["spawn_depth"]?.int,
             subagentType: json["subagent_type"]?.string, description: json["description"]?.string,
-            prompt: json["prompt"]?.string, isBackgrounded: json["is_backgrounded"]?.bool,
+            prompt: json["prompt"]?.string, isBackgrounded: (json["is_backgrounded"] ?? patch?["is_backgrounded"])?.bool,
             status: patch?["status"]?.string ?? json["status"]?.string, summary: handback ?? json["summary"]?.string,
             lastToolName: json["last_tool_name"]?.string, totalTokens: usage?["total_tokens"]?.int,
             toolUses: usage?["tool_uses"]?.int, outputFile: json["output_file"]?.string, endTime: end)
@@ -468,6 +469,12 @@ public enum StdinMessage {
     /// to the background (NOTES, "Berichten tijdens een beurt").
     public static func sendNow(_ requestId: String, messageUUID: String) -> String {
         control(requestId, ["subtype": "interrupt", "send_now": true, "message_uuid": .string(messageUUID)])
+    }
+
+    /// Moves the task of one call (`Agent`, `Bash`) to the background, as Ctrl+B in the terminal does; its call then
+    /// returns, so the turn goes on (NOTES, "Als de beurt op een subagent of commando wacht").
+    public static func backgroundTask(_ requestId: String, toolUseId: String) -> String {
+        control(requestId, ["subtype": "background_tasks", "tool_use_id": .string(toolUseId)])
     }
 
     /// *Intrekken*: takes a waiting message back before a turn has taken it in.

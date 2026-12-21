@@ -7019,6 +7019,26 @@
         }
       }
     },
+    "naar de achtergrond" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to the background"
+          }
+        }
+      }
+    },
+    "naar de achtergrond mislukt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to the background failed: %@"
+          }
+        }
+      }
+    },
     "niets gevonden" : {
       "localizations" : {
         "en" : {

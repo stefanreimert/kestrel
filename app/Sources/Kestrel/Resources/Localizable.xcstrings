@@ -16010,6 +16010,36 @@
         }
       }
     },
+    "Claude leest dit als de subagent klaar is" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude reads this when the subagent is done"
+          }
+        }
+      }
+    },
+    "Claude leest dit als het commando klaar is" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude reads this when the command is done"
+          }
+        }
+      }
+    },
+    "Claude leest dit als het lopende werk klaar is" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude reads this when the running work is done"
+          }
+        }
+      }
+    },
     "Crash oplossen" : {
       "localizations" : {
         "en" : {
@@ -16136,6 +16166,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This comes from the macOS crash report. Kestrel doesn't send it anywhere; you choose what happens with it."
+          }
+        }
+      }
+    },
+    "Zet wat Claude afwacht op de achtergrond, zodat hij dit bericht meteen leest. Het werk loopt door." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves what Claude is waiting for to the background, so it reads this message right away. The work goes on."
           }
         }
       }
