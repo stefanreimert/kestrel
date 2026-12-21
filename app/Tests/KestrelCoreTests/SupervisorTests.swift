@@ -278,6 +278,89 @@ actor FakeSupervisorRunner: SupervisorRunning {
         await h.manager.shutdown()
     }
 
+    /// A Supervisor that holds the queue of the harness's current manager back.
+    private func supervise(_ h: SessionHarness) -> Supervisor {
+        let supervisor = Supervisor(database: h.database, sessions: h.manager)
+        h.manager.launchHold = { [weak supervisor] in supervisor?.hold(for: $0) }
+        return supervisor
+    }
+
+    /// After a restart the limits of the last run still hold: a new agent that Toezicht held back stays in the queue,
+    /// and the agent that was busy goes on.
+    @Test func aRestartNearTheLimitKeepsANewAgentWaitingAndResumesTheBusyOne() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"), worktreeCount: 2)
+        let reset = Int(Date().timeIntervalSince1970) + 3600
+        // A turn that reports 96% of the 5-hour limit and keeps going.
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = try h.fixture("busy-near-limit.jsonl", [
+            #"{"type":"system","subtype":"init","session_id":"x","model":"claude-haiku-5-5"}"#,
+            #"{"type":"rate_limit_event","rate_limit_info":{"status":"allowed_warning","resetsAt":\#(reset),"unifiedWindows":{"five_hour":{"utilization":0.96,"resetsAt":\#(reset)},"seven_day":{"utilization":0.4,"resetsAt":\#(reset + 86_400)}}}}"#,
+            #"{"type":"fake_wait_stdin"}"#,
+            #"{"type":"result","subtype":"success","is_error":false,"result":"klaar","usage":{"input_tokens":1,"output_tokens":1},"total_cost_usd":0}"#,
+        ]).path
+        h.restart()
+        h.manager.reload()
+        var supervisor = supervise(h)
+        let busy = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "lang werk", model: .haiku).id!
+        try await h.wait("limit reported") {
+            h.manager.rateLimit?.fiveHourUtilization == 0.96 && h.manager.runtime(busy)?.turnActive == true
+        }
+        let fresh = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "nieuw werk", model: .haiku).id!
+        #expect(h.manager.queueReason(fresh) == .hold(.fiveHour(percent: 95)))
+        await h.manager.shutdown()
+
+        h.restart()
+        supervisor = supervise(h)
+        h.manager.restore()
+        #expect(h.manager.rateLimit?.fiveHourUtilization == 0.96)
+        #expect(h.status(busy) == .running)
+        #expect(h.status(fresh) == .queued)
+        #expect(h.manager.queueReason(fresh) == .hold(.fiveHour(percent: 95)))
+        let claudeSessionId = try #require(h.manager.session(busy)?.claudeSessionId)
+        try await h.wait("busy agent resumed") { h.launches.count == 2 }
+        #expect(h.launches[1].contains("--resume \(claudeSessionId)"))
+        // Toezicht's check lets it wait too.
+        supervisor.checkLimits(supervisor.settings)
+        #expect(h.status(fresh) == .queued)
+        #expect(h.launches.count == 2)
+        await h.manager.shutdown()
+    }
+
+    /// A window counts until its reset: then a held agent starts at the next check, though no agent reported the new
+    /// window.
+    @Test func aHoldLiftsWhenItsWindowResets() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        let supervisor = supervise(h)
+        h.manager.rateLimit = RateLimitInfo(status: "allowed_warning", fiveHourUtilization: 0.96,
+                                            fiveHourResetsAt: Date().addingTimeInterval(3600))
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "nieuw", model: .haiku).id!
+        #expect(h.status(id) == .queued)
+
+        // The same report after its reset.
+        h.manager.rateLimit = RateLimitInfo(status: "allowed_warning", fiveHourUtilization: 0.96,
+                                            fiveHourResetsAt: Date().addingTimeInterval(-1))
+        #expect(h.manager.rateLimit?.fiveHourUtilization == nil)
+        supervisor.checkLimits(supervisor.settings)
+        #expect(h.status(id) == .running)
+        await h.manager.shutdown()
+    }
+
+    /// The limits are kept for a restart, but not a window without a reset: nothing would say when it stops counting.
+    @Test func limitsAreKeptButNotAWindowWithoutAReset() throws {
+        let database = try AppDatabase.inMemory()
+        #expect(try database.limitState() == nil)
+        let reset = Date(timeIntervalSince1970: 1_800_000_000)
+        let until = reset.addingTimeInterval(-600)
+        try database.save(LimitState(rateLimit: RateLimitInfo(status: "allowed_warning", fiveHourUtilization: 0.96,
+                                                              fiveHourResetsAt: reset, sevenDayUtilization: 0.93),
+                                     pausedUntil: until))
+        let saved = try #require(try database.limitState())
+        #expect(saved.pausedUntil == until)
+        #expect(saved.rateLimit == RateLimitInfo(status: "allowed_warning", fiveHourUtilization: 0.96,
+                                                 fiveHourResetsAt: reset))
+        try database.save(LimitState(rateLimit: nil, pausedUntil: nil))
+        #expect(try database.limitState()?.rateLimit == nil)
+    }
+
     @Test func toezichtAnswersInOneSessionPerDayAndExplainsSignals() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
         let runner = FakeSupervisorRunner(answers: ["Alles loopt.", "Niets bijzonders.", "De test faalt op een typfout."])

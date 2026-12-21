@@ -170,16 +170,26 @@ public final class SessionManager {
     public private(set) var runtimes: [Int64: SessionRuntime] = [:]
     /// Agent trees as saved, for sessions whose runtime has not loaded (after a restart); see `agentTree(_:)`.
     public private(set) var savedAgentTrees: [Int64: AgentTree] = [:]
-    /// Latest subscription limits from `rate_limit_event`.
-    public internal(set) var rateLimit: RateLimitInfo?
+    /// Latest subscription limits from `rate_limit_event`, kept over a restart (`LimitState`). A window counts until
+    /// its reset, so a hold of Toezicht lifts then, also when no agent works to report the new window.
+    public internal(set) var rateLimit: RateLimitInfo? {
+        get { reportedLimit?.current(at: Date()) }
+        set {
+            reportedLimit = newValue
+            saveLimits()
+        }
+    }
+    private var reportedLimit: RateLimitInfo?
     /// Every event of every session, for Toezicht (Besluiten, *Toezicht*).
     public var onEvent: ((Int64, StreamEvent) -> Void)?
     /// `get_context_usage` answered after a turn.
     public var onContextUsage: ((Int64, ContextUsage) -> Void)?
     /// Why a queued session may not start now, if anything: Toezicht holds agents back near the limit.
     public var launchHold: ((Session) -> LaunchHold?)?
-    /// The queue waits until this moment because the limit was reached.
-    public internal(set) var pausedUntil: Date?
+    /// The queue waits until this moment because the limit was reached; kept over a restart (`LimitState`).
+    public internal(set) var pausedUntil: Date? {
+        didSet { if pausedUntil != oldValue { saveLimits() } }
+    }
     /// Last error that did not belong to one session (e.g. the database).
     public var problem: String?
     /// Called for notifications: waiting requests, review, errors and the subscription limit.
@@ -229,9 +239,13 @@ public final class SessionManager {
         sessions.filter { $0.worktreeId == worktreeId }
     }
 
-    /// Sessions waiting for a slot, in order.
+    /// Sessions waiting for a slot, in order: a turn that was cut off (by quitting or the limit) first, as it had a slot
+    /// already; then the longest waiting.
     public var queue: [Session] {
-        sessions.filter { $0.status == .queued }.sorted { ($0.queuedAt ?? $0.startedAt) < ($1.queuedAt ?? $1.startedAt) }
+        sessions.filter { $0.status == .queued }.sorted { a, b in
+            if a.resumeTurn != b.resumeTurn { return a.resumeTurn }
+            return (a.queuedAt ?? a.startedAt) < (b.queuedAt ?? b.startedAt)
+        }
     }
 
     /// A paused session waits for the user, but takes no slot; nor does a project chat.
@@ -317,13 +331,20 @@ public final class SessionManager {
     // MARK: Lifecycle of the app
 
     /// Reads the sessions and continues what the last run left: busy turns go back into the queue with
-    /// `resumeTurn`, so they continue with `--resume` (NOTES, "Hervatten").
+    /// `resumeTurn`, so they continue with `--resume` (NOTES, "Hervatten"), before agents that had not started. The
+    /// limits of the last run still hold: Toezicht holds back what it held back, and at the limit the queue waits.
     public func restore() {
         // Requests and subagents from the last run belonged to processes that are gone.
         do {
             try database.expireOpenRequests()
             try database.stopOpenAgentRuns()
             savedAgentTrees = try database.agentRunsBySession().mapValues { AgentTree(restoring: $0.map(\.node)) }
+        } catch { report(error) }
+        do {
+            if let limits = try database.limitState() {
+                reportedLimit = limits.rateLimit
+                pausedUntil = limits.pausedUntil.flatMap { $0 > Date() ? $0 : nil }
+            }
         } catch { report(error) }
         reload()
         // A paused session stays paused until the user chooses (Besluiten, *Pauzeren*).
@@ -1117,6 +1138,14 @@ public final class SessionManager {
         pausedUntil = until
         scheduleResume(at: until)
         if !wasPaused { onAttention?(.limitReached(until: until)) }
+    }
+
+    private func saveLimits() {
+        do {
+            try database.save(LimitState(rateLimit: reportedLimit, pausedUntil: pausedUntil))
+        } catch {
+            report(error)
+        }
     }
 
     private func scheduleResume(at date: Date) {

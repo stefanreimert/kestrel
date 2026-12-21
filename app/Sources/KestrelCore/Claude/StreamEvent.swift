@@ -116,6 +116,25 @@ public struct RateLimitInfo: Sendable, Equatable {
     public var sevenDayResetsAt: Date?
 
     public var isRejected: Bool { status == "rejected" }
+
+    /// What still holds at `now`. A window counts until its reset: after it the utilization starts over, and nothing
+    /// says what it is until an agent works again. The same goes for the status and its `resetsAt`.
+    public func current(at now: Date) -> RateLimitInfo {
+        var info = self
+        if let reset = resetsAt, reset <= now {
+            info.status = "allowed"
+            info.resetsAt = nil
+        }
+        if let reset = fiveHourResetsAt, reset <= now {
+            info.fiveHourUtilization = nil
+            info.fiveHourResetsAt = nil
+        }
+        if let reset = sevenDayResetsAt, reset <= now {
+            info.sevenDayUtilization = nil
+            info.sevenDayResetsAt = nil
+        }
+        return info
+    }
 }
 
 /// A task the CLI runs in the background, from `system/background_tasks_changed` (NOTES, "Subagents en modellen").

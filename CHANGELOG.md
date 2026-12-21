@@ -12,6 +12,18 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - Onder een wachtend bericht staat waarop het wacht: "Claude leest dit als de subagent klaar is" of "… als het
   commando klaar is". Werk dat naar de achtergrond ging, staat in de boom ook als werk op de achtergrond.
 
+## [0.32.4] - Wachtrij na een herstart
+
+- **Na een herstart houdt Kestrel zich nog aan het limiet.** Hield Toezicht nieuwe agents tegen omdat het
+  5-uurslimiet op 95% of hoger stond (of het weeklimiet op 90%), of wachtte de wachtrij op de reset van het
+  abonnementslimiet, dan was Kestrel dat na een herstart of update vergeten en startten de wachtende agents meteen. Nu
+  onthoudt Kestrel de laatste stand van de limieten, tot hun reset.
+- **Een agent die bezig was, gaat na een herstart als eerste verder.** Sloot je Kestrel af terwijl een agent werkte,
+  dan kwam hij na de herstart achter agents die al in de wachtrij stonden. Nu staat een agent wiens beurt werd
+  onderbroken, door afsluiten of door het limiet, vooraan in de rij.
+- Is het 5-uurslimiet gereset, dan start een agent die Toezicht tegenhield binnen een minuut vanzelf, ook als er geen
+  agent werkt die de nieuwe stand meldt.
+
 ## [0.32.3] - Modelversie van Claude Code zelf
 
 - **De modelversie komt nu van Claude Code zelf.** Bij een agent en zijn hulpagents staat de versie waarop ze echt
