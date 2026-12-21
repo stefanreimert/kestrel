@@ -3713,6 +3713,16 @@
         }
       }
     },
+    "Je abonnementslimiet is bereikt. Hij start vanzelf na de reset." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your subscription limit has been reached. It starts by itself after the reset."
+          }
+        }
+      }
+    },
     "Je agents: per agent naam, branch, status, het laatste antwoord, het aantal gewijzigde bestanden, en hoeveel commits hij voor en achter loopt op jouw branch." : {
       "localizations" : {
         "en" : {
@@ -5577,6 +5587,26 @@
         }
       }
     },
+    "Toezicht start geen nieuwe agents: het 5-uurslimiet staat op %lld%% of hoger. Met Nu starten begint hij toch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversight starts no new agents: the 5-hour limit is at %lld%% or higher. Start now lets it begin anyway."
+          }
+        }
+      }
+    },
+    "Toezicht start niets: het weeklimiet staat op %lld%% of hoger. Met Nu starten begint hij toch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversight starts nothing: the weekly limit is at %lld%% or higher. Start now lets it begin anyway."
+          }
+        }
+      }
+    },
     "Toezicht: waarschuwingen en pauzes" : {
       "localizations" : {
         "en" : {
@@ -6751,6 +6781,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "in de wachtrij"
+          }
+        }
+      }
+    },
+    "in de wachtrij: 5-uurslimiet op %lld%% of hoger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in the queue: 5-hour limit at %lld%% or higher"
+          }
+        }
+      }
+    },
+    "in de wachtrij: abonnementslimiet bereikt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in the queue: subscription limit reached"
+          }
+        }
+      }
+    },
+    "in de wachtrij: alle plekken bezet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in the queue: all slots taken"
+          }
+        }
+      }
+    },
+    "in de wachtrij: weeklimiet op %lld%% of hoger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in the queue: weekly limit at %lld%% or higher"
           }
         }
       }
