@@ -242,14 +242,14 @@ public final class Supervisor {
     /// Gebruik › Bij het limiet: a warning at 80% of the 5-hour limit, once per window. At the limit itself agents wait
     /// for the reset and go on by themselves (`SessionManager.pausedUntil`); there is no setting for it.
     func checkLimits(_ settings: SupervisionSettings) {
+        // A hold may have lifted, also because its window reset and no agent reported the new one: let the queue go.
+        defer { sessions.pump() }
         guard let limit = sessions.rateLimit, let used = limit.fiveHourUtilization else { return }
         let percent = Int((used * 100).rounded())
         if percent >= settings.limitWarnPercent, limitWarnedFor != limit.fiveHourResetsAt {
             limitWarnedFor = limit.fiveHourResetsAt
             onLimitWarning?(percent)
         }
-        // A hold may have lifted: let the queue go.
-        sessions.pump()
     }
 
     /// Near the limit: no new agents from `limitHoldPercent` of the 5-hour limit; above `weekHoldPercent` of the weekly
