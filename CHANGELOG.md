@@ -4,6 +4,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Een agent die net startte, gaat na een herstart gewoon van start.** Sloot je Kestrel af vlak nadat een agent
+  startte, voordat Claude Code de sessie had bevestigd, dan kreeg hij na de herstart eerst "Ga verder waar je gebleven
+  was" en pas een beurt later zijn eigen opdracht. Nu krijgt hij meteen zijn opdracht. Stopte Kestrel onverwacht, dan
+  kwam zo'n agent bovendien achter de wachtrij; nu staat hij vooraan, net als een agent die al bezig was.
+- De melding bij 80% van het 5-uurslimiet komt één keer per venster, ook als je Kestrel in dat venster herstart.
 - **Oude back-ups ruimt Kestrel zelf op.** Kestrel maakt bij elke update en elke wijziging van de database een back-up,
   maar gooide er nooit een weg. Nu blijven de tien nieuwste staan. Andere bestanden in die map laat Kestrel met rust.
 
