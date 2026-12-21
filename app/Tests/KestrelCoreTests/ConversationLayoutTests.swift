@@ -94,7 +94,7 @@ struct ConversationLayoutTests {
 
     @Test func historySaysWhoStartedItItsHelpersAndWhatItAsks() {
         var helper = SubagentNode(id: "a", kind: .agent, depth: 1, name: "Explore", subject: "Xcode nalopen",
-                                  model: "haiku", status: .done, startedAt: at(5))
+                                  model: "claude-haiku-5-5", status: .done, startedAt: at(5))
         helper.endedAt = at(7)
         let nested = SubagentNode(id: "b", kind: .agent, parentId: "a", depth: 2, name: "Explore", subject: "Diep",
                                   startedAt: at(6))
@@ -106,8 +106,7 @@ struct ConversationLayoutTests {
                                                                             input: input), createdAt: at(9))
         let history = AgentHistory(session: session(status: .waiting), delegatedBy: nil, helpers: [helper, nested],
                                    requests: [request])
-        let haiku = ModelChoice.haiku.displayName
-        #expect(history.events.map(\.text) == ["Gestart door jou", "Hulpagent Xcode nalopen (\(haiku)) klaar",
+        #expect(history.events.map(\.text) == ["Gestart door jou", "Hulpagent Xcode nalopen (Haiku 5.5) klaar",
                                                "Stelt 2 vragen en wacht"])
         #expect(history.events.last?.tone == .waiting)
     }

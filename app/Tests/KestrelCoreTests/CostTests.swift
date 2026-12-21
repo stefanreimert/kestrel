@@ -143,6 +143,18 @@ import Testing
         #expect(abs(report.total - 18.10) < 1e-9)
     }
 
+    /// The version a main agent runs on, without the models of its subagents.
+    @Test func remembersTheLastVersionOfAModel() {
+        var data = World().data
+        data.costs.append(TurnCostRecord(sessionId: 5, at: data.costs[0].at.addingTimeInterval(86_400),
+                                         share: CostShare(taskId: nil, model: "claude-opus-5-6", costUsd: 1, tokens: TokenUsage())))
+        let report = CostReport(data)
+        #expect(report.lastModel(ofSession: 5, .opus) == "claude-opus-5-6")
+        #expect(report.lastModel(ofSession: 3, .opus) == "claude-opus-5-5")
+        #expect(report.lastModel(ofSession: 5, .haiku) == nil)
+        #expect(report.lastModel(ofSession: 99, .opus) == nil)
+    }
+
     @Test func tokensInsteadOfCosts() {
         let world = World()
         let report = CostReport(world.data)
