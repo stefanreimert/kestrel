@@ -44,7 +44,8 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public var cliStarted: Bool
     /// Text to send as soon as a process runs (a new or queued message).
     public var pendingMessage: String?
-    /// The last turn was cut off (app quit, limit reached); continue it when the process starts again.
+    /// The last turn was cut off (app quit, limit reached): first in the queue, as it had a slot, and continued when the
+    /// process starts again. A session Claude Code had not confirmed yet starts again with its first message.
     public var resumeTurn: Bool
     public var lastError: String?
     /// Context of the last assistant message, and the window of the model.

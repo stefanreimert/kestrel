@@ -334,12 +334,13 @@ public final class SessionManager {
             }
         } catch { report(error) }
         reload()
-        // A paused session stays paused until the user chooses (Besluiten, *Pauzeren*).
+        // A paused session stays paused until the user chooses (Besluiten, *Pauzeren*). The others had a slot: they
+        // go first, also when Kestrel did not quit cleanly or Claude Code had not confirmed the session yet.
         for session in sessions where session.status.isActive && session.pause == nil {
             update(session.id!) { s in
                 s.status = .queued
                 s.queuedAt = s.queuedAt ?? Date()
-                if s.cliStarted { s.resumeTurn = true }
+                s.resumeTurn = true
             }
         }
         pump()
@@ -1162,7 +1163,8 @@ public final class SessionManager {
         }
 
         var first: [UserMessage] = []
-        if session.resumeTurn { first.append(UserMessage(text: Conversation.continuationMessage)) }
+        // Only a session Claude Code has can go on; one it had not confirmed starts again with its first message.
+        if session.resumeTurn, session.cliStarted { first.append(UserMessage(text: Conversation.continuationMessage)) }
         let pending = UserMessage(text: session.pendingMessage ?? "", images: pendingImages(id))
         if !pending.isEmpty { first.append(pending) }
         runtime.outbox = first + runtime.outbox
