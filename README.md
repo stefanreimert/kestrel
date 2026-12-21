@@ -16,8 +16,8 @@ you installed and logged in to yourself; it has no server, no account and no log
 - **For you**: every question, plan and approval that waits for you, with the recommended answer first.
 - **One worktree per agent**, with its own branch and port, a terminal and a dev server.
 - **Pull requests** via `gh`, with their checks, and cleanup after the merge.
-- **Oversight**: Kestrel notices an agent that's stuck on the same error, two main agents changing the same files,
-  a context that's almost full, or an agent that's been quiet for long.
+- **Oversight**: Kestrel notices an agent that's stuck on the same error, a context that's almost full, or an agent
+  that's been quiet for long. An agent's own screen shows when its branch conflicts with main.
 - **Usage**: estimated cost or tokens per day, per project and per agent, and your plan's 5-hour and weekly limits.
 - **Updates itself** from your clone of this repository.
 - In **English and Dutch**, light and dark.
