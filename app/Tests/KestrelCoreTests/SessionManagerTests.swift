@@ -526,6 +526,43 @@ final class SessionHarness {
         await h.manager.shutdown()
     }
 
+    /// At the limit the queue waits for the reset, also after a restart; then the agent the limit cut off goes first.
+    @Test func theWaitAtTheLimitSurvivesARestart() async throws {
+        let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)
+        let reset = Int(Date().timeIntervalSince1970) + 3600
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = try h.fixture("limit.jsonl", [
+            #"{"type":"system","subtype":"init","session_id":"x","model":"claude-haiku-5-5"}"#,
+            #"{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":\#(reset),"unifiedWindows":{"five_hour":{"utilization":1.0,"resetsAt":\#(reset)}}}}"#,
+            #"{"type":"result","subtype":"success","is_error":true,"result":"Claude usage limit reached","usage":{"input_tokens":1,"output_tokens":0},"total_cost_usd":0}"#,
+        ]).path
+        h.restart()
+        h.manager.reload()
+        let cut = try h.manager.startSession(worktreeId: h.worktrees[0].id!, prompt: "een", model: .haiku).id!
+        // Waits for the slot, from before the limit.
+        let waiting = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "twee", model: .haiku).id!
+        try await h.wait("back in the queue") { h.status(cut) == .queued && h.manager.runtime(cut)?.hasProcess == false }
+        #expect(h.manager.queue.map(\.id) == [cut, waiting])
+        await h.manager.shutdown()
+
+        h.restart()
+        h.manager.restore()
+        let until = Date(timeIntervalSince1970: TimeInterval(reset))
+        #expect(h.manager.pausedUntil == until)
+        #expect(h.manager.queueReason(cut) == .limitReached(until: until))
+        #expect(h.status(cut) == .queued && h.status(waiting) == .queued)
+        #expect(h.launches.count == 1)
+
+        // The reset.
+        h.manager.pausedUntil = nil
+        h.manager.pump()
+        #expect(h.status(cut) == .running)
+        #expect(h.status(waiting) == .queued)
+        let claudeSessionId = try #require(h.manager.session(cut)?.claudeSessionId)
+        try await h.wait("cut-off agent resumed") { h.launches.count == 2 }
+        #expect(h.launches[1].contains("--resume \(claudeSessionId)"))
+        await h.manager.shutdown()
+    }
+
     /// Its first message is what it is for (a handover, say): it stays, and *Starten* sends it after all.
     @Test func stoppingAQueuedSessionThatNeverRanKeepsItsFirstMessage() async throws {
         let h = try await SessionHarness(fixture: basic, maxParallel: 1, worktreeCount: 2)

@@ -110,6 +110,19 @@ public final class AppDatabase: Sendable {
                 t.add(column: "reviewSkills", .text).notNull().defaults(to: "")
             }
         }
+        // The last subscription limits and the wait at the limit, kept over a restart (`LimitState`, one row).
+        migrator.registerMigration("v16") { db in
+            try db.create(table: "limitState") { t in
+                t.primaryKey("id", .integer)
+                t.column("status", .text)
+                t.column("resetsAt", .datetime)
+                t.column("fiveHourUtilization", .double)
+                t.column("fiveHourResetsAt", .datetime)
+                t.column("sevenDayUtilization", .double)
+                t.column("sevenDayResetsAt", .datetime)
+                t.column("pausedUntil", .datetime)
+            }
+        }
         return migrator
     }
 }
@@ -278,6 +291,16 @@ extension AppDatabase {
             if let date { request = request.filter(Column("at") >= date) }
             return try request.order(Column("at")).fetchAll(db)
         }
+    }
+
+    public func limitState() throws -> LimitState? {
+        try writer.read { db in try LimitState.fetchOne(db, key: 1) }
+    }
+
+    public func save(_ state: LimitState) throws {
+        var copy = state
+        copy.id = 1
+        try writer.write { db in try copy.save(db) }
     }
 
     public func usage(sessionId: Int64) throws -> [UsageRecord] {

@@ -147,6 +147,41 @@ public struct UsageRecord: Codable, Hashable, Sendable, Identifiable, FetchableR
     }
 }
 
+/// The subscription limits Claude Code reported last and how long the queue waits at the limit, so a restart keeps
+/// them (Besluiten, *Geen instellingen voor het 5-uurslimiet*). One row; `status` is nil before any `rate_limit_event`.
+public struct LimitState: Codable, Hashable, Sendable, FetchableRecord, PersistableRecord {
+    public var id: Int64 = 1
+    public var status: String?
+    public var resetsAt: Date?
+    public var fiveHourUtilization: Double?
+    public var fiveHourResetsAt: Date?
+    public var sevenDayUtilization: Double?
+    public var sevenDayResetsAt: Date?
+    public var pausedUntil: Date?
+
+    public static let databaseTableName = "limitState"
+
+    public init(rateLimit: RateLimitInfo?, pausedUntil: Date?) {
+        status = rateLimit?.status
+        resetsAt = rateLimit?.resetsAt
+        fiveHourUtilization = rateLimit?.fiveHourUtilization
+        fiveHourResetsAt = rateLimit?.fiveHourResetsAt
+        sevenDayUtilization = rateLimit?.sevenDayUtilization
+        sevenDayResetsAt = rateLimit?.sevenDayResetsAt
+        self.pausedUntil = pausedUntil
+    }
+
+    /// The limits as saved. A window without its reset is left out: nothing would say when it stops counting, and
+    /// Claude Code always sends one.
+    public var rateLimit: RateLimitInfo? {
+        guard let status else { return nil }
+        return RateLimitInfo(
+            status: status, resetsAt: resetsAt,
+            fiveHourUtilization: fiveHourResetsAt == nil ? nil : fiveHourUtilization, fiveHourResetsAt: fiveHourResetsAt,
+            sevenDayUtilization: sevenDayResetsAt == nil ? nil : sevenDayUtilization, sevenDayResetsAt: sevenDayResetsAt)
+    }
+}
+
 /// An image of the message that waits in `Session.pendingMessage` (table `pendingImage`).
 struct PendingImageRecord: Codable, FetchableRecord, MutablePersistableRecord {
     var id: Int64?
