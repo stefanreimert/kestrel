@@ -3803,22 +3803,6 @@
         }
       }
     },
-    "Je agents: per agent naam, branch, status, het laatste antwoord, het aantal gewijzigde bestanden, en hoeveel commits hij voor en achter loopt op jouw branch." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your agents: per agent its name, branch, status, last answer, the number of changed files, and how many commits it is ahead of and behind your branch."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je agents: per agent naam, branch, status, het laatste antwoord, het aantal gewijzigde bestanden, en hoeveel commits hij voor en achter loopt op jouw branch."
-          }
-        }
-      }
-    },
     "Je agents: per agent naam, branch, status, model, wat hij doet, zijn takenlijst, het laatste antwoord, het aantal gewijzigde bestanden, en hoeveel commits hij voor en achter loopt op jouw branch. Staat er interrupted_by of waiting_for_user, dan is zijn werk nog niet af: voeg het niet samen." : {
       "localizations" : {
         "en" : {
@@ -4841,22 +4825,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Normal"
-          }
-        }
-      }
-    },
-    "Onbekend model %@; kies opus, sonnet of haiku." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unknown model %@; choose opus, sonnet or haiku."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Onbekend model %@; kies opus, sonnet of haiku."
           }
         }
       }

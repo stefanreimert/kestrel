@@ -7027,16 +7027,6 @@
         }
       }
     },
-    "Kestrel zet er zelf branch, commits, niet-gecommitte bestanden, PR en open taken onder." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel adds the branch, commits, uncommitted files, PR and open tasks below it itself."
-          }
-        }
-      }
-    },
     "Kestrel zet er zelf branch, commits, niet-gecommitte bestanden, PR, open taken en uitbestede agents onder." : {
       "localizations" : {
         "en" : {
@@ -14851,22 +14841,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "checks every 10 minutes"
-          }
-        }
-      }
-    },
-    "klaar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "done"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "klaar"
           }
         }
       }
