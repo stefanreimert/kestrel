@@ -272,7 +272,7 @@ private struct TreeBuilder {
     /// A delegated agent has nothing more to do and nothing under it works or waits: its work can be merged.
     func isSettled(_ branch: Branch) -> Bool {
         switch branch.row.state {
-        case .handedIn, .idle, .stopped, .done, .merged: branch.row.below.busy + branch.row.below.waiting == 0
+        case .handedIn, .idle, .done, .merged: branch.row.below.busy + branch.row.below.waiting == 0
         default: false
         }
     }
@@ -306,7 +306,7 @@ private struct TreeBuilder {
         case .prOpen: return localized("PR open, wacht op jouw review")
         case .merged: return localized("gemerged")
         case .done: return localized("klaar")
-        case .stopped: return localized("gestopt")
+        case .stopped: return localized("onderbroken, nog niet af")
         default: return node.sessionId == nil ? localized("nog geen gesprek") : localized("wacht op je bericht")
         }
     }

@@ -196,6 +196,18 @@ struct MainTreeTests {
         #expect(tree.projects[1].counts.reviews == 0)
     }
 
+    /// Half work does not wait to be merged, and its main agent's agents are not done.
+    @Test func aDelegatedAgentThatWasInterruptedIsNotDone() throws {
+        var s = allDone()
+        let index = try #require(s.sessions.firstIndex { $0.worktreeId == 11 })
+        s.sessions[index].cutShort = .user
+        let tree = MainTree(workspace: Workspace(s), helpers: [:])
+        let koersen = try #require(tree.row(id: "feature-11"))
+        #expect(koersen.state == .stopped)
+        #expect(koersen.line == "onderbroken, nog niet af")
+        #expect(tree.row(id: "feature-10")?.line == "wacht op zijn agents")
+    }
+
     @Test func aMainAgentIsForReviewOnceItsAgentsAreMergedIn() throws {
         var s = allDone()
         // Koersen is merged in and cleaned up; Euro still stands.
@@ -283,6 +295,23 @@ struct MainTreeTests {
         let tree = MainTree(workspace: Workspace(snapshot()), helpers: [2: AgentTree(restoring: nodes)])
         let under = tree.projects[1].rows.filter { $0.depth == 2 }.map(\.title)
         #expect(under == ["en nog 2 eerdere hulpagents", "Klaar 2", "Klaar 3", "Klaar 4", "Klaar 5", "Klaar 6", "Loopt"])
+    }
+
+    @Test func aHelperSaysHowItEnded() {
+        let nodes = [helper("a", subject: "Af", status: .done), helper("b", subject: "Mislukt", status: .failed),
+                     helper("c", subject: "Gestopt", status: .stopped)]
+        let tree = MainTree(workspace: Workspace(snapshot()), helpers: [2: AgentTree(restoring: nodes)])
+        let under = tree.projects[1].rows.filter { $0.depth == 2 }
+        #expect(under.map(\.trailing) == [.text("klaar"), .text("fout"), .text("gestopt")])
+    }
+
+    /// Under the word on the right: why it failed, and that a stopped one has no result.
+    @Test func aHelpersLineSaysWhyItEnded() {
+        var failed = helper("a", subject: "Mislukt", status: .failed)
+        failed.report = "API Error: verbroken\nMeer"
+        let nodes = [failed, helper("b", subject: "Zonder verslag", status: .failed), helper("c", subject: "Gestopt", status: .stopped)]
+        let tree = MainTree(workspace: Workspace(snapshot()), helpers: [2: AgentTree(restoring: nodes)])
+        #expect(tree.projects[1].rows.filter { $0.depth == 2 }.map(\.line) == ["API Error: verbroken", "fout", "niet afgemaakt"])
     }
 
     func command(_ id: String, parent: String? = nil, subject: String, status: SubagentNode.Status = .running,

@@ -57,6 +57,16 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public var costBaseline: [String: ModelTotals]?
     /// Paused by Toezicht or by the user: no new turn until the user chooses (Besluiten, *Pauzeren*).
     public var pause: SessionPause?
+    /// Who cut its last turn of work short; nil when that ran to its end, or a new one runs. Its work is not done then
+    /// (Besluiten, *Onderbroken is niet klaar*).
+    public var cutShort: CutShort?
+
+    public enum CutShort: String, Codable, Sendable {
+        /// *Onderbreken* or *Stop*.
+        case user
+        /// Its main agent, with `stop_agent`.
+        case mainAgent
+    }
 
     public static let databaseTableName = "session"
 
