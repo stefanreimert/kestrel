@@ -9,6 +9,19 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   krijgt, bepaalt je Claude Code. Een nieuwe versie van een model vraagt zo geen update van Kestrel meer. Voor Opus 5.6
   en Sonnet 5.6 heb je Claude Code 2.1.354 of nieuwer nodig.
 
+## [0.32.2] - Wachtrij zichtbaar in de boom
+
+- **Een agent in de wachtrij staat ook onder *Bezig*.** Startte een agent niet meteen, omdat alle plekken bezet waren
+  of omdat het limiet bijna op was, dan verdween hij onder het filter *Bezig* uit de boom. Nu staat hij er, en de regel
+  eronder zegt waarom hij wacht: "alle plekken bezet", "5-uurslimiet op 95% of hoger", "weeklimiet op 90% of hoger" of
+  "abonnementslimiet bereikt".
+- **Een oranje uitroepteken bij een agent die op het limiet wacht.** Houdt Toezicht een nieuwe agent tegen bij het
+  5-uurs- of weeklimiet, of is het abonnementslimiet bereikt, dan staat er een oranje teken naast zijn naam. Wijs je
+  het aan, dan zie je wat hem tegenhoudt. Hij blijft in de wachtrij en start vanzelf zodra het limiet het toelaat, of
+  eerder met *Nu starten*. Zo gaan er bij het limiet geen tokens op aan een beurt die meteen weer zou stilvallen.
+- Klik je met rechts op een agent in de wachtrij, dan staat *Nu starten* in het menu, net als in de balk bovenaan
+  zijn scherm. Bij het bereikte abonnementslimiet staat het er niet, want Claude Code weigert de beurt dan.
+
 ## [0.32.1] - Bijwerken blijft niet hangen
 
 - **Bijwerken blijft niet meer hangen.** Moest Kestrel een update eerst bouwen en werkte er geen agent, dan bleef hij

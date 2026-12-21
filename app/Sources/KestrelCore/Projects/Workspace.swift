@@ -27,6 +27,8 @@ public struct WorkspaceSnapshot: Sendable {
     public var progress: [Int64: TaskProgress] = [:]
     /// What stands out at a worktree (a conflict, something Toezicht saw), by worktree id.
     public var marks: [Int64: [AgentMark]] = [:]
+    /// Why a queued session has not started yet, by session id (`SessionManager.queueReason`).
+    public var queueReasons: [Int64: QueueReason] = [:]
 
     public init() {}
 }
@@ -119,6 +121,8 @@ public struct AgentNode: Identifiable, Sendable, Hashable {
     public var progress: TaskProgress? = nil
     /// Conflicts and what Toezicht saw, orange ones first.
     public var marks: [AgentMark] = []
+    /// Why it is still in the queue, while it is.
+    public var queueReason: QueueReason? = nil
 
     public var id: String { kind.nodeId }
 }
@@ -326,13 +330,18 @@ private struct Builder {
         let session = mainSession(worktree)
         let title = worktree.name.isEmpty ? session?.title ?? worktree.branch : worktree.name
         let now = snapshot.settingUp.contains(id) ? localized("setup-script loopt") : now(session)
+        let state = self.state(worktree: worktree, session: session)
+        let queueReason = state == .queued ? session?.id.flatMap { snapshot.queueReasons[$0] } : nil
+        // Held back at the limit: an orange mark in front, so it does not look like any other wait for a slot.
+        let marks = (queueReason?.mark).map { [$0] } ?? []
         return AgentNode(kind: .feature(worktreeId: id), title: title, model: session?.model,
-                         state: state(worktree: worktree, session: session), now: now,
+                         state: state, now: now,
                          projectId: project, repoId: worktree.repoId, worktreeId: id, sessionId: session?.id,
                          branch: worktree.branch, createdAt: worktree.createdAt,
                          parentWorktreeId: worktree.parentWorktreeId, prNumber: worktree.prNumber, port: worktree.port,
                          since: since(worktree: worktree, session: session),
-                         progress: session?.id.flatMap { snapshot.progress[$0] }, marks: snapshot.marks[id] ?? [])
+                         progress: session?.id.flatMap { snapshot.progress[$0] },
+                         marks: marks + (snapshot.marks[id] ?? []), queueReason: queueReason)
     }
 
     /// The state for the tree: a session that is done means something else for a delegated agent and for a main

@@ -1,6 +1,7 @@
 import Foundation
 
-/// The filter above the tree (spec, *Het hoofdscherm*): everything, what is busy, or what waits for you.
+/// The filter above the tree (spec, *Het hoofdscherm*): everything, what is busy (at work or in the queue), or what
+/// waits for you.
 public enum TreeFilter: String, Sendable, CaseIterable {
     case all, busy, waiting
 
@@ -143,8 +144,7 @@ public struct ProjectTree: Identifiable, Sendable {
 }
 
 /// The left column of the main screen (spec, *Het hoofdscherm*): per project the tree of main
-/// agent › delegated agent › helper, every layer foldable (Besluiten, *Hoofdscherm: de boom*), with the filters, *Klaar
-/// verbergen* and the
+/// agent › delegated agent › helper, every layer foldable (Besluiten, *Hoofdscherm: de boom*), with the filters and the
 /// search field. Counts are over everything, whatever is shown.
 public struct MainTree: Sendable {
     public let projects: [ProjectTree]
@@ -291,7 +291,7 @@ private struct TreeBuilder {
         }
         switch node.state {
         case .new: return node.now ?? localized("wacht op je eerste bericht")
-        case .queued: return localized("in de wachtrij")
+        case .queued: return node.queueReason?.treeLine ?? localized("in de wachtrij")
         case .running: return node.now ?? (agentsBusy ? localized("wacht op zijn agents") : localized("aan het werk"))
         case .waiting: return localized("wacht op jou")
         case .failed: return waiting?.detail ?? localized("De sessie stopte met een fout.")
@@ -409,7 +409,8 @@ private struct TreeBuilder {
     func passesFilter(_ row: TreeRow) -> Bool {
         switch options.filter {
         case .all: return true
-        case .busy: return row.state == .running
+        // An agent in the queue is on its way: under *Bezig*, also when the limit holds it back.
+        case .busy: return row.state == .running || row.state == .queued
         case .waiting:
             let own = own(row)
             return own.waiting + own.failed + own.reviews > 0

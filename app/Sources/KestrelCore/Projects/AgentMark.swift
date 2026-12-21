@@ -9,13 +9,15 @@ public struct AgentMark: Sendable, Hashable, Identifiable {
         /// The base branch moved on and changed files of this agent's work (information: updating is your choice).
         case baseMoved
         case stuck, contextFull, quiet
+        /// It waits in the queue for the subscription limit (`QueueReason.isLimit`).
+        case limit
 
         /// Whether the tree shows it. How a branch stands against main is only in *Signalen* on the agent's screen
         /// (Besluiten, *Conflicten alleen met main*).
         public var showsInTree: Bool {
             switch self {
             case .conflict, .baseMoved: false
-            case .stuck, .contextFull, .quiet: true
+            case .stuck, .contextFull, .quiet, .limit: true
             }
         }
     }

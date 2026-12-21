@@ -335,6 +335,10 @@ final class AppModel {
             let ids = Set(agents.compactMap(\.id))
             snapshot.sessions = agents
             snapshot.requests = sessions.openRequests.filter { ids.contains($0.sessionId) }
+            for session in agents where session.status == .queued {
+                guard let id = session.id, let reason = sessions.queueReason(id) else { continue }
+                snapshot.queueReasons[id] = reason
+            }
             for session in agents where session.status != .done {
                 guard let id = session.id, let runtime = sessions.runtime(id) else { continue }
                 snapshot.progress[id] = runtime.conversation.tasks.progress
