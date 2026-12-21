@@ -334,6 +334,70 @@ struct MainTreeTests {
         #expect(titles(tree, project: 1) == ["Valuta", "  Euro"])
     }
 
+    // MARK: The queue
+
+    /// Dagboek gets an agent in the queue, with the reason the sessions give for it.
+    func queued(_ reason: QueueReason?) -> WorkspaceSnapshot {
+        var s = snapshot()
+        s.worktrees.append(worktree(21, repo: 2, name: "Widget", minutes: 9))
+        s.sessions.append(session(7, worktree: 21, status: .queued, minutes: 9))
+        if let reason { s.queueReasons[7] = reason }
+        return s
+    }
+
+    @Test func busyShowsAgentsInTheQueue() {
+        #expect(titles(tree(TreeOptions(filter: .busy), snapshot: queued(.slots)), project: 0) == ["Widget"])
+        let held = tree(TreeOptions(filter: .busy), snapshot: queued(.hold(.fiveHour(percent: 95))))
+        #expect(titles(held, project: 0) == ["Widget"])
+        // It does not wait for you: *Nu starten* is there, but nothing stands still until you act.
+        #expect(titles(tree(TreeOptions(filter: .waiting), snapshot: queued(.slots)), project: 0) == ["iOS"])
+    }
+
+    @Test func aQueuedAgentSaysWhyItWaits() throws {
+        let slots = try #require(tree(snapshot: queued(.slots)).row(id: "feature-21"))
+        #expect(slots.state == .queued)
+        #expect(slots.line == "in de wachtrij: alle plekken bezet")
+        #expect(slots.node?.marks.isEmpty == true)
+        #expect(slots.node?.queueReason?.canStartNow == true)
+        let unknown = try #require(tree(snapshot: queued(nil)).row(id: "feature-21"))
+        #expect(unknown.line == "in de wachtrij")
+    }
+
+    @Test func anAgentHeldAtTheLimitGetsAnOrangeMark() throws {
+        let fiveHour = try #require(tree(snapshot: queued(.hold(.fiveHour(percent: 95)))).row(id: "feature-21"))
+        #expect(fiveHour.line == "in de wachtrij: 5-uurslimiet op 95% of hoger")
+        let mark = try #require(fiveHour.node?.marks.first)
+        #expect(mark.kind == .limit && mark.tone == .warn && mark.kind.showsInTree)
+        #expect(mark.text.hasSuffix("Met Nu starten begint hij toch."))
+        #expect(fiveHour.node?.queueReason?.canStartNow == true)
+
+        let week = try #require(tree(snapshot: queued(.hold(.week(percent: 90)))).row(id: "feature-21"))
+        #expect(week.line == "in de wachtrij: weeklimiet op 90% of hoger")
+        #expect(week.node?.marks.map(\.kind) == [.limit])
+
+        // At the limit itself nothing can start: the mark says it goes on by itself.
+        let reached = try #require(tree(snapshot: queued(.limitReached(until: at(60)))).row(id: "feature-21"))
+        #expect(reached.line == "in de wachtrij: abonnementslimiet bereikt")
+        #expect(reached.node?.marks.first?.text == "Je abonnementslimiet is bereikt. Hij start vanzelf na de reset.")
+        #expect(reached.node?.queueReason?.canStartNow == false)
+    }
+
+    @Test func theLimitMarkComesBeforeWhatToezichtSaw() throws {
+        var s = queued(.hold(.fiveHour(percent: 95)))
+        s.marks[21] = [AgentMark(kind: .baseMoved, tone: .info, text: "main raakt a.swift")]
+        let row = try #require(tree(snapshot: s).row(id: "feature-21"))
+        #expect(row.node?.marks.map(\.kind) == [.limit, .baseMoved])
+    }
+
+    @Test func aReasonForASessionThatStartedIsIgnored() throws {
+        var s = queued(.hold(.fiveHour(percent: 95)))
+        s.sessions[s.sessions.count - 1].status = .running
+        let row = try #require(tree(snapshot: s).row(id: "feature-21"))
+        #expect(row.state == .running)
+        #expect(row.node?.queueReason == nil)
+        #expect(row.node?.marks.isEmpty == true)
+    }
+
     @Test func anAgentInReviewWaitsForYou() throws {
         var s = snapshot()
         s.worktrees[3].status = .active

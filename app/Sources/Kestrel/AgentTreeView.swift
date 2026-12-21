@@ -221,6 +221,11 @@ struct TreeColumn: View {
                 Button("Weggooien") { model.discard(draft) }
             }
             if let sessionId = node.sessionId {
+                // In the queue for a slot or Toezicht's hold: let it go anyway, as the banner in its screen does.
+                if node.queueReason?.canStartNow == true {
+                    Button("Nu starten") { model.sessions?.startNow(sessionId) }
+                    Divider()
+                }
                 Button("Onderbreken") { model.sessions?.interrupt(sessionId) }
                     .disabled(model.sessions?.runtime(sessionId)?.turnActive != true)
                 Button("Stop") { model.sessions?.stop(sessionId) }
