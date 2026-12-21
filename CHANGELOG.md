@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.32.4] - Wachtrij na een herstart
+
 - **Na een herstart houdt Kestrel zich nog aan het limiet.** Hield Toezicht nieuwe agents tegen omdat het
   5-uurslimiet op 95% of hoger stond (of het weeklimiet op 90%), of wachtte de wachtrij op de reset van het
   abonnementslimiet, dan was Kestrel dat na een herstart of update vergeten en startten de wachtende agents meteen. Nu
