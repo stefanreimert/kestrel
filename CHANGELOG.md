@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.32.3] - Modelversie van Claude Code zelf
+
 - **De modelversie komt nu van Claude Code zelf.** Bij een agent en zijn hulpagents staat de versie waarop ze echt
   draaien, zoals *Opus 5.6*. Bij een keuze, zoals in Instellingen › Agents, staat alleen de naam: welke versie je
   krijgt, bepaalt je Claude Code. Een nieuwe versie van een model vraagt zo geen update van Kestrel meer. Voor Opus 5.6
