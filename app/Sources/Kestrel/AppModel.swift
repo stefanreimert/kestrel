@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import UniformTypeIdentifiers
 import KestrelCore
 
 /// The app's state and the actions the views call. Logic lives in KestrelCore; this only wires it to the UI.
@@ -88,6 +89,8 @@ final class AppModel {
     var crashNotice: CrashReport?
     /// The crash on screen in its sheet.
     var crashSheet: CrashReport?
+    /// The file you clicked in a conversation or a terminal (Besluiten, *Klikbare bestanden*).
+    var filePreview: FilePreview?
     private(set) var notice: String?
     /// The language chosen in Instellingen (`AppleLanguages` of the app); macOS applies it at the next launch.
     private(set) var languageChoice = LanguageChoice.stored(in: .standard, domain: AppModel.defaultsDomain)
@@ -905,14 +908,27 @@ final class AppModel {
         await refreshStatus()
     }
 
-    /// The chosen editor from the settings, else the app macOS opens the file with.
+    /// The chosen editor from the settings, else the app macOS opens the file with. A script then goes to the text
+    /// editor: its own app would run it.
     func openInEditor(_ url: URL) {
+        let app: URL?
         if let editor = settings.defaultEditor?.trimmingCharacters(in: .whitespaces), !editor.isEmpty {
-            let app = URL(fileURLWithPath: PathFormatting.expand(editor))
+            app = URL(fileURLWithPath: PathFormatting.expand(editor))
+        } else {
+            app = FileContents.mayRun(url) ? NSWorkspace.shared.urlForApplication(toOpen: .plainText) : nil
+        }
+        if let app {
             NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
         } else {
             NSWorkspace.shared.open(url)
         }
+    }
+
+    /// Shows a file you clicked; its name is relative to `folder` when it is in there.
+    func showFile(_ file: FileLink, folder: String) {
+        let path = file.url.path
+        let title = path.hasPrefix(folder + "/") ? String(path.dropFirst(folder.count + 1)) : file.url.lastPathComponent
+        filePreview = FilePreview(url: file.url, title: title, line: file.line, folder: folder)
     }
 
     func openInFinder(_ url: URL) {

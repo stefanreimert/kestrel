@@ -1,13 +1,6 @@
 import SwiftUI
 import KestrelCore
 
-/// A file to show read-only, from the trust step's "Bekijk".
-struct FilePreview: Identifiable {
-    var url: URL
-    var title: String
-    var id: String { url.path }
-}
-
 /// What a checkout brings along, grouped per file, with "Bekijk" per file.
 struct TrustSummaryList: View {
     var report: TrustReport
@@ -108,35 +101,6 @@ struct TrustSummaryList: View {
         (Text(title).foregroundStyle(.secondary) + Text(verbatim: ": ").foregroundStyle(.secondary) + Text(value))
             .font(.caption)
             .textSelection(.enabled)
-    }
-}
-
-/// Shows one file read-only.
-struct FilePreviewSheet: View {
-    var preview: FilePreview
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(preview.title).font(.headline)
-            Text(Format.path(preview.url.path)).font(.caption).foregroundStyle(.secondary)
-            LogView(text: contents, placeholder: "Leeg bestand.")
-            HStack {
-                Spacer()
-                Button("Sluiten") { dismiss() }.keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(20)
-        .frame(width: 640, height: 520)
-    }
-
-    private var contents: String {
-        guard let data = try? Data(contentsOf: preview.url, options: .mappedIfSafe) else {
-            return String(localized: "Kon \(preview.title) niet lezen.")
-        }
-        let limit = 256 * 1024
-        let text = String(decoding: data.prefix(limit), as: UTF8.self)
-        return data.count > limit ? text + "\n" + String(localized: "… (afgekapt)") : text
     }
 }
 

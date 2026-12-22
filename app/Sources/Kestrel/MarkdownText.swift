@@ -10,28 +10,53 @@ struct MarkdownText: View {
             .textSelection(.enabled)
     }
 
-    /// Inline markdown, with `code` in colour as the CLI shows it.
-    static func inline(_ text: String) -> AttributedString {
+    /// Inline markdown, with `code` in colour as the CLI shows it, and with `files` the names of files as links.
+    static func inline(_ text: String, files: FileLinks? = nil) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         var string = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
         let code = string.runs.filter { $0.inlinePresentationIntent?.contains(.code) == true }.map(\.range)
         for range in code { string[range].foregroundColor = Color.signalPurple }
+        files?.link(&string, prose: true)
         return string
+    }
+}
+
+/// A markdown file, with a scroll view of its own. Lazy, because a file can be long.
+struct MarkdownDocument: View {
+    private let blocks: [MarkdownBlock]
+
+    init(text: String) {
+        blocks = MarkdownBlock.parse(text)
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 10) {
+                ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                    MarkdownBlocks(blocks: [block])
+                }
+            }
+            .textSelection(.enabled)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
 private struct MarkdownBlocks: View {
     var blocks: [MarkdownBlock]
 
+    @Environment(\.fileLinks) private var files
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 switch block {
                 case .paragraph(let paragraph):
-                    Text(MarkdownText.inline(paragraph))
+                    Text(MarkdownText.inline(paragraph, files: files))
                         .fixedSize(horizontal: false, vertical: true)
                 case .heading(let level, let heading):
-                    Text(MarkdownText.inline(heading))
+                    Text(MarkdownText.inline(heading, files: files))
                         .font(level <= 2 ? .title3.weight(.semibold) : .headline)
                         .padding(.top, 4)
                 case .code(_, let code):
@@ -59,13 +84,15 @@ private struct MarkdownBlocks: View {
 private struct MarkdownList: View {
     var items: [MarkdownListItem]
 
+    @Environment(\.fileLinks) private var files
+
     var body: some View {
         let digits = items.map { number($0).count }.max() ?? 0
         VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     mark(item, digits: digits)
-                    Text(MarkdownText.inline(item.text))
+                    Text(MarkdownText.inline(item.text, files: files))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.leading, CGFloat(item.level) * 20)
@@ -101,6 +128,8 @@ private struct MarkdownList: View {
 private struct MarkdownTableView: View {
     var table: MarkdownTable
 
+    @Environment(\.fileLinks) private var files
+
     var body: some View {
         ViewThatFits(in: .horizontal) {
             grid(scrolls: false)
@@ -126,7 +155,7 @@ private struct MarkdownTableView: View {
 
     private func cells(_ row: [String]) -> some View {
         ForEach(Array(row.enumerated()), id: \.offset) { column, cell in
-            Text(MarkdownText.inline(cell))
+            Text(MarkdownText.inline(cell, files: files))
                 .multilineTextAlignment(textAlignment(column))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)

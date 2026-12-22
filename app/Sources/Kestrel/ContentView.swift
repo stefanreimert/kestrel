@@ -45,6 +45,7 @@ struct ContentView: View {
         .sheet(isPresented: $model.showNewProject) { NewProjectSheet() }
         .sheet(item: $model.fetchFromGitHub) { FetchFromGitHubSheet(request: $0) }
         .sheet(item: $model.crashSheet) { CrashReportSheet(report: $0) }
+        .sheet(item: $model.filePreview) { FilePreviewSheet(preview: $0) }
         .alert("Dat lukte niet", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
             Button("OK") { model.errorMessage = nil }
         } message: {
