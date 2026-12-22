@@ -135,24 +135,129 @@ import Testing
     }
 
     @Test func seesAServerThatOnlyListensOnIPv6Loopback() throws {
-        let fd = socket(AF_INET6, SOCK_STREAM, 0)
-        try #require(fd >= 0)
-        defer { close(fd) }
-        var addr = sockaddr_in6()
-        addr.sin6_len = UInt8(MemoryLayout<sockaddr_in6>.size)
-        addr.sin6_family = sa_family_t(AF_INET6)
-        addr.sin6_port = 0
-        addr.sin6_addr = in6addr_loopback
-        var length = socklen_t(MemoryLayout<sockaddr_in6>.size)
-        let bound = withUnsafeMutablePointer(to: &addr) { pointer in
-            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in6>.size)) == 0 && listen(fd, 1) == 0
-                    && getsockname(fd, $0, &length) == 0
-            }
-        }
-        try #require(bound)
-        #expect(!PortAllocator.canBind(Int(UInt16(bigEndian: addr.sin6_port))))
+        let server = try LoopbackServer(ipv6: true)
+        #expect(!PortAllocator.canBind(server.port))
     }
+}
+
+@Suite struct DevServerWatchTests {
+    private let start = Date(timeIntervalSince1970: 1_000)
+
+    /// Goes through what the app sees: seconds after the start, a command in front, the port answers.
+    private func watch(_ looks: [(TimeInterval, busy: Bool, listening: Bool)]) -> DevServerWatch {
+        var watch = DevServerWatch(startedAt: start)
+        for look in looks {
+            watch.update(busy: look.busy, listening: look.listening, at: start.addingTimeInterval(look.0))
+        }
+        return watch
+    }
+
+    @Test func startsUntilThePortAnswers() {
+        #expect(DevServerWatch(startedAt: start).state == .starting)
+        #expect(watch([(1, false, false), (2, true, false), (20, true, false)]).state == .starting)
+        #expect(watch([(1, false, false), (2, true, false), (20, true, false), (21, true, true)]).state == .running)
+    }
+
+    @Test func leavesARunningServerAlone() {
+        let running = watch([(1, true, false), (2, true, true)])
+        #expect(!running.needsPort(busy: true))
+        #expect(running.needsPort(busy: false))
+        #expect(DevServerWatch(startedAt: start).needsPort(busy: true))
+        // Not asked any more, so the port says nothing: it still runs.
+        #expect(watch([(1, true, false), (2, true, true), (600, true, false)]).state == .running)
+    }
+
+    @Test func aCommandThatEndsHasStopped() {
+        // Before it listened: a missing package, a typing error.
+        #expect(watch([(1, true, false), (2, false, false), (4, false, false)]).state == .stopped)
+        // After it ran: Ctrl-C in the terminal, or a crash.
+        #expect(watch([(1, true, false), (2, true, true), (60, false, false), (62, false, false)]).state == .stopped)
+    }
+
+    @Test func aMomentBetweenTwoCommandsIsNotTheEnd() {
+        #expect(watch([(1, true, false), (2, false, false), (2.5, true, false), (4.5, true, false)]).state == .starting)
+        #expect(watch([(1, true, false), (2, false, false), (2.5, true, false), (3, false, false), (4.5, false, false)]).state == .starting)
+    }
+
+    @Test func waitsForAShellThatStillReadsTheProfile() {
+        #expect(watch([(1, false, false), (10, false, false)]).state == .starting)
+        #expect(watch([(1, false, false), (16, false, false)]).state == .stopped)
+        // Slower still: it starts after all.
+        #expect(watch([(1, false, false), (16, false, false), (20, true, false)]).state == .starting)
+    }
+
+    @Test func aServerInTheBackgroundRuns() {
+        // Such as `docker compose up -d`: the command ends, the port answers.
+        #expect(watch([(1, true, false), (5, false, true), (60, false, true)]).state == .running)
+    }
+
+    @Test func saysWhenItTakesLong() {
+        #expect(!watch([(1, true, false), (29, true, false)]).isSlow)
+        #expect(watch([(1, true, false), (30, true, false)]).isSlow)
+        #expect(!watch([(1, true, false), (30, true, false), (31, true, true)]).isSlow)
+        // The command typed again by hand: the time counts from there.
+        #expect(!watch([(1, true, false), (30, false, false), (32, false, false), (100, true, false)]).isSlow)
+    }
+
+    @Test func seesAServerOnBothLoopbacks() throws {
+        for ipv6 in [false, true] {
+            let server = try LoopbackServer(ipv6: ipv6)
+            #expect(LocalPort.answers(server.port))
+            server.stop()
+            #expect(!LocalPort.answers(server.port))
+        }
+        #expect(!LocalPort.answers(0))
+        #expect(!LocalPort.answers(70_000))
+    }
+}
+
+/// Listens on a port the system picks, on one loopback address only.
+private final class LoopbackServer {
+    let port: Int
+    private var fd: Int32
+
+    init(ipv6: Bool) throws {
+        let socketFd = socket(ipv6 ? AF_INET6 : AF_INET, SOCK_STREAM, 0)
+        try #require(socketFd >= 0)
+        // Tests beside this one start processes: one that inherits the socket would keep the port open after `stop`.
+        _ = fcntl(socketFd, F_SETFD, FD_CLOEXEC)
+        fd = socketFd
+        var storage = sockaddr_storage()
+        var length = socklen_t(ipv6 ? MemoryLayout<sockaddr_in6>.size : MemoryLayout<sockaddr_in>.size)
+        var found = 0
+        let bound = withUnsafeMutablePointer(to: &storage) { pointer in
+            if ipv6 {
+                pointer.withMemoryRebound(to: sockaddr_in6.self, capacity: 1) {
+                    $0.pointee.sin6_len = UInt8(length)
+                    $0.pointee.sin6_family = sa_family_t(AF_INET6)
+                    $0.pointee.sin6_addr = in6addr_loopback
+                }
+            } else {
+                pointer.withMemoryRebound(to: sockaddr_in.self, capacity: 1) {
+                    $0.pointee.sin_len = UInt8(length)
+                    $0.pointee.sin_family = sa_family_t(AF_INET)
+                    $0.pointee.sin_addr = in_addr(s_addr: INADDR_LOOPBACK.bigEndian)
+                }
+            }
+            let ok = pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(socketFd, $0, length) == 0 && listen(socketFd, 4) == 0 && getsockname(socketFd, $0, &length) == 0
+            }
+            // The port is at the same place in both address types.
+            found = pointer.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { Int(UInt16(bigEndian: $0.pointee.sin_port)) }
+            return ok
+        }
+        port = found
+        if !bound { stop() }
+        try #require(bound)
+    }
+
+    func stop() {
+        guard fd >= 0 else { return }
+        close(fd)
+        fd = -1
+    }
+
+    deinit { stop() }
 }
 
 private extension Array where Element: Equatable {

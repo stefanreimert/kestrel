@@ -765,57 +765,77 @@ private struct HistoryList: View {
 }
 
 /// *Dev-server*: the agent's own port, with *Openen in browser*, *Starten* and *Stop* (spec, Besluiten
-/// *Dev-server per worktree*). Without a dev command for the repo, *Starten* lets Claude find one first; where the
-/// worktree is not trusted, you see that command before it runs.
+/// *Dev-server per worktree*). *Openen in browser* comes when something listens on the port; until then it says
+/// *Starten…*, and a command that ended says so. Without a dev command for the repo, *Starten* lets Claude find one
+/// first; where the worktree is not trusted, you see that command before it runs.
 private struct DevServerBox: View {
     var worktree: Worktree
 
     @Environment(AppModel.self) private var model
 
     private var repo: Repo? { model.repo(id: worktree.repoId) }
-    private var tab: TerminalTab? {
-        model.terminals.tabs(for: worktree.id ?? -1).first { $0.kind == .devServer && !$0.exited }
-    }
+    private var tab: TerminalTab? { model.terminals.devServer(for: worktree.id ?? -1) }
     private var start: DevServerStart? { model.devServerStart(worktree) }
 
     var body: some View {
-        let running = tab != nil
+        let state = tab?.devServer.state
+        let tint = state.tint
         HStack {
             SideHeading(title: "Dev-server", trailing: nil)
-            Text(running ? "draait" : "uit")
+            Text(state.label)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(running ? Color.signalGreen : Color.secondary)
+                .foregroundStyle(tint)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)
-                .background((running ? Color.signalGreen : Color.secondary).opacity(0.14), in: RoundedRectangle(cornerRadius: 4))
+                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 4))
         }
         if let port = worktree.port {
             Text(verbatim: "localhost:\(port)")
                 .font(.callout.monospaced().weight(.semibold))
                 .textSelection(.enabled)
         }
-        if !running, case .confirm(let command) = start {
+        if state == nil, case .confirm(let command) = start {
             DevCommandConfirmation(command: command, worktree: worktree)
         } else {
             HStack(spacing: 6) {
-                if running {
+                switch state {
+                case .running:
                     if let port = worktree.port, let url = URL(string: "http://localhost:\(port)") {
                         Button("Openen in browser") { NSWorkspace.shared.open(url) }
                             .buttonStyle(.borderedProminent)
                     }
                     Button("Stop") { stop() }
-                } else if start == .searching {
+                case .starting:
+                    ProgressView().controlSize(.small)
+                    Text("Starten…")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Button("Stop") { stop() }
+                case .stopped:
+                    Button("Starten") { model.startDevServer(worktree) }
+                    Button("Toon terminal") { showTerminal() }
+                case nil where start == .searching:
                     ProgressView().controlSize(.small)
                     Text("Claude zoekt het startcommando…")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                } else {
+                case nil:
                     Button("Starten") { model.startDevServer(worktree) }
                 }
             }
             .controlSize(.small)
         }
-        if !running, case .failed(let reason) = start {
+        if state == .stopped {
+            Text("Het startcommando is gestopt. De uitvoer staat in de terminal.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if let tab, tab.devServer.isSlow {
+            DevServerSlowHint(port: tab.port)
+            Button("Toon terminal") { showTerminal() }
+                .controlSize(.small)
+        }
+        if state == nil, case .failed(let reason) = start {
             Text(reason)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -829,6 +849,13 @@ private struct DevServerBox: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The tab the server runs in, for what it says while it starts or why it stopped.
+    private func showTerminal() {
+        guard let tab else { return }
+        model.terminals.selected[tab.worktreeId] = tab.id
+        model.showAgentTab(.terminal)
     }
 
     /// Ctrl-C, then the tab goes, so the next *Starten* begins anew.

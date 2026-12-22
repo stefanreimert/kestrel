@@ -30,3 +30,37 @@ struct DevCommandConfirmation: View {
         }
     }
 }
+
+/// How the state of a dev server reads and looks; nil when there is none.
+extension DevServerWatch.State? {
+    var label: String {
+        switch self {
+        case .starting: String(localized: "start…")
+        case .running: String(localized: "draait")
+        case .stopped: String(localized: "gestopt")
+        case nil: String(localized: "uit")
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .starting: .signalBlue
+        case .running: .signalGreen
+        case .stopped, nil: .secondary
+        }
+    }
+}
+
+/// After a while without a server on the port: what may be wrong.
+struct DevServerSlowHint: View {
+    var port: Int?
+
+    var body: some View {
+        if let port {
+            Text("Op poort \(String(port)) luistert nog niets. Duurt het te lang, kijk dan in de terminal of het startcommando $PORT gebruikt.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}

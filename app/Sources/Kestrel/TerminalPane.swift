@@ -139,10 +139,13 @@ private struct TabButton: View {
 
     @State private var hovering = false
 
+    private var state: DevServerWatch.State? { tab.exited ? nil : tab.devServer.state }
+
     var body: some View {
         HStack(spacing: 6) {
             if tab.kind == .devServer {
-                Circle().fill(tab.exited ? Color.secondary : Color.signalGreen).frame(width: 6, height: 6)
+                Circle().fill(state.tint).frame(width: 6, height: 6)
+                    .help(state.label)
             }
             Text(tab.title).lineLimit(1)
                 .foregroundStyle(tab.exited ? .secondary : .primary)
@@ -199,9 +202,7 @@ private struct TerminalSidePanel: View {
 
     private var store: TerminalStore { model.terminals }
     private var repo: Repo? { model.repo(id: worktree.repoId) }
-    private var devTab: TerminalTab? {
-        store.tabs(for: worktree.id ?? -1).last { $0.kind == .devServer && !$0.exited }
-    }
+    private var devTab: TerminalTab? { store.devServer(for: worktree.id ?? -1) }
 
     var body: some View {
         ScrollView {
@@ -222,22 +223,23 @@ private struct TerminalSidePanel: View {
             PanelHeading(title: "Processen in deze worktree")
             let devCommand = repo?.devCommand.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if let tab = devTab {
+                let state: DevServerWatch.State? = tab.devServer.state
                 TimelineView(.periodic(from: .now, by: 5)) { context in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Circle().fill(tab.isBusy ? Color.signalGreen : Color.secondary).frame(width: 7, height: 7)
+                            Circle().fill(state.tint).frame(width: 7, height: 7)
                             Text("dev server").font(.callout.weight(.medium))
                             Spacer()
                             if let port = worktree.port { Text(verbatim: ":\(port)").font(.callout).monospacedDigit() }
                         }
-                        Text("\(devCommand) · \(tab.isBusy ? "loopt \(Format.elapsed(since: tab.startedAt, now: context.date))" : "gestopt")")
+                        Text(verbatim: "\(devCommand) · \(state == .running ? running(tab, now: context.date) : state.label)")
                             .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
-                HStack(spacing: 6) {
-                    if let port = worktree.port, let url = URL(string: "http://localhost:\(port)") {
-                        Button("Open localhost:\(String(port)) ↗") { NSWorkspace.shared.open(url) }
-                    }
+                if tab.devServer.isSlow { DevServerSlowHint(port: tab.port) }
+                if let port = worktree.port, let url = URL(string: "http://localhost:\(port)") {
+                    Button("Open localhost:\(String(port)) ↗") { NSWorkspace.shared.open(url) }
+                        .disabled(state != .running)
                 }
                 HStack(spacing: 6) {
                     Button("Herstart") { tab.restart() }
@@ -268,6 +270,10 @@ private struct TerminalSidePanel: View {
                 Button("Dev-server starten") { model.startDevServer(worktree) }
             }
         }
+    }
+
+    private func running(_ tab: TerminalTab, now: Date) -> String {
+        String(localized: "loopt \(Format.elapsed(since: tab.startedAt, now: now))")
     }
 
     // MARK: Commando's van Claude
