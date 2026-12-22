@@ -4,6 +4,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **De dev-server zegt het als hij nog opstart.** Na *Starten* stond er meteen *draait*, ook als de server nog bezig was
+  of allang was gestopt met een fout. Nu staat er *start…* tot hij op zijn poort luistert; pas dan komen *draait* en
+  *Openen in browser*. Stopt het startcommando, dan zegt het blok dat, met *Toon terminal*. Luistert er na een halve
+  minuut nog niets, dan zegt het wat er mis kan zijn.
+
 ## [0.33.0] - Agents beter te volgen
 
 - **Een onderbroken agent telt niet meer als klaar.** Onderbrak of stopte je een uitbestede agent, dan hoorde zijn

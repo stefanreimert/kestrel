@@ -24,20 +24,29 @@ final class TerminalTab: Identifiable {
     private(set) var exitCode: Int32?
     /// The command typed into the shell at start (dev server, Claude's command).
     let command: String?
+    /// The port a dev server gets in `$PORT`.
+    let port: Int?
+    /// How far the dev server is; only looked after in a dev-server tab.
+    private(set) var devServer = DevServerWatch(startedAt: Date())
 
     @ObservationIgnored let view: LocalProcessTerminalView
     @ObservationIgnored private var delegate: Delegate?
 
-    init(worktreeId: Int64, kind: Kind, title: String, command: String?, directory: String, environment: [String: String]) {
+    init(
+        worktreeId: Int64, kind: Kind, title: String, command: String?, port: Int?, directory: String,
+        environment: [String: String]
+    ) {
         self.worktreeId = worktreeId
         self.kind = kind
         self.title = title
         self.command = command
+        self.port = port
         view = WorktreeTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 400))
         let delegate = Delegate(tab: self)
         self.delegate = delegate
         view.processDelegate = delegate
         start(directory: directory, environment: environment)
+        if kind == .devServer { watchDevServer() }
     }
 
     private func start(directory: String, environment: [String: String]) {
@@ -76,8 +85,37 @@ final class TerminalTab: Identifiable {
             let deadline = ContinuousClock.now + .seconds(5)
             while isBusy, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(100)) }
             startedAt = Date()
+            devServer = DevServerWatch(startedAt: startedAt)
             type(command + "\r")
         }
+    }
+
+    /// Keeps `devServer` up to date as long as the tab is there: often while the server starts, then now and then.
+    private func watchDevServer() {
+        Task { @MainActor [weak self] in
+            while let pause = await self?.checkDevServer() {
+                try? await Task.sleep(for: pause)
+            }
+        }
+    }
+
+    /// One look at the dev server; how long to wait for the next one, or nil when the shell is gone.
+    private func checkDevServer() async -> Duration? {
+        guard !exited else { return nil }
+        let start = startedAt
+        var listening = false
+        if let port, devServer.needsPort(busy: isBusy) {
+            listening = await Task.detached { LocalPort.answers(port) }.value
+        } else if port == nil {
+            // Nothing to ask: a command that runs is all there is to see.
+            listening = isBusy
+        }
+        // Restarted meanwhile: this answer was about the server before.
+        guard start == startedAt else { return .milliseconds(500) }
+        var watch = devServer
+        watch.update(busy: isBusy, listening: listening, at: Date())
+        if watch != devServer { devServer = watch }
+        return watch.state == .starting ? .milliseconds(500) : .seconds(1)
     }
 
     /// Closes the tab: hang up the shell, as a terminal window does when it closes.
@@ -123,6 +161,11 @@ final class TerminalStore {
 
     func tabs(for worktreeId: Int64) -> [TerminalTab] { tabs[worktreeId] ?? [] }
 
+    /// The dev-server tab of a worktree, whose command may have ended.
+    func devServer(for worktreeId: Int64) -> TerminalTab? {
+        tabs(for: worktreeId).first { $0.kind == .devServer && !$0.exited }
+    }
+
     func selectedTab(for worktreeId: Int64) -> TerminalTab? {
         let list = tabs(for: worktreeId)
         return list.first { $0.id == selected[worktreeId] } ?? list.first
@@ -135,7 +178,7 @@ final class TerminalStore {
     @discardableResult
     func open(_ kind: TerminalTab.Kind, worktree: Worktree, repo: Repo?) -> TerminalTab? {
         guard let id = worktree.id else { return nil }
-        if kind == .devServer, let existing = tabs(for: id).first(where: { $0.kind == .devServer && !$0.exited }) {
+        if kind == .devServer, let existing = devServer(for: id) {
             selected[id] = existing.id
             return existing
         }
@@ -157,7 +200,8 @@ final class TerminalStore {
             command = text
         }
         let tab = TerminalTab(
-            worktreeId: id, kind: kind, title: title, command: command, directory: worktree.path, environment: environment)
+            worktreeId: id, kind: kind, title: title, command: command, port: worktree.port, directory: worktree.path,
+            environment: environment)
         tabs[id, default: []].append(tab)
         selected[id] = tab.id
         return tab

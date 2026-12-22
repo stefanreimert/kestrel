@@ -18,9 +18,13 @@ extension AppModel {
     /// worktree that is not trusted, the found command waits for `confirmDevServer`.
     func startDevServer(_ worktree: Worktree) {
         guard let id = worktree.id, !devServerWaits(worktree) else { return }
-        if let running = terminals.tabs(for: id).first(where: { $0.kind == .devServer && !$0.exited }) {
-            terminals.selected[id] = running.id
-            return
+        if let tab = terminals.devServer(for: id) {
+            guard tab.devServer.state == .stopped else {
+                terminals.selected[id] = tab.id
+                return
+            }
+            // Its command ended: begin anew, with the command and the port as they are now.
+            terminals.close(tab)
         }
         devServerStarts[id] = nil
         guard let repo = repo(id: worktree.repoId), let repoId = repo.id else { return }

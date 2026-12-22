@@ -6187,6 +6187,22 @@
         }
       }
     },
+    "Het startcommando is gestopt. De uitvoer staat in de terminal." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The start command stopped. Its output is in the terminal."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het startcommando is gestopt. De uitvoer staat in de terminal."
+          }
+        }
+      }
+    },
     "Het transcript van deze subagent is niet (meer) te vinden." : {
       "localizations" : {
         "en" : {
@@ -9361,6 +9377,22 @@
         }
       }
     },
+    "Op poort %@ luistert nog niets. Duurt het te lang, kijk dan in de terminal of het startcommando $PORT gebruikt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing listens on port %@ yet. If it takes too long, check in the terminal whether the start command uses $PORT."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op poort %@ luistert nog niets. Duurt het te lang, kijk dan in de terminal of het startcommando $PORT gebruikt."
+          }
+        }
+      }
+    },
     "Opdracht van %@" : {
       "localizations" : {
         "en" : {
@@ -12109,6 +12141,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toon in Finder"
+          }
+        }
+      }
+    },
+    "Toon terminal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Terminal"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon terminal"
           }
         }
       }
@@ -14919,6 +14967,22 @@
         }
       }
     },
+    "loopt %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "running for %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "loopt %@"
+          }
+        }
+      }
+    },
     "loopt nog" : {
       "localizations" : {
         "en" : {
@@ -15447,6 +15511,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "start pas als jij op Starten klikt"
+          }
+        }
+      }
+    },
+    "start…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "starting…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "start…"
           }
         }
       }
