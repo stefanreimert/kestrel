@@ -26,6 +26,68 @@ public enum MarkdownBlock: Sendable, Equatable {
     }
 }
 
+/// The texts that a block shows, in reading order: what a search looks through. The views count them the same way.
+extension MarkdownBlock {
+    public var textCount: Int {
+        switch self {
+        case .paragraph, .heading, .code: 1
+        case .list(let items): items.count
+        case .table(let table): table.header.count * (table.rows.count + 1)
+        case .quote(let blocks): blocks.reduce(0) { $0 + $1.textCount }
+        case .rule: 0
+        }
+    }
+
+    public var shownTexts: [String] {
+        switch self {
+        case .paragraph(let text), .heading(_, let text): [Self.shown(text)]
+        case .code(_, let text): [text]
+        case .list(let items): items.map { Self.shown($0.text) }
+        case .table(let table): ([table.header] + table.rows).joined().map(Self.shown)
+        case .quote(let blocks): blocks.flatMap(\.shownTexts)
+        case .rule: []
+        }
+    }
+
+    /// The number of the first text of each block, when the first block starts at `start`.
+    public static func firstTexts(of blocks: [MarkdownBlock], from start: Int = 0) -> [Int] {
+        var next = start
+        return blocks.map { block in
+            defer { next += block.textCount }
+            return next
+        }
+    }
+
+    /// Inline markdown: "**bold**" becomes "bold" with an attribute.
+    public static func inline(_ text: String) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+    }
+
+    private static func shown(_ text: String) -> String {
+        String(inline(text).characters)
+    }
+}
+
+/// A markdown file, read once: its blocks, and where the texts of each block start.
+public struct MarkdownFile: Sendable, Equatable {
+    public let blocks: [MarkdownBlock]
+    public let firstTexts: [Int]
+
+    public init(_ text: String) {
+        blocks = MarkdownBlock.parse(text)
+        firstTexts = MarkdownBlock.firstTexts(of: blocks)
+    }
+
+    public var shownTexts: [String] { blocks.flatMap(\.shownTexts) }
+
+    /// The block that shows a text.
+    public func block(ofText text: Int) -> Int? {
+        // A rule shows no text and starts where the next block does.
+        firstTexts.lastIndex { $0 <= text }
+    }
+}
+
 /// One item of a list. A nested list is not a block of its own: its items follow with a higher `level`.
 public struct MarkdownListItem: Sendable, Equatable {
     public enum Marker: Sendable, Equatable {
