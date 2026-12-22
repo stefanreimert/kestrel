@@ -6,18 +6,20 @@ import KestrelCore
 /// is a newer release its changes and one *Bijwerken*, which builds it and restarts once the agents are done.
 struct UpdatesSettings: View {
     @Environment(AppModel.self) private var model
+    @State private var showClaudeSetup = false
 
     private var updates: UpdateManager { model.updates }
 
     var body: some View {
         Form {
             kestrelSection
-            ClaudeCodeUpdateSection()
+            ClaudeCodeSection(showSetup: $showClaudeSetup)
             CrashReportsSection()
         }
         .formStyle(.grouped)
         .frame(width: 600, height: 560)
         .task { await model.loadCrashReports() }
+        .sheet(isPresented: $showClaudeSetup) { ClaudeSetupSheet().environment(model) }
         .alert("Updates", isPresented: Binding(
             get: { updates.problem != nil },
             set: { if !$0 { updates.problem = nil } }
@@ -214,10 +216,12 @@ struct UpdatesSettings: View {
     }
 }
 
-/// Claude Code in Instellingen › Updates (Besluiten, *Claude Code bijwerken*): the version, the cask, what Homebrew
-/// has, and
-/// *Bijwerken*. Homebrew does not do it by itself; Kestrel only runs `brew upgrade` when you click.
-private struct ClaudeCodeUpdateSection: View {
+/// Everything about Claude Code, in Instellingen › Updates (Besluiten, *Claude Code bijwerken*): the version, the cask,
+/// what Homebrew has and *Bijwerken*, then the program, the login and *Koppelen en testen…*. Homebrew does not update it
+/// by itself; Kestrel only runs `brew upgrade` when you click.
+private struct ClaudeCodeSection: View {
+    @Binding var showSetup: Bool
+
     @Environment(AppModel.self) private var model
 
     private var updates: ClaudeCodeUpdates { model.claudeUpdates }
@@ -249,6 +253,23 @@ private struct ClaudeCodeUpdateSection: View {
             if case .failed(let message) = updates.phase {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
                     .font(.callout).foregroundStyle(.signalOrange)
+            }
+            LabeledContent("Programma") {
+                HStack(spacing: 8) {
+                    Text(model.claude.executable.map { Format.path($0.path) } ?? String(localized: "niet gevonden"))
+                        .font(.system(.body, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .lineLimit(1).truncationMode(.middle)
+                    Button("Koppelen en testen…") { showSetup = true }
+                }
+            }
+            LabeledContent("Login") {
+                switch model.claude.auth?.loggedIn {
+                case true?: Text("via claude, Kestrel bewaart niets").foregroundStyle(.secondary)
+                case false?: Text("Niet ingelogd").foregroundStyle(.signalOrange)
+                case nil: Text("Onbekend").foregroundStyle(.secondary)
+                }
             }
         } header: {
             Text("Claude Code")

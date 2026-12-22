@@ -31,7 +31,7 @@ struct ToezichtView: View {
             }
             Text([settings.model.shortName,
                   String(localized: "\(Money.format(today)) vandaag"),
-                  settings.wake == .signals ? String(localized: "wordt wakker bij signalen") : String(localized: "kijkt elke 10 minuten")]
+                  String(localized: "wordt wakker bij signalen")]
                 .joined(separator: " · "))
                 .font(.callout).foregroundStyle(.secondary)
             Text("Toezicht doet zelf geen werk en verdeelt niets. Het let op vastlopers, zet een tak stil als het moet, en meldt het hier.")

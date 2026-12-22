@@ -4,28 +4,18 @@ import GRDB
 /// Instellingen › Toezicht (Besluiten, *Toezicht*) and Gebruik › Bij het limiet. Stored as JSON in
 /// `settings.supervision`.
 public struct SupervisionSettings: Codable, Hashable, Sendable {
-    /// When the Toezicht session wakes up to explain: at a signal, or also every 10 minutes while agents work.
-    public enum Wake: String, Codable, CaseIterable, Sendable, Identifiable {
-        case signals, everyTenMinutes
-        public var id: String { rawValue }
-        public var displayName: String {
-            switch self {
-            case .signals: localized("Bij signalen")
-            case .everyTenMinutes: localized("Elke 10 minuten")
-            }
-        }
-    }
+    /// *Context bijna vol* from this much on, and *Lang stil* after this long: no settings, only on or off (Besluiten,
+    /// *Toezicht*). A value an older version stored is ignored.
+    public static let contextPercent = 90
+    public static let quietMinutes = 15
 
     public var model: ModelChoice = .sonnet
-    public var wake: Wake = .signals
-    /// Toezicht pauses on a stuck agent; off = it only reports it.
-    public var mayPause = true
     /// The same error this many times without a change in between: stuck.
     public var stuckRepeats = 4
     public var reportStuck = true
-    public var contextPercent = 90
+    /// Toezicht pauses on a stuck agent; off = it only reports it.
+    public var mayPause = true
     public var reportContext = true
-    public var quietMinutes = 15
     public var reportQuiet = true
     public var dailyReport = true
     public var dailyReportHour = 17
@@ -44,14 +34,11 @@ public struct SupervisionSettings: Codable, Hashable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = SupervisionSettings()
         model = (try? c.decode(ModelChoice.self, forKey: .model)) ?? d.model
-        wake = (try? c.decode(Wake.self, forKey: .wake)) ?? d.wake
         mayPause = (try? c.decode(Bool.self, forKey: .mayPause)) ?? d.mayPause
         stuckRepeats = (try? c.decode(Int.self, forKey: .stuckRepeats)) ?? d.stuckRepeats
         reportStuck = (try? c.decode(Bool.self, forKey: .reportStuck)) ?? d.reportStuck
         reportContext = (try? c.decode(Bool.self, forKey: .reportContext)) ?? d.reportContext
         reportQuiet = (try? c.decode(Bool.self, forKey: .reportQuiet)) ?? d.reportQuiet
-        contextPercent = (try? c.decode(Int.self, forKey: .contextPercent)) ?? d.contextPercent
-        quietMinutes = (try? c.decode(Int.self, forKey: .quietMinutes)) ?? d.quietMinutes
         dailyReport = (try? c.decode(Bool.self, forKey: .dailyReport)) ?? d.dailyReport
         dailyReportHour = (try? c.decode(Int.self, forKey: .dailyReportHour)) ?? d.dailyReportHour
         limitWarnPercent = (try? c.decode(Int.self, forKey: .limitWarnPercent)) ?? d.limitWarnPercent

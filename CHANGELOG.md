@@ -4,6 +4,17 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Minder instellingen, met betere uitleg.** Instellingen toont alleen nog wat echt iets uitmaakt:
+  - *Wakker worden* is weg. Toezicht kijkt altijd mee zonder tokens te gebruiken en legt alleen iets uit bij een signaal, je
+    eigen vraag of het dagelijks overzicht. Stond het op *Elke 10 minuten*, dan kost Toezicht nu minder.
+  - *Context bijna vol* en *Lang stil* zet je alleen nog aan of uit. Ze komen bij 90% en na 15 minuten, ook als je een
+    andere waarde had gekozen.
+  - *Mag pauzeren* staat onder *Vastloper*, want het geldt alleen daarvoor. De uitleg klopt nu ook: het getal is de keer
+    waarop Toezicht ingrijpt, en zonder *Mag pauzeren* krijg je alleen het signaal.
+  - Alles over Claude Code staat bij elkaar onder *Updates*: versie, bijwerken, programma, login en *Koppelen en
+    testen…*. Eerst stond de helft onder *Algemeen*.
+  - Het paneel *Projecten* is weg. Vertrouwen en de instellingen van een repo vind je in het project-overzicht.
+
 ## [0.34.0] - Klikbare bestanden en een rustigere indeling
 
 - **Klik op een bestand en lees het in Kestrel.** In *Terminal* opent ⌘-klik op een bestandsnaam, zoals `request.md` uit

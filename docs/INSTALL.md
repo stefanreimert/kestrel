@@ -131,7 +131,8 @@ Then add your first project: a name, and one or more git repositories from your 
 A few defaults worth knowing:
 
 - Agents run in Claude Code's **auto mode**. Questions and plans still come to you as cards.
-- A repository's **hooks and MCP servers** are only used after you trust that repository (Settings › Projects).
+- A repository's **hooks and MCP servers** are only used after you trust that repository (**Trust…** on the
+  repository's page, or when you add it).
 - At most **6 agents** run at once; more wait in a queue. Subagents don't count. Change this in Settings › Agents.
 - Near your plan's **5-hour limit**, Kestrel warns you at 80% and starts no new agents from 95%.
 - Kestrel speaks **English and Dutch**. It follows your Mac's language; change it in Settings › General.
@@ -193,7 +194,7 @@ newest backups.
 | --- | --- |
 | `De Xcode Command Line Tools ontbreken` or `swift is niet gevonden` | Run `xcode-select --install`, then the install script again. |
 | `Kestrel draait nog` | Quit Kestrel (⌘Q) and run the install script again. |
-| `claude is niet gevonden` | Run `brew install --cask claude-code`. If you installed Claude Code another way, choose it with **Connect and Test…** in Settings › General. |
+| `claude is niet gevonden` | Run `brew install --cask claude-code`. If you installed Claude Code another way, choose it with **Connect and Test…** in Settings › Updates. |
 | Agents don't start, or the checklist says you're not logged in | Run `claude` in Terminal and log in, then go back to Kestrel. |
 | Kestrel can't open pull requests | Run `gh auth login` and check with `gh auth status`. |
 | The update check says it can't fetch | Check your internet connection. The clone needs to reach GitHub: `git -C ~/Developer/kestrel fetch` shows the error. |
