@@ -132,7 +132,9 @@ A few defaults worth knowing:
 
 - Agents run in Claude Code's **auto mode**. Questions and plans still come to you as cards.
 - A repository's **hooks and MCP servers** are only used after you trust that repository (**Trust…** on the
-  repository's page, or when you add it).
+  repository's page, or when you add it). Your own connections are off there too until then.
+- Agents can use your **claude.ai connectors and MCP servers**. Sign in to them in Settings › Connections, or on the
+  card an agent shows when it needs one.
 - At most **6 agents** run at once; more wait in a queue. Subagents don't count. Change this in Settings › Agents.
 - Near your plan's **5-hour limit**, Kestrel warns you at 80% and starts no new agents from 95%.
 - Kestrel speaks **English and Dutch**. It follows your Mac's language; change it in Settings › General.

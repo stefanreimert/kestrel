@@ -4,6 +4,19 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Inloggen bij je koppelingen vanuit Kestrel.** Voor een connector van claude.ai of een MCP-server hoef je geen
+  terminal en geen `/mcp` meer te openen.
+  - *Instellingen › Koppelingen* toont wat Claude Code kent, wat werkt en waar je nog moet inloggen. *Inloggen* opent de
+    loginpagina in je browser. Claude Code bewaart de login; Kestrel ziet hem niet.
+  - Heeft een agent een koppeling nodig waarvoor je nog moet inloggen, dan staat er een kaart met *Inloggen* in zijn
+    gesprek en wacht hij op jou. Daarna gaat hij vanzelf verder. Met *Zonder verdergaan* werkt hij door zonder die
+    koppeling. Dit geldt ook voor uitbestede agents.
+  - Je logt één keer in. Agents die al draaien, maken meteen opnieuw verbinding.
+- **Kestrel zegt het als koppelingen uit staan.** In een repo die je niet vertrouwt, of waar bijvoorbeeld `CLAUDE.md` of
+  een hook veranderde sinds je hem vertrouwde, werken hooks en koppelingen niet. In dat laatste geval zag je daar in het
+  gesprek niets van. Nu staat er een balk boven, met de knop om de repo te bekijken en te vertrouwen. Vanaf je volgende
+  bericht werken ze dan, ook bij een agent die al draaide.
+
 ## [0.36.0] - Een model dat bij het werk past
 
 - **Een model dat bij het werk past.** Tot nu toe liep bijna alles op je standaardmodel, ook klein werk.
