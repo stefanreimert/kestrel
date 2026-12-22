@@ -39,10 +39,14 @@ public struct AgentHistory: Sendable, Equatable {
             events.append(Event(at: record.createdAt, text: record.text, tone: record.kind == .failed ? .failed : .plain))
         }
         for helper in helpers where helper.kind == .agent && helper.parentId == nil {
-            let name = helper.subject.isEmpty ? helper.name : helper.subject
+            let name = helper.label
             let model = ModelChoice.versionedName(cliModel: helper.model).map { " (\($0))" } ?? ""
-            let text = helper.isRunning ? localized("Hulpagent \(name)\(model) gestart")
-                : localized("Hulpagent \(name)\(model) klaar")
+            let text = switch helper.status {
+            case .running: localized("Hulpagent \(name)\(model) gestart")
+            case .done: localized("Hulpagent \(name)\(model) klaar")
+            case .failed: localized("Hulpagent \(name)\(model) mislukt")
+            case .stopped: localized("Hulpagent \(name)\(model) gestopt")
+            }
             events.append(Event(at: helper.endedAt ?? helper.startedAt, text: text, tone: .plain))
         }
         for request in requests where request.isOpen && request.agentId == nil {
@@ -56,7 +60,10 @@ public struct AgentHistory: Sendable, Equatable {
             }
             events.append(Event(at: request.createdAt, text: text, tone: .waiting))
         }
+        let isHalfway = handover == .delegated && session.cutShort != nil
         switch session.status {
+        case .review where isHalfway, .idle where isHalfway:
+            events.append(Event(at: session.lastActivityAt, text: localized("Onderbroken, nog niet af"), tone: .plain))
         case .failed:
             let line = session.lastError?.split(whereSeparator: \.isNewline).first.map(String.init)
             events.append(Event(at: session.lastActivityAt,

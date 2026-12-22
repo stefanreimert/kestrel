@@ -3917,6 +3917,22 @@
         }
       }
     },
+    "De agent is weer bezig. Starten breekt die beurt af." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent is busy again. Starting cuts that turn off."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De agent is weer bezig. Starten breekt die beurt af."
+          }
+        }
+      }
+    },
     "De agent stopte met een fout." : {
       "localizations" : {
         "en" : {
@@ -7011,12 +7027,18 @@
         }
       }
     },
-    "Kestrel zet er zelf branch, commits, niet-gecommitte bestanden, PR en open taken onder." : {
+    "Kestrel zet er zelf branch, commits, niet-gecommitte bestanden, PR, open taken en uitbestede agents onder." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kestrel adds the branch, commits, uncommitted files, PR and open tasks below it itself."
+            "value" : "Kestrel adds the branch, commits, uncommitted files, PR, open tasks and delegated agents below it."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel zet er zelf branch, commits, niet-gecommitte bestanden, PR, open taken en uitbestede agents onder."
           }
         }
       }
@@ -14819,22 +14841,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "checks every 10 minutes"
-          }
-        }
-      }
-    },
-    "klaar" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "done"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "klaar"
           }
         }
       }

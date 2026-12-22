@@ -58,6 +58,14 @@ import Testing
         #expect(calls.map(\.result) == ["3 geslaagd", "schoon"])
     }
 
+    /// It answered at once, without a step: then there is a report and nothing above it, which is not "no transcript".
+    @Test func onlyAReportIsNoMissingTranscript() {
+        let shown = conversation([user(text("Hoeveel?")), assistant(text("Drie."))], node(.done, report: "Drie."))
+        #expect(shown.report == "Drie." && shown.conversation.isEmpty)
+        #expect(shown.hasTranscript)
+        #expect(!conversation([], node(.done, report: "Drie.")).hasTranscript)
+    }
+
     @Test func readingFoldsAsInTheMainConversation() {
         let shown = conversation([
             user(text("Zoek het uit")),

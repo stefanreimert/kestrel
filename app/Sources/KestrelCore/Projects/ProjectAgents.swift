@@ -50,11 +50,16 @@ enum ProjectAgents {
         return ["now": .string(time(now)), "agents": .array(rows)]
     }
 
-    /// What the agent was asked, its task list, its last answer and its error.
+    /// What the agent was asked, and how far it is.
     private static func add(_ sessionId: Int64, to row: inout [String: JSONValue], sessions: SessionManager) {
+        addProgress(sessionId, to: &row, sessions: sessions)
+        if let task = sessions.firstPrompt(of: sessionId) { row["task"] = .string(clip(task, 800)) }
+    }
+
+    /// Its task list, its last answer and its error; a main agent's `agents` has these too.
+    static func addProgress(_ sessionId: Int64, to row: inout [String: JSONValue], sessions: SessionManager) {
         // Loads the conversation from the transcript if nobody looked at the agent yet.
         sessions.prepare(sessionId)
-        if let task = sessions.firstPrompt(of: sessionId) { row["task"] = .string(clip(task, 800)) }
         if let conversation = sessions.runtime(sessionId)?.conversation {
             let items = conversation.tasks.items
             if !items.isEmpty {

@@ -46,6 +46,11 @@ public enum MessageSender: Sendable, Equatable {
         Localization.string("Kestrel: schrijf een overdracht voor een nieuwe sessie.", language: language)
     }
 
+    /// Whether `text` is Kestrel's request for a handover, in any supported language.
+    static func isHandoffRequest(_ text: String) -> Bool {
+        Localization.supported.contains { text.hasPrefix(handoffRequestHeader(language: $0)) }
+    }
+
     /// The first line of the first message of a session that goes on from an earlier one (`Handoffs.firstMessage`).
     static func handoffHeader(language: String = Localization.language) -> String {
         Localization.string("Overdracht van de vorige sessie in deze worktree:", language: language)

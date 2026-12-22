@@ -349,7 +349,10 @@ private struct Builder {
     func state(worktree: Worktree, session: Session?) -> AgentState {
         let state = featureState(worktree: worktree, session: session)
         switch handovers.of(worktree) {
-        case .delegated: return state == .review ? .handedIn : state
+        case .delegated:
+            // Its last turn was cut short: there is work, but it is not done.
+            if session?.cutShort != nil, state == .review || state == .idle { return .stopped }
+            return state == .review ? .handedIn : state
         case .awaitingAgents: return state == .review || (state == .idle && session != nil) ? .awaitingAgents : state
         case .main: return state
         }
@@ -406,17 +409,7 @@ private struct Builder {
         var items: [WaitingItem] = []
         for record in snapshot.requests where record.isOpen {
             guard let id = record.id, let owner = node(session: record.sessionId) else { continue }
-            let request = record.request
-            let kind: WaitingItem.Kind = switch record.kind {
-            case .tool: .approval
-            case .question: .question
-            case .plan: .plan
-            }
-            let detail: String = switch record.kind {
-            case .tool: request.summary
-            case .question: request.questions.first?.question ?? request.wantsTo
-            case .plan: Self.firstLine(request.plan) ?? request.wantsTo
-            }
+            let (kind, detail) = WaitingItem.ask(record)
             items.append(item(kind, .request(id), owner, detail: detail, since: record.createdAt, sessionId: record.sessionId))
         }
         for session in snapshot.sessions where session.status != .done {
@@ -450,5 +443,17 @@ private struct Builder {
             .first { !$0.isEmpty }
         // Markdown headings and bullets say nothing on one line.
         return line.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "#*- ")) }
+    }
+}
+
+extension WaitingItem {
+    /// What a request asks of the user, in one line.
+    static func ask(_ record: PendingRequest) -> (kind: Kind, detail: String) {
+        let request = record.request
+        return switch record.kind {
+        case .tool: (.approval, request.summary)
+        case .question: (.question, request.questions.first?.question ?? request.wantsTo)
+        case .plan: (.plan, Builder.firstLine(request.plan) ?? request.wantsTo)
+        }
     }
 }

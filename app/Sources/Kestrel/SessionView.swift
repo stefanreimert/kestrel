@@ -570,19 +570,35 @@ private struct TheirAgents: View {
             Button {
                 open(entry.row)
             } label: {
-                HStack(spacing: 6) {
-                    if entry.level > 0 {
-                        Text(verbatim: "↳").foregroundStyle(.tertiary)
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 6) {
+                        if entry.level > 0 {
+                            Text(verbatim: "↳").foregroundStyle(.tertiary)
+                        }
+                        StateDot(state: entry.row.state)
+                        Text(entry.row.title).lineLimit(1).truncationMode(.tail)
+                        Spacer(minLength: 4)
+                        Text(entry.row.state.displayName.lowercased())
+                            .font(.caption)
+                            .foregroundStyle(entry.row.state == .waiting ? Color.signalOrange
+                                             : entry.row.state == .failed ? Color.signalRed : Color.secondary)
+                            .fixedSize()
                     }
-                    StateDot(state: entry.row.state)
-                    Text(entry.row.title).lineLimit(1).truncationMode(.tail)
-                    Spacer(minLength: 4)
-                    Text(entry.row.state.displayName.lowercased())
-                        .font(.caption)
-                        .foregroundStyle(entry.row.state == .waiting ? Color.signalOrange
-                                         : entry.row.state == .failed ? Color.signalRed : Color.secondary)
-                        .fixedSize()
+                    // On which model it works and what it does now, or waits for. How it ended is the word on the
+                    // right, and beside a long one ("wacht op samenvoegen") the card has no room for more.
+                    if entry.row.state == .running || entry.row.state == .waiting {
+                        HStack(spacing: 5) {
+                            if let choice = entry.row.model { ModelChip(model: choice) }
+                            Text(entry.row.line)
+                                .font(entry.row.state == .running ? .caption.monospaced() : .caption)
+                                .foregroundStyle(entry.row.state == .waiting ? Color.signalOrange : Color.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                        .padding(.leading, entry.level > 0 ? 28 : 14)
+                    }
                 }
+                .help([entry.row.model?.shortName, entry.row.line].compactMap { $0 }.joined(separator: " · "))
                 .padding(.leading, CGFloat(max(0, entry.level - 1)) * 12)
                 .font(.callout)
                 .contentShape(Rectangle())

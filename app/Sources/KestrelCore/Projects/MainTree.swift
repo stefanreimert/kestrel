@@ -101,7 +101,7 @@ public struct TreeRow: Identifiable, Sendable, Equatable {
     public var title: String {
         switch item {
         case .agent(let node): node.title
-        case .helper(let helper, _): helper.subject.isEmpty ? helper.title : helper.subject
+        case .helper(let helper, _): helper.label
         case .more(let count, _): count == 1 ? localized("en nog 1 eerdere hulpagent")
             : localized("en nog \(count) eerdere hulpagents")
         }
@@ -272,7 +272,7 @@ private struct TreeBuilder {
     /// A delegated agent has nothing more to do and nothing under it works or waits: its work can be merged.
     func isSettled(_ branch: Branch) -> Bool {
         switch branch.row.state {
-        case .handedIn, .idle, .stopped, .done, .merged: branch.row.below.busy + branch.row.below.waiting == 0
+        case .handedIn, .idle, .done, .merged: branch.row.below.busy + branch.row.below.waiting == 0
         default: false
         }
     }
@@ -306,7 +306,7 @@ private struct TreeBuilder {
         case .prOpen: return localized("PR open, wacht op jouw review")
         case .merged: return localized("gemerged")
         case .done: return localized("klaar")
-        case .stopped: return localized("gestopt")
+        case .stopped: return localized("onderbroken, nog niet af")
         default: return node.sessionId == nil ? localized("nog geen gesprek") : localized("wacht op je bericht")
         }
     }
@@ -343,7 +343,7 @@ private struct TreeBuilder {
             let row = TreeRow(item: .helper(helper, sessionId: sessionId), depth: depth, state: state,
                               hasChildren: !children.isEmpty, isOpen: true, below: below,
                               line: helperLine(helper, request: request),
-                              trailing: helper.isRunning ? .since(request?.createdAt ?? helper.startedAt) : .text(localized("klaar")),
+                              trailing: helper.isRunning ? .since(request?.createdAt ?? helper.startedAt) : .text(helper.ending),
                               canAnswer: request != nil,
                               id: MainTree.helperRowId(sessionId: sessionId, taskId: helper.id))
             let result = Branch(row: row)
@@ -374,8 +374,9 @@ private struct TreeBuilder {
         switch helper.status {
         case .running: return helper.activity ?? helper.role
         case .done: return helper.kind == .command ? localized("klaar") : localized("verslag teruggegeven")
-        case .failed: return localized("fout")
-        case .stopped: return localized("gestopt")
+        // The word itself is on the right already (`SubagentNode.ending`).
+        case .failed: return helper.report?.split(whereSeparator: \.isNewline).first.map(String.init) ?? localized("fout")
+        case .stopped: return localized("niet afgemaakt")
         }
     }
 
