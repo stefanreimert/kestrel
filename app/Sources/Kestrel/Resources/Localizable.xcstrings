@@ -6375,18 +6375,18 @@
         }
       }
     },
-    "Hulpagents op Haiku lezen veel voor weinig geld: %@ las %@ tokens voor %@." : {
+    "Hulpagents op Haiku lezen veel voor weinig geld: “%@” las %@ tokens voor %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Subagents on Haiku read a lot for little money: %1$@ read %2$@ tokens for %3$@."
+            "value" : "Subagents on Haiku read a lot for little money: “%1$@” read %2$@ tokens for %3$@."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hulpagents op Haiku lezen veel voor weinig geld: %@ las %@ tokens voor %@."
+            "value" : "Hulpagents op Haiku lezen veel voor weinig geld: “%@” las %@ tokens voor %@."
           }
         }
       }

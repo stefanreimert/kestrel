@@ -8,6 +8,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   of allang was gestopt met een fout. Nu staat er *start…* tot hij op zijn poort luistert; pas dan komen *draait* en
   *Openen in browser*. Stopt het startcommando, dan zegt het blok dat, met *Toon terminal*. Luistert er na een halve
   minuut nog niets, dan zegt het wat er mis kan zijn.
+- In Gebruik staat de taak van een zuinige hulpagent tussen aanhalingstekens, zodat de zin onder *Zwaarste agents* weer
+  goed leest.
 
 ## [0.33.0] - Agents beter te volgen
 

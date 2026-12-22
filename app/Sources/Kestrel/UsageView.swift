@@ -378,7 +378,7 @@ struct UsageView: View {
                     }
                 }
                 if let helper = report.thriftyHelper() {
-                    Text("Hulpagents op Haiku lezen veel voor weinig geld: \(helper.name) las \(Self.tokens(Double(helper.total.tokens))) tokens voor \(Money.format(helper.total.cost)).")
+                    Text("Hulpagents op Haiku lezen veel voor weinig geld: “\(helper.name)” las \(Self.tokens(Double(helper.total.tokens))) tokens voor \(Money.format(helper.total.cost)).")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
