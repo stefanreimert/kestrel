@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.33.0] - Agents beter te volgen
+
 - **Een onderbroken agent telt niet meer als klaar.** Onderbrak of stopte je een uitbestede agent, dan hoorde zijn
   hoofdagent dat de beurt klaar was, en kon hij half werk samenvoegen. Nu hoort hij dat het werk nog niet af is, en
   staat de agent in de boom op *Gestopt* met "onderbroken, nog niet af". Hij hoort het ook als een agent wordt
