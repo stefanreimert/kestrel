@@ -4,14 +4,6 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
-## [0.33.1] - Dev-server die nog opstart
-
-- **De dev-server zegt het als hij nog opstart.** Na *Starten* stond er meteen *draait*, ook als de server nog bezig was
-  of allang was gestopt met een fout. Nu staat er *start…* tot hij op zijn poort luistert; pas dan komen *draait* en
-  *Openen in browser*. Stopt het startcommando, dan zegt het blok dat, met *Toon terminal*. Luistert er na een halve
-  minuut nog niets, dan zegt het wat er mis kan zijn.
-- In Gebruik staat de taak van een zuinige hulpagent tussen aanhalingstekens, zodat de zin onder *Zwaarste agents* weer
-  goed leest.
 - **Rustigere boom.** Een hulpagent die klaar of gestopt is, staat als één lichte regel met ↳ onder zijn agent, zodat hij
   niet meer op een uitbestede agent lijkt. Een klik toont nog steeds zijn verslag. Mislukte hij, dan houdt hij zijn rode
   stip en de reden.
@@ -23,6 +15,15 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - **Duidelijkere namen.** Overal staat nu *hulpagent*, ook waar nog *subagent* stond. In het project-overzicht heet de knop
   naar een repo *Openen* in plaats van *Instellingen*. *Claude Code koppelen…* staat in het menu *Kestrel* en
   *Welkomstscherm tonen…* in het menu *Help*, niet meer onder *Sessie*.
+
+## [0.33.1] - Dev-server die nog opstart
+
+- **De dev-server zegt het als hij nog opstart.** Na *Starten* stond er meteen *draait*, ook als de server nog bezig was
+  of allang was gestopt met een fout. Nu staat er *start…* tot hij op zijn poort luistert; pas dan komen *draait* en
+  *Openen in browser*. Stopt het startcommando, dan zegt het blok dat, met *Toon terminal*. Luistert er na een halve
+  minuut nog niets, dan zegt het wat er mis kan zijn.
+- In Gebruik staat de taak van een zuinige hulpagent tussen aanhalingstekens, zodat de zin onder *Zwaarste agents* weer
+  goed leest.
 
 ## [0.33.0] - Agents beter te volgen
 
