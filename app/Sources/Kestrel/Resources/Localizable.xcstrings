@@ -2189,6 +2189,22 @@
         }
       }
     },
+    "Alleen het begin van dit lange bestand." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the start of this long file."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen het begin van dit lange bestand."
+          }
+        }
+      }
+    },
     "Alleen voor jouw eigen gebruik: deel Kestrel niet met anderen." : {
       "localizations" : {
         "en" : {
@@ -4459,6 +4475,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The same error more often than this, without the code changing: pause."
+          }
+        }
+      }
+    },
+    "Dit bestand is geen tekst." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is not text."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit bestand is geen tekst."
           }
         }
       }
@@ -15998,22 +16030,6 @@
     },
     "•" : {
       "shouldTranslate" : false
-    },
-    "… (afgekapt)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "… (truncated)"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "… (afgekapt)"
-          }
-        }
-      }
     },
     "… nog %lld regels" : {
       "localizations" : {

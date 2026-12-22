@@ -29,7 +29,7 @@ final class TerminalTab: Identifiable {
     /// How far the dev server is; only looked after in a dev-server tab.
     private(set) var devServer = DevServerWatch(startedAt: Date())
 
-    @ObservationIgnored let view: LocalProcessTerminalView
+    @ObservationIgnored let view: WorktreeTerminalView
     @ObservationIgnored private var delegate: Delegate?
 
     init(
@@ -45,6 +45,10 @@ final class TerminalTab: Identifiable {
         let delegate = Delegate(tab: self)
         self.delegate = delegate
         view.processDelegate = delegate
+        view.finder = { [weak view] in
+            // The shell's folder now, after any `cd`; then the worktree.
+            FileFinder(folders: [view?.process.flatMap { ProcessFolder.current(of: $0.shellPid) }, directory].compactMap { $0 })
+        }
         start(directory: directory, environment: environment)
         if kind == .devServer { watchDevServer() }
     }
@@ -225,8 +229,18 @@ final class TerminalStore {
     }
 }
 
-/// A terminal view in the system's text colors, light or dark with the app.
+/// A terminal view in the system's text colors, light or dark with the app. ⌘-click on the name of a file shows it in
+/// Kestrel (Besluiten, *Klikbare bestanden*).
 final class WorktreeTerminalView: LocalProcessTerminalView {
+    /// Where a name in the output is looked up.
+    var finder: () -> FileFinder = { FileFinder(folders: []) }
+    var openFile: (FileLink) -> Void = { _ in }
+
+    private var pressedCell: Int?
+    /// The file under a ⌘-click, while SwiftTerm handles that click.
+    private var clickedFile: FileLink?
+    private var linkWasHandled = false
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
@@ -241,6 +255,74 @@ final class WorktreeTerminalView: LocalProcessTerminalView {
         super.viewDidChangeEffectiveAppearance()
         applyColors()
     }
+
+    // MARK: Files
+
+    override func mouseDown(with event: NSEvent) {
+        pressedCell = characterIndex(for: event.locationInWindow)
+        super.mouseDown(with: event)
+    }
+
+    /// SwiftTerm only sees a link in a path with a "/". A name such as "request.md" is looked up here.
+    override func mouseUp(with event: NSEvent) {
+        let isClick = event.modifierFlags.contains(.command) && event.clickCount == 1
+            && pressedCell == characterIndex(for: event.locationInWindow)
+        clickedFile = isClick ? file(at: event.locationInWindow) : nil
+        linkWasHandled = false
+        super.mouseUp(with: event)
+        if let clickedFile, !linkWasHandled { openFile(clickedFile) }
+        clickedFile = nil
+        pressedCell = nil
+    }
+
+    private func file(at location: NSPoint) -> FileLink? {
+        let size = terminalDimensions
+        let index = characterIndex(for: location)
+        // Right of the last column the index is that of the next row.
+        guard size.cols > 0, index >= 0, convert(location, from: nil).x < getOptimalFrameSize().width else { return nil }
+        let rows = TerminalRows(terminalStateSnapshot().visibleRows.map {
+            TerminalRows.Row(text: $0.text, isWrapped: $0.isWrapped, cellWidths: $0.cellWidths)
+        })
+        guard let line = rows.line(row: index / size.cols, column: index % size.cols) else { return nil }
+        return finder().match(in: line.text, at: line.index)?.link
+    }
+
+    /// A file shows in Kestrel, a folder in the Finder and the rest opens as SwiftTerm does, after its checks. A path to
+    /// nothing does nothing.
+    override func requestOpenLink(source: TerminalView, request: TerminalLinkRequest) {
+        linkWasHandled = true
+        switch target(of: request.link, isExplicit: request.isExplicit) {
+        case .file(let file): openFile(file)
+        case .folder(let path): request.openDefault(path)
+        case .other: request.openDefault()
+        case nil: break
+        }
+    }
+
+    override func pointerShowsHand(overLink link: String, isExplicit: Bool) -> Bool {
+        switch target(of: link, isExplicit: isExplicit) {
+        case .file, .folder: true
+        case .other: super.pointerShowsHand(overLink: link, isExplicit: isExplicit)
+        case nil: false
+        }
+    }
+
+    private enum Target {
+        case file(FileLink), folder(String), other
+    }
+
+    private func target(of link: String, isExplicit: Bool) -> Target? {
+        // The program chose where an OSC 8 link goes, whatever its text says.
+        if isExplicit { return finder().file(link).flatMap { link.hasPrefix("file:") ? .file($0) : nil } ?? .other }
+        // The name under the pointer goes first: SwiftTerm's link can run on into the next word.
+        if let clickedFile { return .file(clickedFile) }
+        let finder = finder()
+        if let file = finder.file(link) { return .file(file) }
+        if let folder = finder.folder(link) { return .folder(folder) }
+        return link.contains(/^[A-Za-z][A-Za-z0-9+.\-]*:/) ? .other : nil
+    }
+
+    // MARK: Colors
 
     /// Dark in light and dark mode alike (spec, Besluiten *Kleuren en icoon*).
     private func applyColors() {

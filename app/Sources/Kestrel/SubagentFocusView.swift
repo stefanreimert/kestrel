@@ -188,6 +188,7 @@ struct SubagentFocusView: View {
                 .frame(maxWidth: 900, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .opensFiles(in: worktreePath, turnActive: node.isRunning)
             .background(Color(nsColor: .textBackgroundColor))
             .onChange(of: shown) { old, _ in
                 if old == nil || end.isVisible { scroll(proxy, animated: old != nil) }
@@ -406,7 +407,7 @@ private struct BriefBlock: View {
                         .foregroundStyle(Color.accentColor)
                 }
             }
-            Text(expanded || !isLong ? text : preview)
+            FileLinkedText(text: expanded || !isLong ? text : preview, prose: true)
                 .lineLimit(expanded || !isLong ? nil : Self.previewLines)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)

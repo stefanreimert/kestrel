@@ -4,6 +4,12 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Klik op een bestand en lees het in Kestrel.** In *Terminal* opent ⌘-klik op een bestandsnaam, zoals `request.md` uit
+  een `ls` of `src/a.ts:120` uit een foutmelding, het bestand in een leesvenster. Kestrel zoekt in de map waar je shell
+  staat en daarna in de worktree. In *Claude* zijn namen van bestanden die er echt zijn blauw; daar is een gewone klik
+  genoeg. Markdown staat er opgemaakt, met een regelnummer springt het venster naar die regel, en *Openen in editor*
+  opent het bestand in je editor. Weblinks gaan zoals altijd naar je browser.
+- Een script opent met *Openen in editor* altijd als tekst. Zonder gekozen editor kon macOS het uitvoeren.
 - **Rustigere boom.** Een hulpagent die klaar of gestopt is, staat als één lichte regel met ↳ onder zijn agent, zodat hij
   niet meer op een uitbestede agent lijkt. Een klik toont nog steeds zijn verslag. Mislukte hij, dan houdt hij zijn rode
   stip en de reden.
