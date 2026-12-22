@@ -4,6 +4,12 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **De knoppen van een agent staan op een vaste plek.** De kop met de knoppen en de tabs loopt nu over de volle breedte.
+  Eerst versprongen de knoppen als je van *Claude* naar *Wijzigingen* of *Terminal* ging.
+- **Eén knop *Commit en PR…*.** Hij staat in de kop en is op elke tab dezelfde; de tweede knop op *Wijzigingen* is weg.
+  Ook met een open PR staat hij er, voor nieuwe commits. Bij een uitbestede agent staat hij er niet meer, want die maakt
+  geen eigen PR. Het blad sluit je met *Annuleren*.
+
 ## [0.32.7] - Strenger met veilige commando's
 
 - **Strenger met veilige commando's.** Vraagt Claude Code toestemming voor een veilig commando, zoals `ls` of
