@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.35.0] - Minder instellingen
+
 - **Minder instellingen, met betere uitleg.** Instellingen toont alleen nog wat echt iets uitmaakt:
   - *Wakker worden* is weg. Toezicht kijkt altijd mee zonder tokens te gebruiken en legt alleen iets uit bij een signaal, je
     eigen vraag of het dagelijks overzicht. Stond het op *Elke 10 minuten*, dan kost Toezicht nu minder.
