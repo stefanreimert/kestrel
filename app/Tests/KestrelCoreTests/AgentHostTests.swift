@@ -58,6 +58,9 @@ import Testing
         #expect(mainLaunch.systemPrompt.contains(AgentHost.tasksLine))
         // Wide searches and routine work go to a helper agent on a lighter model.
         #expect(mainLaunch.systemPrompt.contains(AgentHost.helpersLine))
+        // It reads what each model is for, and which one a delegated agent gets by itself.
+        #expect(mainLaunch.systemPrompt.contains(ModelAdvice.guide))
+        #expect(mainLaunch.systemPrompt.contains("zonder model krijgt de agent Sonnet"))
         // A question for the user goes through the tool, so it comes as a card.
         #expect(mainLaunch.systemPrompt.contains(AgentHost.askLine))
 
@@ -80,7 +83,7 @@ import Testing
         let childRole = try #require(s.host.launch(for: childSession, worktree: child, repo: s.repo)).systemPrompt
         #expect(!childRole.contains(AgentHost.questionsLine) && !childRole.contains(AgentHost.tasksLine))
         // Its task is already bounded, on a model chosen for it: no line about handing work on.
-        #expect(!childRole.contains(AgentHost.helpersLine))
+        #expect(!childRole.contains(AgentHost.helpersLine) && !childRole.contains(ModelAdvice.guide))
         #expect(childRole.contains(AgentHost.askLine))
         #expect(s.h.sentLines.filter { $0.contains(#""subtype":"initialize""#) }.count == 1)
 
@@ -131,6 +134,35 @@ import Testing
         #expect(twice.isError && twice.text.contains("al een agent Tests"))
         let badModel = await call(s, "delegate", ["name": "docs", "prompt": "Docs", "model": "gpt"])
         #expect(badModel.isError)
+        await s.h.manager.shutdown()
+    }
+
+    @Test func aMainAgentLetsAStuckAgentGoOnWithAHeavierModel() async throws {
+        let s = try await setup()
+        _ = await call(s, "delegate", ["name": "tests", "prompt": "Schrijf de tests", "model": "haiku"])
+        let child = try #require(s.host.child(named: "tests", of: s.main))
+        let id = try #require(s.h.manager.sessions(worktreeId: child.id!).first?.id)
+        try await s.h.wait("delegated agent ran") { s.h.status(id) == .idle }
+
+        // A model that does not exist: nothing is sent.
+        let bad = await call(s, "send_to_agent", ["name": "tests", "message": "Nog eens", "model": "gpt"])
+        #expect(bad.isError && bad.text.contains("Onbekend model gpt"))
+        #expect(!s.h.sentLines.contains { $0.contains("Nog eens") } && s.h.manager.session(id)?.model == .haiku)
+
+        let sent = await call(s, "send_to_agent", ["name": "tests", "message": "Begin bij de afronding", "model": "opus", "effort": "high"])
+        #expect(!sent.isError && sent.text == "Verstuurd naar tests. Hij gaat verder op Opus.")
+        #expect(s.h.manager.session(id)?.model == .opus && s.h.manager.session(id)?.effort == .high)
+        #expect(notices(s, id).contains("Je hoofdagent laat deze agent verdergaan op Opus."))
+        // The switch reaches the CLI before the message, so the answer already comes from that model.
+        try await s.h.wait("message sent") { s.h.sentLines.contains { $0.contains("Begin bij de afronding") } }
+        let lines = s.h.sentLines
+        let model = try #require(lines.firstIndex { $0.contains(#""subtype":"set_model""#) && $0.contains("opus") })
+        #expect(model < (try #require(lines.firstIndex { $0.contains("Begin bij de afronding") })))
+
+        // The same model again, or none: only the message, without another notice.
+        let again = await call(s, "send_to_agent", ["name": "tests", "message": "En nu?", "model": "opus"])
+        #expect(again.text == "Verstuurd naar tests.")
+        #expect(notices(s, id).filter { $0.contains("verdergaan op") }.count == 1)
         await s.h.manager.shutdown()
     }
 

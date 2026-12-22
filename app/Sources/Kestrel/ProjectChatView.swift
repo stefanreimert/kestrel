@@ -359,6 +359,8 @@ private struct OpenProposal: View {
         _prompt = State(initialValue: proposal.prompt)
         _repoId = State(initialValue: proposal.repoId)
         _base = State(initialValue: proposal.base)
+        _agentModel = State(initialValue: proposal.model)
+        _effort = State(initialValue: proposal.effort)
     }
 
     private var repos: [Repo] { model.repos(projectId: projectId) }
@@ -404,6 +406,12 @@ private struct OpenProposal: View {
                     Text(branch).font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
                 }
                 .controlSize(.small)
+                if let advised = proposal.model, let reason = proposal.modelReason {
+                    Text("Claude stelt \(advised.shortName) voor: \(reason)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text("Kestrel maakt de worktree, branch en poort, draait het setup-script en start een hoofdagent met deze opdracht. Het gesprek hier gaat niet mee, alleen de opdracht.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -483,6 +491,8 @@ private struct OpenProposal: View {
         edited.prompt = trimmedPrompt
         edited.repoId = repo?.id
         edited.base = base
+        edited.model = chosenModel
+        edited.effort = effort
         Task { await model.startProposal(edited, projectId: projectId, model: chosenModel, effort: effort) }
     }
 }

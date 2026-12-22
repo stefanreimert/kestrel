@@ -25,6 +25,12 @@ public struct AgentProposal: Codable, Hashable, Sendable, Identifiable, Fetchabl
     public var repoId: Int64?
     /// What the branch starts from, e.g. `origin/feat/x`; nil = the repo's default start point.
     public var base: String?
+    /// The model Claude advises for this work; nil = the standard one for new agents. Once started: what it started on.
+    public var model: ModelChoice?
+    /// Nil = the default of Claude Code.
+    public var effort: EffortLevel?
+    /// Why this model, in one sentence, for the card.
+    public var modelReason: String?
     public var state: ProposalState
     /// The agent that started with it.
     public var worktreeId: Int64?
@@ -36,7 +42,8 @@ public struct AgentProposal: Codable, Hashable, Sendable, Identifiable, Fetchabl
     public var id: String { toolUseId }
 
     public init(toolUseId: String, sessionId: Int64, name: String, prompt: String, repoId: Int64? = nil,
-                base: String? = nil, state: ProposalState = .open, worktreeId: Int64? = nil, createdAt: Date = Date(),
+                base: String? = nil, model: ModelChoice? = nil, effort: EffortLevel? = nil, modelReason: String? = nil,
+                state: ProposalState = .open, worktreeId: Int64? = nil, createdAt: Date = Date(),
                 decidedAt: Date? = nil) {
         self.toolUseId = toolUseId
         self.sessionId = sessionId
@@ -44,6 +51,9 @@ public struct AgentProposal: Codable, Hashable, Sendable, Identifiable, Fetchabl
         self.prompt = prompt
         self.repoId = repoId
         self.base = base
+        self.model = model
+        self.effort = effort
+        self.modelReason = modelReason
         self.state = state
         self.worktreeId = worktreeId
         self.createdAt = createdAt

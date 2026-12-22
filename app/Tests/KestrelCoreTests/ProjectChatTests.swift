@@ -136,6 +136,8 @@ import Testing
         #expect(!inDemo.isError && inDemo.text.contains("Starten"), "\(inDemo.text)")
         let saved = try #require(s.chat.proposal(toolUseId: "toolu_ok"))
         #expect(saved.repoId == s.repo.id && saved.base == "origin/main" && saved.state == .open)
+        // Without a model of its own the card shows the standard one.
+        #expect(saved.model == nil && saved.effort == nil && saved.modelReason == nil)
         let inExtra = await propose(["name": "Docs", "prompt": "Schrijf docs", "repo": "extra"], toolUseId: "toolu_extra")
         #expect(!inExtra.isError)
         #expect(s.chat.proposal(toolUseId: "toolu_extra")?.repoId == s.other.id)
@@ -145,6 +147,43 @@ import Testing
                                                                                               toolUseId: "toolu_d"),
                                                          sessionId: chat.id!))
         #expect(delegate.isError)
+        await s.h.manager.shutdown()
+    }
+
+    @Test func aProposalNamesTheModelThatFitsTheWork() async throws {
+        let s = try await setup()
+        let checkout = try await s.host.worktrees.checkout(for: s.repo)
+        let chat = try s.h.manager.startSession(worktreeId: checkout.id!, prompt: "Vraag", model: .haiku, held: true,
+                                                projectId: s.projectId)
+        func propose(_ arguments: [String: JSONValue], _ toolUseId: String) async -> (text: String, isError: Bool) {
+            let all = arguments.merging(["name": "Docs", "prompt": "Schrijf docs"]) { given, _ in given }
+            return resultText(await s.chat.handleMCP(message: toolsCall("propose_agent", .object(all), toolUseId: toolUseId),
+                                                     sessionId: chat.id!))
+        }
+
+        let result = await propose(["model": "Sonnet", "effort": "low", "model_reason": " Afgebakend, met een voorbeeld. "], "t1")
+        #expect(!result.isError, "\(result.text)")
+        let saved = try #require(s.chat.proposal(toolUseId: "t1"))
+        #expect(saved.model == .sonnet && saved.effort == .low && saved.modelReason == "Afgebakend, met een voorbeeld.")
+        // Put aside and opened again it still has its advice.
+        s.chat.dismiss(toolUseId: "t1")
+        s.chat.reopen(toolUseId: "t1")
+        #expect(s.chat.proposal(toolUseId: "t1") == saved)
+
+        // A model or effort that does not exist comes back to Claude, without a card; empty counts as none.
+        let badModel = await propose(["model": "gpt", "model_reason": "x"], "t2")
+        #expect(badModel.isError && badModel.text.contains("Onbekend model gpt"))
+        let badEffort = await propose(["model": "opus", "effort": "enorm"], "t2")
+        #expect(badEffort.isError && badEffort.text.contains("Onbekende effort enorm"))
+        #expect(s.chat.proposal(toolUseId: "t2") == nil)
+        #expect(!(await propose(["model": "", "model_reason": "Zomaar."], "t3")).isError)
+        let without = try #require(s.chat.proposal(toolUseId: "t3"))
+        #expect(without.model == nil && without.modelReason == nil)
+
+        // The role says to name one, and what each model is for.
+        let role = ProjectChat.role(project: "Demo", repo: s.repo, others: [])
+        #expect(role.contains(ProjectChat.modelLine) && role.contains(ModelAdvice.guide))
+        for choice in ModelChoice.allCases { #expect(ModelAdvice.guide.contains("- \(choice.rawValue): ")) }
         await s.h.manager.shutdown()
     }
 
@@ -308,6 +347,34 @@ import Testing
 }
 
 @Suite struct ProjectChatMigrationTests {
+    /// `v19` adds the advised model; a proposal from before it has none, so its card shows the standard model.
+    @Test func aProposalFromBeforeTheModelAdviceStaysReadable() throws {
+        let dir = try TempDir()
+        let paths = AppPaths(supportDirectory: dir.url)
+        let queue = try DatabaseQueue(path: paths.databaseFile.path)
+        try AppDatabase.migrator.migrate(queue, upTo: "v18")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO repo (id, name, path, defaultBranch, worktreeRoot, portRangeStart, portRangeEnd, createdAt)
+                VALUES (1, 'r', '/tmp/r', 'main', '/tmp/w', 3001, 3010, '2026-12-01 08:00:00');
+                INSERT INTO worktree (id, repoId, path, branch, baseBranch, createdAt, status, setupState, setupLog)
+                VALUES (1, 1, '/tmp/r', 'main', 'origin/main', '2026-12-01 08:00:00', 'checkout', 'skipped', '');
+                INSERT INTO session (id, worktreeId, claudeSessionId, title, model, permissionMode, status, startedAt,
+                                     lastActivityAt, cliStarted, resumeTurn)
+                VALUES (1, 1, 'abc', 'Vraag', 'opus', 'default', 'idle', '2026-12-01 08:00:00', '2026-12-01 08:00:00', 1, 0);
+                INSERT INTO agentProposal (toolUseId, sessionId, name, prompt, state, createdAt)
+                VALUES ('t1', 1, 'Docs', 'Schrijf docs', 'open', '2026-12-01 08:00:00');
+                """)
+        }
+        try queue.close()
+
+        let db = try AppDatabase.open(paths: paths)
+        #expect(db.backupFile?.lastPathComponent.hasSuffix("-v18.sqlite") == true)
+        let proposal = try #require(try db.proposal(toolUseId: "t1"))
+        #expect(proposal.name == "Docs" && proposal.state == .open)
+        #expect(proposal.model == nil && proposal.effort == nil && proposal.modelReason == nil)
+    }
+
     /// `v13` adds the project chat to a database of `v12`; sessions there stay agents.
     @Test func aV12DatabaseGetsTheProjectChat() throws {
         let dir = try TempDir()

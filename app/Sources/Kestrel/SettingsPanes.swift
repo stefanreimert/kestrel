@@ -220,13 +220,13 @@ struct AgentSettings: View {
                     ForEach(ModelChoice.allCases) { Text($0.shortName).tag($0) }
                 } label: {
                     Text("Nieuwe agents")
-                    Text("Voor een agent die je start met de + achter een project. In de chat kies je per agent het model en de effort.")
+                    Text("Voor een agent die je start met de + achter een project. In de chat kies je per agent het model en de effort. De projectchat stelt zelf een model voor.")
                 }
                 Picker(selection: preferenceBinding(model, \.delegateModel)) {
                     ForEach(ModelChoice.allCases) { Text($0.shortName).tag($0) }
                 } label: {
                     Text("Uitbestede agents")
-                    Text("Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch. Zelf besteden ze niet verder uit.")
+                    Text("Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch, als hij zelf geen model kiest. Ze besteden niet verder uit.")
                 }
             } header: {
                 Text("Standaardmodel")

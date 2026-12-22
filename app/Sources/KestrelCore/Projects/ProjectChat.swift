@@ -133,8 +133,13 @@ public final class ProjectChat {
                         """))],
                     "repo": ["type": "string", "description": .string(localized("De naam van de repo waarin de agent werkt; alleen nodig als het project meer repo's heeft"))],
                     "base": ["type": "string", "description": .string(localized("Optioneel: waar de branch vanaf begint, bijv. origin/feat/x; anders de standaard (origin/main)"))],
+                    "model": ["type": "string", "enum": ModelAdvice.modelValues,
+                              "description": .string(localized("Het model dat bij deze opdracht past; de gebruiker kan op de kaart een ander kiezen"))],
+                    "model_reason": ["type": "string", "description": .string(localized("Waarom dit model, in één korte zin voor de gebruiker"))],
+                    "effort": ["type": "string", "enum": ModelAdvice.effortValues,
+                               "description": .string(localized("Optioneel; anders de standaard van Claude Code"))],
                 ],
-                "required": ["name", "prompt"],
+                "required": ["name", "prompt", "model", "model_reason"],
               ]),
         .init(name: agentsTool, description: localized("""
             De agents van dit project en hoe ze ervoor staan: per agent de status zoals Kestrel hem toont, sinds \
@@ -189,8 +194,18 @@ public final class ProjectChat {
             }
             base = wanted
         }
+        let advice: ModelAdvice
+        do {
+            advice = try ModelAdvice(arguments)
+        } catch {
+            return .error(error.localizedDescription)
+        }
+        // Without a model the card shows the standard one, and a reason would be about nothing.
+        let reason = (arguments["model_reason"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let proposal = AgentProposal(toolUseId: toolUseId, sessionId: sessionId, name: name, prompt: prompt,
-                                     repoId: repos.count > 1 ? repo.id : nil, base: base)
+                                     repoId: repos.count > 1 ? repo.id : nil, base: base, model: advice.model,
+                                     effort: advice.effort,
+                                     modelReason: advice.model == nil || reason.isEmpty ? nil : reason)
         do {
             try database.save(proposal)
         } catch {
@@ -199,7 +214,7 @@ public final class ProjectChat {
         onChange?()
         return MCPToolServer.ToolResult(localized("""
             Het voorstel staat als kaart in de chat. De agent start pas als de gebruiker daar op Starten klikt; de \
-            gebruiker kan naam, opdracht en basis nog aanpassen. Herhaal de opdracht niet in je antwoord.
+            gebruiker kan naam, opdracht, basis en model nog aanpassen. Herhaal de opdracht niet in je antwoord.
             """))
     }
 
@@ -270,7 +285,15 @@ public final class ProjectChat {
             die geeft de stand zoals Kestrel hem nu kent. De code van een agent lees je in zijn map (Read, Grep, Glob); \
             git-commando's in die mappen weigert Kestrel, de git-stand staat al in agents. Je stuurt agents geen \
             berichten en start of stopt ze niet; zeg de gebruiker wat hij in Kestrel kan doen.
-            """) + "\n" + AgentHost.questionsLine + more
+            """) + "\n" + modelLine + "\n" + ModelAdvice.guide + "\n" + AgentHost.questionsLine + more
+    }
+
+    /// The proposal names a model, so an assignment that is small does not run on the heaviest one by itself.
+    static var modelLine: String {
+        localized("""
+            Noem in elk voorstel ook het model dat bij de opdracht past, met in model_reason één korte zin waarom. De \
+            gebruiker ziet je keuze op de kaart en kan een ander model kiezen.
+            """)
     }
 }
 

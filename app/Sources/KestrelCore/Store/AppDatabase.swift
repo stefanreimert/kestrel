@@ -153,6 +153,14 @@ public final class AppDatabase: Sendable {
                 t.add(column: "cutShort", .text)
             }
         }
+        // The model and effort the project chat advises for an agent, and why (Besluiten, *Modelkeuze per opdracht*).
+        migrator.registerMigration("v19") { db in
+            try db.alter(table: "agentProposal") { t in
+                t.add(column: "model", .text)
+                t.add(column: "effort", .text)
+                t.add(column: "modelReason", .text)
+            }
+        }
         return migrator
     }
 }
