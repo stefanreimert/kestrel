@@ -142,7 +142,12 @@ struct SessionView: View {
     // MARK: Banners
 
     @ViewBuilder private var banners: some View {
-        if let repo { UntrustedRepoBar(repo: repo).padding(.bottom, 6) }
+        if let repo {
+            UntrustedRepoBar(repo: repo, worktree: liveWorktree)
+                .padding(.bottom, 6)
+                // An agent can change what the repo brings along during its turn.
+                .task(id: session.status) { if let liveWorktree { model.updateTrust(of: liveWorktree) } }
+        }
         switch session.status {
         case .queued:
             queueBanner.padding(.bottom, 6)

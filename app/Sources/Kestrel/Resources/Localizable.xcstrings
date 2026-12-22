@@ -249,12 +249,12 @@
         }
       }
     },
-    "%@ is nog niet vertrouwd. Agents werken gewoon, maar zonder de hooks en MCP-servers van deze repo." : {
+    "%@ is nog niet vertrouwd. Agents werken gewoon, maar zonder hooks en zonder koppelingen (connectors en MCP-servers)." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ is not trusted yet. Agents work as usual, but without the hooks and MCP servers of this repo."
+            "value" : "%@ is not trusted yet. Agents work as usual, but without hooks and without connections (connectors and MCP servers)."
           }
         }
       }
@@ -13231,6 +13231,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wacht tot het setup-script klaar is."
+          }
+        }
+      }
+    },
+    "Wat %@ meebrengt is hier anders dan toen je hem vertrouwde. Daarom werken de hooks en koppelingen (connectors en MCP-servers) hier niet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What %@ brings along is different here from when you trusted it. That is why hooks and connections (connectors and MCP servers) do not work here."
           }
         }
       }

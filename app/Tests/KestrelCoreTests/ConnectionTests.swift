@@ -205,6 +205,7 @@ import Testing
         let reconnect = try #require(h.sentLines.firstIndex { $0.contains("mcp_reconnect") && $0.contains(connector) })
         let message = try #require(h.sentLines.lastIndex { $0.contains("De gebruiker is ingelogd bij Example 2") })
         #expect(reconnect < message)
+        #expect(h.manager.connectionServers(of: id)?.trusted == true)
         let last = h.manager.runtime(id)?.conversation.items.compactMap { item -> MessageSender? in
             if case .user(let text, _) = item.kind { return MessageSender.split(text).sender }
             return nil
@@ -303,12 +304,32 @@ import Testing
         let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
         try await h.wait("first turn") { h.status(id) == .idle }
         let result = await connect(host, "Example 2", id)
-        #expect(result.isError && result.text.contains("niet vertrouwt"))
+        #expect(result.isError && result.text.contains("knop boven dit gesprek"))
         #expect(h.manager.session(id)?.loginRequest == nil)
         // Nor does a login start in its folder, where its servers and hooks would load.
         #expect(h.manager.trustedFolder(of: id) == nil)
         try trust(h)
         #expect(h.manager.trustedFolder(of: id) == h.worktrees[0].url)
+        await h.manager.shutdown()
+    }
+
+    /// Whether a process has the connections is settled when it starts.
+    @Test func afterTrustingARepoTheNextMessageHasTheConnections() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
+        try await h.wait("first turn") { h.status(id) == .idle }
+        #expect(h.launches[0].contains("--strict-mcp-config"))
+        h.manager.trustChanged(repoId: h.worktrees[0].repoId)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(h.manager.runtime(id)?.hasProcess == true, "nothing changed yet")
+
+        try trust(h)
+        h.manager.trustChanged(repoId: h.worktrees[0].repoId)
+        try await h.wait("process stopped") { h.manager.runtime(id)?.hasProcess == false }
+        #expect(h.status(id) == .idle)
+        h.manager.send("En nu?", to: id)
+        try await h.wait("second turn") { h.launches.count == 2 && h.status(id) == .idle }
+        #expect(!h.launches[1].contains("--strict-mcp-config") && h.launches[1].contains("--resume"))
         await h.manager.shutdown()
     }
 

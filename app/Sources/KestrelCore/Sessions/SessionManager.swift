@@ -78,6 +78,9 @@ public final class SessionRuntime {
     @ObservationIgnored var capabilities: Set<String> = []
     /// Its repo was trusted when the process started; without that the CLI has no connections.
     @ObservationIgnored var trusted = false
+    /// The user trusted its repo or withdrew that since: the process stops after the turn, and the next message starts
+    /// one that knows.
+    @ObservationIgnored var trustChanged = false
     /// The connections the CLI named at its last `init`, as they were then.
     @ObservationIgnored var servers: [MCPServerStatus] = []
     /// The skills and slash commands the CLI named at its last `init`; empty before the process started.
@@ -228,7 +231,7 @@ public final class SessionManager {
     /// Messages at the CLI that Kestrel asked back, by their `uuid`.
     @ObservationIgnored private var withdrawals: [String: Withdrawal] = [:]
     /// `mcp_reconnect` requests that wait for their answer.
-    @ObservationIgnored private var reconnects: [String: CheckedContinuation<Void, Never>] = [:]
+    @ObservationIgnored private var reconnects: [String: (_ isConnected: Bool) -> Void] = [:]
 
     private enum Withdrawal {
         /// *Intrekken*: the message goes back to the input field.
@@ -814,27 +817,46 @@ public final class SessionManager {
         return worktree.url
     }
 
+    /// The user trusted a repo or withdrew that: whether a process has the connections and hooks is settled when it
+    /// starts, so those that differ now start anew at their next message.
+    public func trustChanged(repoId: Int64) {
+        guard let repo = try? database.repo(id: repoId) else { return }
+        for runtime in runtimes.values where runtime.process != nil {
+            guard let session = session(runtime.sessionId), let worktree = try? database.worktree(id: session.worktreeId),
+                  worktree.repoId == repoId,
+                  runtime.trusted != (scanner.trustState(of: repo, at: worktree.url) == .trusted) else { continue }
+            runtime.trustChanged = true
+            if !runtime.isWorking { scheduleIdleStop(runtime) }
+        }
+    }
+
     /// Waits for the CLI's answer, so the next message finds the tools.
     private func reconnect(_ runtime: SessionRuntime, to connection: String) async {
         guard let process = runtime.process else { return }
         let id = Self.reconnectPrefix + UUID().uuidString.prefix(8)
         await withCheckedContinuation { continuation in
-            reconnects[id] = continuation
+            reconnects[id] = { isConnected in
+                // The CLI names its connections again only at the next turn; `connect` may ask before that.
+                if isConnected, let index = runtime.servers.firstIndex(where: { $0.name == connection }) {
+                    runtime.servers[index].status = "connected"
+                }
+                continuation.resume()
+            }
             do {
                 try process.write(StdinMessage.reconnect(id, server: connection))
             } catch {
-                reconnected(id)
+                reconnected(id, isConnected: false)
                 return
             }
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(20))
-                self?.reconnected(id)
+                self?.reconnected(id, isConnected: false)
             }
         }
     }
 
-    private func reconnected(_ requestId: String) {
-        reconnects.removeValue(forKey: requestId)?.resume()
+    private func reconnected(_ requestId: String, isConnected: Bool) {
+        reconnects.removeValue(forKey: requestId)?(isConnected)
     }
 
     // MARK: Pause (Besluiten, *Pauzeren*)
@@ -1343,6 +1365,7 @@ public final class SessionManager {
         runtime.stderrTail = []
         runtime.hosted = hosted != nil
         runtime.trusted = trusted
+        runtime.trustChanged = false
         runtime.servers = []
         runtime.log.add(.system, [
             localized("proces gestart"), session.cliStarted ? localized("hervat") : localized("nieuw"), session.model.rawValue,
@@ -1460,8 +1483,8 @@ public final class SessionManager {
                 }
                 return
             }
-            if case .controlResponse(let requestId?, _, _) = event, requestId.hasPrefix(Self.reconnectPrefix) {
-                reconnected(requestId)
+            if case .controlResponse(let requestId?, let success, _) = event, requestId.hasPrefix(Self.reconnectPrefix) {
+                reconnected(requestId, isConnected: success)
             }
             runtime.log.add(event, json: json)
             handle(event, runtime: runtime, process: process)
@@ -1728,13 +1751,15 @@ public final class SessionManager {
 
     private func scheduleIdleStop(_ runtime: SessionRuntime) {
         runtime.idleTask?.cancel()
-        let timeout = configuration.idleTimeout
+        let timeout = runtime.trustChanged ? .zero : configuration.idleTimeout
         runtime.idleTask = Task { [weak self, weak runtime] in
             try? await Task.sleep(for: timeout)
             guard !Task.isCancelled, let runtime, !runtime.isWorking, runtime.stopReason == nil,
                   runtime.process != nil else { return }
             runtime.stopReason = .idle
-            runtime.log.add(.system, localized("geen activiteit: proces gestopt; het volgende bericht hervat de sessie"))
+            runtime.log.add(.system, runtime.trustChanged
+                ? localized("vertrouwen van de repo veranderd: proces gestopt; het volgende bericht hervat de sessie")
+                : localized("geen activiteit: proces gestopt; het volgende bericht hervat de sessie"))
             self?.stopProcess(runtime)
         }
     }

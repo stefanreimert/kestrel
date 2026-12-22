@@ -746,10 +746,18 @@ final class AppModel {
         do {
             try repoService.setTrusted(repo, trusted, folder: folder)
             reload()
+            if let id = repo.id { sessions?.trustChanged(repoId: id) }
             show(trusted ? String(localized: "\(repo.name) is vertrouwd.") : String(localized: "Vertrouwen ingetrokken: sessies draaien zonder hooks en MCP-servers."))
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// Looks again whether what the repo brings along in a worktree is still what you trusted.
+    func updateTrust(of worktree: Worktree) {
+        guard let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
+        let state = TrustScanner().trustState(of: repo, at: worktree.url)
+        if worktreeTrust[id] != state { worktreeTrust[id] = state }
     }
 
     // MARK: Worktrees

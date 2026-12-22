@@ -602,26 +602,41 @@ private struct ProjectRemovalDialog: ViewModifier {
 }
 
 /// Above a project and each of its agents while a repo that brings hooks or MCP servers is not trusted (spec, *Het
-/// hoofdscherm*): agents work, but without them.
+/// hoofdscherm*): agents work, but without them. Above an agent also for a repo that brings nothing, and when what it
+/// brings along changed: the connections are off then too (Besluiten, *Koppelingen en inloggen*).
 struct UntrustedRepoBar: View {
     var repo: Repo
+    /// The agent's worktree; nil above a project.
+    var worktree: Worktree?
 
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if !repo.isTrusted, model.trustReports[repo.id ?? -1]?.runsCode == true {
-            HStack(spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.signalOrange)
-                Text("\(repo.name) is nog niet vertrouwd. Agents werken gewoon, maar zonder de hooks en MCP-servers van deze repo.")
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 6)
-                Button("Bekijken") { model.selection = .repo(repo.id ?? -1) }
-                Button("Vertrouwen") { model.setTrusted(repo, true) }
+        if !repo.isTrusted {
+            if worktree != nil || model.trustReports[repo.id ?? -1]?.runsCode == true {
+                bar("\(repo.name) is nog niet vertrouwd. Agents werken gewoon, maar zonder hooks en zonder koppelingen (connectors en MCP-servers).") {
+                    Button("Bekijken") { model.selection = .repo(repo.id ?? -1) }
+                    Button("Vertrouwen") { model.setTrusted(repo, true) }
+                }
             }
-            .controlSize(.small)
-            .padding(8)
-            .background(Color.signalOrange.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+        } else if let worktree, model.worktreeTrust[worktree.id ?? -1] == .changedSinceTrust {
+            bar("Wat \(repo.name) meebrengt is hier anders dan toen je hem vertrouwde. Daarom werken de hooks en koppelingen (connectors en MCP-servers) hier niet.") {
+                Button("Bekijk…") { model.trustReview = TrustReviewRequest(repo: repo, folder: worktree.url) }
+            }
         }
+    }
+
+    private func bar(_ text: LocalizedStringKey, @ViewBuilder buttons: () -> some View) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.signalOrange)
+            Text(text)
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 6)
+            buttons()
+        }
+        .controlSize(.small)
+        .padding(8)
+        .background(Color.signalOrange.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
     }
 }

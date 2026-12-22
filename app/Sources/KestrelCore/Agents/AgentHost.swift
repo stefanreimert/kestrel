@@ -335,8 +335,9 @@ public final class AgentHost: SessionHost {
         }
         guard trusted else {
             return .error(localized("""
-                In deze repo staan alle koppelingen uit, omdat de gebruiker de repo niet vertrouwt. Heb je er een nodig, \
-                zeg dan dat hij de repo in Kestrel kan vertrouwen; daarna werken ze in een nieuwe sessie.
+                Hier staan alle koppelingen uit: de gebruiker vertrouwt de repo niet, of wat de repo meebrengt is \
+                veranderd sinds hij dat deed. Heb je er een nodig, zeg dan dat hij dat kan doen met de knop boven dit \
+                gesprek; vanaf zijn volgende bericht werken ze.
                 """))
         }
         guard !servers.isEmpty else {
