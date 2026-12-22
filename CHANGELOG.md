@@ -4,6 +4,9 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- In Gebruik staat de taak van een zuinige hulpagent tussen aanhalingstekens, zodat de zin onder *Zwaarste agents* weer
+  goed leest.
+
 ## [0.33.0] - Agents beter te volgen
 
 - **Een onderbroken agent telt niet meer als klaar.** Onderbrak of stopte je een uitbestede agent, dan hoorde zijn
