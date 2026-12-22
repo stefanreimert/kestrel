@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.36.0] - Een model dat bij het werk past
+
 - **Een model dat bij het werk past.** Tot nu toe liep bijna alles op je standaardmodel, ook klein werk.
   - De projectchat stelt bij elk voorstel voor een agent een model voor, met één zin waarom. Het staat al gekozen op de
     kaart, en je kunt daar een ander model of een andere effort kiezen.
