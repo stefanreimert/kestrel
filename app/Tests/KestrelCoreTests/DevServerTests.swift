@@ -201,10 +201,17 @@ import Testing
 
     @Test func seesAServerOnBothLoopbacks() throws {
         for ipv6 in [false, true] {
-            let server = try LoopbackServer(ipv6: ipv6)
-            #expect(LocalPort.answers(server.port))
-            server.stop()
-            #expect(!LocalPort.answers(server.port))
+            // After `stop` the port can still answer: a program that another test starts right now holds a copy of the
+            // socket for some milliseconds, until it really runs, or something else on this Mac listens on the same
+            // number at the other address. So one of a few has to be closed.
+            var closed = false
+            for _ in 0..<5 where !closed {
+                let server = try LoopbackServer(ipv6: ipv6)
+                #expect(LocalPort.answers(server.port))
+                server.stop()
+                closed = !LocalPort.answers(server.port)
+            }
+            #expect(closed)
         }
         #expect(!LocalPort.answers(0))
         #expect(!LocalPort.answers(70_000))
