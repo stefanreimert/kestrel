@@ -6578,7 +6578,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "and %lld earlier helper agents"
+            "value" : "and %lld earlier subagents"
           }
         },
         "nl" : {
@@ -6594,7 +6594,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "and 1 earlier helper agent"
+            "value" : "and 1 earlier subagent"
           }
         },
         "nl" : {
