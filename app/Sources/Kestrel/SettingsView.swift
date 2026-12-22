@@ -65,8 +65,11 @@ private struct SupervisionSettingsView: View {
                            value: binding(\.stuckRepeats), range: 2...10, shown: "\(settings.stuckRepeats)×",
                            isOn: binding(\.reportStuck))
                 Toggle(isOn: binding(\.mayPause)) {
+                    // A form dims only the switch of a disabled toggle.
                     Text("Mag pauzeren")
+                        .foregroundStyle(settings.reportStuck ? .primary : .tertiary)
                     Text("Toezicht pauzeert een vastgelopen agent tot jij kiest hoe hij verdergaat. Staat dit uit, dan krijg je alleen het signaal.")
+                        .foregroundStyle(settings.reportStuck ? .secondary : .tertiary)
                 }
                 .disabled(!settings.reportStuck)
                 Toggle(isOn: binding(\.reportContext)) {
