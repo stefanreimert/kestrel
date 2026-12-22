@@ -378,7 +378,7 @@ struct PullRequestSheet: View {
             if created != nil {
                 Button("Klaar") { dismiss() }.keyboardShortcut(.defaultAction)
             } else {
-                Button("Terug naar diff") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Annuleren") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(running ? String(localized: "Bezig…")
                        : existingPR.map { String(localized: "Commit en push naar #\($0)") } ?? String(localized: "Commit, push en PR maken"),
                        action: submit)

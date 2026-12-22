@@ -3625,22 +3625,6 @@
         }
       }
     },
-    "Commit & PR maken" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create commit & PR"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit & PR maken"
-          }
-        }
-      }
-    },
     "Commit & pull request · %@" : {
       "localizations" : {
         "en" : {
@@ -11713,22 +11697,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Back"
-          }
-        }
-      }
-    },
-    "Terug naar diff" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back to diff"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terug naar diff"
           }
         }
       }

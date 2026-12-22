@@ -112,6 +112,8 @@ public struct AgentNode: Identifiable, Sendable, Hashable {
     public var createdAt: Date
     /// The main agent's worktree, for a delegated agent; it comes right under it in the tree.
     public var parentWorktreeId: Int64? = nil
+    /// Whose move it is when its turn is over; a delegated agent makes no pull request of its own.
+    public var handover: Handover = .main
     /// The open or merged pull request of its worktree.
     public var prNumber: Int? = nil
     public var port: Int? = nil
@@ -125,6 +127,28 @@ public struct AgentNode: Identifiable, Sendable, Hashable {
     public var queueReason: QueueReason? = nil
 
     public var id: String { kind.nodeId }
+
+    /// *Commit en PR…* in the header of an agent.
+    public enum CommitButton: Sendable, Equatable {
+        case hidden, plain
+        /// The next step is yours: the work is done and has no pull request yet.
+        case prominent
+    }
+
+    /// The one button for commit and pull request, the same on every tab (Besluiten, *Eén knop voor commit en PR*).
+    /// Not while something runs or waits, not at a delegated agent, whose work goes to its main agent, and not while a
+    /// main agent's own agents are still out: his menu has it then. `hasChanges`: the worktree differs from its base.
+    public func commitButton(hasChanges: Bool) -> CommitButton {
+        guard handover == .main else { return .hidden }
+        return switch state {
+        case .review: .prominent
+        // New work goes into the open pull request.
+        case .prOpen: .plain
+        // You changed something yourself, or its turn failed halfway.
+        case .idle, .failed, .stopped: hasChanges ? .plain : .hidden
+        case .new, .queued, .running, .waiting, .handedIn, .awaitingAgents, .merged, .done: .hidden
+        }
+    }
 }
 
 /// A project with its agents.
@@ -338,7 +362,8 @@ private struct Builder {
                          state: state, now: now,
                          projectId: project, repoId: worktree.repoId, worktreeId: id, sessionId: session?.id,
                          branch: worktree.branch, createdAt: worktree.createdAt,
-                         parentWorktreeId: worktree.parentWorktreeId, prNumber: worktree.prNumber, port: worktree.port,
+                         parentWorktreeId: worktree.parentWorktreeId, handover: handovers.of(worktree),
+                         prNumber: worktree.prNumber, port: worktree.port,
                          since: since(worktree: worktree, session: session),
                          progress: session?.id.flatMap { snapshot.progress[$0] },
                          marks: marks + (snapshot.marks[id] ?? []), queueReason: queueReason)

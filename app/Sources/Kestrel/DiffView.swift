@@ -10,7 +10,6 @@ struct DiffView: View {
     var store: ReviewStore
     /// Runs a command in a terminal tab of the worktree.
     var runInTerminal: (String) -> Void
-    var commitAndPR: () -> Void
 
     @Environment(AppModel.self) private var model
     @State private var selectedPath: String?
@@ -91,9 +90,6 @@ struct DiffView: View {
                 Label(store.comments.isEmpty ? "Paneel" : "Paneel (\(store.comments.count))", systemImage: "sidebar.right")
             }
             .help("Samenvatting van Claude, controles en je opmerkingen tonen of verbergen")
-            Button("Commit & PR maken", action: commitAndPR)
-                .buttonStyle(.borderedProminent)
-                .disabled(store.changes?.isEmpty ?? true)
         }
         .font(.callout)
         .padding(.horizontal, 24)
@@ -491,7 +487,7 @@ private struct ReviewSidePanel: View {
     }
 
     @ViewBuilder private var summary: some View {
-        // Claude's last text, but not its answer to *Commit & PR maken*.
+        // Claude's last text, but not its answer to *Commit en PR…*.
         let text = runtime?.conversation.items.reversed().lazy.compactMap { item -> String? in
             if case .assistant(let text) = item.kind, PullRequestProposal.parse(text) == nil { return text }
             return nil

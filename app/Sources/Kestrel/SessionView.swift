@@ -3,8 +3,9 @@ import SwiftUI
 import KestrelCore
 
 /// The chosen agent (spec, *Het hoofdscherm*): a header with project, name, status, *Onderbreken* and
-/// *Stop*; the tabs *Claude* (what Claude does, as in the terminal, with its cards), *Wijzigingen* and *Terminal*;
-/// and beside *Claude* a column with its agents or what happened, the dev server and the PR.
+/// *Stop*, and *Commit en PR…* when there is something to hand in; the tabs *Claude* (what Claude does, as in the
+/// terminal, with its cards), *Wijzigingen* and *Terminal*; and under them, beside *Claude*, a column with its agents or
+/// what happened, the dev server and the PR.
 struct SessionView: View {
     var session: Session
 
@@ -55,55 +56,61 @@ struct SessionView: View {
         }
     }
 
+    /// The header and the tabs go over the full width, above the side column: that is only there beside *Claude*, and
+    /// the buttons stay where they are on every tab.
     private func content(showsSide: Bool) -> some View {
-        HStack(spacing: 0) {
-            VStack(spacing: 0) {
-                AgentHeader(session: session, worktree: worktree, runtime: runtime,
-                            commitAndPR: { showPullRequest = true })
-                    .padding(.horizontal, 20)
-                    .padding(.top, 14)
-                    .padding(.bottom, 6)
-                banners.padding(.horizontal, 20)
-                tabBar
-                Divider()
-                if let runtime {
-                    switch tab {
-                    case .claude:
-                        if showsEvents {
-                            SessionLogsView(session: session, runtime: runtime)
-                        } else {
-                            ConversationView(runtime: runtime, session: session, worktreePath: worktree?.path ?? "",
-                                             openTerminal: { show(.terminal) }, assignedBy: assignedBy,
-                                             onWithdrawn: { withdrawn = $0 })
-                            Composer(session: session, runtime: runtime, worktreeGone: liveWorktree == nil,
-                                     withdrawn: $withdrawn)
-                        }
-                    case .changes:
-                        if let worktree = liveWorktree, let review {
-                            DiffView(session: session, worktree: worktree, store: review, runInTerminal: { command in
-                                _ = model.terminals.open(.command(command), worktree: worktree, repo: repo)
-                                show(.terminal)
-                            }, commitAndPR: { showPullRequest = true })
-                        } else {
-                            worktreeGone
-                        }
-                    case .terminal:
-                        if let worktree = liveWorktree {
-                            TerminalPane(session: session, worktree: worktree, onShared: { show(.claude) })
-                        } else {
-                            worktreeGone
-                        }
-                    }
-                } else {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: 0) {
+            AgentHeader(session: session, worktree: worktree, runtime: runtime,
+                        hasChanges: review?.changes?.isEmpty == false, commitAndPR: { showPullRequest = true })
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+                .padding(.bottom, 6)
+            banners.padding(.horizontal, 20)
+            tabBar
+            Divider()
+            HStack(spacing: 0) {
+                VStack(spacing: 0) { tabContent }
+                if tab == .claude, !showsEvents, showsSide {
+                    // *Alle events* has its own side panel.
+                    Divider()
+                    AgentSideColumn(session: session, worktree: worktree)
+                        .frame(width: 260)
                 }
             }
-            if tab == .claude, !showsEvents, showsSide {
-                // *Alle events* has its own side panel.
-                Divider()
-                AgentSideColumn(session: session, worktree: worktree)
-                    .frame(width: 260)
+        }
+    }
+
+    @ViewBuilder private var tabContent: some View {
+        if let runtime {
+            switch tab {
+            case .claude:
+                if showsEvents {
+                    SessionLogsView(session: session, runtime: runtime)
+                } else {
+                    ConversationView(runtime: runtime, session: session, worktreePath: worktree?.path ?? "",
+                                     openTerminal: { show(.terminal) }, assignedBy: assignedBy,
+                                     onWithdrawn: { withdrawn = $0 })
+                    Composer(session: session, runtime: runtime, worktreeGone: liveWorktree == nil,
+                             withdrawn: $withdrawn)
+                }
+            case .changes:
+                if let worktree = liveWorktree, let review {
+                    DiffView(session: session, worktree: worktree, store: review, runInTerminal: { command in
+                        _ = model.terminals.open(.command(command), worktree: worktree, repo: repo)
+                        show(.terminal)
+                    })
+                } else {
+                    worktreeGone
+                }
+            case .terminal:
+                if let worktree = liveWorktree {
+                    TerminalPane(session: session, worktree: worktree, onShared: { show(.claude) })
+                } else {
+                    worktreeGone
+                }
             }
+        } else {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -257,6 +264,8 @@ private struct AgentHeader: View {
     var session: Session
     var worktree: Worktree?
     var runtime: SessionRuntime?
+    /// Its worktree differs from the base branch, as far as the diff was read.
+    var hasChanges: Bool
     var commitAndPR: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -270,7 +279,7 @@ private struct AgentHeader: View {
     private var node: AgentNode? { workspace.node(sessionId: id) }
     private var mainAgent: AgentNode? { worktree?.parentWorktreeId.flatMap { workspace.node(worktreeId: $0) } }
     private var project: Project? { node.flatMap { model.project(id: $0.projectId) } }
-    private var isMainAgent: Bool { worktree?.parentWorktreeId == nil }
+    private var makesPullRequest: Bool { node?.handover != .delegated }
     private var liveWorktree: Worktree? {
         guard let worktree, worktree.status != .removed, FileManager.default.fileExists(atPath: worktree.path) else { return nil }
         return worktree
@@ -355,15 +364,18 @@ private struct AgentHeader: View {
                 if session.status == .review || worktree.status == .prOpen {
                     Button("Openen in editor") { model.openInEditor(worktree.url) }
                 }
-                if isMainAgent {
-                    if let number = worktree.prNumber, worktree.status == .prOpen,
-                       let url = worktree.prUrl.flatMap(URL.init(string:)) {
-                        Button("PR #\(number) openen") { NSWorkspace.shared.open(url) }
-                    } else if node?.state == .review {
-                        // Only once its agents are merged in: until then the menu still has it.
-                        Button("Commit en PR…", action: commitAndPR)
-                            .buttonStyle(.borderedProminent)
-                    }
+                if makesPullRequest, let number = worktree.prNumber, worktree.status == .prOpen,
+                   let url = worktree.prUrl.flatMap(URL.init(string:)) {
+                    Button("PR #\(number) openen") { NSWorkspace.shared.open(url) }
+                }
+                switch node?.commitButton(hasChanges: hasChanges) {
+                case .prominent?:
+                    Button("Commit en PR…", action: commitAndPR)
+                        .buttonStyle(.borderedProminent)
+                case .plain?:
+                    Button("Commit en PR…", action: commitAndPR)
+                case .hidden?, nil:
+                    EmptyView()
                 }
             }
             if runtime?.hasProcess == true || session.status == .queued {
@@ -386,7 +398,7 @@ private struct AgentHeader: View {
                     model.updateWithBase(worktree, method: model.signalMonitor?.preferredMethod(worktreeId: worktree.id ?? -1) ?? .merge)
                 }
                 .disabled(runtime?.isWorking == true)
-                if isMainAgent {
+                if makesPullRequest {
                     Button("Commit en PR…", action: commitAndPR)
                 }
             }
@@ -501,7 +513,8 @@ private struct AgentSideColumn: View {
                 SideBox { HistoryList(session: session, worktree: worktree, mainAgent: mainAgentName(workspace)) }
                 if let worktree, worktree.status != .removed {
                     SideBox { DevServerBox(worktree: worktree) }
-                    SideBox { PullRequestBox(session: session, worktree: worktree, hasAgents: delegated) }
+                    SideBox { PullRequestBox(session: session, worktree: worktree, hasAgents: delegated,
+                                             isDelegated: node?.handover == .delegated) }
                 }
             }
             .padding(12)
@@ -818,6 +831,7 @@ private struct PullRequestBox: View {
     var session: Session
     var worktree: Worktree
     var hasAgents: Bool
+    var isDelegated: Bool
 
     var body: some View {
         if worktree.prNumber != nil, worktree.status == .prOpen || worktree.status == .merged {
@@ -832,7 +846,7 @@ private struct PullRequestBox: View {
     }
 
     private var text: String {
-        if worktree.parentWorktreeId != nil {
+        if isDelegated {
             return String(localized: "Een uitbestede agent maakt geen PR: zijn werk gaat terug in de branch van zijn hoofdagent.")
         }
         if hasAgents {

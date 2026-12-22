@@ -60,6 +60,44 @@ struct WorkspaceTests {
         return s
     }
 
+    @Test func oneButtonForCommitAndPullRequest() throws {
+        let bus = Workspace(busy()).projects[0]
+        // The one with an open PR takes new work in it, the one in review comes next, the one at work not yet.
+        #expect(bus.nodes.map { $0.commitButton(hasChanges: true) } == [.plain, .prominent, .hidden])
+
+        func button(_ state: AgentState, handover: Handover = .main, hasChanges: Bool = true) -> AgentNode.CommitButton {
+            var node = bus.nodes[0]
+            node.state = state
+            node.handover = handover
+            return node.commitButton(hasChanges: hasChanges)
+        }
+        for state in [AgentState.idle, .failed, .stopped] {
+            #expect(button(state) == .plain)
+            #expect(button(state, hasChanges: false) == .hidden)
+        }
+        for state in [AgentState.new, .queued, .running, .waiting, .merged, .done] { #expect(button(state) == .hidden) }
+        // A delegated agent makes no pull request, and a main agent merges his agents in first.
+        for state in [AgentState.handedIn, .idle, .failed, .stopped] { #expect(button(state, handover: .delegated) == .hidden) }
+        for state in [AgentState.awaitingAgents, .prOpen, .failed] { #expect(button(state, handover: .awaitingAgents) == .hidden) }
+    }
+
+    @Test func anAgentWhoseMainAgentIsGoneMakesItsOwnPullRequest() throws {
+        func delayed(mainAgent: WorktreeState) throws -> AgentNode {
+            var s = busy()
+            let main = try #require(s.worktrees.firstIndex { $0.id == 102 })
+            let agent = try #require(s.worktrees.firstIndex { $0.id == 101 })
+            s.worktrees[main].status = mainAgent
+            s.worktrees[agent].parentWorktreeId = 102
+            return try #require(Workspace(s).node(worktreeId: 101))
+        }
+        let delegated = try delayed(mainAgent: .active)
+        #expect(delegated.handover == .delegated)
+        #expect(delegated.commitButton(hasChanges: true) == .hidden)
+        let onItsOwn = try delayed(mainAgent: .removed)
+        #expect(onItsOwn.handover == .main)
+        #expect(onItsOwn.commitButton(hasChanges: true) == .prominent)
+    }
+
     @Test func agentsHangUnderTheirProject() {
         let workspace = Workspace(busy())
         #expect(workspace.projects.map(\.project.name) == ["Bus", "Zorg"])
