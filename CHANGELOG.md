@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.34.0] - Klikbare bestanden en een rustigere indeling
+
 - **Klik op een bestand en lees het in Kestrel.** In *Terminal* opent ⌘-klik op een bestandsnaam, zoals `request.md` uit
   een `ls` of `src/a.ts:120` uit een foutmelding, het bestand in een leesvenster. Kestrel zoekt in de map waar je shell
   staat en daarna in de worktree. In *Claude* zijn namen van bestanden die er echt zijn blauw; daar is een gewone klik
