@@ -38,7 +38,7 @@ struct TerminalPane: View {
                 tabBar
                 Divider()
                 if let tab = store.selectedTab(for: worktreeId) {
-                    TerminalHost(tab: tab)
+                    TerminalHost(tab: tab) { model.showFile($0, folder: worktree.path) }
                         .id(tab.id)
                         .padding(.leading, 8)
                         .background(Color.terminalBackground)
@@ -170,6 +170,8 @@ private struct TabButton: View {
 /// Hosts a tab's terminal view; the view itself lives in the tab, so its output stays when SwiftUI rebuilds.
 private struct TerminalHost: NSViewRepresentable {
     var tab: TerminalTab
+    /// ⌘-click on the name of a file.
+    var openFile: (FileLink) -> Void
 
     func makeNSView(context: Context) -> NSView {
         let container = NSView()
@@ -179,11 +181,13 @@ private struct TerminalHost: NSViewRepresentable {
 
     func updateNSView(_ container: NSView, context: Context) {
         if container.subviews.first !== tab.view { attach(to: container) }
+        tab.view.openFile = openFile
     }
 
     private func attach(to container: NSView) {
         container.subviews.forEach { $0.removeFromSuperview() }
         let view = tab.view
+        view.openFile = openFile
         view.removeFromSuperview()
         view.frame = container.bounds
         view.autoresizingMask = [.width, .height]
