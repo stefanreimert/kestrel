@@ -535,6 +535,12 @@ public enum StdinMessage {
         control(requestId, ["subtype": "initialize", "sdkMcpServers": .array(sdkMcpServers.map { .string($0) })])
     }
 
+    /// Lets a running session connect to an MCP server again, e.g. after a login (NOTES, "Koppelingen: stand en
+    /// inloggen"). The answer comes when it is connected, or with an error.
+    public static func reconnect(_ requestId: String, server: String) -> String {
+        control(requestId, ["subtype": "mcp_reconnect", "serverName": .string(server)])
+    }
+
     /// Answers an `mcp_message` request with the server's JSON-RPC reply.
     public static func mcpResponse(_ requestId: String, _ reply: JSONValue) -> String {
         line(["type": "control_response",

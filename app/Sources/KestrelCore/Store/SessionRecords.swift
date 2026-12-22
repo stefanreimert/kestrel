@@ -60,6 +60,8 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     /// Who cut its last turn of work short; nil when that ran to its end, or a new one runs. Its work is not done then
     /// (Besluiten, *Onderbroken is niet klaar*).
     public var cutShort: CutShort?
+    /// A connection it needs a login for: it waits for the user (Besluiten, *Koppelingen en inloggen*).
+    public var loginRequest: LoginRequest?
 
     public enum CutShort: String, Codable, Sendable {
         /// *Onderbreken* or *Stop*.
@@ -103,6 +105,9 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
 
     /// The project chat, not an agent: it takes no slot and stays out of the tree, *Voor jou* and Toezicht.
     public var isProjectChat: Bool { projectId != nil }
+
+    /// Its turn is over and it waits for a login; like a paused session it takes no slot.
+    public var waitsForLogin: Bool { status == .waiting && loginRequest != nil }
 
     /// A short title from the first line of the prompt.
     public static func title(for prompt: String, limit: Int = 60) -> String {

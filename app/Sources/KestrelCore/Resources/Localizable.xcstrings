@@ -195,6 +195,16 @@
         }
       }
     },
+    "%@ is al verbonden; zoek zijn tools en gebruik die." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is already connected; look up its tools and use them."
+          }
+        }
+      }
+    },
     "%@ is geen git-checkout. Kies de map met je checkout van Kestrel." : {
       "localizations" : {
         "en" : {
@@ -1459,6 +1469,22 @@
         }
       }
     },
+    "Agent %@ (%@) wacht tot de gebruiker inlogt bij %@; zijn werk is nog niet af." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ (%2$@) is waiting for the user to sign in to %3$@; its work is not finished yet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent %1$@ (%2$@) wacht tot de gebruiker inlogt bij %3$@; zijn werk is nog niet af."
+          }
+        }
+      }
+    },
     "Agent %@ (%@): de beurt is klaar en zijn branch heeft wijzigingen." : {
       "localizations" : {
         "en" : {
@@ -1957,6 +1983,26 @@
         }
       }
     },
+    "Claude Code gaf geen antwoord." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code did not answer."
+          }
+        }
+      }
+    },
+    "Claude Code heeft geen koppelingen. De gebruiker voegt er een toe op claude.ai, bij de connectors van zijn account." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code has no connections. The user adds one on claude.ai, under the connectors of their account."
+          }
+        }
+      }
+    },
     "Claude Code is niet gevonden. Installeer het met Homebrew of stel het pad in bij Instellingen." : {
       "localizations" : {
         "en" : {
@@ -1973,6 +2019,16 @@
         }
       }
     },
+    "Claude Code kent de koppeling %@ niet meer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code no longer knows the connection %@."
+          }
+        }
+      }
+    },
     "Claude Code kon niet starten: %@" : {
       "localizations" : {
         "en" : {
@@ -1985,6 +2041,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude Code kon niet starten: %@"
+          }
+        }
+      }
+    },
+    "Claude Code stopte voordat het antwoord gaf." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code stopped before it answered."
           }
         }
       }
@@ -2329,12 +2395,52 @@
         }
       }
     },
+    "De gebruiker is ingelogd bij %@. De koppeling is nu verbonden: je hebt zijn tools. Ga verder waar je gebleven was." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user has signed in to %@. The connection works now: you have its tools. Continue where you left off."
+          }
+        }
+      }
+    },
+    "De gebruiker logt nu niet in bij %@. Ga verder zonder die koppeling en vraag er niet opnieuw om. Kan het werk niet zonder, zeg dan wat er niet lukt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user is not signing in to %@ now. Continue without that connection and do not ask for it again. If the work cannot be done without it, say what does not work."
+          }
+        }
+      }
+    },
     "De gesprekken en kosten van %lld eerdere agents verdwijnen ook uit Gebruik." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The conversations and costs of %lld earlier agents also disappear from Usage."
+          }
+        }
+      }
+    },
+    "De koppelingen van deze sessie: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connections of this session: %@."
+          }
+        }
+      }
+    },
+    "De loginpagina van deze koppeling is geen webadres; Kestrel opent hem niet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sign-in page of this connection is not a web address; Kestrel does not open it."
           }
         }
       }
@@ -2371,6 +2477,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De map van de worktree ontbreekt: %@"
+          }
+        }
+      }
+    },
+    "De naam van de koppeling, bijv. Gmail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name of the connection, e.g. Gmail"
           }
         }
       }
@@ -2815,6 +2931,32 @@
         }
       }
     },
+    "Er is geen koppeling %@. De koppelingen van deze sessie: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no connection %1$@. The connections of this session: %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is geen koppeling %1$@. De koppelingen van deze sessie: %2$@."
+          }
+        }
+      }
+    },
+    "Er is niet op tijd ingelogd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sign-in was not finished in time."
+          }
+        }
+      }
+    },
     "Er loopt een beurt in deze worktree. Bijwerken kan als Claude klaar is." : {
       "localizations" : {
         "en" : {
@@ -3247,6 +3389,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Handmatig"
+          }
+        }
+      }
+    },
+    "Heb je een koppeling nodig (een connector of MCP-server, zoals Jira, GitLab of Gmail) die niet verbonden is of inloggen vraagt, gebruik dan de tool connect: Kestrel toont de gebruiker een knop Inloggen en laat je weten wanneer het zover is. Stuur hem nooit naar de terminal of naar /mcp." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you need a connection (a connector or MCP server, such as Jira, GitLab or Gmail) that is not connected or asks to sign in, use the connect tool: Kestrel shows the user a Sign In button and lets you know when it is done. Never send them to the terminal or to /mcp."
           }
         }
       }
@@ -3751,6 +3903,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inloggen bij Claude is mislukt."
+          }
+        }
+      }
+    },
+    "Inloggen nodig" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in needed"
           }
         }
       }
@@ -4287,6 +4449,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel ruimt %1$@ nog niet op: %2$@"
+          }
+        }
+      }
+    },
+    "Kestrel toont de gebruiker nu een knop om in te loggen bij %@. Doe wat je nog zonder die koppeling kunt en rond dan je beurt af. Zodra hij is ingelogd, krijg je een bericht en heb je de tools." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel now shows the user a button to sign in to %@. Do what you can without that connection and then end your turn. As soon as they have signed in, you get a message and have the tools."
           }
         }
       }
@@ -5877,6 +6049,16 @@
         }
       }
     },
+    "Uitgezet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turned off"
+          }
+        }
+      }
+    },
     "Vandaag geschat %@, waarvan Toezicht %@." : {
       "localizations" : {
         "en" : {
@@ -5889,6 +6071,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vandaag geschat %1$@, waarvan Toezicht %2$@."
+          }
+        }
+      }
+    },
+    "Verbinden…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        }
+      }
+    },
+    "Verbonden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
           }
         }
       }
@@ -6075,6 +6277,16 @@
         }
       }
     },
+    "vraagt om inloggen bij %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "asks to sign in to %@"
+          }
+        }
+      }
+    },
     "Vraagt toestemming en wacht" : {
       "localizations" : {
         "en" : {
@@ -6191,6 +6403,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Werk deze branch bij met %@."
+          }
+        }
+      }
+    },
+    "Werkt niet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not working"
           }
         }
       }
@@ -7037,12 +7259,32 @@
         }
       }
     },
+    "In deze repo staan alle koppelingen uit, omdat de gebruiker de repo niet vertrouwt. Heb je er een nodig, zeg dan dat hij de repo in Kestrel kan vertrouwen; daarna werken ze in een nieuwe sessie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All connections are off in this repo, because the user does not trust the repo. If you need one, tell them that they can trust the repo in Kestrel; after that they work in a new session."
+          }
+        }
+      }
+    },
     "initialize versturen mislukt: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "sending initialize failed: %@"
+          }
+        }
+      }
+    },
+    "Inloggen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign In"
           }
         }
       }
@@ -7831,6 +8073,16 @@
         }
       }
     },
+    "Vraag de gebruiker in te loggen bij een koppeling (een claude.ai-connector of MCP-server, zoals Jira, GitLab of Gmail) die je nodig hebt maar waarvan je de tools niet hebt. Kestrel toont hem dan een knop Inloggen. Weet je de naam niet, laat name dan weg: je krijgt de koppelingen van deze sessie met hun stand." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask the user to sign in to a connection (a claude.ai connector or MCP server, such as Jira, GitLab or Gmail) that you need but whose tools you do not have. Kestrel then shows them a Sign In button. If you do not know the name, leave name out: you get the connections of this session and their status."
+          }
+        }
+      }
+    },
     "vraagt toestemming: %@" : {
       "localizations" : {
         "en" : {
@@ -7939,6 +8191,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "wacht op zijn agents"
+          }
+        }
+      }
+    },
+    "wacht tot je inlogt bij %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "waiting for you to sign in to %@"
           }
         }
       }

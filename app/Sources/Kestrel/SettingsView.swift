@@ -5,12 +5,12 @@ import KestrelCore
 /// The tabs of Instellingen; the selected one is remembered (and set when a notification opens
 /// Updates).
 enum SettingsTab: String {
-    case general, agents, toezicht, notifications, updates
+    case general, agents, connections, toezicht, notifications, updates
 
     static let storageKey = "settingsTab"
 }
 
-/// Instellingen: Algemeen, Agents, Toezicht, Meldingen and Updates (Besluiten, *Instellingen zonder vaste regels*). What
+/// Instellingen: Algemeen, Agents, Koppelingen, Toezicht, Meldingen and Updates (Besluiten, *Instellingen zonder vaste regels*). What
 /// belongs to a repo is in the project overview.
 struct SettingsView: View {
     @AppStorage(SettingsTab.storageKey) private var tab = SettingsTab.general.rawValue
@@ -23,6 +23,9 @@ struct SettingsView: View {
             AgentSettings()
                 .tabItem { Label("Agents", systemImage: "point.3.connected.trianglepath.dotted") }
                 .tag(SettingsTab.agents.rawValue)
+            ConnectionSettings()
+                .tabItem { Label("Koppelingen", systemImage: "link") }
+                .tag(SettingsTab.connections.rawValue)
             SupervisionSettingsView()
                 .tabItem { Label("Toezicht", systemImage: "eye") }
                 .tag(SettingsTab.toezicht.rawValue)

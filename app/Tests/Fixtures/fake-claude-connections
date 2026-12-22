@@ -1,0 +1,44 @@
+#!/bin/bash
+# A stand-in for a `claude` that only answers control requests about connections (NOTES, "Koppelingen: stand en
+# inloggen"): `mcp_status`, `mcp_reconnect`, `mcp_authenticate` and `mcp_clear_auth`, with the answers of Claude Code
+# 2.1.352. It knows a claude.ai connector (`claude.ai Example Mail`), a server with its own login (`tickets`) and a program
+# (`files`).
+#
+#   FAKE_CONNECTIONS   folder with what the user did: a file `mail` or `tickets` means that login was given. The fake
+#                      writes every request it gets to `requests`, and `ARGS …` at the start (required)
+#   FAKE_LOGIN_PAGE    address `mcp_authenticate` gives (optional)
+set -u
+dir="${FAKE_CONNECTIONS:?FAKE_CONNECTIONS is not set}"
+page="${FAKE_LOGIN_PAGE:-https://example.invalid/login}"
+printf 'ARGS %s\n' "$*" >> "$dir/requests"
+trap 'exit 0' INT
+
+# claude.ai connectors only count as connected after `mcp_reconnect`, as in the real CLI.
+mail="needs-auth"
+answer() { printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s","response":%s}}\n' "$id" "$1"; }
+refuse() { printf '{"type":"control_response","response":{"subtype":"error","request_id":"%s","error":"%s"}}\n' "$id" "$1"; }
+
+while IFS= read -r input; do
+  printf '%s\n' "$input" >> "$dir/requests"
+  id=$(printf '%s' "$input" | sed -n 's/.*"request_id":"\([^"]*\)".*/\1/p')
+  name=$(printf '%s' "$input" | sed -n 's/.*"serverName":"\([^"]*\)".*/\1/p')
+  tickets="needs-auth"
+  [ -e "$dir/tickets" ] && tickets="connected"
+  case "$input" in
+    *'"subtype":"mcp_status"'*)
+      answer '{"mcpServers":[{"name":"files","status":"connected","scope":"user","transport":"stdio","tools":[{"name":"read","annotations":{"readOnly":true}}]},{"name":"claude.ai Example Mail","status":"'"$mail"'","scope":"claudeai"},{"name":"tickets","status":"'"$tickets"'","scope":"user","config":{"type":"http","url":"https://example.invalid/mcp"},"tools":[]},{"name":"kestrel","status":"connected"}]}'
+      ;;
+    *'"subtype":"mcp_reconnect"'*)
+      if [ "$name" = "claude.ai Example Mail" ] && [ -e "$dir/mail" ]; then mail="connected"; answer '{}'
+      elif [ "$name" = "tickets" ] && [ "$tickets" = "connected" ]; then answer '{}'
+      else refuse "Server status: needs-auth"; fi
+      ;;
+    *'"subtype":"mcp_authenticate"'*)
+      callback=true
+      [ "$name" = "claude.ai Example Mail" ] && callback=false
+      answer '{"authUrl":"'"$page"'","requiresUserAction":true,"callbackExpected":'"$callback"'}'
+      ;;
+    *'"subtype":"mcp_clear_auth"'*) rm -f "$dir/$name"; answer '{}' ;;
+    *) answer '{}' ;;
+  esac
+done

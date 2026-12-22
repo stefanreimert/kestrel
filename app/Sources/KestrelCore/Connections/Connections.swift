@@ -1,0 +1,208 @@
+import Foundation
+import Observation
+
+/// The connections of Claude Code and logging in to them from Kestrel, for every session the same (Besluiten,
+/// *Koppelingen en inloggen*). Claude Code keeps the logins; Kestrel only opens the page it names in the browser and
+/// never sees a token. After a login the agents that run connect again, and an agent that waited for it goes on.
+@MainActor @Observable
+public final class Connections {
+    public struct Configuration: Sendable {
+        /// How often Kestrel looks whether the login in the browser is done.
+        public var pollInterval: Duration = .seconds(2)
+        /// How long a login may take.
+        public var loginTimeout: Duration = .seconds(10 * 60)
+        public var leftoverGrace: Duration = .seconds(3)
+        /// Added to the environment of the process (tests use it for the fake `claude`).
+        public var extraEnvironment: [String: String] = [:]
+
+        public init() {}
+    }
+
+    /// Where a login stands; there is none for a connection nobody logs in to now.
+    public enum Login: Equatable, Sendable {
+        case starting
+        /// The page is open in the browser.
+        case inBrowser(URL)
+        case failed(String)
+
+        public var isBusy: Bool {
+            if case .failed = self { return false }
+            return true
+        }
+    }
+
+    /// The user's connections, by name; empty before the first `refresh`. Servers of one repo are not among them.
+    public private(set) var all: [Connection] = []
+    public private(set) var isRefreshing = false
+    /// The latest `refresh` failed.
+    public private(set) var problem: String?
+    /// Kestrel has asked Claude Code at least once.
+    public private(set) var hasLoaded = false
+    /// Logins that run or failed, by connection name.
+    public private(set) var logins: [String: Login] = [:]
+
+    /// Opens the login page.
+    @ObservationIgnored public var openURL: (@MainActor (URL) -> Void)?
+    /// The `claude` to use; nil when it is not found.
+    @ObservationIgnored public var claude: @MainActor () -> URL?
+    /// An empty folder of Kestrel's own, so only the user's connections count.
+    @ObservationIgnored let folder: URL
+    @ObservationIgnored private weak var sessions: SessionManager?
+    @ObservationIgnored let configuration: Configuration
+    @ObservationIgnored private var tasks: [String: Task<Void, Never>] = [:]
+
+    public init(sessions: SessionManager, folder: URL, configuration: Configuration = Configuration(),
+                claude: @escaping @MainActor () -> URL?) {
+        self.sessions = sessions
+        self.folder = folder
+        self.configuration = configuration
+        self.claude = claude
+    }
+
+    // MARK: Reading
+
+    /// Asks Claude Code for the user's connections.
+    public func refresh() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        do {
+            let process = try await start(in: nil)
+            defer { process.stop() }
+            all = Self.sorted(try await process.connections())
+            problem = nil
+            hasLoaded = true
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    /// By name; what needs you first.
+    static func sorted(_ list: [Connection]) -> [Connection] {
+        func rank(_ connection: Connection) -> Int { connection.status == .needsLogin ? 0 : 1 }
+        return list.sorted {
+            rank($0) != rank($1) ? rank($0) < rank($1)
+                : $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending
+        }
+    }
+
+    // MARK: Logging in
+
+    /// *Inloggen*: opens the login page in the browser and waits until Claude Code is connected. `sessionId`: the
+    /// agent that asked, whose repo may have the connection.
+    public func logIn(_ name: String, sessionId: Int64? = nil) {
+        guard logins[name]?.isBusy != true else { return }
+        // Only a trusted repo: starting in its folder starts its servers and hooks.
+        let worktree = sessionId.flatMap { sessions?.trustedFolder(of: $0) }
+        logins[name] = .starting
+        tasks[name] = Task { [weak self] in
+            do {
+                try await self?.runLogin(name, worktree: worktree)
+                self?.logins[name] = nil
+            } catch is CancellationError {
+                self?.logins[name] = nil
+            } catch {
+                self?.logins[name] = Task.isCancelled ? nil : .failed(error.localizedDescription)
+            }
+            self?.tasks[name] = nil
+        }
+    }
+
+    /// *Annuleren*.
+    public func cancelLogin(_ name: String) {
+        tasks[name]?.cancel()
+        if logins[name]?.isBusy != true { logins[name] = nil }
+    }
+
+    /// *Opnieuw openen*: the login page, closed by accident.
+    public func reopenLogin(_ name: String) {
+        if case .inBrowser(let url) = logins[name] { openURL?(url) }
+    }
+
+    /// Stops the logins that run, when Kestrel quits.
+    public func shutdown() {
+        for task in tasks.values { task.cancel() }
+    }
+
+    private func runLogin(_ name: String, worktree: URL?) async throws {
+        let process = try await start(in: worktree)
+        defer { process.stop() }
+        guard let connection = try await process.connections().first(where: { $0.name == name }) else {
+            throw ConnectionError(message: localized("Claude Code kent de koppeling \(Connection.displayName(name)) niet meer."))
+        }
+        // Without the browser when it is not needed: a connector the claude.ai account already allows only has to
+        // connect once in Claude Code.
+        if connection.status != .connected, !(await Self.reconnects(name, in: process)) {
+            let answer = try await process.request(["subtype": "mcp_authenticate", "serverName": .string(name)])
+            if let text = answer["authUrl"]?.string {
+                guard let url = Self.loginPage(text) else {
+                    throw ConnectionError(message: localized("De loginpagina van deze koppeling is geen webadres; Kestrel opent hem niet."))
+                }
+                logins[name] = .inBrowser(url)
+                openURL?(url)
+            }
+            // The CLI gets the answer of the browser itself; for a claude.ai connector it has to connect again to
+            // see that the account allows it now.
+            try await waitUntilConnected(name, in: process, byReconnecting: answer["callbackExpected"]?.bool != true)
+        }
+        if let index = all.firstIndex(where: { $0.name == name }),
+           let now = try? await process.connections().first(where: { $0.name == name }) {
+            all[index] = now
+            all = Self.sorted(all)
+        }
+        await sessions?.connectionReady(name)
+    }
+
+    private func waitUntilConnected(_ name: String, in process: ConnectionProcess, byReconnecting: Bool) async throws {
+        let deadline = ContinuousClock.now + configuration.loginTimeout
+        while ContinuousClock.now < deadline {
+            try await Task.sleep(for: configuration.pollInterval)
+            if byReconnecting {
+                if await Self.reconnects(name, in: process) { return }
+            } else if try await process.connections().contains(where: { $0.name == name && $0.status == .connected }) {
+                return
+            }
+        }
+        throw ConnectionError(message: localized("Er is niet op tijd ingelogd."))
+    }
+
+    private static func reconnects(_ name: String, in process: ConnectionProcess) async -> Bool {
+        (try? await process.request(["subtype": "mcp_reconnect", "serverName": .string(name)])) != nil
+    }
+
+    /// The address comes from the server: only a web page goes to the browser, not a file or another app's scheme.
+    static func loginPage(_ text: String) -> URL? {
+        guard let url = URL(string: text), let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased() else { return nil }
+        let isLocal = ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host)
+        return scheme == "https" || (scheme == "http" && isLocal) ? url : nil
+    }
+
+    /// *Uitloggen*: Claude Code forgets the login. Agents that run keep what they have until their process stops.
+    public func logOut(_ name: String) async {
+        do {
+            let process = try await start(in: nil)
+            defer { process.stop() }
+            try await process.request(["subtype": "mcp_clear_auth", "serverName": .string(name)])
+            all = Self.sorted(try await process.connections())
+            problem = nil
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    private func start(in worktree: URL?) async throws -> ConnectionProcess {
+        guard let claude = claude() else {
+            throw ConnectionError(message: localized("Claude Code is niet gevonden. Installeer het met Homebrew of stel het pad in bij Instellingen."))
+        }
+        if worktree == nil { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let process = ConnectionProcess(claude: claude, folder: worktree ?? folder, environment: configuration.extraEnvironment,
+                                        leftoverGrace: configuration.leftoverGrace)
+        do {
+            try await process.start()
+        } catch {
+            process.stop()
+            throw error
+        }
+        return process
+    }
+}

@@ -161,6 +161,12 @@ public final class AppDatabase: Sendable {
                 t.add(column: "modelReason", .text)
             }
         }
+        // The connection a session waits for a login of (Besluiten, *Koppelingen en inloggen*).
+        migrator.registerMigration("v20") { db in
+            try db.alter(table: "session") { t in
+                t.add(column: "loginRequest", .text)
+            }
+        }
         return migrator
     }
 }

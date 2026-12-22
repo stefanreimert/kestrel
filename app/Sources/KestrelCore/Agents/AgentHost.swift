@@ -2,11 +2,11 @@ import Foundation
 
 /// Drives every agent's launch and gives a main agent Kestrel's tools (spec, *Hoofdagent en uitbestede agents*):
 /// `delegate`, `agents`, `send_to_agent`, `stop_agent` and `finish_agent`, as the SDK-MCP server `kestrel` over its
-/// own stdin/stdout. A main agent starts with `--allowedTools mcp__kestrel`; a delegated agent gets no tools. Both
-/// get their role with `--append-system-prompt`.
+/// own stdin/stdout. A delegated agent has only `connect`, which asks the user to log in to a connection. Both start with
+/// `--allowedTools mcp__kestrel` and get their role with `--append-system-prompt`.
 @MainActor
 public final class AgentHost: SessionHost {
-    public static let serverName = "kestrel"
+    public nonisolated static let serverName = "kestrel"
 
     public let database: AppDatabase
     public let git: GitService
@@ -39,7 +39,8 @@ public final class AgentHost: SessionHost {
         if let parentId = worktree.parentWorktreeId {
             let parent = try? database.worktree(id: parentId)
             return HostedLaunch(systemPrompt: Self.delegatedRole(worktree: worktree, parentBranch: parent?.branch),
-                                tools: nil, allowedTools: [], additionalDirectories: [], mcpServers: [])
+                                tools: nil, allowedTools: ["mcp__\(Self.serverName)"], additionalDirectories: [],
+                                mcpServers: [Self.serverName])
         }
         return HostedLaunch(systemPrompt: Self.mainRole(worktree: worktree, standard: standardModel), tools: nil,
                             allowedTools: ["mcp__\(Self.serverName)"], additionalDirectories: [],
@@ -52,13 +53,18 @@ public final class AgentHost: SessionHost {
 
     public func handleMCP(server: String, message: JSONValue, sessionId: Int64) async -> JSONValue? {
         if isProjectChat(sessionId) { return await projectChat.handleMCP(message: message, sessionId: sessionId) }
-        return await Self.server.reply(to: message) { name, arguments in
+        return await (isDelegated(sessionId) ? Self.delegatedServer : Self.server).reply(to: message) { name, arguments in
             await self.call(name, arguments, sessionId: sessionId)
         }
     }
 
     private func isProjectChat(_ sessionId: Int64) -> Bool {
         sessions?.session(sessionId)?.isProjectChat == true
+    }
+
+    private func isDelegated(_ sessionId: Int64) -> Bool {
+        guard let session = sessions?.session(sessionId), let worktree = try? database.worktree(id: session.worktreeId) else { return false }
+        return worktree.parentWorktreeId != nil
     }
 
     // MARK: Roles
@@ -81,7 +87,7 @@ public final class AgentHost: SessionHost {
             worktree en branch op. Maakten twee agents toch hetzelfde, houd dan één versie over.
             Aan het eind komt er één pull request van jouw branch; die maakt de gebruiker in Kestrel.
             """) + "\n" + delegateModelLine(standard) + "\n" + ModelAdvice.guide + "\n" + helpersLine + "\n" + questionsLine
-            + "\n" + tasksLine + "\n" + askLine + "\n" + taskListLine
+            + "\n" + tasksLine + "\n" + askLine + "\n" + connectionsLine + "\n" + taskListLine
     }
 
     /// Says that `delegate` takes a model, which one it takes by itself, and how an agent that is stuck goes on with a
@@ -104,7 +110,7 @@ public final class AgentHost: SessionHost {
             komt, noem het dan in je laatste antwoord: zo ziet de hoofdagent of een andere agent hetzelfde maakte.
             Besteed zelf niets uit en maak geen pull request. Hulpagents (de tool Agent) mag je gebruiken; die werken in \
             jouw worktree.
-            """) + "\n" + askLine + "\n" + taskListLine
+            """) + "\n" + askLine + "\n" + connectionsLine + "\n" + taskListLine
     }
 
     /// Asks an agent to keep Claude Code's task list for work of more than a few steps: Kestrel shows how far it is.
@@ -125,6 +131,16 @@ public final class AgentHost: SessionHost {
             toont dan een kaart met knoppen en meldt dat je wacht. Een vraag in gewone tekst ziet de gebruiker makkelijk \
             over het hoofd. Zet wat de gebruiker moet weten om te kiezen in de vraag en bij de opties. Vraag niet wat je \
             zelf kunt uitzoeken, en sluit een antwoord niet af met een vrijblijvende vraag of je nog iets moet doen.
+            """)
+    }
+
+    /// Sends an agent that needs a login to Kestrel's button: Claude Code itself says to run `/mcp` in a terminal
+    /// (Besluiten, *Koppelingen en inloggen*).
+    static var connectionsLine: String {
+        localized("""
+            Heb je een koppeling nodig (een connector of MCP-server, zoals Jira, GitLab of Gmail) die niet verbonden is of \
+            inloggen vraagt, gebruik dan de tool connect: Kestrel toont de gebruiker een knop Inloggen en laat je weten \
+            wanneer het zover is. Stuur hem nooit naar de terminal of naar /mcp.
             """)
     }
 
@@ -178,6 +194,7 @@ public final class AgentHost: SessionHost {
     // MARK: Tools
 
     static let server = MCPToolServer(name: serverName, version: "1", tools: [
+        connectTool,
         .init(name: "delegate", description: localized("""
             Besteed een deel van het werk uit aan een nieuwe agent met een eigen worktree en branch, die afsplitst van \
             je laatste commit. Commit eerst: met niet-gecommit werk weigert dit. De agent start meteen, of wacht in de \
@@ -230,6 +247,7 @@ public final class AgentHost: SessionHost {
               let repo = try? database.repo(id: main.repoId) else {
             return .error(localized("Kestrel kent deze sessie niet meer."))
         }
+        if name == Self.connectTool.name { return connect(arguments, sessionId: sessionId) }
         guard main.parentWorktreeId == nil else {
             return .error(localized("Alleen een hoofdagent kan uitbesteden."))
         }
@@ -293,6 +311,57 @@ public final class AgentHost: SessionHost {
             sessions.addNotice(localized("Je hoofdagent laat deze agent verdergaan op \(model.shortName)."), worktreeId: agent.id!)
         }
         if let effort = advice.effort, effort != session.effort { sessions.setEffort(effort, for: id) }
+    }
+
+    // MARK: connect
+
+    /// Every agent has this tool, also a delegated one (Besluiten, *Koppelingen en inloggen*).
+    static let connectTool = MCPToolServer.Tool(name: "connect", description: localized("""
+        Vraag de gebruiker in te loggen bij een koppeling (een claude.ai-connector of MCP-server, zoals Jira, GitLab of \
+        Gmail) die je nodig hebt maar waarvan je de tools niet hebt. Kestrel toont hem dan een knop Inloggen. Weet je de \
+        naam niet, laat name dan weg: je krijgt de koppelingen van deze sessie met hun stand.
+        """),
+        inputSchema: [
+            "type": "object",
+            "properties": ["name": ["type": "string", "description": .string(localized("De naam van de koppeling, bijv. Gmail"))]],
+        ])
+
+    /// What a delegated agent has: only `connect`.
+    static let delegatedServer = MCPToolServer(name: serverName, version: "1", tools: [connectTool])
+
+    func connect(_ arguments: JSONValue, sessionId: Int64) -> MCPToolServer.ToolResult {
+        guard let sessions, let (trusted, servers) = sessions.connectionServers(of: sessionId) else {
+            return .error(localized("Kestrel kent deze sessie niet meer."))
+        }
+        guard trusted else {
+            return .error(localized("""
+                In deze repo staan alle koppelingen uit, omdat de gebruiker de repo niet vertrouwt. Heb je er een nodig, \
+                zeg dan dat hij de repo in Kestrel kan vertrouwen; daarna werken ze in een nieuwe sessie.
+                """))
+        }
+        guard !servers.isEmpty else {
+            return .error(localized("""
+                Claude Code heeft geen koppelingen. De gebruiker voegt er een toe op claude.ai, bij de connectors van \
+                zijn account.
+                """))
+        }
+        let wanted = arguments["name"]?.string ?? ""
+        guard let name = Connection.match(wanted, in: servers.map(\.name)),
+              let server = servers.first(where: { $0.name == name }) else {
+            let list = servers.map { "\(Connection.displayName($0.name)) (\(Connection.Status(cli: $0.status).displayName))" }
+                .joined(separator: ", ")
+            return wanted.isEmpty ? MCPToolServer.ToolResult(localized("De koppelingen van deze sessie: \(list)."))
+                : .error(localized("Er is geen koppeling \(wanted). De koppelingen van deze sessie: \(list)."))
+        }
+        let shown = Connection.displayName(name)
+        guard server.status != "connected" else {
+            return MCPToolServer.ToolResult(localized("\(shown) is al verbonden; zoek zijn tools en gebruik die."))
+        }
+        sessions.requestLogin(name, for: sessionId)
+        return MCPToolServer.ToolResult(localized("""
+            Kestrel toont de gebruiker nu een knop om in te loggen bij \(shown). Doe wat je nog zonder die koppeling kunt en \
+            rond dan je beurt af. Zodra hij is ingelogd, krijg je een bericht en heb je de tools.
+            """))
     }
 
     // MARK: delegate
@@ -385,10 +454,11 @@ public final class AgentHost: SessionHost {
         return MCPToolServer.ToolResult(JSONValue.array(rows).prettyText)
     }
 
-    /// What an agent stands still for until the user acts: its pause, questions, plans and permission.
+    /// What an agent stands still for until the user acts: its pause, a login, questions, plans and permission.
     private static func waitsFor(_ session: Session, sessions: SessionManager) -> [String] {
         var waits: [(kind: WaitingItem.Kind, detail: String)] = []
         if let pause = session.pause { waits.append((.paused, pause.text)) }
+        if let login = session.loginRequest { waits.append((.login, login.displayName)) }
         for request in sessions.openRequests where request.sessionId == session.id { waits.append(WaitingItem.ask(request)) }
         return waits.map { wait in "\(wait.kind.displayName): \(clip(wait.detail, 300))" }
     }

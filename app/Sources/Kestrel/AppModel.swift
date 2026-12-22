@@ -113,6 +113,8 @@ final class AppModel {
     private(set) var signalMonitor: SignalMonitor?
     /// Toezicht: signals, pausing and its own Claude session (Besluiten, *Toezicht*).
     private(set) var supervisor: Supervisor?
+    /// What Claude Code is connected to, and logging in to it (Besluiten, *Koppelingen en inloggen*).
+    private(set) var connections: Connections?
     /// Estimated costs of everything (Besluiten, *Kosten*), refreshed after each turn and reload.
     private(set) var costs = CostReport(CostData())
 
@@ -193,6 +195,12 @@ final class AppModel {
         notifier.model = self
         notifier.start()
         sessions?.onAttention = { [weak self] attention in self?.notifier.post(attention) }
+        connections = sessions.map { sessions in
+            Connections(sessions: sessions, folder: paths.supportDirectory.appendingPathComponent("koppelingen", isDirectory: true)) {
+                [weak self] in ClaudeCLI.locate(override: self?.settings.claudePath)
+            }
+        }
+        connections?.openURL = { NSWorkspace.shared.open($0) }
         supervisor?.runner = supervisorRunner()
         supervisor?.onSignal = { [weak self] signal in self?.notifier.post(signal: signal) }
         supervisor?.onReport = { [weak self] report in self?.notifier.post(report: report) }
@@ -1094,6 +1102,7 @@ final class AppModel {
         pullRequests?.stop()
         signalMonitor?.stop()
         terminals.closeEverything()
+        connections?.shutdown()
         await sessions?.shutdown()
         keepAwake.set(false, reason: "")
     }
