@@ -9,6 +9,7 @@ struct TreeColumn: View {
     var tree: MainTree
 
     @Environment(AppModel.self) private var model
+    @Environment(\.sidebarRowSize) private var rowSize
     @FocusState private var listFocused: Bool
     /// *Verwijderen…* of an agent, while its confirmation is open.
     @State private var removal: AgentRemovalRequest?
@@ -27,38 +28,43 @@ struct TreeColumn: View {
             .padding(.top, 10)
             .padding(.bottom, 8)
             List(selection: $model.selection) {
-                ForEach(tree.projects) { project in
-                    projectHeader(project)
-                    ForEach(project.groups) { group in
-                        if let repo = group.repo {
-                            repoHeader(repo, projectId: project.id)
-                        }
-                        ForEach(group.rows) { row in
-                            if let selection = selection(for: row) {
-                                // The tag's type must be the list's own, not an optional of it, or nothing is selected.
-                                TreeRowView(row: row, toggle: { toggle(row.id) })
-                                    .tag(selection)
-                                    .contextMenu { contextMenu(row) }
-                            } else {
-                                TreeRowView(row: row, toggle: { toggle(row.id) })
-                                    .selectionDisabled()
+                Group {
+                    ForEach(tree.projects) { project in
+                        projectHeader(project)
+                        ForEach(project.groups) { group in
+                            if let repo = group.repo {
+                                repoHeader(repo, projectId: project.id)
+                            }
+                            ForEach(group.rows) { row in
+                                if let selection = selection(for: row) {
+                                    // The tag's type must be the list's own, not an optional of it, or nothing is selected.
+                                    TreeRowView(row: row, toggle: { toggle(row.id) })
+                                        .tag(selection)
+                                        .contextMenu { contextMenu(row) }
+                                } else {
+                                    TreeRowView(row: row, toggle: { toggle(row.id) })
+                                        .selectionDisabled()
+                                }
                             }
                         }
+                        // A repo heading without agents says nothing: its plus is the way in.
+                        if project.rows.isEmpty, !project.showsRepos {
+                            Text(emptyText(project))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .padding(.leading, 20)
+                                .selectionDisabled()
+                        }
                     }
-                    // A repo heading without agents says nothing: its plus is the way in.
-                    if project.rows.isEmpty, !project.showsRepos {
-                        Text(emptyText(project))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(.leading, 20)
-                            .selectionDisabled()
+                    if tree.projects.isEmpty {
+                        emptyTree
                     }
                 }
-                if tree.projects.isEmpty {
-                    emptyTree
-                }
+                .font(rowFont)
             }
             .listStyle(.sidebar)
+            // The lowest rows a sidebar has, for the one-line rows; the other rows are higher by themselves.
+            .environment(\.sidebarRowSize, .small)
             .focused($listFocused)
             .onKeyPress(.leftArrow) { fold(true) }
             .onKeyPress(.rightArrow) { fold(false) }
@@ -77,6 +83,15 @@ struct TreeColumn: View {
         }
         .onAppear { listFocused = true }
         .agentRemoval($removal)
+    }
+
+    /// The text of a sidebar row at the size chosen in System Settings; the list itself has the small rows.
+    private var rowFont: Font {
+        switch rowSize {
+        case .small: .subheadline
+        case .large: .title3
+        default: .body
+        }
     }
 
     /// *Nieuw project…* at the foot of the tree, as *Nieuwe map* sits under the folders in Notes.
@@ -392,7 +407,8 @@ struct WaitingBox: View {
     }
 }
 
-/// One row of the tree: fold arrow, status dot, name, model, what is under it and the time; below it what it does.
+/// One row of the tree: fold arrow, status dot, name, model, what is under it and the time; below it what it does. A
+/// finished helper is one light line with ↳.
 private struct TreeRowView: View {
     var row: TreeRow
     var toggle: () -> Void
@@ -408,11 +424,25 @@ private struct TreeRowView: View {
                 .padding(.leading, indent + 34)
                 .selectionDisabled()
         default:
-            content
+            if row.isFinishedHelper { finishedHelper } else { content }
         }
     }
 
     private var indent: CGFloat { CGFloat(row.depth) * 14 }
+
+    /// "↳ Koersbronnen vergelijken": what it did, and "gestopt" when it did not finish. A click opens its report.
+    private var finishedHelper: some View {
+        HStack(spacing: 5) {
+            chevron
+            Text(verbatim: "↳").foregroundStyle(.tertiary).accessibilityHidden(true)
+            Text(row.title).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 4)
+            if row.state == .stopped { trailing }
+        }
+        .font(.caption)
+        .padding(.leading, indent)
+        .help(help)
+    }
 
     private var content: some View {
         HStack(alignment: .top, spacing: 5) {
@@ -520,7 +550,7 @@ private struct TreeRowView: View {
     private var help: String {
         switch row.item {
         case .agent(let node): node.branch ?? ""
-        case .helper(let helper, _): helper.role
+        case .helper(let helper, _): row.isFinishedHelper ? "\(helper.role) · \(row.line)" : helper.role
         case .more: ""
         }
     }

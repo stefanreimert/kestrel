@@ -496,17 +496,18 @@ private struct AgentSideColumn: View {
         let node = workspace.node(sessionId: session.id ?? -1)
         let rows = node.map { below($0, workspace: workspace) } ?? []
         let delegated = rows.contains { if case .agent = $0.row.item { true } else { false } }
+        let agentsOut = TreeRow.hasAgentsOut(rows.map(\.row))
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 if let worktree, worktree.status != .removed, AgentSignalsBox.hasSomething(worktree, model: model) {
                     SideBox { AgentSignalsBox(worktree: worktree) }
                 }
-                if let worktree, ReviewSkillsBox.shows(worktree, model: model) {
-                    SideBox { ReviewSkillsBox(session: session, worktree: worktree) }
-                }
+                // While its agents still work, theirs comes first: a review of half the work is for later.
+                if !agentsOut { reviewSkills(agentsOut: false) }
                 if !rows.isEmpty {
                     SideBox { TheirAgents(rows: rows) }
                 }
+                if agentsOut { reviewSkills(agentsOut: true) }
                 if let tasks = model.sessions?.runtime(session.id ?? -1)?.conversation.tasks, !tasks.isEmpty {
                     SideBox { TaskListBox(tasks: tasks) }
                 }
@@ -520,6 +521,12 @@ private struct AgentSideColumn: View {
             .padding(12)
         }
         .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    @ViewBuilder private func reviewSkills(agentsOut: Bool) -> some View {
+        if let worktree, ReviewSkillsBox.shows(worktree, model: model) {
+            SideBox { ReviewSkillsBox(session: session, worktree: worktree, agentsOut: agentsOut) }
+        }
     }
 
     private func mainAgentName(_ workspace: Workspace) -> String? {
@@ -949,8 +956,8 @@ private struct Composer: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
                     .disabled(!canSend)
-                    // While a card waits, ⌘↩ belongs to its main button.
-                    .keyboardShortcut(runtime.pending.isEmpty ? .approve : nil)
+                    // While a card waits, ⌘↩ belongs to its main button, unless you answer it here.
+                    .keyboardShortcut(runtime.pending.first?.isAnsweredInMessageField ?? true ? .approve : nil)
                     .help("Versturen (↩ of ⌘↩; ⌥↩ voor een nieuwe regel)")
             }
             .padding(.horizontal, 10)
@@ -983,7 +990,9 @@ private struct Composer: View {
 
     /// Under the field: what typing does now.
     private var hint: String? {
-        if waitingQuestion != nil { return String(localized: "Aanbevolen is wat Claude zelf zou kiezen. Het staat bovenaan.") }
+        if runtime.pending.contains(where: { $0.kind == .question && $0.agentId == nil }) {
+            return String(localized: "Aanbevolen is wat Claude zelf zou kiezen. Het staat bovenaan.")
+        }
         if waitingPlan != nil { return String(localized: "Wat je typt, gaat als feedback op het plan.") }
         return nil
     }
@@ -992,6 +1001,9 @@ private struct Composer: View {
         if worktreeGone { return String(localized: "De worktree is opgeruimd; deze sessie kan niet verder.") }
         if waitingQuestion != nil { return String(localized: "Typ je eigen antwoord") }
         if waitingPlan != nil { return String(localized: "Of geef feedback op het plan…") }
+        if runtime.pending.contains(where: { $0.kind == .question }) {
+            return String(localized: "Antwoord in de kaart; een bericht leest Claude daarna")
+        }
         guard runtime.turnActive else { return String(localized: "Typ een bericht, of plak een link of tekst") }
         return runtime.takesMessagesDuringTurn && session.pause == nil
             ? String(localized: "Typ gerust verder; Claude leest het bij de volgende stap…")
@@ -1003,9 +1015,9 @@ private struct Composer: View {
         runtime.pending.first { $0.kind == .plan }
     }
 
-    /// A question of the agent itself: what you type is its own answer to every question.
+    /// A question you answer here: what you type is your own answer. The others have their fields in the card.
     private var waitingQuestion: PendingRequest? {
-        runtime.pending.first { $0.kind == .question && $0.agentId == nil }
+        runtime.pending.first(where: \.isAnsweredInMessageField)
     }
 
     private var canSend: Bool {

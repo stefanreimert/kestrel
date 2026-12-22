@@ -114,6 +114,28 @@ public struct TreeRow: Identifiable, Sendable, Equatable {
         case .more: nil
         }
     }
+
+    /// A helper that ended, with nothing under it that still works or waits: one light line with ↳, so it does not
+    /// look like a delegated agent (Besluiten, *Afgeronde hulpagents in de boom*). One that failed keeps its dot and
+    /// its reason.
+    public var isFinishedHelper: Bool {
+        guard case .helper = item, !canAnswer, below.busy + below.waiting == 0 else { return false }
+        return state == .done || state == .stopped
+    }
+
+    /// An agent with nothing more to do and nothing under it that works or waits: its work can be merged.
+    public var isSettled: Bool {
+        switch state {
+        case .handedIn, .idle, .done, .merged: below.busy + below.waiting == 0
+        default: false
+        }
+    }
+
+    /// Some delegated agents among these rows are not done yet. Then *Nalopen* comes under *Zijn agents* (Besluiten,
+    /// *Nalopen*). Helpers do not count: they come and go within a turn, and the boxes would keep changing places.
+    public static func hasAgentsOut(_ rows: [TreeRow]) -> Bool {
+        rows.contains { $0.node != nil && !$0.isSettled }
+    }
 }
 
 /// The agents of one repo under its heading, in a project with more repos; in a project with one repo the only
@@ -252,7 +274,7 @@ private struct TreeBuilder {
             let row = TreeRow(item: .agent(node), depth: depth, state: state,
                               hasChildren: !delegated.isEmpty || !helperBranches.isEmpty, isOpen: true, below: below,
                               line: line(node, waiting: waiting, agentsBusy: delegated.contains { isBusy($0) },
-                                         agentsSettled: delegated.allSatisfy { isSettled($0) }),
+                                         agentsSettled: delegated.allSatisfy(\.row.isSettled)),
                               trailing: trailing(node, waiting: waiting),
                               canAnswer: waiting.map { $0.kind == .question || $0.kind == .approval || $0.kind == .plan } ?? false,
                               id: node.id)
@@ -267,14 +289,6 @@ private struct TreeBuilder {
     /// A delegated agent, or something under it, still works.
     func isBusy(_ branch: Branch) -> Bool {
         branch.row.state == .running || branch.row.state == .queued || branch.row.below.busy > 0
-    }
-
-    /// A delegated agent has nothing more to do and nothing under it works or waits: its work can be merged.
-    func isSettled(_ branch: Branch) -> Bool {
-        switch branch.row.state {
-        case .handedIn, .idle, .done, .merged: branch.row.below.busy + branch.row.below.waiting == 0
-        default: false
-        }
     }
 
     /// "vraagt: ook in de detailweergave?", "wacht op zijn agents", "klaar, wacht op jouw review".

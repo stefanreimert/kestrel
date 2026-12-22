@@ -757,7 +757,7 @@ private struct QueuedMessageLine: View {
         let tasks = waitsFor
         guard let only = tasks.first else { return Text("Claude leest dit bij de volgende stap") }
         guard tasks.count == 1 else { return Text("Claude leest dit als het lopende werk klaar is") }
-        return only.kind == .agent ? Text("Claude leest dit als de subagent klaar is")
+        return only.kind == .agent ? Text("Claude leest dit als de hulpagent klaar is")
             : Text("Claude leest dit als het commando klaar is")
     }
 

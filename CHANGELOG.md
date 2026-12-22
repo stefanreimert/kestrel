@@ -10,6 +10,18 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   genoeg. Markdown staat er opgemaakt, met een regelnummer springt het venster naar die regel, en *Openen in editor*
   opent het bestand in je editor. Weblinks gaan zoals altijd naar je browser.
 - Een script opent met *Openen in editor* altijd als tekst. Zonder gekozen editor kon macOS het uitvoeren.
+- **Rustigere boom.** Een hulpagent die klaar of gestopt is, staat als één lichte regel met ↳ onder zijn agent, zodat hij
+  niet meer op een uitbestede agent lijkt. Een klik toont nog steeds zijn verslag. Mislukte hij, dan houdt hij zijn rode
+  stip en de reden.
+- **Nalopen staat onder *Zijn agents*** zolang zijn uitbestede agents nog niet klaar zijn. Daarna komt het weer
+  erboven.
+- **Eén plek voor je eigen antwoord.** Stelt Claude één vraag met één keuze, dan typ je je antwoord onderaan, in het
+  berichtveld; de kaart heeft geen tweede veld meer. Bij meer vragen of meer keuzes heeft elke vraag haar eigen veld in de
+  kaart. Wat je dan onderaan typt, is een gewoon bericht. Eerst werd dat het antwoord op alle vragen tegelijk.
+- **Duidelijkere namen.** Overal staat nu *hulpagent*, ook waar nog *subagent* stond. In het project-overzicht heet de knop
+  naar een repo *Openen* in plaats van *Instellingen*. *Claude Code koppelen…* staat in het menu *Kestrel* en
+  *Welkomstscherm tonen…* in het menu *Help*, niet meer onder *Sessie*.
+- Staat Kestrel op licht, dan kleurt de zijbalk niet meer donker als je *Terminal* opent.
 
 ## [0.33.1] - Dev-server die nog opstart
 

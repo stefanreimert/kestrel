@@ -34,7 +34,7 @@ struct SubagentFocusView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     header(node)
                     if waiting {
-                        Banner(style: .warning, text: "Deze subagent wacht op jou. De vraag staat bij de hoofdagent.") {
+                        Banner(style: .warning, text: "Deze hulpagent wacht op jou. De vraag staat bij de hoofdagent.") {
                             Button("Toon vraag") { model.selection = .session(sessionId) }
                         }
                     }
@@ -84,13 +84,13 @@ struct SubagentFocusView: View {
                 }
                 Spacer(minLength: 8)
                 if node.isRunning {
-                    Button(node.kind == .agent ? "Stop deze subagent" : "Stoppen", role: .destructive) {
+                    Button(node.kind == .agent ? "Stop deze hulpagent" : "Stoppen", role: .destructive) {
                         manager?.stopSubagent(sessionId, taskId: taskId)
                     }
                     .foregroundStyle(.signalRed)
                     .disabled(node.stopRequested || manager?.runtime(sessionId)?.hasProcess != true)
                     .help(node.kind == .agent
-                          ? "Stopt deze subagent en wat hij startte; de hoofdagent en de rest gaan door"
+                          ? "Stopt deze hulpagent en wat hij startte; de hoofdagent en de rest gaan door"
                           : "Stopt dit commando; de agents gaan door")
                 }
                 Button("Naar de hoofdagent") { model.selection = .session(sessionId) }
@@ -161,7 +161,7 @@ struct SubagentFocusView: View {
                     }
                     if let shown {
                         if !shown.hasTranscript && !node.isRunning {
-                            Text("Het transcript van deze subagent is niet (meer) te vinden.").foregroundStyle(.secondary)
+                            Text("Het transcript van deze hulpagent is niet (meer) te vinden.").foregroundStyle(.secondary)
                         }
                         // Whoever writes to a subagent is the agent that started it, not you.
                         ConversationRows(items: shown.conversation.items, worktreePath: worktreePath,
@@ -319,7 +319,7 @@ struct SubagentFocusView: View {
 
     private var messageField: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Een subagent spreek je niet direct aan. Je bericht gaat naar de hoofdagent van \(mainName).")
+            Text("Een hulpagent spreek je niet direct aan. Je bericht gaat naar de hoofdagent van \(mainName).")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(alignment: .bottom, spacing: 8) {

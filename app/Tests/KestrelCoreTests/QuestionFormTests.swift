@@ -74,6 +74,26 @@ struct QuestionFormTests {
         #expect(form.answers["Waaraan herkennen?"] == "Bedrag")
     }
 
+    /// One place to type an answer: the message field for a question that a click answers, otherwise the card.
+    @Test func onlyOneSimpleQuestionIsAnsweredInTheMessageField() {
+        func asks(_ multiSelect: [Bool], tool: String = "AskUserQuestion", agentId: String? = nil) -> Bool {
+            let questions = multiSelect.enumerated().map { index, multi in
+                JSONValue.object(["question": .string("Vraag \(index)?"), "multiSelect": .bool(multi),
+                                  "options": .array([.object(["label": .string("Ja")]), .object(["label": .string("Nee")])])])
+            }
+            var request = PermissionRequest(requestId: "r", toolName: tool, input: .object(["questions": .array(questions)]))
+            request.agentId = agentId
+            return PendingRequest(sessionId: 1, request: request).isAnsweredInMessageField
+        }
+        #expect(asks([false]))
+        #expect(!asks([true]))
+        #expect(!asks([false, false]))
+        #expect(!asks([]))
+        // The message field talks to the agent itself, not to its helpers.
+        #expect(!asks([false], agentId: "a1"))
+        #expect(!asks([false], tool: "Bash"))
+    }
+
     @Test func outOfRangeChangesNothing() {
         var form = QuestionForm([keep])
         form.choose("De eerste", question: 3)

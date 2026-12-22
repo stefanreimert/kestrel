@@ -4405,7 +4405,7 @@
         }
       }
     },
-    "Deze subagent wacht op jou. De vraag staat bij de hoofdagent." : {
+    "Deze hulpagent wacht op jou. De vraag staat bij de hoofdagent." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4416,7 +4416,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze subagent wacht op jou. De vraag staat bij de hoofdagent."
+            "value" : "Deze hulpagent wacht op jou. De vraag staat bij de hoofdagent."
           }
         }
       }
@@ -4861,7 +4861,7 @@
         }
       }
     },
-    "Een subagent spreek je niet direct aan. Je bericht gaat naar de hoofdagent van %@." : {
+    "Een hulpagent spreek je niet direct aan. Je bericht gaat naar de hoofdagent van %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4872,7 +4872,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een subagent spreek je niet direct aan. Je bericht gaat naar de hoofdagent van %@."
+            "value" : "Een hulpagent spreek je niet direct aan. Je bericht gaat naar de hoofdagent van %@."
           }
         }
       }
@@ -6235,7 +6235,7 @@
         }
       }
     },
-    "Het transcript van deze subagent is niet (meer) te vinden." : {
+    "Het transcript van deze hulpagent is niet (meer) te vinden." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6246,7 +6246,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het transcript van deze subagent is niet (meer) te vinden."
+            "value" : "Het transcript van deze hulpagent is niet (meer) te vinden."
           }
         }
       }
@@ -8343,6 +8343,22 @@
         }
       }
     },
+    "als zijn agents klaar zijn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "when its agents are done"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "als zijn agents klaar zijn"
+          }
+        }
+      }
+    },
     "Nalopen" : {
       "localizations" : {
         "en" : {
@@ -9685,6 +9701,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open worktree in Finder"
+          }
+        }
+      }
+    },
+    "Het overzicht van %@, met zijn instellingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The overview of %@, with its settings"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het overzicht van %@, met zijn instellingen"
           }
         }
       }
@@ -11539,7 +11571,7 @@
         }
       }
     },
-    "Stop deze subagent" : {
+    "Stop deze hulpagent" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11550,7 +11582,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop deze subagent"
+            "value" : "Stop deze hulpagent"
           }
         }
       }
@@ -11597,7 +11629,7 @@
         }
       }
     },
-    "Stopt deze subagent en wat hij startte; de hoofdagent en de rest gaan door" : {
+    "Stopt deze hulpagent en wat hij startte; de hoofdagent en de rest gaan door" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11608,7 +11640,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stopt deze subagent en wat hij startte; de hoofdagent en de rest gaan door"
+            "value" : "Stopt deze hulpagent en wat hij startte; de hoofdagent en de rest gaan door"
           }
         }
       }
@@ -12305,6 +12337,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keep typing; Claude reads it at its next step…"
+          }
+        }
+      }
+    },
+    "Antwoord in de kaart; een bericht leest Claude daarna" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer in the card; Claude reads a message after that"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwoord in de kaart; een bericht leest Claude daarna"
           }
         }
       }
@@ -14835,6 +14883,22 @@
         }
       }
     },
+    "kies er één, of typ onderaan je eigen antwoord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "choose one, or type your own answer at the bottom"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kies er één, of typ onderaan je eigen antwoord"
+          }
+        }
+      }
+    },
     "kies er één" : {
       "localizations" : {
         "en" : {
@@ -15919,7 +15983,7 @@
         }
       }
     },
-    "· subagent %@ %@" : {
+    "· hulpagent %@ %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -15930,7 +15994,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "· subagent %@ %@"
+            "value" : "· hulpagent %1$@ %2$@"
           }
         }
       }
@@ -16080,7 +16144,7 @@
         }
       }
     },
-    "Claude leest dit als de subagent klaar is" : {
+    "Claude leest dit als de hulpagent klaar is" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
