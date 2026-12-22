@@ -13,6 +13,11 @@ struct FilePreview: Identifiable {
     var folder: String?
 
     var id: String { "\(url.path):\(line ?? 0)" }
+
+    /// Whether it is shown as laid-out markdown. A line number counts in the text as it is.
+    var isLaidOut: Bool {
+        folder != nil && line == nil && ["md", "markdown"].contains(url.pathExtension.lowercased())
+    }
 }
 
 /// Shows one file read-only.
@@ -22,14 +27,31 @@ struct FilePreviewSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var contents: FileContents?
+    /// Markdown that is laid out; nil for a file that is shown as it is.
+    @State private var markdown: MarkdownFile?
+    /// What the file shows, to search in.
+    @State private var texts: [String] = []
+    @State private var query = ""
+    @State private var search = TextSearch()
+    /// The last hit you were at.
+    @State private var place: TextSearch.Hit?
+    @FocusState private var searching: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(preview.title).font(.headline).lineLimit(1).truncationMode(.middle)
-            Text(verbatim: Format.path(preview.url.path) + (preview.line.map { ":\($0)" } ?? ""))
-                .font(.caption).foregroundStyle(.secondary)
-                .lineLimit(1).truncationMode(.middle)
-                .textSelection(.enabled)
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(preview.title).font(.headline).lineLimit(1).truncationMode(.middle)
+                    Text(verbatim: Format.path(preview.url.path) + (preview.line.map { ":\($0)" } ?? ""))
+                        .font(.caption).foregroundStyle(.secondary)
+                        .lineLimit(1).truncationMode(.middle)
+                        .textSelection(.enabled)
+                }
+                Spacer(minLength: 0)
+                if case .text(let text, _) = contents, !text.isEmpty {
+                    FileSearchField(query: $query, search: $search, focused: $searching)
+                }
+            }
             file
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(nsColor: .textBackgroundColor))
@@ -50,22 +72,49 @@ struct FilePreviewSheet: View {
                         Button("Toon in Finder") { NSWorkspace.shared.activateFileViewerSelecting([preview.url]) }
                     }
                 }
-                Button("Sluiten") { dismiss() }.keyboardShortcut(.defaultAction)
+                // While you search, return goes to the next hit.
+                Button("Sluiten") { dismiss() }.keyboardShortcut(query.isEmpty ? .defaultAction : nil)
             }
         }
         .padding(20)
         .frame(width: 760, height: 600)
-        // Escape closes it too: a button listens to one key, and "Sluiten" has return.
+        // Escape closes it too, after the search: a button listens to one key, and "Sluiten" has return.
         .background {
-            Button { dismiss() } label: { EmptyView() }
+            Button { if query.isEmpty { dismiss() } else { query = "" } } label: { EmptyView() }
                 .keyboardShortcut(.cancelAction)
                 .opacity(0)
                 .accessibilityHidden(true)
         }
+        // With the cursor in the text, a sheet closes on escape by itself, before that button gets it.
+        .interactiveDismissDisabled(!query.isEmpty)
         .task(id: preview.id) {
-            let url = preview.url
-            contents = await Task.detached { FileContents.read(url) }.value
+            let (url, isLaidOut) = (preview.url, preview.isLaidOut)
+            query = ""
+            texts = []
+            (contents, markdown) = await Task.detached {
+                let contents = FileContents.read(url)
+                guard isLaidOut, case .text(let text, _) = contents else { return (contents, nil) }
+                return (contents, MarkdownFile(text))
+            }.value
+            if let markdown {
+                texts = await Task.detached { markdown.shownTexts }.value
+            } else if case .text(let text, _) = contents {
+                texts = [text]
+            }
         }
+        .onChange(of: query) { find() }
+        .onChange(of: texts) { find() }
+    }
+
+    /// While you type, you stay at the hit where you are; a new search starts at the top, or at the line you clicked.
+    private func find() {
+        place = query.isEmpty ? nil : search.current ?? place
+        search = TextSearch(query, in: texts, from: place ?? lineStart)
+    }
+
+    private var lineStart: TextSearch.Hit? {
+        guard let line = preview.line, let text = texts.first else { return nil }
+        return PlainFileText.range(ofLine: line, in: text as NSString).map { TextSearch.Hit(text: 0, range: $0) }
     }
 
     @ViewBuilder private var file: some View {
@@ -75,13 +124,12 @@ struct FilePreviewSheet: View {
         case .text("", _)?:
             Text("Leeg bestand.").foregroundStyle(.secondary)
         case .text(let text, _)?:
-            // A line number counts in the text as it is.
-            if let folder = preview.folder, preview.line == nil, ["md", "markdown"].contains(preview.url.pathExtension.lowercased()) {
+            if let folder = preview.folder, let markdown {
                 // A link in a document counts from the document; a click shows that file here instead.
-                MarkdownDocument(text: text)
+                MarkdownDocument(file: markdown, search: search)
                     .opensFiles(in: folder, beside: preview.url)
             } else {
-                PlainFileText(text: text, line: preview.line)
+                PlainFileText(text: text, line: preview.line, search: search)
             }
         case .binary?:
             Text("Dit bestand is geen tekst.").foregroundStyle(.secondary)
@@ -91,17 +139,24 @@ struct FilePreviewSheet: View {
     }
 }
 
-/// The text of a file in an `NSTextView`: quick with long files, one selection over all lines, ⌘F, and it can scroll to
-/// a line.
+/// The text of a file in an `NSTextView`: quick with long files, one selection over all lines, and it can scroll to a
+/// line or a hit.
 private struct PlainFileText: NSViewRepresentable {
     var text: String
     var line: Int?
+    var search: TextSearch
+
+    final class Coordinator {
+        /// The search that is marked in the text.
+        var search = TextSearch()
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSScrollView {
         let textView = NSTextView(usingTextLayoutManager: false)
         textView.isEditable = false
         textView.isRichText = false
-        textView.usesFindBar = true
         textView.drawsBackground = false
         textView.textContainerInset = NSSize(width: 6, height: 8)
         textView.isVerticallyResizable = true
@@ -117,25 +172,69 @@ private struct PlainFileText: NSViewRepresentable {
     }
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
-        guard let textView = scrollView.documentView as? NSTextView, textView.string != text else { return }
+        guard let textView = scrollView.documentView as? NSTextView else { return }
+        if textView.string != text { show(in: textView) }
+        guard context.coordinator.search != search else { return }
+        mark(from: context.coordinator.search, in: textView)
+        context.coordinator.search = search
+    }
+
+    private func show(in textView: NSTextView) {
         textView.string = text
         textView.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
         textView.textColor = .labelColor
         guard let line, let range = Self.range(ofLine: line, in: text as NSString) else { return }
-        textView.textStorage?.addAttribute(
-            .backgroundColor, value: NSColor.findHighlightColor.withAlphaComponent(0.35), range: range)
+        textView.textStorage?.addAttribute(.backgroundColor, value: HitColor.other, range: range)
         // The sheet has its size only after this.
-        DispatchQueue.main.async {
-            guard let layout = textView.layoutManager, let container = textView.textContainer else { return }
-            // Also what comes after the line: the view is as tall as what is laid out, and scrolls no further.
-            layout.ensureLayout(forCharacterRange: NSRange(location: 0, length: min(textView.string.utf16.count, NSMaxRange(range) + 20_000)))
-            let glyphs = layout.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
-            let top = layout.boundingRect(forGlyphRange: glyphs, in: container).minY
-            textView.scroll(NSPoint(x: 0, y: max(0, top - scrollView.contentView.bounds.height / 3)))
+        DispatchQueue.main.async { Self.scroll(to: range, in: textView) }
+    }
+
+    /// Temporary attributes: the text and its layout stay as they are.
+    private func mark(from old: TextSearch, in textView: NSTextView) {
+        guard let layout = textView.layoutManager else { return }
+        if old.hits == search.hits {
+            // On to another hit: only two change.
+            if let hit = old.current { mark(hit, isCurrent: false, in: layout) }
+        } else {
+            let all = NSRange(location: 0, length: (textView.string as NSString).length)
+            layout.removeTemporaryAttribute(.backgroundColor, forCharacterRange: all)
+            layout.removeTemporaryAttribute(.foregroundColor, forCharacterRange: all)
+            for hit in search.hits { mark(hit, isCurrent: false, in: layout) }
+        }
+        guard let hit = search.current else { return }
+        mark(hit, isCurrent: true, in: layout)
+        if !Self.isVisible(hit.range, in: textView) { Self.scroll(to: hit.range, in: textView) }
+    }
+
+    private func mark(_ hit: TextSearch.Hit, isCurrent: Bool, in layout: NSLayoutManager) {
+        layout.addTemporaryAttribute(.backgroundColor, value: isCurrent ? HitColor.current : HitColor.other, forCharacterRange: hit.range)
+        if isCurrent {
+            layout.addTemporaryAttribute(.foregroundColor, value: NSColor.black, forCharacterRange: hit.range)
+        } else {
+            layout.removeTemporaryAttribute(.foregroundColor, forCharacterRange: hit.range)
         }
     }
 
-    private static func range(ofLine line: Int, in text: NSString) -> NSRange? {
+    private static func scroll(to range: NSRange, in textView: NSTextView) {
+        guard let layout = textView.layoutManager, let scrollView = textView.enclosingScrollView else { return }
+        // Also what comes after it: the view is as tall as what is laid out, and scrolls no further.
+        layout.ensureLayout(forCharacterRange: NSRange(location: 0, length: min(textView.string.utf16.count, NSMaxRange(range) + 20_000)))
+        guard let top = place(of: range, in: textView)?.minY else { return }
+        textView.scroll(NSPoint(x: 0, y: max(0, top - scrollView.contentView.bounds.height / 3)))
+    }
+
+    private static func isVisible(_ range: NSRange, in textView: NSTextView) -> Bool {
+        place(of: range, in: textView).map(textView.visibleRect.contains) ?? false
+    }
+
+    private static func place(of range: NSRange, in textView: NSTextView) -> NSRect? {
+        guard let layout = textView.layoutManager, let container = textView.textContainer else { return nil }
+        let glyphs = layout.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+        return layout.boundingRect(forGlyphRange: glyphs, in: container)
+            .offsetBy(dx: textView.textContainerOrigin.x, dy: textView.textContainerOrigin.y)
+    }
+
+    static func range(ofLine line: Int, in text: NSString) -> NSRange? {
         var start = 0
         for _ in 1..<max(1, line) {
             start = NSMaxRange(text.lineRange(for: NSRange(location: start, length: 0)))
