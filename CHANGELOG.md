@@ -4,6 +4,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Klik op een bestand en lees het in Kestrel.** In *Terminal* opent ⌘-klik op een bestandsnaam, zoals `request.md` uit
+  een `ls` of `src/a.ts:120` uit een foutmelding, het bestand in een leesvenster. Kestrel zoekt in de map waar je shell
+  staat en daarna in de worktree. In *Claude* zijn namen van bestanden die er echt zijn blauw; daar is een gewone klik
+  genoeg. Markdown staat er opgemaakt, met een regelnummer springt het venster naar die regel, en *Openen in editor*
+  opent het bestand in je editor. Weblinks gaan zoals altijd naar je browser.
+- Een script opent met *Openen in editor* altijd als tekst. Zonder gekozen editor kon macOS het uitvoeren.
+
 ## [0.33.1] - Dev-server die nog opstart
 
 - **De dev-server zegt het als hij nog opstart.** Na *Starten* stond er meteen *draait*, ook als de server nog bezig was
