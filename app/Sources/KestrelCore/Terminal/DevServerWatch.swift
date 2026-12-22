@@ -101,6 +101,8 @@ public enum LocalPort {
         let fd = socket(family, SOCK_STREAM, 0)
         guard fd >= 0 else { return false }
         defer { close(fd) }
+        // An agent that starts right now must not inherit the connection and keep it open at the server.
+        _ = fcntl(fd, F_SETFD, FD_CLOEXEC)
         guard fcntl(fd, F_SETFL, O_NONBLOCK) == 0 else { return false }
         if connect(fd, address, length) == 0 { return true }
         guard errno == EINPROGRESS else { return false }

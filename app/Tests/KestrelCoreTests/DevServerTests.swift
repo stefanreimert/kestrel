@@ -219,6 +219,8 @@ private final class LoopbackServer {
     init(ipv6: Bool) throws {
         let socketFd = socket(ipv6 ? AF_INET6 : AF_INET, SOCK_STREAM, 0)
         try #require(socketFd >= 0)
+        // Tests beside this one start processes: one that inherits the socket would keep the port open after `stop`.
+        _ = fcntl(socketFd, F_SETFD, FD_CLOEXEC)
         fd = socketFd
         var storage = sockaddr_storage()
         var length = socklen_t(ipv6 ? MemoryLayout<sockaddr_in6>.size : MemoryLayout<sockaddr_in>.size)
