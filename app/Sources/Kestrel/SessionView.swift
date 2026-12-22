@@ -78,6 +78,10 @@ struct SessionView: View {
                 }
             }
         }
+        // An agent can change what the repo brings along during its turn. Not on the bar: that is not there yet then.
+        .task(id: [session.id.map(String.init), session.status.rawValue]) {
+            if let liveWorktree { model.updateTrust(of: liveWorktree) }
+        }
     }
 
     @ViewBuilder private var tabContent: some View {
@@ -145,8 +149,6 @@ struct SessionView: View {
         if let repo {
             UntrustedRepoBar(repo: repo, worktree: liveWorktree)
                 .padding(.bottom, 6)
-                // An agent can change what the repo brings along during its turn.
-                .task(id: session.status) { if let liveWorktree { model.updateTrust(of: liveWorktree) } }
         }
         switch session.status {
         case .queued:

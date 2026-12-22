@@ -79,7 +79,13 @@ public final class Connections {
 
     /// By name; what needs you first.
     static func sorted(_ list: [Connection]) -> [Connection] {
-        func rank(_ connection: Connection) -> Int { connection.status == .needsLogin ? 0 : 1 }
+        func rank(_ connection: Connection) -> Int {
+            switch connection.status {
+            case .needsLogin: 0
+            case .failed: 1
+            case .connected, .pending, .disabled: 2
+            }
+        }
         return list.sorted {
             rank($0) != rank($1) ? rank($0) < rank($1)
                 : $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending

@@ -27,7 +27,7 @@ import Testing
         // A program on this Mac has no login, and that of a connector belongs to the claude.ai account.
         #expect(list.map(\.canLogOut) == [false, true, false, false, false])
         #expect(Connection.list(nil).isEmpty)
-        #expect(Connections.sorted(list).map(\.displayName) == ["Mail", "broken", "files", "later", "tickets"])
+        #expect(Connections.sorted(list).map(\.displayName) == ["Mail", "broken", "later", "files", "tickets"])
     }
 
     @Test func aNameIsFoundTheWayClaudeWritesIt() {
