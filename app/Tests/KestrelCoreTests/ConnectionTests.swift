@@ -119,6 +119,10 @@ import Testing
         try await s.h.wait("connected") { s.connections.logins["tickets"] == nil }
         #expect(s.connections.all.first { $0.name == "tickets" }?.status == .connected)
 
+        // It keeps its place and says that it worked, until the list is read again.
+        #expect(s.connections.all.map(\.name) == ["claude.ai Example Mail", "tickets", "files"])
+        #expect(s.connections.confirmations == ["tickets": .loggedIn])
+
         // A claude.ai connector only shows after Claude Code connects to it again.
         s.connections.logIn("claude.ai Example Mail")
         try await s.h.wait("page") { opened.count == 3 }
@@ -128,6 +132,9 @@ import Testing
 
         await s.connections.logOut("tickets")
         #expect(s.connections.all.first { $0.name == "tickets" }?.status == .needsLogin)
+        #expect(s.connections.confirmations == ["claude.ai Example Mail": .loggedIn])
+        await s.connections.refresh()
+        #expect(s.connections.confirmations.isEmpty)
     }
 
     /// The claude.ai account allows the connector already: Claude Code only has to connect to it once.
@@ -140,6 +147,7 @@ import Testing
         try await s.h.wait("connected") { s.connections.logins["claude.ai Example Mail"] == nil }
         #expect(opened == 0)
         #expect(!s.requests.contains { $0.contains("mcp_authenticate") })
+        #expect(s.connections.confirmations == ["claude.ai Example Mail": .withoutBrowser])
     }
 
     @Test func aLoginCanBeCancelledAndABadPageIsRefused() async throws {

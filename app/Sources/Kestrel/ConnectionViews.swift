@@ -80,6 +80,9 @@ private struct ConnectionRow: View {
                 Text(verbatim: connection.displayName)
             }
             Text(verbatim: detail)
+            if let confirmation = connections.confirmations[connection.name] {
+                Text(verbatim: confirmation.text).foregroundStyle(.signalGreen)
+            }
             if case .failed(let message) = login {
                 Text(verbatim: message).foregroundStyle(.signalRed)
             }

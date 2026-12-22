@@ -31,6 +31,20 @@ public final class Connections {
         }
     }
 
+    /// How a login ended well; stays until the next `refresh`, so you see what your click did.
+    public enum Confirmation: Hashable, Sendable {
+        case loggedIn
+        /// Connected at once, so no page opened: the claude.ai account allowed the connector already.
+        case withoutBrowser
+
+        public var text: String {
+            switch self {
+            case .loggedIn: localized("Ingelogd. Elke agent kan deze koppeling nu gebruiken.")
+            case .withoutBrowser: localized("Meteen verbonden, je hoefde niet in te loggen. Elke agent kan deze koppeling nu gebruiken.")
+            }
+        }
+    }
+
     /// The user's connections, by name; empty before the first `refresh`. Servers of one repo are not among them.
     public private(set) var all: [Connection] = []
     public private(set) var isRefreshing = false
@@ -40,6 +54,8 @@ public final class Connections {
     public private(set) var hasLoaded = false
     /// Logins that run or failed, by connection name.
     public private(set) var logins: [String: Login] = [:]
+    /// Logins that just succeeded, by connection name.
+    public private(set) var confirmations: [String: Confirmation] = [:]
 
     /// Opens the login page.
     @ObservationIgnored public var openURL: (@MainActor (URL) -> Void)?
@@ -70,6 +86,7 @@ public final class Connections {
             let process = try await start(in: nil)
             defer { process.stop() }
             all = Self.sorted(try await process.connections())
+            confirmations = [:]
             problem = nil
             hasLoaded = true
         } catch {
@@ -101,6 +118,7 @@ public final class Connections {
         // Only a trusted repo: starting in its folder starts its servers and hooks.
         let worktree = sessionId.flatMap { sessions?.trustedFolder(of: $0) }
         logins[name] = .starting
+        confirmations[name] = nil
         tasks[name] = Task { [weak self] in
             do {
                 try await self?.runLogin(name, worktree: worktree)
@@ -136,6 +154,7 @@ public final class Connections {
         guard let connection = try await process.connections().first(where: { $0.name == name }) else {
             throw ConnectionError(message: localized("Claude Code kent de koppeling \(Connection.displayName(name)) niet meer."))
         }
+        var confirmation = Confirmation.withoutBrowser
         // Without the browser when it is not needed: a connector the claude.ai account already allows only has to
         // connect once in Claude Code.
         if connection.status != .connected, !(await Self.reconnects(name, in: process)) {
@@ -144,6 +163,7 @@ public final class Connections {
                 guard let url = Self.loginPage(text) else {
                     throw ConnectionError(message: localized("De loginpagina van deze koppeling is geen webadres; Kestrel opent hem niet."))
                 }
+                confirmation = .loggedIn
                 logins[name] = .inBrowser(url)
                 openURL?(url)
             }
@@ -153,9 +173,10 @@ public final class Connections {
         }
         if let index = all.firstIndex(where: { $0.name == name }),
            let now = try? await process.connections().first(where: { $0.name == name }) {
+            // It keeps its place until the next `refresh`: a row that jumps away looks as if nothing happened.
             all[index] = now
-            all = Self.sorted(all)
         }
+        confirmations[name] = confirmation
         await sessions?.connectionReady(name)
     }
 
@@ -190,6 +211,7 @@ public final class Connections {
             defer { process.stop() }
             try await process.request(["subtype": "mcp_clear_auth", "serverName": .string(name)])
             all = Self.sorted(try await process.connections())
+            confirmations[name] = nil
             problem = nil
         } catch {
             problem = error.localizedDescription

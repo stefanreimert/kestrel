@@ -7,7 +7,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - **Inloggen bij je koppelingen vanuit Kestrel.** Voor een connector van claude.ai of een MCP-server hoef je geen
   terminal en geen `/mcp` meer te openen.
   - *Instellingen › Koppelingen* toont wat Claude Code kent, wat werkt en waar je nog moet inloggen. *Inloggen* opent de
-    loginpagina in je browser. Claude Code bewaart de login; Kestrel ziet hem niet.
+    loginpagina in je browser, of verbindt meteen als je op claude.ai al toestemming gaf. Claude Code bewaart de login;
+    Kestrel ziet hem niet.
   - Heeft een agent een koppeling nodig waarvoor je nog moet inloggen, dan staat er een kaart met *Inloggen* in zijn
     gesprek en wacht hij op jou. Daarna gaat hij vanzelf verder. Met *Zonder verdergaan* werkt hij door zonder die
     koppeling. Dit geldt ook voor uitbestede agents.

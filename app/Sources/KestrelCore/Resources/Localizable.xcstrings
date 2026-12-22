@@ -3901,6 +3901,16 @@
         }
       }
     },
+    "Ingelogd. Elke agent kan deze koppeling nu gebruiken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed in. Every agent can use this connection now."
+          }
+        }
+      }
+    },
     "Inloggen bij Claude is mislukt." : {
       "localizations" : {
         "en" : {
@@ -4801,6 +4811,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Merge"
+          }
+        }
+      }
+    },
+    "Meteen verbonden, je hoefde niet in te loggen. Elke agent kan deze koppeling nu gebruiken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected right away, no sign-in needed. Every agent can use this connection now."
           }
         }
       }
