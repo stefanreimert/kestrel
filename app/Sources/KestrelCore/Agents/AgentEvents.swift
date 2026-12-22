@@ -53,8 +53,6 @@ public final class AgentEvents {
         }
         guard session.status != previous else { return }
         if session.waitsForLogin, let login = session.loginRequest {
-            // Only at the end of its turn, not for a permission request during it.
-            guard session.id.flatMap({ sessions?.runtime($0) })?.isWorking != true else { return }
             standstill(of: agentId, localized("Agent \(agent.name) (\(agent.branch)) wacht tot de gebruiker inlogt bij \(login.displayName); zijn werk is nog niet af."), for: mainId)
             return
         }

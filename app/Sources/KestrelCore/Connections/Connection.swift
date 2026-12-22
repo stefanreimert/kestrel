@@ -92,6 +92,8 @@ public struct LoginRequest: Codable, Hashable, Sendable {
     /// The connection's name in the CLI.
     public var connection: String
     public var at: Date
+    /// The turn in which it asked is over; until then it still works, or waits for something else.
+    public var turnEnded = false
 
     public init(connection: String, at: Date = Date()) {
         self.connection = connection

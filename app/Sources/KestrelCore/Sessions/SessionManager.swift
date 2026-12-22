@@ -1210,7 +1210,9 @@ public final class SessionManager {
         if state == .expired { runtime.log.add(.permission, "\(record.tool) · " + localized("vervallen")) }
         // A paused session goes on waiting for the user, whatever becomes of its requests.
         if runtime.pending.isEmpty, let session = session(runtime.sessionId), session.status == .waiting, session.pause == nil {
-            update(runtime.sessionId) { $0.status = runtime.isWorking ? .running : .idle }
+            // Nor does one that waits for a login.
+            let waits = session.loginRequest?.turnEnded == true
+            update(runtime.sessionId) { $0.status = runtime.isWorking ? .running : waits ? .waiting : .idle }
         }
         if let id = record.id { onAttention?(.requestClosed(requestId: id)) }
     }
@@ -1724,6 +1726,7 @@ public final class SessionManager {
             let waits = current.loginRequest != nil
             update(id) { s in
                 s.status = waits ? .waiting : status
+                s.loginRequest?.turnEnded = true
                 if !runtime.isUpkeep { s.cutShort = runtime.cutShort }
             }
             if waits {

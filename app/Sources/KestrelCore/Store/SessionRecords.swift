@@ -107,7 +107,7 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public var isProjectChat: Bool { projectId != nil }
 
     /// Its turn is over and it waits for a login; like a paused session it takes no slot.
-    public var waitsForLogin: Bool { status == .waiting && loginRequest != nil }
+    public var waitsForLogin: Bool { status == .waiting && loginRequest?.turnEnded == true }
 
     /// A short title from the first line of the prompt.
     public static func title(for prompt: String, limit: Int = 60) -> String {

@@ -250,6 +250,33 @@ import Testing
         await h.manager.shutdown()
     }
 
+    /// During the turn in which it asked, a permission request is what it waits for.
+    @Test func aPermissionRequestInTheSameTurnGoesFirst() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("stdio-deny.jsonl"))
+        try trust(h)
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Maak het bestand", model: .haiku).id!
+        h.manager.requestLogin(connector, for: id)
+        try await h.wait("asks permission") { !h.manager.openRequests.isEmpty }
+        #expect(h.status(id) == .waiting && h.manager.session(id)?.waitsForLogin == false)
+        #expect(h.manager.activeCount == 1)
+        h.manager.answer(try #require(h.manager.openRequests.first?.id), .deny(message: "Niet nu"))
+        try await h.wait("waits for the login") { h.manager.session(id)?.waitsForLogin == true }
+        #expect(h.manager.activeCount == 0)
+        await h.manager.shutdown()
+    }
+
+    /// You may log in long after its process stopped for want of activity.
+    @Test func theWaitOutlivesTheProcess() async throws {
+        let h = try await SessionHarness(fixture: basic, idleTimeout: .milliseconds(200))
+        let id = try await waitingAgent(h)
+        try await h.wait("process stopped") { h.manager.runtime(id)?.hasProcess == false }
+        #expect(h.manager.session(id)?.waitsForLogin == true)
+        await h.manager.connectionReady(connector)
+        try await h.wait("goes on") { h.launches.count == 2 && userLines(h).count == 2 && h.status(id) == .idle }
+        #expect(h.launches[1].contains("--resume"))
+        await h.manager.shutdown()
+    }
+
     @Test func aWaitingAgentIsInForYou() async throws {
         let h = try await SessionHarness(fixture: basic)
         let id = try await waitingAgent(h)
