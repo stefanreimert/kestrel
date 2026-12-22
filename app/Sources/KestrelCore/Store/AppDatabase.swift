@@ -147,6 +147,12 @@ public final class AppDatabase: Sendable {
                 t.add(column: "limitWarnedFor", .datetime)
             }
         }
+        // Who cut an agent's last turn short, so its work is not taken for done (`Session.cutShort`).
+        migrator.registerMigration("v18") { db in
+            try db.alter(table: "session") { t in
+                t.add(column: "cutShort", .text)
+            }
+        }
         return migrator
     }
 }

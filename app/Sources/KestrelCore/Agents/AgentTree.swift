@@ -81,6 +81,19 @@ public struct SubagentNode: Sendable, Equatable, Identifiable {
         kind == .command ? localized("Achtergrond") : name
     }
 
+    /// What it works on, as the tree calls it; its kind when the call gave no description.
+    public var label: String { subject.isEmpty ? title : subject }
+
+    /// "bezig", "klaar", "fout" or "gestopt".
+    public var ending: String {
+        switch status {
+        case .running: localized("bezig")
+        case .done: localized("klaar")
+        case .failed: localized("fout")
+        case .stopped: localized("gestopt")
+        }
+    }
+
     /// "subagent" or "achtergrondtaak".
     public var role: String {
         kind == .command ? localized("achtergrondtaak") : localized("subagent")

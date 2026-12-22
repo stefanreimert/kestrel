@@ -192,7 +192,7 @@ import Testing
         #expect(heaviest[0].projectName == "Ziekenhuis")
         #expect(heaviest[2].own.cost == 3.00)
         let explore = report.thriftyHelper()
-        #expect(explore?.name == "Explore")
+        #expect(explore?.name == "zoeken")
         #expect(explore?.models == [.haiku])
     }
 
@@ -201,7 +201,7 @@ import Testing
         let lines = csv.split(separator: "\n")
         #expect(lines.first?.hasPrefix("date,project,session,agent") == true)
         #expect(lines.count == 1 + 6 + 1)
-        #expect(lines.contains { $0.contains("Explore") && $0.contains("0.900000") })
+        #expect(lines.contains { $0.contains(",zoeken,") && $0.contains("0.900000") })
         #expect(lines.contains { $0.contains(",Ziekenhuis,API,main,") })
     }
 
@@ -290,6 +290,16 @@ import Testing
         #expect(koersen.helpers.map(\.name) == ["API-limieten", "t-b"])
         #expect(koersen.helpers[0].isHelper)
         #expect(koersen.children.count == 2)
+    }
+
+    /// Its task, as in the tree: five times "Explore" says nothing.
+    @Test func aHelperAgentIsNamedAfterItsTask() {
+        var data = Self.data
+        data.agentRuns = [AgentRunRecord(sessionId: 202, node: SubagentNode(id: "t-a", kind: .agent, depth: 1, name: "Explore",
+                                                                             subject: "Zoek de koersen", startedAt: Date()))]
+        let report = CostReport(data)
+        #expect(report.perAgent()[0].agents[0].agents[0].helpers.map(\.name) == ["Zoek de koersen", "t-b"])
+        #expect(report.csv().contains(",Zoek de koersen,"))
     }
 
     @Test func theHeaviestAgentsCountWhatEachUsedItself() {

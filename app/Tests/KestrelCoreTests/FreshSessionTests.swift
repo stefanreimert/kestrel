@@ -110,6 +110,48 @@ import Testing
         await h.manager.shutdown()
     }
 
+    /// The new session of a main agent does not know whom the old one delegated to.
+    @Test func handoverNamesTheAgentsThatAreStillOut() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"), worktreeCount: 3)
+        for (index, name) in [(1, "tests"), (2, "docs")] {
+            var agent = h.worktrees[index]
+            agent.parentWorktreeId = h.worktreeId
+            agent.name = name
+            if name == "docs" { agent.status = .removed }
+            try h.database.update(agent)
+        }
+        _ = try h.manager.startSession(worktreeId: h.worktrees[1].id!, prompt: "Schrijf de tests", model: .haiku, held: true)
+        let handoffs = Handoffs(database: h.database, git: TestTools.gitService, sessions: h.manager)
+        let facts = try #require(await handoffs.facts(worktreeId: h.worktreeId, sessionId: 0))
+        #expect(facts.agents == ["tests (`feat-1`): In wachtrij"])
+        #expect(Handoffs.describe(facts).contains("""
+            - Uitbestede agents die nog niet zijn samengevoegd (volg ze met de tool agents):
+              - tests (`feat-1`): In wachtrij
+            """))
+        await h.manager.shutdown()
+    }
+
+    /// The handover of a session that is no longer the agent's (*Leeg beginnen* came in between) does not come back.
+    @Test func aHandoverGoesWithItsSession() async throws {
+        let h = try await harness([Self.result(Self.handover)])
+        let handoffs = Handoffs(database: h.database, git: TestTools.gitService, sessions: h.manager, restDelay: .milliseconds(10))
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "Bouw het", model: .haiku).id!
+        try await h.wait("first turn") { h.status(id) == .idle && h.manager.runtime(id)?.isWorking == false }
+        handoffs.request(worktreeId: h.worktreeId)
+        try await h.wait("handover") { handoffs.state(worktreeId: h.worktreeId) == .ready(Self.handover) }
+        // Asked again for the same session, it is still there.
+        handoffs.request(worktreeId: h.worktreeId)
+        #expect(handoffs.state(worktreeId: h.worktreeId) == .ready(Self.handover))
+
+        let fresh = try #require(try h.manager.startAfresh(id)?.id)
+        try await h.wait("empty session") { h.status(fresh) == .idle && h.manager.runtime(fresh)?.hasProcess == true }
+        #expect(handoffs.state(worktreeId: h.worktreeId) == nil)
+        handoffs.request(worktreeId: h.worktreeId)
+        #expect(handoffs.state(worktreeId: h.worktreeId) != .ready(Self.handover))
+        handoffs.cancel(worktreeId: h.worktreeId)
+        await h.manager.shutdown()
+    }
+
     @Test func handoverWaitsForTheEndOfTheTurnAndCanBeCancelled() async throws {
         let h = try await harness([Self.result(Self.handover)], delay: "0.3")
         let handoffs = Handoffs(database: h.database, git: TestTools.gitService, sessions: h.manager, restDelay: .milliseconds(10))

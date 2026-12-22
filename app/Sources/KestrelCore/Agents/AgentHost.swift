@@ -183,8 +183,9 @@ public final class AgentHost: SessionHost {
                 "required": ["name", "prompt"],
               ]),
         .init(name: "agents", description: localized("""
-            Je agents: per agent naam, branch, status, het laatste antwoord, het aantal gewijzigde bestanden, en hoeveel \
-            commits hij voor en achter loopt op jouw branch.
+            Je agents: per agent naam, branch, status, model, wat hij doet, zijn takenlijst, het laatste antwoord, het \
+            aantal gewijzigde bestanden, en hoeveel commits hij voor en achter loopt op jouw branch. Staat er \
+            interrupted_by of waiting_for_user, dan is zijn werk nog niet af: voeg het niet samen.
             """), inputSchema: ["type": "object", "properties": [:]]),
         .init(name: "send_to_agent", description: localized("Stuur een bericht naar een van je agents."),
               inputSchema: [
@@ -223,17 +224,18 @@ public final class AgentHost: SessionHost {
             case "send_to_agent":
                 let text = (arguments["message"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !text.isEmpty else { return .error(localized("Het bericht is leeg.")) }
-                guard let target = mainSession(of: agent, in: sessions)?.id else {
+                guard let session = mainSession(of: agent, in: sessions), let target = session.id else {
                     return .error(localized("\(agent.name) heeft geen sessie meer."))
                 }
                 // Under a line that says who it is from: to the agent it is otherwise a message like yours, which it
                 // also takes in during a turn (Besluiten, *Berichten tijdens een beurt*).
                 let sender = main.name.isEmpty ? main.branch : main.name
                 sessions.send(MessageSender.fromMainAgent(text, name: sender), to: target, delivery: .duringTurn)
-                return MCPToolServer.ToolResult(localized("Verstuurd naar \(agent.name)."))
+                return MCPToolServer.ToolResult(session.pause == nil ? localized("Verstuurd naar \(agent.name).")
+                    : localized("\(agent.name) is gepauzeerd: hij leest je bericht pas als de gebruiker hem laat verdergaan."))
             case "stop_agent":
                 for running in sessions.sessions(worktreeId: agent.id!) where running.status != .done {
-                    sessions.stop(running.id!)
+                    sessions.stop(running.id!, by: .mainAgent)
                 }
                 return MCPToolServer.ToolResult(localized("\(agent.name) is gestopt. Worktree en branch \(agent.branch) blijven staan."))
             default:
@@ -260,7 +262,7 @@ public final class AgentHost: SessionHost {
         let model: ModelChoice
         if let raw = arguments["model"]?.string {
             guard let chosen = ModelChoice(rawValue: raw.lowercased()) else {
-                return .error(localized("Onbekend model \(raw); kies opus, sonnet of haiku."))
+                return .error(localized("Onbekend model \(raw); kies fable, opus, sonnet of haiku."))
             }
             model = chosen
         } else {
@@ -321,10 +323,17 @@ public final class AgentHost: SessionHost {
                 "name": .string(agent.name), "branch": .string(agent.branch),
                 "status": .string(session?.status.rawValue ?? "none"),
             ]
-            if let id = session?.id, let text = sessions.runtime(id)?.conversation.lastAssistantText {
-                row["last_answer"] = .string(Self.clip(text, 1200))
+            if let session, let id = session.id {
+                row["model"] = .string(session.model.shortName)
+                let waiting = Self.waitsFor(session, sessions: sessions)
+                if !waiting.isEmpty { row["waiting_for_user"] = .array(waiting.map(JSONValue.string)) }
+                if let cutShort = session.cutShort { row["interrupted_by"] = cutShort == .user ? "user" : "you" }
+                if let runtime = sessions.runtime(id), runtime.isWorking,
+                   let doing = runtime.backgroundActivity ?? runtime.conversation.currentActivity {
+                    row["doing"] = .string(doing)
+                }
+                ProjectAgents.addProgress(id, to: &row, sessions: sessions)
             }
-            if let error = session?.lastError { row["error"] = .string(Self.clip(error, 400)) }
             if let status = try? await git.status(agent.url, compareRef: main.branch) {
                 row["changed_files"] = .number(Double(status.changedFiles))
                 row["commits_ahead"] = .number(Double(status.ahead))
@@ -333,6 +342,14 @@ public final class AgentHost: SessionHost {
             rows.append(.object(row))
         }
         return MCPToolServer.ToolResult(JSONValue.array(rows).prettyText)
+    }
+
+    /// What an agent stands still for until the user acts: its pause, questions, plans and permission.
+    private static func waitsFor(_ session: Session, sessions: SessionManager) -> [String] {
+        var waits: [(kind: WaitingItem.Kind, detail: String)] = []
+        if let pause = session.pause { waits.append((.paused, pause.text)) }
+        for request in sessions.openRequests where request.sessionId == session.id { waits.append(WaitingItem.ask(request)) }
+        return waits.map { wait in "\(wait.kind.displayName): \(clip(wait.detail, 300))" }
     }
 
     // MARK: finish_agent

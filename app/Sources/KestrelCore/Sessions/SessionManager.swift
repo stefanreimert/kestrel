@@ -55,6 +55,14 @@ public final class SessionRuntime {
         didSet { if hasProcess != (process != nil) { hasProcess = process != nil } }
     }
     @ObservationIgnored var stopReason: StopReason?
+    /// Who asked for the stop of `StopReason.user`.
+    @ObservationIgnored var stoppedBy = Session.CutShort.user
+    /// Who cut the latest turn short; goes to the session when the turn settles.
+    @ObservationIgnored var cutShort: Session.CutShort?
+    /// What ran last is Kestrel's upkeep of the conversation, not the agent's work: *Samenvatten*, the request for a
+    /// handover, or a new session that waits for its first message. The agent stands as it stood, and it is no news for
+    /// a main agent.
+    @ObservationIgnored var isUpkeep = false
     /// What ran under the process when Kestrel stopped it; what is left of it goes with the session's leftovers.
     @ObservationIgnored var descendants: Set<LeftoverProcesses.Identity> = []
     @ObservationIgnored var idleTask: Task<Void, Never>?
@@ -201,7 +209,7 @@ public final class SessionManager {
     @ObservationIgnored public var onAttention: (@MainActor (Attention) -> Void)?
     /// A turn ended, with the worktree it ran in.
     @ObservationIgnored public var onTurnEnded: (@MainActor (_ worktreeId: Int64) -> Void)?
-    /// A session's status changed: the session as it is now, and the status before.
+    /// A session's status changed or it was paused: the session as it is now, and the status before.
     @ObservationIgnored public var onStatusChanged: (@MainActor (Session, _ previous: SessionStatus) -> Void)?
     /// Drives the sessions it hosts: their launch, tools and permission requests.
     @ObservationIgnored public weak var host: (any SessionHost)?
@@ -688,7 +696,7 @@ public final class SessionManager {
             runtime.conversation.appendUser(queued.message)
             if !runtime.turnActive {
                 // A turn of its own: after *Nu sturen* or an interrupt, or the message came as the last turn ended.
-                turnStarted(runtime)
+                turnStarted(runtime, with: queued.message)
                 if session(id)?.pause != nil { interrupt(id) }
             }
         case "cancelled":
@@ -826,10 +834,11 @@ public final class SessionManager {
     /// Stops the process with SIGINT, and then what the session left running. A queued session leaves the queue; one
     /// that never ran keeps its first message, which is what it is for (a handover, say), and starts with it at
     /// *Starten* or your next message.
-    public func stop(_ id: Int64) {
+    public func stop(_ id: Int64, by stoppedBy: Session.CutShort = .user) {
         guard let session = session(id) else { return }
         if let runtime = runtimes[id], runtime.process != nil {
             runtime.stopReason = .user
+            runtime.stoppedBy = stoppedBy
             _ = takeUnsent(runtime)
             runtime.idleTask?.cancel()
             stopProcess(runtime)
@@ -877,9 +886,16 @@ public final class SessionManager {
     @discardableResult
     public func startAfresh(_ id: Int64, prompt: String = "") throws -> Session? {
         guard let old = session(id), !old.isProjectChat else { return nil }
+        // Work that was cut short, now or before, is not done because a new session waits in its worktree; the first
+        // turn there clears it.
+        let isHalfway = old.pause != nil || runtimes[id]?.isWorking == true
+        let cutShort = old.cutShort ?? (isHalfway ? .user : nil)
         archive(id)
-        return try startSession(worktreeId: old.worktreeId, prompt: prompt, model: old.model, effort: old.effort,
-                                title: old.title)
+        let fresh = try startSession(worktreeId: old.worktreeId, prompt: prompt, model: old.model, effort: old.effort,
+                                     title: old.title)
+        guard let freshId = fresh.id, let cutShort, runtimes[freshId]?.turnActive != true else { return fresh }
+        update(freshId) { $0.cutShort = cutShort }
+        return session(freshId) ?? fresh
     }
 
     /// *Samenvatten*: `/compact` as a message (NOTES, "Context en compacteren"); during a turn it waits for its end.
@@ -888,6 +904,11 @@ public final class SessionManager {
     }
 
     public static let compactCommand = "/compact"
+
+    /// Whether a message only looks after the conversation: `/compact`, or the request for a handover.
+    static func isUpkeep(_ text: String) -> Bool {
+        text == compactCommand || text.hasPrefix(compactCommand + " ") || MessageSender.isHandoffRequest(text)
+    }
 
     public func setModel(_ model: ModelChoice, for id: Int64) {
         update(id) { $0.model = model }
@@ -1058,7 +1079,8 @@ public final class SessionManager {
         closed.answer = answer
         do { try database.update(closed) } catch { report(error) }
         if state == .expired { runtime.log.add(.permission, "\(record.tool) · " + localized("vervallen")) }
-        if runtime.pending.isEmpty, session(runtime.sessionId)?.status == .waiting {
+        // A paused session goes on waiting for the user, whatever becomes of its requests.
+        if runtime.pending.isEmpty, let session = session(runtime.sessionId), session.status == .waiting, session.pause == nil {
             update(runtime.sessionId) { $0.status = runtime.isWorking ? .running : .idle }
         }
         if let id = record.id { onAttention?(.requestClosed(requestId: id)) }
@@ -1246,6 +1268,8 @@ public final class SessionManager {
             if s.cliStarted { s.pendingMessage = nil }
         }
         if !sendNext(runtime) {
+            // Only a process, without a turn: *Leeg beginnen* waits for your message.
+            runtime.isUpkeep = true
             update(id) { $0.status = .idle }
             scheduleIdleStop(runtime)
             Task { await refreshReview(id) }
@@ -1279,19 +1303,23 @@ public final class SessionManager {
         runtime.conversation.appendUser(message)
         // The log keeps the JSON without the image data.
         runtime.log.add(.user, SessionLog.short(message), json: StdinMessage.userJSON(message, includeData: false))
-        turnStarted(runtime)
+        turnStarted(runtime, with: message)
         return true
     }
 
-    private func turnStarted(_ runtime: SessionRuntime) {
+    /// `message`: what the turn is about; nil for one the CLI starts itself.
+    private func turnStarted(_ runtime: SessionRuntime, with message: UserMessage? = nil) {
         runtime.idleTask?.cancel()
         runtime.turnActive = true
         runtime.turnStartedAt = Date()
         runtime.turnNumber += 1
         runtime.rateLimitedThisTurn = false
+        runtime.cutShort = nil
+        runtime.isUpkeep = message.map { Self.isUpkeep($0.text) } ?? false
         update(runtime.sessionId) { s in
             s.status = .running
             s.lastActivityAt = Date()
+            if !runtime.isUpkeep { s.cutShort = nil }
         }
     }
 
@@ -1453,6 +1481,7 @@ public final class SessionManager {
         if runtime.backgroundAgents.isEmpty { expirePending(runtime) }
         runtime.turnActive = false
         runtime.turnStartedAt = nil
+        if info.wasInterrupted { runtime.cutShort = runtime.stopReason == .user ? runtime.stoppedBy : .user }
         if let worktreeId = session(id)?.worktreeId { onTurnEnded?(worktreeId) }
 
         // `total_cost_usd` and `modelUsage` add up over the whole session, also after `--resume`; the usage itself
@@ -1555,7 +1584,10 @@ public final class SessionManager {
             let status = await reviewStatus(worktree)
             guard runtime.turnNumber == turn, !runtime.isWorking,
                   let current = self.session(id), current.status == .running else { return }
-            update(id) { $0.status = status }
+            update(id) { s in
+                s.status = status
+                if !runtime.isUpkeep { s.cutShort = runtime.cutShort }
+            }
             if status == .review, reviewIsYours(worktree) { onAttention?(.review(sessionId: id)) }
             pump()
         }
@@ -1624,6 +1656,8 @@ public final class SessionManager {
                 s.queuedAt = Date()
             }
         case .user, .idle:
+            // Stopped in the middle, or while a subagent or command still worked for it.
+            if reason == .user, wasTurnActive { runtime.cutShort = runtime.stoppedBy }
             if session(id)?.status == .running { settleAfterTurn(runtime) }
         case nil:
             if wasTurnActive || code != 0 {
@@ -1700,6 +1734,7 @@ public final class SessionManager {
         change(&session)
         guard session != sessions[index] else { return }
         let previous = sessions[index].status
+        let wasPaused = sessions[index].pause != nil
         do {
             try database.update(session)
             sessions[index] = session
@@ -1707,7 +1742,8 @@ public final class SessionManager {
             report(error)
             return
         }
-        if previous != session.status { onStatusChanged?(session, previous) }
+        // A pause of a session that waited already is news too.
+        if previous != session.status || (session.pause != nil && !wasPaused) { onStatusChanged?(session, previous) }
     }
 
     private func report(_ error: any Error) {

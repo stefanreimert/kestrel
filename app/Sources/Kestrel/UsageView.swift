@@ -405,15 +405,10 @@ struct UsageView: View {
     private func state(_ agent: CostReport.AgentCost) -> String {
         guard let worktreeId = agent.worktreeId else {
             guard case .helper(let sessionId, let taskId) = agent.kind else { return "" }
-            let status = report?.data.agentRuns.first { $0.sessionId == sessionId && $0.taskId == taskId }?.status
-            let text: String? = switch status {
-            case .running: String(localized: "bezig")
-            case .done: String(localized: "klaar")
-            case .failed: String(localized: "fout")
-            case .stopped: String(localized: "gestopt")
-            case nil: nil
-            }
-            return [String(localized: "hulpagent"), text].compactMap { $0 }.joined(separator: " · ")
+            let run = report?.data.agentRuns.first { $0.sessionId == sessionId && $0.taskId == taskId }?.node
+            // Its name is its task; the kind goes here.
+            let kind = run.flatMap { $0.subject.isEmpty ? nil : $0.name }
+            return [String(localized: "hulpagent"), kind, run?.ending].compactMap { $0 }.joined(separator: " · ")
         }
         if agent.status == .removed { return String(localized: "opgeruimd") }
         guard let node = model.workspace.node(worktreeId: worktreeId) else { return "" }

@@ -100,7 +100,7 @@ extension CostReport {
                 if let model, !(ownModels[worktreeId] ?? []).contains(model) { ownModels[worktreeId, default: []].append(model) }
             }
         }
-        let names = Dictionary(data.agentRuns.map { ("\($0.sessionId)/\($0.taskId)", $0.name) }) { a, _ in a }
+        let names = Dictionary(data.agentRuns.map { ("\($0.sessionId)/\($0.taskId)", $0.node.label) }) { a, _ in a }
         let worktrees = Dictionary(data.worktrees.compactMap { w in w.id.map { ($0, w) } }, uniquingKeysWith: { a, _ in a })
         let children = Dictionary(grouping: data.worktrees.filter { $0.parentWorktreeId.map { worktrees[$0] != nil } == true },
                                   by: { $0.parentWorktreeId! })

@@ -136,6 +136,15 @@ struct SubagentFocusView: View {
         return String(localized: "Verslag aan de hoofdagent")
     }
 
+    /// Green is for work that is done; what a failed or stopped one left is no such report.
+    private func reportTint(_ node: SubagentNode) -> Color {
+        switch node.status {
+        case .running, .done: .signalGreen
+        case .failed: .signalRed
+        case .stopped: .secondary
+        }
+    }
+
     // MARK: A subagent's conversation
 
     private var worktreePath: String {
@@ -151,14 +160,14 @@ struct SubagentFocusView: View {
                         BriefBlock(label: briefLabel(node), text: prompt)
                     }
                     if let shown {
-                        if shown.conversation.isEmpty && !node.isRunning {
+                        if !shown.hasTranscript && !node.isRunning {
                             Text("Het transcript van deze subagent is niet (meer) te vinden.").foregroundStyle(.secondary)
                         }
                         // Whoever writes to a subagent is the agent that started it, not you.
                         ConversationRows(items: shown.conversation.items, worktreePath: worktreePath,
                                          sender: { _, _ in .mainAgent(nil) })
                         if let report = shown.report {
-                            ReportBlock(label: reportLabel(node), text: report)
+                            ReportBlock(label: reportLabel(node), text: report, tint: reportTint(node))
                         }
                     }
                     if node.isRunning && !waiting {
@@ -199,7 +208,7 @@ struct SubagentFocusView: View {
                     TextBlock(label: String(localized: "Commando"), text: prompt)
                 }
                 if let report = node.report, !report.isEmpty {
-                    TextBlock(label: reportLabel(node), text: report, tint: .signalGreen)
+                    TextBlock(label: reportLabel(node), text: report, tint: reportTint(node))
                 }
                 outputPanel(node)
             }
@@ -408,21 +417,22 @@ private struct BriefBlock: View {
     }
 }
 
-/// *Verslag aan …*, in green: what the subagent handed over, with its markdown.
+/// *Verslag aan …*, in green when the subagent finished: what it handed over, with its markdown.
 private struct ReportBlock: View {
     var label: String
     var text: String
+    var tint: Color
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.caption.weight(.semibold)).foregroundStyle(Color.signalGreen)
+            Text(label).font(.caption.weight(.semibold)).foregroundStyle(tint)
             MarkdownText(text: text)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(Color.signalGreen.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.signalGreen.opacity(0.4)))
+        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tint.opacity(0.4)))
     }
 }
 

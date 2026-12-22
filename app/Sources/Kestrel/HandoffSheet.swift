@@ -58,8 +58,13 @@ struct HandoffSheet: View {
                     TextField("Leeg: verder met wat nog moet", text: $next, axis: .vertical)
                         .lineLimit(2...5)
                 }
-                Text("Kestrel zet er zelf branch, commits, niet-gecommitte bestanden, PR en open taken onder.")
+                Text("Kestrel zet er zelf branch, commits, niet-gecommitte bestanden, PR, open taken en uitbestede agents onder.")
                     .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                // Its agents woke it in the meantime, say: the handover does not know what it does now.
+                if session.id.flatMap({ model.sessions?.runtime($0) })?.isWorking == true {
+                    Banner(style: .warning, text: "De agent is weer bezig. Starten breekt die beurt af.") { EmptyView() }
+                }
             }
         }
     }

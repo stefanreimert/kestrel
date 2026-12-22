@@ -37,9 +37,11 @@ public final class Handoffs {
         public var pullRequest: String?
         /// Claude's tasks that are not done yet.
         public var openTasks: [String] = []
+        /// The agents it delegated to that are not merged in yet: "tests (`feat/kassa-tests`): Bezig".
+        public var agents: [String] = []
 
         public init(branch: String, base: String? = nil, commits: [String] = [], commitCount: Int? = nil,
-                    changes: [String] = [], pullRequest: String? = nil, openTasks: [String] = []) {
+                    changes: [String] = [], pullRequest: String? = nil, openTasks: [String] = [], agents: [String] = []) {
             self.branch = branch
             self.base = base
             self.commits = commits
@@ -47,11 +49,14 @@ public final class Handoffs {
             self.changes = changes
             self.pullRequest = pullRequest
             self.openTasks = openTasks
+            self.agents = agents
         }
     }
 
     /// By worktree id.
     public private(set) var states: [Int64: State] = [:]
+    /// The session each handover is about. When another one took its place (*Leeg beginnen*), it is of no use any more.
+    @ObservationIgnored private var askedOf: [Int64: Int64] = [:]
 
     @ObservationIgnored private weak var sessions: SessionManager?
     private let database: AppDatabase
@@ -71,15 +76,18 @@ public final class Handoffs {
         self.restDelay = restDelay
     }
 
-    public func state(worktreeId: Int64) -> State? { states[worktreeId] }
+    public func state(worktreeId: Int64) -> State? {
+        askedOf[worktreeId] == sessions?.writer(worktreeId: worktreeId)?.id ? states[worktreeId] : nil
+    }
 
     /// *Fris verder met overdracht…*: asks the agent for a handover, at once when Claude is at rest, else at the end of
     /// the turn. Again after a failure; nothing while one is on its way or ready.
     public func request(worktreeId: Int64) {
-        switch states[worktreeId] {
+        switch state(worktreeId: worktreeId) {
         case nil, .failed?: break
         case .waiting?, .writing?, .ready?: return
         }
+        askedOf[worktreeId] = sessions?.writer(worktreeId: worktreeId)?.id
         guard let writer = sessions?.writer(worktreeId: worktreeId), writer.id != nil else {
             states[worktreeId] = .failed(localized("Deze agent heeft geen open sessie."))
             return
@@ -100,7 +108,7 @@ public final class Handoffs {
 
     /// A turn in the worktree ended (`SessionManager.onTurnEnded`): a waiting request goes once the session is at rest.
     public func turnEnded(worktreeId: Int64) {
-        guard states[worktreeId] == .waiting else { return }
+        guard state(worktreeId: worktreeId) == .waiting else { return }
         Task { [weak self, restDelay] in
             try? await Task.sleep(for: restDelay)
             await self?.writeWaiting(worktreeId: worktreeId)
@@ -128,7 +136,7 @@ public final class Handoffs {
     }
 
     func writeWaiting(worktreeId: Int64) async {
-        guard states[worktreeId] == .waiting, atRest(worktreeId), let sessions,
+        guard state(worktreeId: worktreeId) == .waiting, atRest(worktreeId), let sessions,
               let id = sessions.writer(worktreeId: worktreeId)?.id else { return }
         let started = Date()
         states[worktreeId] = .writing(since: started)
@@ -160,7 +168,23 @@ public final class Handoffs {
         }
         facts.openTasks = sessions?.runtime(sessionId)?.conversation.tasks.items
             .filter { $0.status != .completed }.map(\.subject) ?? []
+        facts.agents = agentsStillOut(of: worktree)
         return facts
+    }
+
+    /// The new session cannot know of them: only the old conversation delegated the work.
+    private func agentsStillOut(of worktree: Worktree) -> [String] {
+        let worktrees = (try? database.worktrees(repoId: worktree.repoId)) ?? []
+        return worktrees.filter { $0.parentWorktreeId == worktree.id && $0.status != .removed }
+            .sorted { $0.createdAt < $1.createdAt }
+            .map { agent in
+                let session = agent.id.flatMap { sessions?.writer(worktreeId: $0) }
+                let state = session.map { session in
+                    session.cutShort != nil && !session.status.isActive ? AgentState.stopped.displayName
+                        : session.status == .review ? AgentState.handedIn.displayName : session.status.displayName
+                } ?? SessionStatus.done.displayName
+                return "\(agent.name.isEmpty ? agent.branch : agent.name) (`\(agent.branch)`): \(state)"
+            }
     }
 
     // MARK: Messages
@@ -221,6 +245,10 @@ public final class Handoffs {
         if !facts.openTasks.isEmpty {
             lines.append("- " + localized("Open taken van de vorige sessie:"))
             lines += bullets(facts.openTasks, total: facts.openTasks.count)
+        }
+        if !facts.agents.isEmpty {
+            lines.append("- " + localized("Uitbestede agents die nog niet zijn samengevoegd (volg ze met de tool agents):"))
+            lines += bullets(facts.agents, total: facts.agents.count)
         }
         return lines.joined(separator: "\n")
     }

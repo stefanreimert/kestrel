@@ -7,7 +7,7 @@ import GRDB
 /// never sent to the agent and only kept, so the line is still there after a restart.
 public struct AgentEventRecord: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
     public enum Kind: String, Codable, Sendable, CaseIterable {
-        /// A turn of one of his agents ended.
+        /// A turn of one of his agents ended, or it stands still: interrupted or paused.
         case turnDone
         /// One of his agents stopped with an error.
         case failed

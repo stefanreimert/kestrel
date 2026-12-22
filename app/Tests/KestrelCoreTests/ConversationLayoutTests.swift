@@ -117,6 +117,21 @@ struct ConversationLayoutTests {
         #expect(history.events.map(\.tone) == [.plain, .failed])
     }
 
+    /// Work that was cut short is not told as done, nor is a helper that failed or stopped.
+    @Test func historyOfWorkThatWasCutShort() {
+        for status in [SessionStatus.review, .idle] {
+            var interrupted = session(status: status)
+            interrupted.cutShort = .user
+            let history = AgentHistory(session: interrupted, delegatedBy: "Valuta", helpers: [], requests: [], handover: .delegated)
+            #expect(history.events.last?.text == "Onderbroken, nog niet af" && history.events.last?.tone == .plain)
+        }
+        let helpers = [SubagentNode.Status.failed, .stopped].map {
+            SubagentNode(id: "\($0)", kind: .agent, depth: 1, name: "Explore", subject: "Zoeken", status: $0, startedAt: at(1))
+        }
+        #expect(AgentHistory(session: session(status: .running), delegatedBy: nil, helpers: helpers, requests: [])
+            .events.dropFirst().map(\.text) == ["Hulpagent Zoeken mislukt", "Hulpagent Zoeken gestopt"])
+    }
+
     @Test func historyKeepsTheStartAndTheLatest() {
         let helpers = (1...10).map {
             SubagentNode(id: "h\($0)", kind: .agent, depth: 1, name: "Explore", subject: "Stap \($0)", startedAt: at(Double($0)))

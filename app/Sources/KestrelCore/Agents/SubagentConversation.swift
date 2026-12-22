@@ -7,6 +7,8 @@ public struct SubagentConversation: Sendable, Equatable {
     public private(set) var conversation = Conversation()
     /// The report of a subagent that ended; it is not in `conversation` too. Nil while it runs.
     public private(set) var report: String?
+    /// Claude Code still has its transcript. The conversation can be empty with one: it answered without a step.
+    public private(set) var hasTranscript = false
 
     /// The tool a helper hands its report to its caller with, as its last step (NOTES, "`SubagentHandback`").
     static let handbackTool = "SubagentHandback"
@@ -15,6 +17,7 @@ public struct SubagentConversation: Sendable, Equatable {
 
     public init(_ entries: [TranscriptEntry], of node: SubagentNode) {
         var entries = entries
+        hasTranscript = !entries.isEmpty
         if let first = entries.firstIndex(where: { !$0.isMeta }), entries[first].role == .user {
             entries.remove(at: first)
         }
