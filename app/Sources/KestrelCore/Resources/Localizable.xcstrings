@@ -7609,7 +7609,7 @@
         }
       }
     },
-    "subagent" : {
+    "hulpagent" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7620,7 +7620,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "subagent"
+            "value" : "hulpagent"
           }
         }
       }

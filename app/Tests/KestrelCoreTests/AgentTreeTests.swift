@@ -159,7 +159,7 @@ import Testing
     @Test func titlesModelsAndStates() throws {
         let tree = try tree("agent-tree-stop.jsonl")
         #expect(tree.nodes.map(\.title) == ["outer", "Achtergrond", "inner"])
-        #expect(tree.nodes.map(\.role) == ["subagent", "achtergrondtaak", "subagent"])
+        #expect(tree.nodes.map(\.role) == ["hulpagent", "achtergrondtaak", "hulpagent"])
         #expect(tree.nodes[0].modelChoice == .haiku)
         var node = tree.nodes[2]
         node.model = "sonnet"

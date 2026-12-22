@@ -103,10 +103,19 @@ struct KestrelCommands: Commands {
                 Button("Alles hervatten") { model.resumeAll() }
             }
             Button("Alle agents pauzeren") { model.pauseAll() }
-            Divider()
-            Button("Claude Code koppelen…") { model.showClaudeSetup = true }
+        }
+        // They are about the app, not about the session on screen.
+        CommandGroup(after: .appSettings) {
+            Button("Claude Code koppelen…") {
+                openWindow(id: "main")
+                NSApp.activate()
+                model.showClaudeSetup = true
+            }
+        }
+        CommandGroup(before: .help) {
             Button("Welkomstscherm tonen…") {
                 openWindow(id: "main")
+                NSApp.activate()
                 model.showWelcome = true
             }
         }

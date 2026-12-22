@@ -94,9 +94,9 @@ public struct SubagentNode: Sendable, Equatable, Identifiable {
         }
     }
 
-    /// "subagent" or "achtergrondtaak".
+    /// "hulpagent" or "achtergrondtaak".
     public var role: String {
-        kind == .command ? localized("achtergrondtaak") : localized("subagent")
+        kind == .command ? localized("achtergrondtaak") : localized("hulpagent")
     }
 
     /// The model as one of Kestrel's choices: `claude-haiku-5-5` and `haiku` are both Haiku.

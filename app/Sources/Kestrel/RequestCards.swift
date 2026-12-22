@@ -95,7 +95,7 @@ private struct ApprovalCard: View {
 
     var body: some View {
         RequestFrame(title: request.isClassifierBlock ? "Auto mode vraagt het je" : "Toestemming nodig",
-                     subtitle: subagent.map { "· subagent \($0) \(request.wantsTo)" } ?? "· Claude \(request.wantsTo)") {
+                     subtitle: subagent.map { "· hulpagent \($0) \(request.wantsTo)" } ?? "· Claude \(request.wantsTo)") {
             if request.isClassifierBlock {
                 ClassifierReason(reason: request.decisionReason)
             }
@@ -227,14 +227,17 @@ private struct QuestionCard: View {
                     model.answer(record, .deny(message: String(localized: "De gebruiker beantwoordt deze vraag niet. Ga verder op eigen inzicht of vraag het anders.")),
                                  summary: String(localized: "Niet beantwoord"))
                 }
-                Button {
-                    submit()
-                } label: {
-                    ShortcutLabel(title: "Antwoord sturen")
+                // A click on an option or the message field sends the answer: nothing to send from here.
+                if !record.isAnsweredInMessageField {
+                    Button {
+                        submit()
+                    } label: {
+                        ShortcutLabel(title: "Antwoord sturen")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(isPrimary ? .approve : nil)
+                    .disabled(!form.isComplete)
                 }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(isPrimary ? .approve : nil)
-                .disabled(!form.isComplete)
             }
             .padding(.top, 2)
         }
@@ -251,7 +254,8 @@ private struct QuestionCard: View {
                         .padding(.vertical, 1)
                         .background(Color.signalOrange.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
                 }
-                Text(item.question.multiSelect ? "kies er één of meer" : "kies er één")
+                Text(record.isAnsweredInMessageField ? "kies er één, of typ onderaan je eigen antwoord"
+                     : item.question.multiSelect ? "kies er één of meer" : "kies er één")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -266,12 +270,14 @@ private struct QuestionCard: View {
                     if form.answersOnClick { submit() }
                 }
             }
-            TextField("Iets anders typen…", text: Binding(
-                get: { form.items[index].own },
-                set: { form.setOwn($0, question: index) }))
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { if form.isComplete { submit() } }
-                .accessibilityLabel(Text("Eigen antwoord: \(item.question.header ?? item.question.question)"))
+            if !record.isAnsweredInMessageField {
+                TextField("Iets anders typen…", text: Binding(
+                    get: { form.items[index].own },
+                    set: { form.setOwn($0, question: index) }))
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit { if form.isComplete { submit() } }
+                    .accessibilityLabel(Text("Eigen antwoord: \(item.question.header ?? item.question.question)"))
+            }
         }
         .padding(.vertical, 2)
     }

@@ -6,6 +6,8 @@ import KestrelCore
 struct ReviewSkillsBox: View {
     var session: Session
     var worktree: Worktree
+    /// Some of its agents still work: the box stands under *Zijn agents* and says what it waits for.
+    var agentsOut = false
 
     @Environment(AppModel.self) private var model
 
@@ -27,7 +29,7 @@ struct ReviewSkillsBox: View {
     }
 
     var body: some View {
-        SideHeading(title: "Nalopen", trailing: nil)
+        SideHeading(title: "Nalopen", trailing: agentsOut ? String(localized: "als zijn agents klaar zijn") : nil)
         ForEach(skills, id: \.self) { skill in
             ReviewSkillRow(session: session, worktree: worktree, skill: skill)
         }

@@ -130,7 +130,8 @@ struct ProjectOverviewView: View {
                     SignalChip(text: Text(repo.isTrusted ? "Vertrouwd" : "Niet vertrouwd"),
                                tint: repo.isTrusted ? .green : .signalOrange).fixedSize()
                     Spacer(minLength: 6)
-                    Button("Instellingen") { model.selection = .repo(repo.id ?? -1) }.controlSize(.small)
+                    Button("Openen") { model.selection = .repo(repo.id ?? -1) }.controlSize(.small)
+                        .help("Het overzicht van \(repo.name), met zijn instellingen")
                     repoMenu(repo)
                 }
                 Text(verbatim: "\(Format.path(repo.path)) · \(repo.defaultBranch)")

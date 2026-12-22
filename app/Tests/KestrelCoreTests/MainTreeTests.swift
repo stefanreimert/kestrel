@@ -314,6 +314,44 @@ struct MainTreeTests {
         #expect(tree.projects[1].rows.filter { $0.depth == 2 }.map(\.line) == ["API Error: verbroken", "fout", "niet afgemaakt"])
     }
 
+    /// One light line for a helper that ended; one that failed or still has something under it stays a full row.
+    @Test func aFinishedHelperIsOneLine() throws {
+        let nodes = [
+            helper("a", subject: "Af", status: .done), helper("b", subject: "Mislukt", status: .failed),
+            helper("c", subject: "Gestopt", status: .stopped), helper("d", subject: "Loopt"),
+            helper("e", subject: "Af, zijn hulpagent niet", status: .done), helper("e1", parent: "e", subject: "Loopt nog"),
+            helper("f", subject: "Alles af", status: .done), helper("f1", parent: "f", subject: "Ook af", status: .done),
+        ]
+        let tree = MainTree(workspace: Workspace(snapshot()), helpers: [2: AgentTree(restoring: nodes)])
+        #expect(tree.rows.filter(\.isFinishedHelper).map(\.title) == ["Af", "Gestopt", "Alles af", "Ook af"])
+        // An agent that is done is not a helper.
+        #expect(try #require(tree.row(id: "feature-14")).state == .merged)
+    }
+
+    /// *Nalopen* stands under *Zijn agents* until every delegated agent is done; helpers do not move it.
+    @Test func agentsAreOutUntilAllAreDone() throws {
+        func out(_ s: WorkspaceSnapshot, helpers: [Int64: AgentTree] = [:]) -> Bool {
+            let rows = MainTree(workspace: Workspace(s), helpers: helpers).rows
+            return TreeRow.hasAgentsOut(rows.filter { ["feature-11", "feature-12"].contains($0.id) || $0.node == nil })
+        }
+        var s = snapshot()
+        #expect(out(s))
+        // Koersen is done; Euro still asks something.
+        s.working = []
+        s.sessions[1].status = .review
+        #expect(out(s))
+        s.requests = []
+        s.sessions[2].status = .review
+        #expect(!out(s))
+        // A helper of the main agent itself.
+        #expect(!out(s, helpers: [1: AgentTree(restoring: [helper("a", subject: "Zoekt")])]))
+        // Koersen's own helper still works: Koersen is not done.
+        #expect(out(s, helpers: helpers))
+        s.sessions[1].status = .failed
+        #expect(out(s))
+        #expect(!TreeRow.hasAgentsOut([]))
+    }
+
     func command(_ id: String, parent: String? = nil, subject: String, status: SubagentNode.Status = .running,
                  minutes: Double = 0) -> SubagentNode {
         SubagentNode(id: id, kind: .command, parentId: parent, depth: parent == nil ? 1 : 2, name: "Bash",

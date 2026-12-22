@@ -40,6 +40,13 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
 
     public static let databaseTableName = "pendingRequest"
 
+    /// The message field is where you type your own answer: a question of the agent itself that one click answers.
+    /// With more questions, or more choices per question, the card has a field per question and the message field
+    /// stays an ordinary one (Besluiten, *Vragen van Claude*).
+    public var isAnsweredInMessageField: Bool {
+        kind == .question && agentId == nil && QuestionForm(request.questions).answersOnClick
+    }
+
     public init(sessionId: Int64, request: PermissionRequest, createdAt: Date = Date()) {
         self.sessionId = sessionId
         requestId = request.requestId
