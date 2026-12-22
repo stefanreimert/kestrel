@@ -4,6 +4,15 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Een model dat bij het werk past.** Tot nu toe liep bijna alles op je standaardmodel, ook klein werk.
+  - De projectchat stelt bij elk voorstel voor een agent een model voor, met één zin waarom. Het staat al gekozen op de
+    kaart, en je kunt daar een ander model of een andere effort kiezen.
+  - Een hoofdagent weet nu waar elk model goed voor is en welk model een uitbestede agent standaard krijgt. Loopt zo'n
+    agent vast, dan kan hij hem in hetzelfde gesprek laten verdergaan op een zwaarder model. Het gesprek van die agent
+    meldt dat.
+  - Stel je meer losse vragen in één bericht, dan beantwoordt Claude de kleine zelf. Alleen echt uitzoekwerk gaat nog naar
+    hulpagents, en die draaien op Sonnet.
+
 ## [0.35.0] - Minder instellingen
 
 - **Minder instellingen, met betere uitleg.** Instellingen toont alleen nog wat echt iets uitmaakt:

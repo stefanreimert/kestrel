@@ -3131,6 +3131,16 @@
         }
       }
     },
+    "Claude stelt %@ voor: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude suggests %1$@: %2$@"
+          }
+        }
+      }
+    },
     "CSV…" : {
       "localizations" : {
         "en" : {
@@ -12825,18 +12835,12 @@
         }
       }
     },
-    "Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch. Zelf besteden ze niet verder uit." : {
+    "Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch, als hij zelf geen model kiest. Ze besteden niet verder uit." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For agents an agent starts in a worktree of their own, split off from its branch. They don't delegate further themselves."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch. Zelf besteden ze niet verder uit."
+            "value" : "For agents an agent starts in a worktree of their own, split off from its branch, when it doesn't choose a model itself. They don't delegate further."
           }
         }
       }
@@ -12861,18 +12865,12 @@
         }
       }
     },
-    "Voor een agent die je start met de + achter een project. In de chat kies je per agent het model en de effort." : {
+    "Voor een agent die je start met de + achter een project. In de chat kies je per agent het model en de effort. De projectchat stelt zelf een model voor." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For an agent you start with the + next to a project. In the chat you choose the model and effort per agent."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voor een agent die je start met de + achter een project. In de chat kies je per agent het model en de effort."
+            "value" : "For an agent you start with the + next to a project. In the chat you choose the model and effort per agent. The project chat suggests a model itself."
           }
         }
       }

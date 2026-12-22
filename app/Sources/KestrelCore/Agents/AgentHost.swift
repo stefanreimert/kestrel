@@ -41,7 +41,7 @@ public final class AgentHost: SessionHost {
             return HostedLaunch(systemPrompt: Self.delegatedRole(worktree: worktree, parentBranch: parent?.branch),
                                 tools: nil, allowedTools: [], additionalDirectories: [], mcpServers: [])
         }
-        return HostedLaunch(systemPrompt: Self.mainRole(worktree: worktree), tools: nil,
+        return HostedLaunch(systemPrompt: Self.mainRole(worktree: worktree, standard: standardModel), tools: nil,
                             allowedTools: ["mcp__\(Self.serverName)"], additionalDirectories: [],
                             mcpServers: [Self.serverName])
     }
@@ -63,7 +63,8 @@ public final class AgentHost: SessionHost {
 
     // MARK: Roles
 
-    static func mainRole(worktree: Worktree) -> String {
+    /// `standard`: the model of a delegated agent when `delegate` names none.
+    static func mainRole(worktree: Worktree, standard: ModelChoice) -> String {
         localized("""
             Je bent een hoofdagent in Kestrel. Je werkt in je eigen git-worktree op branch \(worktree.branch). Commit je \
             werk regelmatig op die branch.
@@ -79,7 +80,18 @@ public final class AgentHost: SessionHost {
             daarvoor schoon zijn; conflicten los je zelf op) en meld hem dan klaar met finish_agent; Kestrel ruimt zijn \
             worktree en branch op. Maakten twee agents toch hetzelfde, houd dan één versie over.
             Aan het eind komt er één pull request van jouw branch; die maakt de gebruiker in Kestrel.
-            """) + "\n" + helpersLine + "\n" + questionsLine + " " + tasksLine + "\n" + askLine + "\n" + taskListLine
+            """) + "\n" + delegateModelLine(standard) + "\n" + ModelAdvice.guide + "\n" + helpersLine + "\n" + questionsLine
+            + "\n" + tasksLine + "\n" + askLine + "\n" + taskListLine
+    }
+
+    /// Says that `delegate` takes a model, which one it takes by itself, and how an agent that is stuck goes on with a
+    /// heavier one.
+    static func delegateModelLine(_ standard: ModelChoice) -> String {
+        localized("""
+            Geef bij delegate het model mee dat bij de opdracht past; zonder model krijgt de agent \(standard.shortName). \
+            Loopt een agent vast of is zijn werk niet goed genoeg, geef dan in send_to_agent een zwaarder model mee: hij \
+            gaat dan in hetzelfde gesprek verder op dat model.
+            """)
     }
 
     static func delegatedRole(worktree: Worktree, parentBranch: String?) -> String {
@@ -135,26 +147,30 @@ public final class AgentHost: SessionHost {
             """)
     }
 
-    /// Asks the main agent and the project chat to give each separate question in a message its own helper agent,
-    /// in parallel, and to answer each under a heading of its own (Besluiten, *Losse vragen in één bericht*). Without
-    /// the wait,
-    /// Claude may run them in the background and answer before they are done (NOTES, "Losse vragen").
+    /// Asks the main agent and the project chat to answer each separate question in a message under a heading of its
+    /// own, and to give those that take real searching their own helper agent, in parallel and on Sonnet (Besluiten,
+    /// *Losse vragen in één bericht*). Without the wait, Claude may run them in the background and answer before they
+    /// are done (NOTES, "Losse vragen").
     static var questionsLine: String {
         localized("""
-            Staan er in één bericht twee of meer losse vragen, beantwoord ze dan niet zelf, ook niet als ze klein lijken: \
-            start voor elke vraag een eigen hulpagent met de tool Agent, allemaal in hetzelfde antwoord, zodat ze \
-            tegelijk lopen, en niet op de achtergrond: wacht op alle antwoorden voordat je antwoordt. Geef elke \
-            hulpagent de vraag in het kort als description en de hele vraag als prompt. Vragen die op elkaar \
-            voortbouwen, gaan samen naar één hulpagent. Beantwoord daarna elke vraag onder een eigen kopje, in de \
-            volgorde van het bericht, met wat zijn hulpagent vond.
+            Staan er in één bericht twee of meer losse vragen, bepaal dan per vraag wie hem beantwoordt, voordat je begint \
+            met zoeken:
+            - Een vraag die je in een paar stappen kunt beantwoorden (een bestand lezen, één keer zoeken), beantwoord je zelf.
+            - Een vraag die echt uitzoekwerk is (waar iets overal gebeurt, hoe iets door de hele code heen werkt), zoek je \
+            niet zelf uit: start daarvoor een eigen hulpagent met de tool Agent, met model op sonnet en run_in_background op \
+            false. Zijn er meer van zulke vragen, start hun hulpagents dan allemaal in hetzelfde antwoord, zodat ze tegelijk \
+            lopen. Wacht op alle antwoorden voordat je antwoordt. Geef de vraag in het kort als description en de hele vraag \
+            als prompt.
+            Vragen die op elkaar voortbouwen, houd je bij elkaar. Beantwoord elke vraag onder een eigen kopje, in de volgorde \
+            van het bericht.
             """)
     }
 
     /// The same for separate tasks, for the main agent only: its helper agents share its worktree.
     static var tasksLine: String {
         localized("""
-            Losse taken in één bericht verdeel je net zo over hulpagents, of je besteedt ze uit met delegate als ze \
-            groot zijn. Hulpagents delen je worktree: taken die dezelfde bestanden veranderen, doe je na elkaar, niet \
+            Losse taken in één bericht verdeel je net zo: kleine doe je zelf, afgebakend routinewerk gaat naar een \
+            hulpagent en grote taken besteed je uit met delegate. Hulpagents delen je worktree: taken die dezelfde bestanden veranderen, doe je na elkaar, niet \
             tegelijk.
             """)
     }
@@ -175,9 +191,9 @@ public final class AgentHost: SessionHost {
                         De opdracht, volledig: de agent weet verder niets van jouw gesprek. Noem ook welke code hij \
                         moet hergebruiken en aan welke bestanden een andere agent werkt
                         """))],
-                    "model": ["type": "string", "enum": .array(ModelChoice.allCases.map { .string($0.rawValue) }),
+                    "model": ["type": "string", "enum": ModelAdvice.modelValues,
                               "description": .string(localized("Optioneel; anders het model voor uitbestede agents uit Instellingen"))],
-                    "effort": ["type": "string", "enum": .array(EffortLevel.allCases.map { .string($0.rawValue) }),
+                    "effort": ["type": "string", "enum": ModelAdvice.effortValues,
                                "description": .string(localized("Optioneel; anders dezelfde effort als jij"))],
                 ],
                 "required": ["name", "prompt"],
@@ -190,7 +206,14 @@ public final class AgentHost: SessionHost {
         .init(name: "send_to_agent", description: localized("Stuur een bericht naar een van je agents."),
               inputSchema: [
                 "type": "object",
-                "properties": ["name": ["type": "string"], "message": ["type": "string"]],
+                "properties": [
+                    "name": ["type": "string"],
+                    "message": ["type": "string"],
+                    "model": ["type": "string", "enum": ModelAdvice.modelValues,
+                              "description": .string(localized("Optioneel: laat de agent verdergaan op dit model, bijv. een zwaarder als hij vastloopt; anders blijft zijn model zoals het is"))],
+                    "effort": ["type": "string", "enum": ModelAdvice.effortValues,
+                               "description": .string(localized("Optioneel; anders blijft zijn effort zoals die is"))],
+                ],
                 "required": ["name", "message"],
               ]),
         .init(name: "stop_agent", description: localized("Stop een van je agents. Zijn worktree en branch blijven staan."),
@@ -227,11 +250,22 @@ public final class AgentHost: SessionHost {
                 guard let session = mainSession(of: agent, in: sessions), let target = session.id else {
                     return .error(localized("\(agent.name) heeft geen sessie meer."))
                 }
+                let advice: ModelAdvice
+                do {
+                    advice = try ModelAdvice(arguments)
+                } catch {
+                    return .error(error.localizedDescription)
+                }
+                // Before the message, so its answer already comes from that model.
+                apply(advice, to: session, of: agent, sessions: sessions)
                 // Under a line that says who it is from: to the agent it is otherwise a message like yours, which it
                 // also takes in during a turn (Besluiten, *Berichten tijdens een beurt*).
                 let sender = main.name.isEmpty ? main.branch : main.name
                 sessions.send(MessageSender.fromMainAgent(text, name: sender), to: target, delivery: .duringTurn)
-                return MCPToolServer.ToolResult(session.pause == nil ? localized("Verstuurd naar \(agent.name).")
+                let model = sessions.session(target)?.model ?? session.model
+                return MCPToolServer.ToolResult(session.pause == nil
+                    ? model == session.model ? localized("Verstuurd naar \(agent.name).")
+                        : localized("Verstuurd naar \(agent.name). Hij gaat verder op \(model.shortName).")
                     : localized("\(agent.name) is gepauzeerd: hij leest je bericht pas als de gebruiker hem laat verdergaan."))
             case "stop_agent":
                 for running in sessions.sessions(worktreeId: agent.id!) where running.status != .done {
@@ -244,6 +278,21 @@ public final class AgentHost: SessionHost {
         default:
             return .error(localized("Onbekende tool: \(name)"))
         }
+    }
+
+    /// The model of a delegated agent when `delegate` names none (Instellingen › Agents).
+    private var standardModel: ModelChoice {
+        ((try? database.settings()) ?? AppSettings()).preferences.delegateModel
+    }
+
+    /// Lets one of the main agent's agents go on with another model or effort; its conversation says so.
+    private func apply(_ advice: ModelAdvice, to session: Session, of agent: Worktree, sessions: SessionManager) {
+        guard let id = session.id else { return }
+        if let model = advice.model, model != session.model {
+            sessions.setModel(model, for: id)
+            sessions.addNotice(localized("Je hoofdagent laat deze agent verdergaan op \(model.shortName)."), worktreeId: agent.id!)
+        }
+        if let effort = advice.effort, effort != session.effort { sessions.setEffort(effort, for: id) }
     }
 
     // MARK: delegate
@@ -259,22 +308,14 @@ public final class AgentHost: SessionHost {
         if child(named: name, of: main) != nil {
             return .error(localized("Je hebt al een agent \(name). Kies een andere naam, of stuur hem een bericht."))
         }
-        let model: ModelChoice
-        if let raw = arguments["model"]?.string {
-            guard let chosen = ModelChoice(rawValue: raw.lowercased()) else {
-                return .error(localized("Onbekend model \(raw); kies fable, opus, sonnet of haiku."))
-            }
-            model = chosen
-        } else {
-            model = ((try? database.settings()) ?? AppSettings()).preferences.delegateModel
+        let advice: ModelAdvice
+        do {
+            advice = try ModelAdvice(arguments)
+        } catch {
+            return .error(error.localizedDescription)
         }
-        var effort = mainEffort
-        if let raw = arguments["effort"]?.string {
-            guard let chosen = EffortLevel(rawValue: raw.lowercased()) else {
-                return .error(localized("Onbekende effort \(raw); kies low, medium, high, xhigh of max."))
-            }
-            effort = chosen
-        }
+        let model = advice.model ?? standardModel
+        let effort = advice.effort ?? mainEffort
         // Only committed work goes along (spec, *Afsplitsen met niet-gecommit werk*).
         do {
             let status = try await git.status(main.url, compareRef: nil)
