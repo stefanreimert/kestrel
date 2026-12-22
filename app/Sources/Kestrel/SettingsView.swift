@@ -5,13 +5,13 @@ import KestrelCore
 /// The tabs of Instellingen; the selected one is remembered (and set when a notification opens
 /// Updates).
 enum SettingsTab: String {
-    case general, agents, toezicht, projects, notifications, updates
+    case general, agents, toezicht, notifications, updates
 
     static let storageKey = "settingsTab"
 }
 
-/// Instellingen: Algemeen, Agents, Toezicht, Projecten, Meldingen and Updates (Besluiten, *Instellingen zonder vaste
-/// regels*).
+/// Instellingen: Algemeen, Agents, Toezicht, Meldingen and Updates (Besluiten, *Instellingen zonder vaste regels*). What
+/// belongs to a repo is in the project overview.
 struct SettingsView: View {
     @AppStorage(SettingsTab.storageKey) private var tab = SettingsTab.general.rawValue
 
@@ -26,9 +26,6 @@ struct SettingsView: View {
             SupervisionSettingsView()
                 .tabItem { Label("Toezicht", systemImage: "eye") }
                 .tag(SettingsTab.toezicht.rawValue)
-            ProjectsSettings()
-                .tabItem { Label("Projecten", systemImage: "folder") }
-                .tag(SettingsTab.projects.rawValue)
             NotificationSettings()
                 .tabItem { Label("Meldingen", systemImage: "bell") }
                 .tag(SettingsTab.notifications.rawValue)
@@ -37,7 +34,7 @@ struct SettingsView: View {
                 .tag(SettingsTab.updates.rawValue)
         }
         .onAppear {
-            // "claude" was a tab before v0.10.0: Claude Code is now in Algemeen and Updates.
+            // Tabs of older versions: "claude" (before v0.10.0, now in Updates) and "projects" (up to v0.34.0).
             if SettingsTab(rawValue: tab) == nil { tab = SettingsTab.general.rawValue }
         }
     }
@@ -56,36 +53,30 @@ private struct SupervisionSettingsView: View {
         let settings = model.settings.supervision
         Form {
             Section {
-                Picker("Model", selection: binding(\.model)) {
+                Picker(selection: binding(\.model)) {
                     ForEach(ModelChoice.allCases) { Text($0.shortName).tag($0) }
-                }
-                Picker(selection: binding(\.wake)) {
-                    ForEach(SupervisionSettings.Wake.allCases) { Text($0.displayName).tag($0) }
                 } label: {
-                    Text("Wakker worden")
-                    switch settings.wake {
-                    case .signals: Text("Of elke 10 minuten. Tussendoor kost Toezicht niets.")
-                    case .everyTenMinutes: Text("Of alleen bij signalen. Elke keer kost een korte beurt.")
-                    }
+                    Text("Model")
+                    Text("Voor de uitleg bij een signaal, je vragen aan Toezicht en het dagelijks overzicht. Meekijken kost niets.")
                 }
-                Toggle(isOn: binding(\.mayPause)) {
-                    Text("Mag pauzeren")
-                    Text("Toezicht stopt een agent nooit; pauzeren kun je altijd hervatten.")
-                }
-            } header: {
-                Text("Wat Toezicht doet")
             }
             Section {
-                SettingRow(title: "Vastloper", detail: "Dezelfde fout vaker dan dit, zonder dat de code verandert: pauzeren.",
+                SettingRow(title: "Vastloper", detail: "Zo vaak dezelfde fout, zonder dat de code verandert.",
                            value: binding(\.stuckRepeats), range: 2...10, shown: "\(settings.stuckRepeats)×",
                            isOn: binding(\.reportStuck))
-                SettingRow(title: "Context bijna vol",
-                           detail: "Een agent wiens context bijna vol is, laten samenvatten of fris beginnen.",
-                           value: binding(\.contextPercent), range: 50...99, step: 5, shown: "\(settings.contextPercent)%",
-                           isOn: binding(\.reportContext))
-                SettingRow(title: "Lang stil", detail: "Een agent die zo lang niets doet terwijl zijn beurt loopt.",
-                           value: binding(\.quietMinutes), range: 5...120, step: 5,
-                           shown: String(localized: "\(settings.quietMinutes) min"), isOn: binding(\.reportQuiet))
+                Toggle(isOn: binding(\.mayPause)) {
+                    Text("Mag pauzeren")
+                    Text("Toezicht pauzeert een vastgelopen agent tot jij kiest hoe hij verdergaat. Staat dit uit, dan krijg je alleen het signaal.")
+                }
+                .disabled(!settings.reportStuck)
+                Toggle(isOn: binding(\.reportContext)) {
+                    Text("Context bijna vol")
+                    Text("Vanaf \(SupervisionSettings.contextPercent)%. Laat de agent dan samenvatten of begin fris.")
+                }
+                Toggle(isOn: binding(\.reportQuiet)) {
+                    Text("Lang stil")
+                    Text("Een agent die \(SupervisionSettings.quietMinutes) minuten niets doet terwijl zijn beurt loopt.")
+                }
             } header: {
                 Text("Signalen")
             }

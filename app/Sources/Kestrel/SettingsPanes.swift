@@ -78,10 +78,9 @@ struct Caption: View {
 
 // MARK: - Algemeen
 
-/// Instellingen › Algemeen: Weergave, Editor en worktrees, Afsluiten, Claude Code.
+/// Instellingen › Algemeen: Weergave, Editor en worktrees, Afsluiten.
 struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
-    @State private var showClaudeSetup = false
 
     var body: some View {
         Form {
@@ -126,34 +125,10 @@ struct GeneralSettings: View {
                 Toggle("Mac wakker houden zolang agents werken", isOn: settingBinding(model, \.keepAwake))
                 Toggle("In de menubalk blijven na sluiten van het venster", isOn: preferenceBinding(model, \.stayInMenuBar))
             }
-            Section {
-                LabeledContent("Programma") {
-                    Text([model.claude.executable.map { Format.path($0.path) } ?? String(localized: "niet gevonden"),
-                          model.claude.version?.description].compactMap { $0 }.joined(separator: " · "))
-                        .font(.callout.monospaced())
-                        .textSelection(.enabled)
-                }
-                LabeledContent("Login") {
-                    switch model.claude.auth?.loggedIn {
-                    case true?: Text("via claude, Kestrel bewaart niets").foregroundStyle(.secondary)
-                    case false?: Text("Niet ingelogd").foregroundStyle(.signalOrange)
-                    case nil: Text("Onbekend").foregroundStyle(.secondary)
-                    }
-                }
-                HStack {
-                    Spacer()
-                    Button("Koppelen en testen…") { showClaudeSetup = true }
-                }
-            } header: {
-                Text("Claude Code")
-            } footer: {
-                Caption("Bijwerken doe je bij Updates.")
-            }
         }
         .formStyle(.grouped)
         .frame(width: 560)
         .fixedSize(horizontal: false, vertical: true)
-        .sheet(isPresented: $showClaudeSetup) { ClaudeSetupSheet().environment(model) }
     }
 
     private func chooseFolder() {
@@ -269,64 +244,6 @@ struct AgentSettings: View {
         .formStyle(.grouped)
         .frame(width: 560)
         .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-// MARK: - Projecten
-
-/// Instellingen › Projecten: the projects with their repos, whether each repo is trusted, and where to change them.
-struct ProjectsSettings: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        Form {
-            if model.projects.isEmpty {
-                Section {
-                    Text("Nog geen projecten.").foregroundStyle(.secondary)
-                }
-            }
-            ForEach(model.projects) { project in
-                Section {
-                    let repos = project.id.map { model.repos(projectId: $0) } ?? []
-                    ForEach(repos) { repo in
-                        LabeledContent {
-                            HStack(spacing: 8) {
-                                Text(repo.trustedAt == nil ? "Niet vertrouwd" : "Vertrouwd")
-                                    .font(.caption)
-                                    .foregroundStyle(repo.trustedAt == nil ? Color.signalOrange : .secondary)
-                                Button("Instellingen…") { show { model.repoSettings = repo } }
-                            }
-                        } label: {
-                            Text(verbatim: repo.name)
-                            Text(verbatim: Format.path(repo.path)).font(.caption.monospaced())
-                        }
-                    }
-                } header: {
-                    HStack {
-                        Text(verbatim: project.name)
-                        Spacer()
-                        Button("Tonen") { show { if let id = project.id { model.showProject(id) } } }
-                            .buttonStyle(.link)
-                    }
-                }
-            }
-            Section {
-                HStack {
-                    Button("Nieuw project…") { show { model.showNewProject = true } }
-                    Button("Repo koppelen…") { show { model.showLinkRepo = true } }
-                }
-            } footer: {
-                Caption("Hooks en MCP-servers van een repo gebruikt Kestrel pas als je de repo vertrouwt.")
-            }
-        }
-        .formStyle(.grouped)
-        .frame(width: 560, height: 520)
-    }
-
-    /// Does it in the main window, which comes forward.
-    private func show(_ action: () -> Void) {
-        model.bringMainWindowForward()
-        action()
     }
 }
 

@@ -2919,16 +2919,6 @@
         }
       }
     },
-    "Bijwerken doe je bij Updates." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Update it under Updates."
-          }
-        }
-      }
-    },
     "Bijwerken kan alleen in de geïnstalleerde app, niet via swift run. Installeer met scripts/install.sh." : {
       "localizations" : {
         "en" : {
@@ -4469,16 +4459,6 @@
         }
       }
     },
-    "Dezelfde fout vaker dan dit, zonder dat de code verandert: pauzeren." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The same error more often than this, without the code changing: pause."
-          }
-        }
-      }
-    },
     "Dit bestand is geen tekst." : {
       "localizations" : {
         "en" : {
@@ -4697,6 +4677,16 @@
         }
       }
     },
+    "Een agent die %lld minuten niets doet terwijl zijn beurt loopt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An agent that does nothing for %lld minutes while its turn is running."
+          }
+        }
+      }
+    },
     "Een GitHub-issue (#12) of een sleutel uit Jira, Linear en dergelijke (ABC-12). Leeg als er geen is." : {
       "localizations" : {
         "en" : {
@@ -4707,32 +4697,12 @@
         }
       }
     },
-    "Een agent die zo lang niets doet terwijl zijn beurt loopt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "An agent that does nothing for this long while its turn is running."
-          }
-        }
-      }
-    },
     "Een agent kan werk uitbesteden aan agents in een eigen worktree. Hij voegt hun werk samen, let op main en maakt één PR." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "An agent can delegate work to agents in a worktree of their own. It merges their work, watches main and makes one PR."
-          }
-        }
-      }
-    },
-    "Een agent wiens context bijna vol is, laten samenvatten of fris beginnen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Have an agent whose context is almost full summarize, or start fresh."
           }
         }
       }
@@ -6361,16 +6331,6 @@
         }
       }
     },
-    "Hooks en MCP-servers van een repo gebruikt Kestrel pas als je de repo vertrouwt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kestrel only uses a repo's hooks and MCP servers once you trust the repo."
-          }
-        }
-      }
-    },
     "Hooks en MCP-servers voeren code uit op je Mac. Ze draaien pas als je de repo vertrouwt." : {
       "localizations" : {
         "en" : {
@@ -6651,16 +6611,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Instellingen voor %@"
-          }
-        }
-      }
-    },
-    "Instellingen…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Settings…"
           }
         }
       }
@@ -9231,38 +9181,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
-          }
-        }
-      }
-    },
-    "Of alleen bij signalen. Elke keer kost een korte beurt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Or only at signals. Each time costs a short turn."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Of alleen bij signalen. Elke keer kost een korte beurt."
-          }
-        }
-      }
-    },
-    "Of elke 10 minuten. Tussendoor kost Toezicht niets." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Or every 10 minutes. In between, Oversight costs nothing."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Of elke 10 minuten. Tussendoor kost Toezicht niets."
           }
         }
       }
@@ -12127,12 +12045,12 @@
         }
       }
     },
-    "Toezicht stopt een agent nooit; pauzeren kun je altijd hervatten." : {
+    "Toezicht pauzeert een vastgelopen agent tot jij kiest hoe hij verdergaat. Staat dit uit, dan krijg je alleen het signaal." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oversight never stops an agent; you can always resume a pause."
+            "value" : "Oversight pauses a stuck agent until you choose how it goes on. With this off, you only get the signal."
           }
         }
       }
@@ -12153,16 +12071,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tokens per day, per model"
-          }
-        }
-      }
-    },
-    "Tonen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show"
           }
         }
       }
@@ -12557,6 +12465,16 @@
         }
       }
     },
+    "Vanaf %lld%%. Laat de agent dan samenvatten of begin fris." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %lld%% on. Have the agent summarize then, or start fresh."
+          }
+        }
+      }
+    },
     "Vandaag" : {
       "localizations" : {
         "en" : {
@@ -12933,6 +12851,16 @@
         }
       }
     },
+    "Voor de uitleg bij een signaal, je vragen aan Toezicht en het dagelijks overzicht. Meekijken kost niets." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For the explanation of a signal, your questions to Oversight and the daily overview. Watching along costs nothing."
+          }
+        }
+      }
+    },
     "Voor een agent die je start met de + achter een project. In de chat kies je per agent het model en de effort." : {
       "localizations" : {
         "en" : {
@@ -13175,26 +13103,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wacht tot het setup-script klaar is."
-          }
-        }
-      }
-    },
-    "Wakker worden" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wake up"
-          }
-        }
-      }
-    },
-    "Wat Toezicht doet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What Oversight Does"
           }
         }
       }
@@ -13953,6 +13861,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zijn agents"
+          }
+        }
+      }
+    },
+    "Zo vaak dezelfde fout, zonder dat de code verandert." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This many times the same error, without the code changing."
           }
         }
       }
@@ -14943,16 +14861,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "kiezen"
-          }
-        }
-      }
-    },
-    "kijkt elke 10 minuten" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "checks every 10 minutes"
           }
         }
       }

@@ -35,7 +35,6 @@ public final class Supervisor {
     @ObservationIgnored private var costAtProgress: [Int64: Double] = [:]
     @ObservationIgnored private var tick: Task<Void, Never>?
     @ObservationIgnored private var chat: (id: String, day: Date, started: Bool, total: Double)?
-    @ObservationIgnored private var lastWake: Date?
 
     public init(database: AppDatabase, sessions: SessionManager, runner: (any SupervisorRunning)? = nil) {
         self.database = database
@@ -204,7 +203,7 @@ public final class Supervisor {
     func observe(_ usage: ContextUsage, sessionId id: Int64) {
         guard sessions.session(id)?.isProjectChat != true else { return }
         let subject = "context:session:\(id)"
-        guard settings.reportContext, usage.percentage >= settings.contextPercent else {
+        guard settings.reportContext, usage.percentage >= SupervisionSettings.contextPercent else {
             resolve(subject)
             return
         }
@@ -222,7 +221,7 @@ public final class Supervisor {
             guard let id = session.id, let runtime = sessions.runtime(id), runtime.turnActive,
                   let last = runtime.lastEventAt ?? runtime.turnStartedAt else { continue }
             let quiet = date.timeIntervalSince(last)
-            if settings.reportQuiet, quiet >= Double(settings.quietMinutes * 60) {
+            if settings.reportQuiet, quiet >= Double(SupervisionSettings.quietMinutes * 60) {
                 raise(.quiet, .info, subject: "quiet:session:\(id):\(Int(runtime.turnStartedAt?.timeIntervalSince1970 ?? 0))",
                       title: localized("Lang stil: \(session.title)"),
                       text: localized("Al \(Int(quiet / 60)) minuten geen teken van leven in deze beurt. Kijk of hij op iets wacht."),
@@ -231,11 +230,6 @@ public final class Supervisor {
         }
         checkLimits(settings)
         if settings.dailyReport { await dailyReportIfDue(settings) }
-        if settings.wake == .everyTenMinutes, sessions.isBusy, runner != nil,
-           date.timeIntervalSince(lastWake ?? .distantPast) >= 600 {
-            lastWake = date
-            await askQuietly()
-        }
     }
 
     /// Gebruik › Bij het limiet: a warning at 80% of the 5-hour limit, once per window, also over a restart
@@ -303,16 +297,6 @@ public final class Supervisor {
             try? database.update(current)
         }
         _ = try? database.insert(SupervisorMessage(role: .supervisor, text: answer.text, at: now(), costUsd: answer.cost))
-        reload()
-    }
-
-    /// Every 10 minutes (when chosen): only something to say is kept.
-    private func askQuietly() async {
-        guard let answer = await send(localized("Kijk mee. Is er iets dat de gebruiker nu moet weten? Zo niet, antwoord dan alleen: Niets.")) else { return }
-        let word = answer.text.trimmingCharacters(in: .punctuationCharacters.union(.whitespacesAndNewlines)).lowercased()
-        // Nothing to say: only its cost is kept (the conversation hides an empty message).
-        let text = word == "niets" || word == "nothing" ? "" : answer.text
-        _ = try? database.insert(SupervisorMessage(role: .supervisor, text: text, at: now(), costUsd: answer.cost))
         reload()
     }
 

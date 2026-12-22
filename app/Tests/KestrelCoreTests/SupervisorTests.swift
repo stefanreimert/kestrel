@@ -178,6 +178,57 @@ actor FakeSupervisorRunner: SupervisorRunning {
         #expect(supervisor.signals.map(\.kind) == [.quiet])
     }
 
+    /// *Mag pauzeren* and *Vastloper* (Instellingen › Toezicht): without the first only the signal, without the second
+    /// nothing.
+    @Test(arguments: [(true, true), (true, false), (false, true)])
+    func aStuckAgentIsOnlyPausedWhenToezichtMay(reports: Bool, mayPause: Bool) async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        var settings = try h.database.settings()
+        settings.supervision.reportStuck = reports
+        settings.supervision.mayPause = mayPause
+        try h.database.save(settings)
+        let session = try h.database.insert(Session(worktreeId: h.worktreeId, title: "Login", model: .haiku,
+                                                    permissionMode: .default, status: .idle, cliStarted: true))
+        let id = try #require(session.id)
+        h.manager.reload()
+        let supervisor = Supervisor(database: h.database, sessions: h.manager)
+
+        for index in 1...4 {
+            // At the fourth time, not after it.
+            #expect(supervisor.openSignals.isEmpty)
+            supervisor.observe(.assistant(blocks: [.toolUse(id: "t\(index)", name: "Bash", input: ["command": "npm test"])],
+                                          usage: nil, parentToolUseId: nil, model: nil, messageId: "m\(index)"), sessionId: id)
+            supervisor.observe(.user(blocks: [.toolResult(toolUseId: "t\(index)", content: "1 failed", isError: true)],
+                                     isReplay: false, parentToolUseId: nil), sessionId: id)
+        }
+        #expect(supervisor.openSignals.map(\.title) == (reports ? [mayPause ? "Gepauzeerd: Login" : "Loopt vast: Login"] : []))
+        #expect((h.manager.session(id)?.pause != nil) == (reports && mayPause))
+    }
+
+    /// The thresholds of *Context bijna vol* and *Lang stil*, and *Wakker worden*, were settings up to `v0.34.0`: what an
+    /// older version stored no longer counts, the other settings stay.
+    @Test func storedThresholdsOfAnOlderVersionNoLongerCount() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        let stored = #"{"model":"haiku","wake":"everyTenMinutes","contextPercent":60,"quietMinutes":120,"stuckRepeats":6,"mayPause":false,"dailyReportHour":9}"#
+        try await h.database.writer.write { try $0.execute(sql: "UPDATE settings SET supervision = ?", arguments: [stored]) }
+        var expected = SupervisionSettings()
+        expected.model = .haiku
+        expected.stuckRepeats = 6
+        expected.mayPause = false
+        expected.dailyReportHour = 9
+        #expect(try h.database.settings().supervision == expected)
+
+        let session = try h.database.insert(Session(worktreeId: h.worktreeId, title: "Login", model: .haiku,
+                                                    permissionMode: .default, status: .idle, cliStarted: true))
+        let id = try #require(session.id)
+        h.manager.reload()
+        let supervisor = Supervisor(database: h.database, sessions: h.manager)
+        supervisor.observe(ContextUsage(totalTokens: 178_000, maxTokens: 200_000), sessionId: id)
+        #expect(supervisor.openSignals.isEmpty)   // 89%
+        supervisor.observe(ContextUsage(totalTokens: 180_000, maxTokens: 200_000), sessionId: id)
+        #expect(supervisor.openSignals.map(\.kind) == [.contextFull])
+    }
+
     @Test func contextAndQuietSignals() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"), environment: ["FAKE_CLAUDE_DELAY": "0.4"])
         let supervisor = Supervisor(database: h.database, sessions: h.manager)

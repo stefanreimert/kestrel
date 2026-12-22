@@ -1827,16 +1827,6 @@
         }
       }
     },
-    "Bij signalen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On signals"
-          }
-        }
-      }
-    },
     "Bijna vol. Kies in het menu ⋯ van de agent Samenvatten of Fris verder met overdracht; anders vat Claude Code het zelf samen." : {
       "localizations" : {
         "en" : {
@@ -2795,16 +2785,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A delegated agent is not rebased: its main agent merges its commits in. Merge main instead."
-          }
-        }
-      }
-    },
-    "Elke 10 minuten" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every 10 minutes"
           }
         }
       }
@@ -4343,16 +4323,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose at least one repo for the project."
-          }
-        }
-      }
-    },
-    "Kijk mee. Is er iets dat de gebruiker nu moet weten? Zo niet, antwoord dan alleen: Niets." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Take a look. Is there anything the user needs to know now? If not, answer only: Nothing."
           }
         }
       }
