@@ -72,6 +72,7 @@ struct ConversationView: View {
                 .frame(maxWidth: 900, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .opensFiles(in: worktreePath, turnActive: runtime.turnActive)
             .background(Color(nsColor: .textBackgroundColor))
             .onChange(of: runtime.conversation.items.count) { scroll(proxy) }
             .onChange(of: runtime.turnActive) { scroll(proxy) }
@@ -189,7 +190,7 @@ private struct UserMessageRow: View {
             if !text.isEmpty {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(verbatim: ">").foregroundStyle(.secondary)
-                    Text(text)
+                    FileLinkedText(text: text, prose: true)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -334,26 +335,30 @@ struct ToolCallRow: View {
     var worktreePath: String
     @State private var expanded = false
 
+    @Environment(\.fileLinks) private var fileLinks
+
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Button {
-                expanded.toggle()
-            } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    bullet
-                    (Text(verbatim: call.displayName).fontWeight(.semibold)
-                        + Text(verbatim: arguments.isEmpty ? "" : "(\(arguments))"))
+            if let file = call.filePath.flatMap({ fileLinks?.finder.file($0) }) {
+                // "Update(src/a.ts)": the file opens, the rest of the row shows the step.
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    toggle { name("(") }
+                    Text(link(to: file))
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    Spacer(minLength: 8)
-                    if let duration = call.duration, duration >= 10 {
-                        Text(Format.seconds(duration)).font(.caption).foregroundStyle(.tertiary)
+                        .help(call.summary)
+                    toggle {
+                        Text(verbatim: ")")
+                        rest
                     }
+                    .accessibilityHidden(true)
                 }
-                .contentShape(Rectangle())
+            } else {
+                toggle {
+                    name(arguments.isEmpty ? "" : "(\(arguments))")
+                    rest
+                }
             }
-            .buttonStyle(.plain)
-            .help(call.name == call.displayName ? call.summary : "\(call.name): \(call.summary)")
             if let output = call.output {
                 StepOutputView(output: output).padding(.leading, stepIndent)
             } else if !call.isFinished {
@@ -385,6 +390,38 @@ struct ToolCallRow: View {
     }
 
     private var arguments: String { call.arguments(relativeTo: worktreePath) }
+
+    private func link(to file: FileLink) -> AttributedString {
+        var text = AttributedString(arguments)
+        text.link = file.address
+        text.foregroundColor = .accentColor
+        return text
+    }
+
+    private func toggle(@ViewBuilder label: () -> some View) -> some View {
+        Button {
+            expanded.toggle()
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) { label() }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(call.name == call.displayName ? call.summary : "\(call.name): \(call.summary)")
+    }
+
+    @ViewBuilder private func name(_ arguments: String) -> some View {
+        bullet
+        (Text(verbatim: call.displayName).fontWeight(.semibold) + Text(verbatim: arguments))
+            .lineLimit(1)
+            .truncationMode(.middle)
+    }
+
+    @ViewBuilder private var rest: some View {
+        Spacer(minLength: 8)
+        if let duration = call.duration, duration >= 10 {
+            Text(Format.seconds(duration)).font(.caption).foregroundStyle(.tertiary)
+        }
+    }
 
     private var inputText: String {
         if let command = call.input["command"]?.string { return command }
@@ -418,7 +455,7 @@ private struct StepOutputView: View {
                 if !output.lines.isEmpty {
                     VStack(alignment: .leading, spacing: 3) {
                         ForEach(Array(shownLines.enumerated()), id: \.offset) { _, line in
-                            Text(verbatim: line.isEmpty ? " " : line.replacingOccurrences(of: "\t", with: "    "))
+                            FileLinkedText(text: line.isEmpty ? " " : line.replacingOccurrences(of: "\t", with: "    "))
                                 .lineLimit(showAll ? nil : 1)
                                 .truncationMode(.tail)
                                 .foregroundStyle(output.isError ? Color.signalRed : Color.secondary)

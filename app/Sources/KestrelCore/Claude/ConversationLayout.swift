@@ -168,6 +168,14 @@ extension ToolCall {
         }
     }
 
+    /// The file it reads or changes; nil for other steps.
+    public var filePath: String? {
+        switch name {
+        case "Read", "Edit", "MultiEdit", "Write", "NotebookEdit": input["file_path"]?.string ?? input["notebook_path"]?.string
+        default: nil
+        }
+    }
+
     /// What it gave, for under the step; nil while it runs.
     public var output: StepOutput? {
         guard let result else { return nil }
