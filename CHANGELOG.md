@@ -21,6 +21,7 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 - **Duidelijkere namen.** Overal staat nu *hulpagent*, ook waar nog *subagent* stond. In het project-overzicht heet de knop
   naar een repo *Openen* in plaats van *Instellingen*. *Claude Code koppelen…* staat in het menu *Kestrel* en
   *Welkomstscherm tonen…* in het menu *Help*, niet meer onder *Sessie*.
+- Staat Kestrel op licht, dan kleurt de zijbalk niet meer donker als je *Terminal* opent.
 
 ## [0.33.1] - Dev-server die nog opstart
 

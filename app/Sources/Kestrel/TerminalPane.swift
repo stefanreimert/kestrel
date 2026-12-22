@@ -41,7 +41,8 @@ struct TerminalPane: View {
                     TerminalHost(tab: tab) { model.showFile($0, folder: worktree.path) }
                         .id(tab.id)
                         .padding(.leading, 8)
-                        .background(Color.terminalBackground)
+                        // Not past its edges: under the light sidebar the dark color would shine through.
+                        .background(Color.terminalBackground, ignoresSafeAreaEdges: [])
                     Divider()
                     footer(tab)
                 } else {
