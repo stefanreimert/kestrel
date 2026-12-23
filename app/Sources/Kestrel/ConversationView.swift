@@ -155,11 +155,12 @@ private struct Bullet<Content: View>: View {
     }
 }
 
-/// "> …": what was sent, on a grey band. A message of the main agent or of Kestrel itself says whose it is.
+/// "> …": what was sent, on a grey band. A message of the main agent, the project chat or
+/// Kestrel itself says whose it is.
 private struct UserMessageRow: View {
     var text: String
     var images: [PromptImage] = []
-    /// You, the agent's main agent, or Kestrel itself.
+    /// You, the agent's main agent, the project chat, or Kestrel itself.
     var sender: MessageSender = .you
     /// The message is not with Claude yet.
     var waiting: Waiting?
@@ -217,7 +218,7 @@ private struct UserMessageRow: View {
         case .you: .secondary
         case .mainAgent: .signalPurple
         case .kestrel: .signalBlue
-        case .handoff: .signalGreen
+        case .handoff, .projectChat: .signalGreen
         }
     }
 }

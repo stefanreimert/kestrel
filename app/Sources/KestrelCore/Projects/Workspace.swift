@@ -13,6 +13,8 @@ public struct WorkspaceSnapshot: Sendable {
     public var sessions: [Session] = []
     /// Open permission requests, questions and plans.
     public var requests: [PendingRequest] = []
+    /// Messages for agents that wait in a project chat for *Versturen* (Besluiten, *Projectchat stuurt berichten*).
+    public var messages: [AgentMessage] = []
     /// What a session does now, by session id, e.g. `Bash(npm test)`.
     public var activity: [Int64: String] = [:]
     /// Sessions at work: a turn runs, or subagents do after it.
@@ -174,6 +176,8 @@ public struct WaitingItem: Identifiable, Sendable, Hashable {
         case failed
         /// Toezicht or the user paused a session (Besluiten, *Pauzeren*).
         case paused
+        /// A message for an agent, ready in the project chat; the agent gets it only when you send it.
+        case message
 
         public var displayName: String {
             switch self {
@@ -183,27 +187,30 @@ public struct WaitingItem: Identifiable, Sendable, Hashable {
             case .plan: localized("Plan")
             case .review: localized("Review")
             case .failed: localized("Fout")
+            case .message: localized("Bericht")
             }
         }
 
-        /// An agent stands still until you act. A review does not block anything: the work is done.
+        /// It waits until you act. A review does not block anything: the work is done.
         public var isBlocking: Bool { self != .review }
     }
 
     public enum Reference: Hashable, Sendable {
         case request(Int64)
         case session(Int64)
+        /// A message in the project chat, by its tool call.
+        case message(String)
     }
 
     public var kind: Kind
     public var reference: Reference
-    /// The agent it belongs to.
+    /// The agent it belongs to; "aan Valuta" for a message.
     public var title: String
     /// What it is about: the command, the question, the first line of a plan, the error.
     public var detail: String
     public var since: Date
     public var projectId: Int64
-    /// The node in the tree it belongs to.
+    /// The node in the tree it belongs to; for a message `projectNodeId`, as the agent itself waits for nothing.
     public var nodeId: String
     public var sessionId: Int64?
     public var worktreeId: Int64?
@@ -212,8 +219,12 @@ public struct WaitingItem: Identifiable, Sendable, Hashable {
         switch reference {
         case .request(let id): "request-\(id)"
         case .session(let id): "session-\(kind.rawValue)-\(id)"
+        case .message(let id): "message-\(id)"
         }
     }
+
+    /// Stands for the project itself, whose chat has the card; no agent has this id.
+    public static func projectNodeId(_ projectId: Int64) -> String { "project-\(projectId)" }
 }
 
 /// The main screen's model: the tree per project and what waits for the user.
@@ -451,6 +462,15 @@ private struct Builder {
                 items.append(item(.review, .session(sessionId), owner, detail: owner.branch ?? "",
                                   since: session.lastActivityAt, sessionId: sessionId))
             }
+        }
+        let projectIds = Set(projects.map(\.id))
+        for message in snapshot.messages where message.state == .open {
+            // Only where *Versturen* can still reach someone: an agent in view.
+            guard let owner = message.worktreeId.flatMap({ byWorktree[$0] }), projectIds.contains(owner.projectId) else { continue }
+            items.append(WaitingItem(kind: .message, reference: .message(message.toolUseId),
+                                     title: localized("aan \(owner.title)"),
+                                     detail: message.text, since: message.createdAt, projectId: owner.projectId,
+                                     nodeId: WaitingItem.projectNodeId(owner.projectId), sessionId: nil, worktreeId: nil))
         }
         return items.sorted { ($0.kind.isBlocking ? 0 : 1, $0.since, $0.id) < ($1.kind.isBlocking ? 0 : 1, $1.since, $1.id) }
     }

@@ -173,6 +173,7 @@ struct MessageSenderTests {
             let header = MessageSender.mainAgentHeader("Valuta", language: language)
             #expect(MessageSender.split(header + "\n\nhoi").sender == .mainAgent("Valuta"), "\(language)")
             #expect(MessageSender.split(MessageSender.kestrelHeader(language: language) + "\n- x").sender == .kestrel)
+            #expect(MessageSender.split(MessageSender.projectChatHeader(language: language) + "\n\nhoi") == (.projectChat, "hoi"))
         }
     }
 

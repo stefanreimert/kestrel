@@ -161,6 +161,20 @@ public final class AppDatabase: Sendable {
                 t.add(column: "modelReason", .text)
             }
         }
+        // The messages the project chat writes for agents (Besluiten, *Projectchat stuurt berichten*). `v20` and `v21`
+        // are taken by work on other branches.
+        migrator.registerMigration("v22") { db in
+            try db.create(table: "agentMessage") { t in
+                t.primaryKey("toolUseId", .text)
+                t.belongsTo("session", onDelete: .cascade).notNull()
+                t.column("worktreeId", .integer).references("worktree", onDelete: .setNull)
+                t.column("agentName", .text).notNull()
+                t.column("text", .text).notNull()
+                t.column("state", .text).notNull()
+                t.column("createdAt", .datetime).notNull()
+                t.column("decidedAt", .datetime)
+            }
+        }
         return migrator
     }
 }

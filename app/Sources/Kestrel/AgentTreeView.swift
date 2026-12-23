@@ -296,7 +296,9 @@ struct TreeColumn: View {
     private func nextWaiting() {
         let items = workspace.waiting
         guard !items.isEmpty else { return }
-        let current = selectedRowId
+        // The project chat has no row in the tree; its messages go by the project.
+        var current = selectedRowId
+        if case .project(let id) = model.selection { current = WaitingItem.projectNodeId(id) }
         let index = items.firstIndex { $0.nodeId == current }.map { ($0 + 1) % items.count } ?? 0
         // More items of the same agent are one row.
         let next = items[index...].first { $0.nodeId != current } ?? items[0]
@@ -695,7 +697,7 @@ extension AgentState {
 extension WaitingItem.Kind {
     var tint: Color {
         switch self {
-        case .approval, .question, .plan, .paused: .signalOrange
+        case .approval, .question, .plan, .paused, .message: .signalOrange
         case .review: .signalPurple
         case .failed: .signalRed
         }

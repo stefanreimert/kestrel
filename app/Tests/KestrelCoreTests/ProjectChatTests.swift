@@ -339,6 +339,142 @@ import Testing
         return Setup(h: h, host: host, chat: host.projectChat, repo: repo, other: other, projectId: project.id!)
     }
 
+    // MARK: send_to_agent
+
+    /// A chat beside two agents, `login` and the agent `tests` it delegated to, both with a conversation.
+    func setupForMessages() async throws -> (s: Setup, chat: Session, login: Session, tests: Session) {
+        let s = try await setupWithTwoAgents()
+        var main = s.h.worktrees[0], helper = s.h.worktrees[1]
+        main.name = "login"
+        helper.name = "tests"
+        helper.parentWorktreeId = main.id
+        try s.h.database.update(main)
+        try s.h.database.update(helper)
+        let login = try s.h.manager.startSession(worktreeId: main.id!, prompt: "Bouw het inloggen", model: .haiku, held: true)
+        let tests = try s.h.manager.startSession(worktreeId: helper.id!, prompt: "Schrijf de tests", model: .haiku, held: true)
+        let checkout = try await s.host.worktrees.checkout(for: s.repo)
+        let chat = try s.h.manager.startSession(worktreeId: checkout.id!, prompt: "Vraag", model: .haiku, held: true,
+                                                projectId: s.projectId)
+        s.chat.workspace = { (try? self.workspace(s)) ?? Workspace(WorkspaceSnapshot()) }
+        return (s, chat, login, tests)
+    }
+
+    func write(_ s: Setup, _ chat: Session, _ name: String, _ message: String, id: String? = "toolu_m") async -> (text: String, isError: Bool) {
+        resultText(await s.host.handleMCP(server: "kestrel", message: toolsCall("send_to_agent", [
+            "name": .string(name), "message": .string(message),
+        ], toolUseId: id), sessionId: chat.id!))
+    }
+
+    @Test func aMessageWaitsOnItsCardUntilYouSendIt() async throws {
+        let (s, chat, login, tests) = try await setupForMessages()
+        var changes = 0
+        s.chat.onChange = { changes += 1 }
+
+        let result = await write(s, chat, "LOGIN", " Gebruik de bestaande helper. ")
+        #expect(!result.isError && result.text.contains("nog niet verstuurd"), "\(result.text)")
+        let message = try #require(s.chat.message(toolUseId: "toolu_m"))
+        #expect(message.state == .open && message.agentName == "login" && message.text == "Gebruik de bestaande helper.")
+        #expect(message.worktreeId == login.worktreeId && message.sessionId == chat.id)
+        // Nothing went to the agent.
+        #expect(s.h.manager.session(login.id!)?.pendingMessage == "Bouw het inloggen")
+
+        // Put aside it cannot go; opened again it can, with the text as the user left it.
+        s.chat.dismissMessage(toolUseId: "toolu_m")
+        #expect(s.chat.message(toolUseId: "toolu_m")?.state == .dismissed)
+        #expect(!s.chat.send(toolUseId: "toolu_m", text: "Toch maar"))
+        s.chat.reopenMessage(toolUseId: "toolu_m")
+        #expect(!s.chat.send(toolUseId: "toolu_m", text: "  "))
+        #expect(s.chat.send(toolUseId: "toolu_m", text: "Gebruik de helper in src/form.ts.\n"))
+        let sent = try #require(s.chat.message(toolUseId: "toolu_m"))
+        #expect(sent.state == .sent && sent.decidedAt != nil && sent.text == "Gebruik de helper in src/form.ts.")
+        let pending = try #require(s.h.manager.session(login.id!)?.pendingMessage)
+        #expect(pending.contains("Bericht van de gebruiker, via de projectchat:\n\nGebruik de helper in src/form.ts."))
+        #expect(s.h.manager.session(tests.id!)?.pendingMessage == "Schrijf de tests")
+
+        // Once only, whatever is clicked after that.
+        #expect(!s.chat.send(toolUseId: "toolu_m", text: "Nog een keer"))
+        s.chat.dismissMessage(toolUseId: "toolu_m")
+        s.chat.reopenMessage(toolUseId: "toolu_m")
+        #expect(s.chat.message(toolUseId: "toolu_m") == sent)
+        #expect(s.h.manager.session(login.id!)?.pendingMessage == pending)
+        #expect(changes == 4)
+        await s.h.manager.shutdown()
+    }
+
+    @Test func aMessageNeedsAnAgentThatCanReadIt() async throws {
+        let (s, chat, login, _) = try await setupForMessages()
+        #expect(await write(s, chat, "login", "Hoi", id: nil).isError)
+        #expect(await write(s, chat, " ", "Hoi").isError)
+        #expect(await write(s, chat, "login", " \n").isError)
+        let unknown = await write(s, chat, "betalen", "Hoi")
+        #expect(unknown.isError && unknown.text.contains("De agents: login, tests"), "\(unknown.text)")
+        #expect(try s.h.database.agentMessages().isEmpty)
+
+        // By its branch too; that tells two agents with one name apart.
+        #expect(!(await write(s, chat, "feat-1", "Hoi", id: "toolu_b")).isError)
+        #expect(s.chat.message(toolUseId: "toolu_b")?.agentName == "tests")
+        var other = s.h.worktrees[1]
+        other.name = "Login"
+        try s.h.database.update(other)
+        let double = await write(s, chat, "login", "Hoi")
+        #expect(double.isError && double.text.contains("feat-0, feat-1"), "\(double.text)")
+        #expect(!(await write(s, chat, "feat-0", "Hoi", id: "toolu_c")).isError)
+
+        // A paused agent gets it later, and Claude hears so.
+        s.h.manager.pauseSession(login.id!, SessionPause(reason: .user, text: "even wachten"))
+        let paused = await write(s, chat, "feat-0", "Hoi", id: "toolu_d")
+        #expect(!paused.isError && paused.text.contains("gepauzeerd"), "\(paused.text)")
+        #expect(s.chat.arrival(of: try #require(s.chat.message(toolUseId: "toolu_d"))) == .afterPause)
+
+        // A closed conversation gets nothing: not from Claude, and not from a card that was still open.
+        s.h.manager.archive(login.id!)
+        let closed = await write(s, chat, "feat-0", "Hoi", id: "toolu_e")
+        #expect(closed.isError && closed.text.contains("geen open gesprek"), "\(closed.text)")
+        #expect(s.chat.message(toolUseId: "toolu_e") == nil)
+        let late = try #require(s.chat.message(toolUseId: "toolu_c"))
+        #expect(s.chat.arrival(of: late) == .never)
+        #expect(!s.chat.send(toolUseId: "toolu_c", text: "Hoi"))
+        #expect(s.chat.message(toolUseId: "toolu_c")?.state == .open)
+        #expect(s.chat.openMessages(try s.h.database.agentMessages()).map(\.toolUseId) == ["toolu_b"])
+        // After *Nieuw gesprek* the cards are out of sight, so they wait for nobody.
+        s.chat.startOver(projectId: s.projectId)
+        #expect(s.chat.openMessages(try s.h.database.agentMessages()).isEmpty)
+        await s.h.manager.shutdown()
+    }
+
+    @Test func anOpenMessageIsInForYouAtItsProject() async throws {
+        let (s, chat, login, _) = try await setupForMessages()
+        #expect(!(await write(s, chat, "login", "Gebruik de helper.\nEn commit.")).isError)
+        func tree() throws -> Workspace {
+            var snapshot = try workspace(s).snapshot
+            snapshot.messages = s.chat.openMessages(try s.h.database.agentMessages())
+            return Workspace(snapshot)
+        }
+        let before = try tree()
+        let item = try #require(before.waiting.first)
+        #expect(before.waiting.count == 1 && before.blocking == [item])
+        #expect(item.kind == .message && item.reference == .message("toolu_m") && item.title == "aan login")
+        #expect(item.projectId == s.projectId && item.nodeId == WaitingItem.projectNodeId(s.projectId))
+        #expect(MenuBarSummary.crumb(item, in: before) == "Demo › Projectchat › aan login")
+        // The agent itself waits for nothing: its row stays as it was, and the project counts the message.
+        let main = MainTree(workspace: before, helpers: [:])
+        let agent = try #require(main.projects.first?.rows.first { $0.node?.worktreeId == login.worktreeId })
+        #expect(agent.state != .waiting && !agent.canAnswer)
+        #expect(main.projects.first?.counts.waiting == 1)
+
+        #expect(s.chat.send(toolUseId: "toolu_m", text: "Gebruik de helper."))
+        #expect(try tree().waiting.isEmpty)
+        await s.h.manager.shutdown()
+    }
+
+    @Test func theRoleSaysWhenToWriteToAnAgent() async throws {
+        let s = try await setup()
+        let role = ProjectChat.role(project: "Demo", repo: s.repo, others: [])
+        #expect(role.contains(ProjectChat.messagesLine) && role.contains("Je start of stopt agents niet"))
+        #expect(!role.contains("Je stuurt agents geen berichten"))
+        await s.h.manager.shutdown()
+    }
+
     @Test func theWebIsAllowedAndEverythingElseRefused() {
         let chat = ProjectChat.self
         #expect(chat.tools == ["Read", "Grep", "Glob", "Bash", "WebSearch", "WebFetch", "Agent"])
@@ -347,6 +483,42 @@ import Testing
 }
 
 @Suite struct ProjectChatMigrationTests {
+    /// `v22` adds the messages for agents; they go along with their chat, and stay when the agent's worktree goes.
+    @Test func aDatabaseGetsTheMessagesForAgents() throws {
+        let dir = try TempDir()
+        let paths = AppPaths(supportDirectory: dir.url)
+        var config = Configuration()
+        config.foreignKeysEnabled = true
+        let queue = try DatabaseQueue(path: paths.databaseFile.path, configuration: config)
+        try AppDatabase.migrator.migrate(queue, upTo: "v19")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO repo (id, name, path, defaultBranch, worktreeRoot, portRangeStart, portRangeEnd, createdAt)
+                VALUES (1, 'r', '/tmp/r', 'main', '/tmp/w', 3001, 3010, '2026-12-01 08:00:00');
+                INSERT INTO worktree (id, repoId, path, branch, baseBranch, createdAt, status, setupState, setupLog)
+                VALUES (1, 1, '/tmp/r', 'main', 'origin/main', '2026-12-01 08:00:00', 'checkout', 'skipped', ''),
+                       (2, 1, '/tmp/w/a', 'a', 'origin/main', '2026-12-01 08:00:00', 'active', 'skipped', '');
+                INSERT INTO session (id, worktreeId, claudeSessionId, title, model, permissionMode, status, startedAt,
+                                     lastActivityAt, cliStarted, resumeTurn)
+                VALUES (1, 1, 'abc', 'Vraag', 'opus', 'default', 'idle', '2026-12-01 08:00:00', '2026-12-01 08:00:00', 1, 0);
+                """)
+        }
+        try queue.close()
+
+        let db = try AppDatabase.open(paths: paths)
+        #expect(db.backupFile?.lastPathComponent.hasSuffix("-v19.sqlite") == true)
+        #expect(try db.agentMessages().isEmpty)
+        let message = AgentMessage(toolUseId: "t1", sessionId: 1, worktreeId: 2, agentName: "a", text: "Hoi",
+                                   createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+        try db.save(message)
+        #expect(try db.agentMessage(toolUseId: "t1") == message)
+        _ = try db.writer.write { db in try Worktree.deleteOne(db, key: 2) }
+        #expect(try db.agentMessage(toolUseId: "t1")?.worktreeId == nil)
+        #expect(try db.agentMessage(toolUseId: "t1")?.agentName == "a")
+        _ = try db.writer.write { db in try Session.deleteOne(db, key: 1) }
+        #expect(try db.agentMessages().isEmpty)
+    }
+
     /// `v19` adds the advised model; a proposal from before it has none, so its card shows the standard model.
     @Test func aProposalFromBeforeTheModelAdviceStaysReadable() throws {
         let dir = try TempDir()
