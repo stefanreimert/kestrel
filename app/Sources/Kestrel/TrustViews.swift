@@ -154,7 +154,7 @@ struct TrustReviewSheet: View {
             }
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
-            Text("Niet vertrouwen? Dan starten sessies zonder hooks en MCP-servers. Je kunt dit later per repo aanpassen.")
+            Text("Niet vertrouwen? Dan starten sessies zonder de hooks en MCP-servers van de repo. Je eigen koppelingen werken wel, met een vraag per actie. Je kunt dit later per repo aanpassen.")
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
                 Button("Annuleren") { dismiss() }.keyboardShortcut(.cancelAction)

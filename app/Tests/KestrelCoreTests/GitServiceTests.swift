@@ -5,6 +5,35 @@ import Testing
 @Suite struct GitServiceTests {
     let git = TestTools.gitService
 
+    /// Only a file that git certainly does not have: not one behind a link, in a repo of its own, or with other capitals.
+    @Test func tellsWhetherAFileIsTheUsersOwn() async throws {
+        let dir = try TempDir(), path = ".claude/settings.local.json"
+        func repo(_ name: String, _ file: String? = nil, add: [String] = []) async throws -> URL {
+            try dir.file("\(name)/README.md", "x")
+            let folder = dir.url.appendingPathComponent(name)
+            try await TestTools.git(["init", "-q"], in: folder)
+            if let file { try dir.file("\(name)/\(file)", "{}") }
+            if !add.isEmpty { try await TestTools.git(["add", "-f"] + add, in: folder) }
+            return folder
+        }
+        #expect(await git.isUntracked(path, in: try repo("own", path)))
+        let ignored = try await repo("ignored", path)
+        try dir.file("ignored/.gitignore", ".claude\n")
+        #expect(await git.isUntracked(path, in: ignored))
+
+        #expect(await !git.isUntracked(path, in: try repo("none")))
+        #expect(await !git.isUntracked(path, in: try repo("tracked", path, add: [path])))
+        #expect(await !git.isUntracked(path, in: try repo("capital", ".Claude/settings.local.json", add: [".Claude"])))
+        let linked = try await repo("linked", "config/settings.local.json", add: ["config"])
+        try FileManager.default.createSymbolicLink(atPath: linked.appendingPathComponent(".claude").path, withDestinationPath: "config")
+        #expect(await !git.isUntracked(path, in: linked))
+        let nested = try await repo("nested", path)
+        try await TestTools.git(["init", "-q"], in: nested.appendingPathComponent(".claude"))
+        #expect(await !git.isUntracked(path, in: nested))
+        try dir.file("folder/\(path)", "{}")
+        #expect(await !git.isUntracked(path, in: dir.url.appendingPathComponent("folder")))
+    }
+
     @Test func readsRepositoryFacts() async throws {
         let dir = try TempDir()
         let (checkout, origin) = try await TestTools.makeRepoWithRemote(in: dir)

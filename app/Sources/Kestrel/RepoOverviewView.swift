@@ -328,7 +328,7 @@ struct RepoOverviewView: View {
             if repo.isTrusted {
                 Button("Vertrouwen intrekken") { model.withdrawTrust(repo) }
             } else {
-                Text("Niet vertrouwd: sessies starten zonder hooks en MCP-servers.")
+                Text("Niet vertrouwd: sessies starten zonder de hooks en MCP-servers van de repo. Je eigen koppelingen werken wel.")
                     .font(.caption).foregroundStyle(.secondary)
                 Button("Vertrouwen…") { model.trustReview = TrustReviewRequest(repo: repo, folder: repo.url) }
             }

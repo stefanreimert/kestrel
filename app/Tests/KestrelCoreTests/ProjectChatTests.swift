@@ -83,7 +83,7 @@ import Testing
         let args = log[start...].prefix { !$0.hasPrefix("IN ") }.joined(separator: "\n")
         #expect(args.contains("--permission-mode default"))
         #expect(args.contains("--tools Read,Grep,Glob,Bash,WebSearch,WebFetch,Agent,ToolSearch,ListMcpResourcesTool,"))
-        #expect(args.contains(#"--settings {"permissions":{"ask":["Bash(gh *)","ListMcpResourcesTool","ReadMcpResourceDirTool","ReadMcpResourceTool"]}}"#))
+        #expect(args.contains(#"--settings {"permissions":{"ask":["Bash(gh *)","ListMcpResourcesTool","ReadMcpResourceDirTool","ReadMcpResourceTool"],"#))
         #expect(args.contains("--allowedTools mcp__kestrel"))
         #expect(!args.contains("npm install"))
         #expect(args.contains("--add-dir \(s.other.path)"))

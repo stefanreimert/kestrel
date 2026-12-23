@@ -16,7 +16,7 @@ struct ProjectChatView: View {
     @State private var withdrawn: UserMessage?
     /// The repo's branch and how far it is behind its default branch on origin.
     @State private var checkout: (branch: String?, behind: Int, compareRef: String)?
-    /// Whether the repo's folder is as you trusted it: without that the chat has no connections.
+    /// Whether the repo's folder is as you trusted it: without that nothing the repo brings along runs in the chat.
     @State private var trust: TrustState?
 
     private var projectId: Int64 { project.id ?? -1 }

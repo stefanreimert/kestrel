@@ -48,8 +48,13 @@ public final class AgentHost: SessionHost {
     }
 
     public func decide(_ request: PermissionRequest, sessionId: Int64) -> HostDecision {
-        isProjectChat(sessionId) ? projectChat.decide(request, sessionId: sessionId) : .ask
+        if isProjectChat(sessionId) { return projectChat.decide(request, sessionId: sessionId) }
+        // In a repo that is not trusted the CLI asks for every tool of a connection, also for Kestrel's own.
+        let own = isDelegated(sessionId) ? Self.delegatedServer : Self.server
+        return own.isCalled(by: request) ? Self.ownTool : .ask
     }
+
+    static var ownTool: HostDecision { .answer(.allow(), summary: localized("toegestaan (tool van Kestrel)")) }
 
     public func resolve(_ request: PermissionRequest, sessionId: Int64) async -> HostDecision {
         isProjectChat(sessionId) ? await projectChat.resolve(request, sessionId: sessionId) : .ask
@@ -251,7 +256,7 @@ public final class AgentHost: SessionHost {
               let repo = try? database.repo(id: main.repoId) else {
             return .error(localized("Kestrel kent deze sessie niet meer."))
         }
-        if name == Self.connectTool.name { return Self.connect(arguments, sessionId: sessionId, in: sessions) }
+        if name == Self.connectTool.name { return await Self.connect(arguments, sessionId: sessionId, in: sessions) }
         guard main.parentWorktreeId == nil else {
             return .error(localized("Alleen een hoofdagent kan uitbesteden."))
         }
@@ -334,40 +339,49 @@ public final class AgentHost: SessionHost {
     /// What a delegated agent has: only `connect`.
     static let delegatedServer = MCPToolServer(name: serverName, version: "1", tools: [connectTool])
 
-    static func connect(_ arguments: JSONValue, sessionId: Int64, in sessions: SessionManager?) -> MCPToolServer.ToolResult {
-        guard let sessions, let (trusted, servers) = sessions.connectionServers(of: sessionId) else {
+    static func connect(_ arguments: JSONValue, sessionId: Int64, in sessions: SessionManager?) async -> MCPToolServer.ToolResult {
+        guard let sessions, let connections = await sessions.currentConnections(of: sessionId) else {
             return .error(localized("Kestrel kent deze sessie niet meer."))
         }
-        guard trusted else {
+        guard !connections.isEmpty else {
             return .error(localized("""
-                Hier staan alle koppelingen uit: de gebruiker vertrouwt de repo niet, of wat de repo meebrengt is \
-                veranderd sinds hij dat deed. Heb je er een nodig, zeg dan dat hij dat kan doen met de knop boven dit \
-                gesprek; vanaf zijn volgende bericht werken ze.
-                """))
-        }
-        guard !servers.isEmpty else {
-            return .error(localized("""
-                Claude Code heeft geen koppelingen. De gebruiker voegt er een toe op claude.ai, bij de connectors van \
-                zijn account.
+                Claude Code heeft hier geen koppelingen. Zeg de gebruiker dat hij er een kan toevoegen in Kestrel, bij \
+                Instellingen › Koppelingen.
                 """))
         }
         let wanted = arguments["name"]?.string ?? ""
-        guard let name = Connection.match(wanted, in: servers.map(\.name)),
-              let server = servers.first(where: { $0.name == name }) else {
-            let list = servers.map { "\(Connection.displayName($0.name)) (\(Connection.Status(cli: $0.status).displayName))" }
-                .joined(separator: ", ")
+        guard let name = Connection.match(wanted, in: connections.map(\.name)),
+              var connection = connections.first(where: { $0.name == name }) else {
+            let list = connections.map { "\($0.displayName) (\($0.status.displayName))" }.joined(separator: ", ")
             return wanted.isEmpty ? MCPToolServer.ToolResult(localized("De koppelingen van deze sessie: \(list)."))
                 : .error(localized("Er is geen koppeling \(wanted). De koppelingen van deze sessie: \(list)."))
         }
-        let shown = Connection.displayName(name)
-        guard server.status != "connected" else {
-            return MCPToolServer.ToolResult(localized("\(shown) is al verbonden; zoek zijn tools en gebruik die."))
+        let shown = connection.displayName
+        // A server that did not start may do so now, and it has no login to ask for.
+        if connection.status.isBroken {
+            if await sessions.reconnect(sessionId, to: name) {
+                return MCPToolServer.ToolResult(localized("\(shown) is nu verbonden; zoek zijn tools en gebruik die."))
+            }
+            connection = await sessions.connections(of: sessionId)?.first { $0.name == name } ?? connection
         }
-        sessions.requestLogin(name, for: sessionId)
-        return MCPToolServer.ToolResult(localized("""
-            Kestrel toont de gebruiker nu een knop om in te loggen bij \(shown). Doe wat je nog zonder die koppeling kunt en \
-            rond dan je beurt af. Zodra hij is ingelogd, krijg je een bericht en heb je de tools.
-            """))
+        switch connection.status {
+        case .connected:
+            return MCPToolServer.ToolResult(localized("\(shown) is al verbonden; zoek zijn tools en gebruik die."))
+        case .disabled:
+            return .error(localized("De gebruiker heeft \(shown) uitgezet in Claude Code. Ga verder zonder, of zeg wat er niet lukt."))
+        case .failed(let error):
+            return .error(localized("""
+                \(shown) start niet. Claude Code meldt: \(error ?? localized("onbekende fout")). Inloggen helpt daar niet \
+                tegen. Zeg de gebruiker wat er mis is; hij kan de koppeling nakijken in Kestrel, bij Instellingen › \
+                Koppelingen.
+                """))
+        case .needsLogin, .pending:
+            sessions.requestLogin(name, for: sessionId)
+            return MCPToolServer.ToolResult(localized("""
+                Kestrel toont de gebruiker nu een knop om in te loggen bij \(shown). Doe wat je nog zonder die koppeling kunt en \
+                rond dan je beurt af. Zodra hij is ingelogd, krijg je een bericht en heb je de tools.
+                """))
+        }
     }
 
     // MARK: delegate

@@ -5,6 +5,14 @@ struct ConnectionError: Error, LocalizedError, Sendable, Equatable {
     var errorDescription: String? { message }
 }
 
+/// Where a `ConnectionProcess` starts, and what counts for it there, as for a session in that folder.
+struct ConnectionPlace: Sendable, Equatable {
+    var folder: URL
+    var trusted: Bool
+    /// Without trust: the local settings are the user's own (`TrustScanner.localSettings`).
+    var localSettings: Bool
+}
+
 /// A `claude` process without a conversation, for what Claude Code knows about the connections: it only answers control
 /// requests, so it costs no tokens (NOTES, "Koppelingen: stand en inloggen"). It stays until `stop`: the CLI itself
 /// waits in it for the browser to come back from a login.
@@ -16,15 +24,16 @@ final class ConnectionProcess {
     private let marker: String
     private let leftoverGrace: Duration
 
-    /// `folder`: the worktree whose connections count, or a folder of Kestrel's own for the user's connections.
-    /// `shell`: the environment of the user's shell, which a session has too.
-    init(claude: URL, folder: URL, shell: [String: String] = ProcessEnvironment.base(), environment: [String: String] = [:],
+    /// `place`: a folder of a repo, for the connections of a session there, or one of Kestrel's own for the user's
+    /// connections. `shell`: the environment of the user's shell, which a session has too.
+    init(claude: URL, place: ConnectionPlace, shell: [String: String] = ProcessEnvironment.base(), environment: [String: String] = [:],
          leftoverGrace: Duration = .seconds(3)) {
         marker = UUID().uuidString.lowercased()
         self.leftoverGrace = leftoverGrace
         var config = LaunchConfig.make(
-            claude: claude, worktree: folder,
-            options: .init(sessionId: marker, resume: false, model: .haiku, mode: .default, trusted: true), baseEnvironment: shell)
+            claude: claude, worktree: place.folder,
+            options: .init(sessionId: marker, resume: false, model: .haiku, mode: .default, trusted: place.trusted,
+                           localSettings: place.localSettings), baseEnvironment: shell)
         config.environment.merge(environment) { _, new in new }
         self.config = config
         process = ClaudeProcess(config: config)

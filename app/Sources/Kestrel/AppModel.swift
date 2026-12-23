@@ -777,7 +777,7 @@ final class AppModel {
         do {
             try repoService.withdrawTrust(repo)
             trustChanged(repo)
-            show(String(localized: "Vertrouwen ingetrokken: sessies draaien zonder hooks en MCP-servers."))
+            show(String(localized: "Vertrouwen ingetrokken: sessies draaien zonder de hooks en MCP-servers van de repo."))
         } catch {
             errorMessage = error.localizedDescription
         }

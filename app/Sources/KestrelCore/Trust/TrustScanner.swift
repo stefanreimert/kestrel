@@ -43,7 +43,7 @@ public struct TrustReport: Sendable, Equatable {
         public var place: Place
         public var url: URL
 
-        public var path: String { place == .repo ? ".claude/settings.json" : ".claude/settings.local.json" }
+        public var path: String { place == .repo ? ".claude/settings.json" : TrustScanner.localSettingsPath }
         public var label: String {
             switch place {
             case .repo: path
@@ -80,9 +80,11 @@ public struct TrustReport: Sendable, Equatable {
             || !unreadableFiles.isEmpty
     }
 
-    public var isEmpty: Bool {
-        instructionFiles.isEmpty && !runsCode && allowRules.isEmpty && agents.isEmpty && skills.isEmpty
-            && commands.isEmpty
+    public var isEmpty: Bool { instructionFiles.isEmpty && !needsTrust }
+
+    /// Something of it is off without trust. Instructions are not: they always load.
+    public var needsTrust: Bool {
+        runsCode || !allowRules.isEmpty || !agents.isEmpty || !skills.isEmpty || !commands.isEmpty
     }
 
     /// Short summary, e.g. "2 hooks · 1 MCP-server".
@@ -182,16 +184,79 @@ public struct TrustScanner: Sendable {
         return repo.hasApproved(fingerprint(folder), local: localFingerprints(folder)) ? .trusted : .changedSinceTrust
     }
 
+    // MARK: Without trust
+
+    static let localSettingsPath = ".claude/settings.local.json"
+
+    /// Whether the local settings count for a process in a repo that is not trusted: only when they are the user's own.
+    /// What Claude Code keeps for one repo, such as an MCP server the user added there, comes only together with that
+    /// file (NOTES, *MCP-servers zoals in de terminal*).
+    enum LocalSettings: Equatable, Sendable {
+        /// There is no such file, so nothing in it comes from the repo.
+        case none
+        /// It may come from the repo, or it runs something the user did not approve.
+        case notTheirs
+        /// The user's own, unless git has the file in this folder: then the repo brings it along.
+        case unlessInGit(URL)
+    }
+
+    func localSettings(of repo: Repo, at folder: URL) -> LocalSettings {
+        func kind(_ path: String, in folder: URL) -> FileAttributeType? {
+            (try? FileManager.default.attributesOfItem(atPath: folder.appendingPathComponent(path).path))?[.type] as? FileAttributeType
+        }
+        let main = mainCheckout(of: folder)
+        // Behind a link the file has another name too, which a check of this one misses.
+        guard ![folder, main].compactMap({ $0 }).contains(where: { kind(".claude", in: $0) == .typeSymbolicLink }) else { return .notTheirs }
+        // Claude Code keeps it in the main checkout: in a worktree the branch or an agent put it there.
+        if main != nil, kind(Self.localSettingsPath, in: folder) != nil { return .notTheirs }
+        guard let file = kind(Self.localSettingsPath, in: main ?? folder) else { return .none }
+        guard file == .typeRegular, localFingerprints(folder).allSatisfy(repo.approvedFingerprints.contains) else { return .notTheirs }
+        return .unlessInGit(main ?? folder)
+    }
+
+    /// What the repo's own settings forbid, or want Claude Code to ask: that only limits, so it counts without trust too.
+    /// With `localSettings` Claude also cannot edit that file, as Claude Code would run the hooks in it.
+    func limits(in folder: URL, localSettings: Bool) -> (deny: [String], ask: [String]) {
+        let permissions = readJSONObject(folder.appendingPathComponent(".claude/settings.json"))?["permissions"] as? [String: Any]
+        func rules(_ key: String) -> [String] {
+            (permissions?[key] as? [Any] ?? []).compactMap { $0 as? String }.filter { $0.count <= 500 }.prefix(200)
+                .map { Self.anchored($0, to: folder) }
+        }
+        let own = localSettings ? [folder, mainCheckout(of: folder)].compactMap { $0 } : []
+        return (rules("deny") + own.map { Self.anchored("Edit(/\(Self.localSettingsPath))", to: $0) }, rules("ask"))
+    }
+
+    /// The settings files whose permission rules count for a session in `folder`.
+    func ruleFiles(home: URL, folder: URL, trusted: Bool, localSettings: Bool) -> [URL] {
+        let main = mainCheckout(of: folder)
+        var files = [home.appendingPathComponent(".claude/settings.json")]
+        if trusted { files += [".claude/settings.json", Self.localSettingsPath].map(folder.appendingPathComponent) }
+        if localSettings, main != nil || !trusted { files.append((main ?? folder).appendingPathComponent(Self.localSettingsPath)) }
+        return files
+    }
+
+    private static let fileTools: Set<String> = ["Read", "Edit", "Write", "MultiEdit", "NotebookEdit", "Glob", "Grep"]
+
+    /// A path with one `/` in front counts from the folder of the settings it is in. Kestrel's own settings have none, so
+    /// there it goes along as a full path, with `//` (NOTES, *MCP-servers zoals in de terminal*).
+    static func anchored(_ rule: String, to folder: URL) -> String {
+        guard let open = rule.firstIndex(of: "("), fileTools.contains(String(rule[..<open])) else { return rule }
+        let path = rule[rule.index(after: open)...]
+        guard path.hasPrefix("/"), !path.hasPrefix("//") else { return rule }
+        let root = folder.path.map { "\\*?[]".contains($0) ? "\\\($0)" : String($0) }.joined()
+        return "\(rule[...open])/\(root)\(path)"
+    }
+
     // MARK: Settings
 
     /// The settings files that exist and count for a session in `root` (NOTES, "Lokale instellingen").
     private func settingsFiles(_ root: URL) -> [TrustReport.SettingsFile] {
         var files: [TrustReport.SettingsFile] = [
             .init(place: .repo, url: root.appendingPathComponent(".claude/settings.json")),
-            .init(place: .local, url: root.appendingPathComponent(".claude/settings.local.json")),
+            .init(place: .local, url: root.appendingPathComponent(Self.localSettingsPath)),
         ]
         if let main = mainCheckout(of: root) {
-            files.append(.init(place: .mainCheckout, url: main.appendingPathComponent(".claude/settings.local.json")))
+            files.append(.init(place: .mainCheckout, url: main.appendingPathComponent(Self.localSettingsPath)))
         }
         return files.filter { FileManager.default.fileExists(atPath: $0.url.path) }
     }

@@ -31,9 +31,10 @@ public struct PermissionRequest: Sendable, Equatable {
     public var decisionReason: String?
     /// The connection a tool belongs to (`mcp_server.name`), e.g. `claude.ai Gmail`; nil for a built-in tool.
     public var server: String?
-    /// `decision_reason_rule_source`: whose rule made the CLI ask, e.g. `userSettings`; `flagSettings` for one that
-    /// Kestrel gave it.
+    /// `decision_reason_rule_source`: whose rule made the CLI ask, e.g. `userSettings` or `kestrelsRule`.
     public var ruleSource: String?
+    /// The `ruleSource` of a rule that Kestrel gave the CLI at its start.
+    static let kestrelsRule = "flagSettings"
 
     public init(requestId: String, toolName: String, displayName: String? = nil, input: JSONValue,
                 description: String? = nil, toolUseId: String? = nil, blockedPath: String? = nil,
@@ -141,11 +142,16 @@ public struct PermissionRequest: Sendable, Equatable {
     /// The tool as its connection calls it: `create_issue` for `mcp__jira__create_issue`.
     public var connectionTool: String? {
         guard toolName.hasPrefix("mcp__") else { return nil }
+        return connectionCall.map { String($0.tool.drop { $0 == "_" }) } ?? String(toolName.dropFirst(5))
+    }
+
+    /// The call split after its connection, as the CLI spells both: `mcp__jira` and `create_issue`.
+    var connectionCall: (connection: String, tool: String)? {
+        guard toolName.hasPrefix("mcp__"), let name = connectionName.map(Connection.callName) else { return nil }
         let call = toolName.dropFirst(5)
-        guard let name = connectionName.map(Connection.callName) else { return String(call) }
         // The name of a connection can hold `__` itself.
         let end = call.ranges(of: "__").first { Connection.callName(String(call[..<$0.lowerBound])) == name }
-        return end.map { String(call[$0.upperBound...].drop { $0 == "_" }) } ?? String(call)
+        return end.map { (String(toolName[..<$0.lowerBound]), String(call[$0.upperBound...])) }
     }
 
     /// Where it goes, in a word or two: the connection ("Jira"), the site, or what it wants to use.
@@ -159,7 +165,7 @@ public struct PermissionRequest: Sendable, Equatable {
     /// ask (NOTES, *MCP-servers zoals in de terminal*). When that rule is the user's own there is nothing to add: always
     /// asking is what it says.
     func withRuleForAlways() -> PermissionRequest {
-        guard isConnectionCall, suggestedRules.isEmpty, !isClassifierBlock, ruleSource == nil || ruleSource == "flagSettings",
+        guard isConnectionCall, suggestedRules.isEmpty, !isClassifierBlock, ruleSource == nil || ruleSource == Self.kestrelsRule,
               let rule = toolName.hasPrefix("mcp__") ? toolName : connectionName.map({ "\(toolName)(server:\($0))" }) else { return self }
         var copy = self
         copy.suggestions.append(PermissionUpdate.addRules([rule]).json)

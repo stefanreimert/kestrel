@@ -305,6 +305,16 @@
         }
       }
     },
+    "%@ is nu verbonden; zoek zijn tools en gebruik die." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is connected now; look up its tools and use them."
+          }
+        }
+      }
+    },
     "%@ klaarmelden lukte niet: %@" : {
       "localizations" : {
         "en" : {
@@ -359,6 +369,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ is already on origin and keeps its name."
+          }
+        }
+      }
+    },
+    "%@ start niet. Claude Code meldt: %@. Inloggen helpt daar niet tegen. Zeg de gebruiker wat er mis is; hij kan de koppeling nakijken in Kestrel, bij Instellingen › Koppelingen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ does not start. Claude Code reports: %2$@. Signing in does not help with that. Tell the user what is wrong; they can check the connection in Kestrel, in Settings › Connections."
           }
         }
       }
@@ -2111,12 +2131,12 @@
         }
       }
     },
-    "Claude Code heeft geen koppelingen. De gebruiker voegt er een toe op claude.ai, bij de connectors van zijn account." : {
+    "Claude Code heeft hier geen koppelingen. Zeg de gebruiker dat hij er een kan toevoegen in Kestrel, bij Instellingen › Koppelingen." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude Code has no connections. The user adds one on claude.ai, under the connectors of their account."
+            "value" : "Claude Code has no connections here. Tell the user that they can add one in Kestrel, in Settings › Connections."
           }
         }
       }
@@ -2509,6 +2529,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The functions of the crashed thread, most recent first:"
+          }
+        }
+      }
+    },
+    "De gebruiker heeft %@ uitgezet in Claude Code. Ga verder zonder, of zeg wat er niet lukt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The user turned %@ off in Claude Code. Go on without it, or say what does not work."
           }
         }
       }
@@ -3897,16 +3927,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The proposal is a card in the chat. The agent starts only when the user clicks Start there; the user can still change name, assignment, base and model. Do not repeat the assignment in your answer."
-          }
-        }
-      }
-    },
-    "Hier staan alle koppelingen uit: de gebruiker vertrouwt de repo niet, of wat de repo meebrengt is veranderd sinds hij dat deed. Heb je er een nodig, zeg dan dat hij dat kan doen met de knop boven dit gesprek; vanaf zijn volgende bericht werken ze." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All connections are off here: the user does not trust the repo, or what the repo brings along has changed since they did. If you need one, tell them that they can do so with the button above this conversation; they work from their next message on."
           }
         }
       }
@@ -6195,6 +6215,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "allowed (the project chat may search the web)"
+          }
+        }
+      }
+    },
+    "toegestaan (je instellingen van Claude Code)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allowed (your settings of Claude Code)"
           }
         }
       }

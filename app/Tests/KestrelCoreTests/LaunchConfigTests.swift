@@ -82,10 +82,16 @@ import Testing
         #expect(config.arguments[mode + 1] == "plan")
     }
 
+    /// Nothing of the repo but its CLAUDE.md; the user's own connections do come along.
     @Test func untrustedSessionLocksRepoSettings() {
-        let config = make(.init(sessionId: "abc", resume: false, model: .opus, mode: .default, trusted: false))
-        #expect(config.arguments.suffix(5) == ["--setting-sources", "user", "--strict-mcp-config", "--add-dir", worktree.path])
-        #expect(config.environment["CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD"] == "1")
+        for (localSettings, sources) in [(false, "user"), (true, "user,local")] {
+            let config = make(.init(sessionId: "abc", resume: false, model: .opus, mode: .default, trusted: false, localSettings: localSettings))
+            #expect(config.arguments.suffix(4) == ["--setting-sources", sources, "--add-dir", worktree.path])
+            #expect(!config.arguments.contains("--strict-mcp-config"))
+            #expect(config.environment["CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD"] == "1")
+        }
+        let trusted = make(.init(sessionId: "abc", resume: false, model: .opus, mode: .default, trusted: true, localSettings: true))
+        #expect(!trusted.arguments.contains("--setting-sources"))
     }
 
     @Test func allowRulesArePassedAsSeparateArguments() {
@@ -101,6 +107,8 @@ import Testing
                                 allowRules: ["mcp__kestrel"], askRules: ["mcp__*", "Bash(gh *)"]))
         let index = config.arguments.firstIndex(of: "--settings")!
         #expect(config.arguments[index + 1] == #"{"permissions":{"ask":["mcp__*","Bash(gh *)"]}}"#)
+        let denied = make(.init(sessionId: "abc", resume: true, model: .opus, mode: .auto, trusted: false, denyRules: ["Read(./.env)"]))
+        #expect(denied.arguments.contains(#"{"permissions":{"deny":["Read(./.env)"]}}"#))
         #expect(!make(.init(sessionId: "abc", resume: false, model: .opus, mode: .default, trusted: true)).arguments.contains("--settings"))
     }
 

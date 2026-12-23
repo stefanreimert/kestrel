@@ -93,6 +93,11 @@ public struct MCPToolServer: Sendable {
         self.tools = tools
     }
 
+    /// Whether the request is for one of its own tools.
+    func isCalled(by request: PermissionRequest) -> Bool {
+        tools.contains { request.toolName == "mcp__\(name)__\($0.name)" }
+    }
+
     /// The reply to `message`, calling `call` for `tools/call`.
     @MainActor
     public func reply(to message: JSONValue,

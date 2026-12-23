@@ -4,6 +4,19 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Je MCP-servers werken zoals in de terminal, in elke chat.** Elke connector en MCP-server die je in Claude Code hebt,
+  gebruiken je agents en de projectchat met jouw instellingen: lezen, kijken en iets veranderen.
+  - Een server krijgt dezelfde omgeving als in je terminal, dus ook programma's en sleutels die je in je shell instelt.
+  - De projectchat mag er nu ook iets mee doen, zoals een ticket aanmaken of klikken in een browser. Hij vraagt dat per
+    actie. Met *Altijd toestaan in dit project* vraagt hij die ene actie niet meer; intrekken doe je in het
+    project-overzicht. Wat je in Claude Code al toestaat, gaat meteen door.
+  - Ook in een repo die je niet vertrouwt, of die sindsdien veranderde, werken je eigen koppelingen. Een agent vraagt het
+    je daar bij elke actie, tot je *Altijd toestaan in deze repo* kiest. Wat de repo zelf meebrengt, blijft uit tot je het
+    goedkeurt; wat de repo verbiedt, geldt nu ook zonder vertrouwen.
+  - Start een server niet, dan hoort de agent waarom en zegt hij het je. Eerst kreeg je dan een vraag om in te loggen, wat
+    niet hielp.
+- **De projectchat vraagt per site of hij een webpagina mag ophalen.** Zoeken op het web mag hij zonder vraag.
+
 ## [0.39.0] - De projectchat leest GitHub en je koppelingen
 
 - **De projectchat leest GitHub en je koppelingen.** Vraag in de projectchat bijvoorbeeld "vat issue 12 en KAS-31 samen"

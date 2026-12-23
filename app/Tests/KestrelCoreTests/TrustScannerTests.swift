@@ -268,4 +268,61 @@ import Testing
         try dir.file(".mcp.json", "{\"mcpServers\": {}}")
         #expect(scanner.trustState(of: repo, at: dir.url) == .changedSinceTrust)
     }
+
+    // MARK: Without trust
+
+    @Test func whoseTheLocalSettingsAre() throws {
+        let dir = try TempDir(), scanner = TrustScanner(), local = TrustScanner.localSettingsPath
+        let checkout = dir.url.appendingPathComponent("repo", isDirectory: true), worktree = dir.url.appendingPathComponent("wt", isDirectory: true)
+        try dir.file("repo/.git/worktrees/wt/commondir", "../..\n")
+        try dir.file("wt/.git", "gitdir: ../repo/.git/worktrees/wt\n")
+        var repo = Repo(name: "x", path: checkout.path, remote: nil, defaultBranch: "main", worktreeRoot: "/tmp/x", portRangeStart: 3001, portRangeEnd: 3010)
+        func check(_ expected: TrustScanner.LocalSettings, in folder: URL? = nil, _ comment: Comment) {
+            for folder in folder.map({ [$0] }) ?? [checkout, worktree] {
+                var found = scanner.localSettings(of: repo, at: folder)
+                if case .unlessInGit(let main) = found, main.standardizedFileURL.path == checkout.standardizedFileURL.path { found = .unlessInGit(checkout) }
+                #expect(found == expected, comment)
+            }
+        }
+        func link(_ path: String, to target: String) throws {
+            try FileManager.default.createSymbolicLink(atPath: dir.url.appendingPathComponent(path).path, withDestinationPath: target)
+        }
+        check(.none, "no file")
+        try dir.file("repo/\(local)", #"{"permissions":{"allow":["Bash(npm test)"]}}"#)
+        check(.unlessInGit(checkout), "git knows")
+        try dir.file("wt/\(local)", "{}")
+        check(.notTheirs, in: worktree, "Claude Code keeps none in a worktree")
+        check(.unlessInGit(checkout), in: checkout, "that of another folder makes no difference")
+        try FileManager.default.removeItem(at: worktree.appendingPathComponent(".claude"))
+
+        try dir.file("repo/\(local)", #"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"say klaar"}]}]}}"#)
+        check(.notTheirs, "it runs something")
+        repo.approve(scanner.fingerprint(checkout), local: scanner.localFingerprints(checkout), at: Date())
+        check(.unlessInGit(checkout), "approved")
+
+        // Behind a link it can be a file of the repo, now or later.
+        try FileManager.default.removeItem(at: checkout.appendingPathComponent(local))
+        try link("repo/\(local)", to: "../shared.json")
+        check(.notTheirs, "a link to nothing yet")
+        try FileManager.default.removeItem(at: checkout.appendingPathComponent(".claude"))
+        try link("repo/.claude", to: "config")
+        check(.notTheirs, "a linked folder")
+    }
+
+    @Test func aRepoCanLimitWithoutTrust() throws {
+        let dir = try TempDir(), scanner = TrustScanner()
+        #expect(scanner.limits(in: dir.url, localSettings: false) == (deny: [], ask: []))
+        try dir.file(".claude/settings.json", """
+            {"permissions":{"allow":["Bash(*)"],"deny":["Read(/secrets/**)","Read(//etc/**)","Read(./.env)","Read(~/.ssh/**)","Bash(/usr/bin/say *)","WebFetch",{}],
+            "ask":["Edit(/ci/*)"]}}
+            """)
+        let limits = scanner.limits(in: dir.url, localSettings: true), root = dir.url.path
+        // One `/` counts from the folder of the repo's settings, which Kestrel's own do not have.
+        #expect(limits.deny == ["Read(/\(root)/secrets/**)", "Read(//etc/**)", "Read(./.env)", "Read(~/.ssh/**)", "Bash(/usr/bin/say *)", "WebFetch",
+                                "Edit(/\(root)/.claude/settings.local.json)"])
+        #expect(limits.ask == ["Edit(/\(root)/ci/*)"])
+        #expect(TrustScanner.anchored("Read(/x)", to: URL(fileURLWithPath: "/a/b [c]*")) == #"Read(//a/b \[c\]\*/x)"#)
+        try dir.file(".claude/settings.json", "geen json")
+        #expect(scanner.limits(in: dir.url, localSettings: false) == (deny: [], ask: []))
+    }
 }

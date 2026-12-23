@@ -78,8 +78,12 @@ public final class SessionRuntime {
     @ObservationIgnored var usesRepoRules = true
     /// What the CLI said it can do in its latest `system/init`.
     @ObservationIgnored var capabilities: Set<String> = []
-    /// Its repo was trusted when the process started; without that the CLI has no connections.
+    /// Its repo was trusted when the process started; without that nothing of the repo runs.
     @ObservationIgnored var trusted = false
+    /// The settings of Claude Code whose rules count for the process, and what the repo wants it to ask when it is not
+    /// trusted (`ConnectionRules`).
+    @ObservationIgnored var settingsFiles: [URL] = []
+    @ObservationIgnored var repoAskRules: [String] = []
     /// The user trusted its repo or withdrew that since: the process stops after the turn, and the next message starts
     /// one that knows.
     @ObservationIgnored var trustChanged = false
@@ -259,6 +263,8 @@ public final class SessionManager {
     public let shell: ShellEnvironment
     /// What had to start at once while Kestrel still read the shell.
     @ObservationIgnored private var startAfterShell: Set<Int64> = []
+    /// Sessions that start as soon as git has said whose the local settings are; they have their slot already.
+    @ObservationIgnored private var preparing: Set<Int64> = []
     @ObservationIgnored private let scanner = TrustScanner()
     @ObservationIgnored private var resumeTask: Task<Void, Never>?
     /// How many times `stopLeftovers` is at work, by session.
@@ -796,9 +802,9 @@ public final class SessionManager {
     /// go on. A session without a process connects by itself when it starts.
     func connectionReady(_ connection: String) async {
         await withTaskGroup(of: Void.self) { group in
-            for runtime in runtimes.values where runtime.process != nil && runtime.trusted
+            for runtime in runtimes.values where runtime.process != nil
                 && runtime.servers.contains(where: { $0.name == connection && $0.status != "connected" }) {
-                group.addTask { await self.reconnect(runtime, to: connection) }
+                group.addTask { _ = await self.reconnect(runtime, to: connection) }
             }
         }
         let name = Connection.displayName(connection)
@@ -832,11 +838,13 @@ public final class SessionManager {
         Task { await refreshReview(id) }
     }
 
-    /// The connections of a session as the CLI named them at its last turn, and whether its repo is trusted; nil while
-    /// it has no process.
-    func connectionServers(of id: Int64) -> (trusted: Bool, servers: [MCPServerStatus])? {
+    /// The connections of a session as they are now, by the CLI's own answer, and those it named at the last turn; nil
+    /// while it has no process.
+    func currentConnections(of id: Int64) async -> [Connection]? {
         guard let runtime = runtimes[id], runtime.process != nil else { return nil }
-        return (runtime.trusted, runtime.servers.filter { $0.name != AgentHost.serverName })
+        let now = await connections(of: id) ?? []
+        let named = runtime.servers.filter { server in server.name != AgentHost.serverName && !now.contains { $0.name == server.name } }
+        return now + named.map { Connection(name: $0.name, status: Connection.Status(cli: $0.status)) }
     }
 
     /// The connections of a session as the CLI knows them now, with their tools; nil when it gives no answer.
@@ -863,13 +871,24 @@ public final class SessionManager {
         statusRequests.removeValue(forKey: statusRequest)?(response)
     }
 
-    /// The worktree of a session, when its repo is trusted: only then may something start in it that loads the repo's
-    /// servers and hooks.
-    func trustedFolder(of id: Int64) -> URL? {
+    /// The worktree of a session, for a process that sees the same connections as the session.
+    func connectionPlace(of id: Int64) async -> ConnectionPlace? {
         guard let session = session(id), let worktree = try? database.worktree(id: session.worktreeId),
-              let repo = try? database.repo(id: worktree.repoId),
-              scanner.trustState(of: repo, at: worktree.url) == .trusted else { return nil }
-        return worktree.url
+              let repo = try? database.repo(id: worktree.repoId) else { return nil }
+        return await connectionPlace(in: repo, at: worktree.url)
+    }
+
+    /// `folder`: the repo's own, or that of a worktree.
+    func connectionPlace(in repo: Repo, at folder: URL) async -> ConnectionPlace {
+        guard scanner.trustState(of: repo, at: folder) != .trusted else {
+            return ConnectionPlace(folder: folder, trusted: true, localSettings: true)
+        }
+        let own = switch scanner.localSettings(of: repo, at: folder) {
+        case .none: true
+        case .notTheirs: false
+        case .unlessInGit(let checkout): await git.isUntracked(TrustScanner.localSettingsPath, in: checkout)
+        }
+        return ConnectionPlace(folder: folder, trusted: false, localSettings: own)
     }
 
     /// The user trusted a repo or withdrew that: whether a process has the connections and hooks is settled when it
@@ -885,17 +904,23 @@ public final class SessionManager {
         }
     }
 
+    /// Lets a session connect again; false when that fails or it has no process.
+    func reconnect(_ id: Int64, to connection: String) async -> Bool {
+        guard let runtime = runtimes[id] else { return false }
+        return await reconnect(runtime, to: connection)
+    }
+
     /// Waits for the CLI's answer, so the next message finds the tools.
-    private func reconnect(_ runtime: SessionRuntime, to connection: String) async {
-        guard let process = runtime.process else { return }
+    private func reconnect(_ runtime: SessionRuntime, to connection: String) async -> Bool {
+        guard let process = runtime.process else { return false }
         let id = Self.reconnectPrefix + UUID().uuidString.prefix(8)
-        await withCheckedContinuation { continuation in
+        return await withCheckedContinuation { continuation in
             reconnects[id] = { isConnected in
                 // The CLI names its connections again only at the next turn; `connect` may ask before that.
                 if isConnected, let index = runtime.servers.firstIndex(where: { $0.name == connection }) {
                     runtime.servers[index].status = "connected"
                 }
-                continuation.resume()
+                continuation.resume(returning: isConnected)
             }
             do {
                 try process.write(StdinMessage.reconnect(id, server: connection))
@@ -1193,7 +1218,18 @@ public final class SessionManager {
 
     private func receive(_ request: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
         let id = runtime.sessionId
-        let permission = request.withRuleForAlways()
+        var permission = request
+        var answer: ConnectionRules.Answer?
+        if request.isConnectionCall, request.ruleSource == PermissionRequest.kestrelsRule {
+            answer = ConnectionRules(files: runtime.settingsFiles, ask: runtime.repoAskRules).answer(to: request)
+        }
+        switch answer {
+        case .allow:
+            settle(request, .answer(.allow(), summary: localized("toegestaan (je instellingen van Claude Code)")), runtime: runtime, process: process)
+            return
+        case .ask: break
+        case nil: permission = request.withRuleForAlways()
+        }
         if runtime.hosted, let host {
             let decision = host.decide(permission, sessionId: id)
             if decision == .lookUp {
@@ -1337,9 +1373,9 @@ public final class SessionManager {
             pausedUntil = nil
         }
         let limit = max(1, ((try? database.settings()) ?? AppSettings()).maxParallel)
-        var active = activeCount
+        var active = activeCount + preparing.filter { session($0)?.isProjectChat == false }.count
         for session in queue {
-            guard let id = session.id, runtimes[id]?.process == nil, !held.contains(id) else { continue }
+            guard let id = session.id, runtimes[id]?.process == nil, !held.contains(id), !preparing.contains(id) else { continue }
             // A project chat takes no slot and Toezicht leaves it alone: you are waiting for its answer.
             if session.isProjectChat {
                 launch(id)
@@ -1355,7 +1391,7 @@ public final class SessionManager {
 
     /// Why a queued session has not started; nil for a session that is not in the queue, and while Kestrel starts up.
     public func queueReason(_ id: Int64) -> QueueReason? {
-        guard let session = session(id), session.status == .queued, !shell.isFirstReading else { return nil }
+        guard let session = session(id), session.status == .queued, !shell.isFirstReading, !preparing.contains(id) else { return nil }
         if let until = pausedUntil, until > Date() { return .limitReached(until: until) }
         if !session.isProjectChat, let hold = launchHold?(session) { return .hold(hold) }
         return .slots
@@ -1414,7 +1450,8 @@ public final class SessionManager {
 
     // MARK: Process
 
-    private func launch(_ id: Int64) {
+    /// `ownsLocalSettings`: what git said of them (`prepare(_:askingGitIn:)`).
+    private func launch(_ id: Int64, ownsLocalSettings: Bool? = nil) {
         guard let session = session(id) else { return }
         guard !shell.isFirstReading else {
             startAfterShell.insert(id)
@@ -1435,11 +1472,21 @@ public final class SessionManager {
             return
         }
         let trusted = scanner.trustState(of: repo, at: worktree.url) == .trusted
+        var localSettings = trusted
+        if !trusted {
+            switch scanner.localSettings(of: repo, at: worktree.url) {
+            case .none: localSettings = true
+            case .notTheirs: localSettings = false
+            case .unlessInGit(let checkout):
+                guard let ownsLocalSettings else { return prepare(id, askingGitIn: checkout) }
+                localSettings = ownsLocalSettings
+            }
+        }
         let hosted = host?.launch(for: session, worktree: worktree, repo: repo)
         var options = LaunchConfig.Options(
             sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model, effort: session.effort,
-            mode: session.permissionMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
-            repoRoot: repo.url)
+            mode: session.permissionMode, trusted: trusted, localSettings: localSettings, allowRules: repo.allowRules,
+            port: worktree.port, repoRoot: repo.url)
         if let hosted {
             let rules = hosted.usesRepoRules ? repo.allowRules : []
             options.allowRules = rules + hosted.allowedTools.filter { !rules.contains($0) }
@@ -1447,6 +1494,14 @@ public final class SessionManager {
             options.appendSystemPrompt = hosted.systemPrompt
             options.tools = hosted.tools
             options.additionalDirectories = hosted.additionalDirectories
+        }
+        let limits = trusted ? (deny: [], ask: []) : scanner.limits(in: worktree.url, localSettings: localSettings)
+        if !trusted {
+            // In auto mode the CLI would not ask what an agent does with the user's connections; the project chat's mode
+            // does (Besluiten, *Niet-vertrouwde repo*).
+            if !session.isProjectChat { options.askRules += ["mcp__*"] + PermissionRequest.resourceTools.sorted() }
+            options.askRules += limits.ask
+            options.denyRules = limits.deny
         }
         var config = LaunchConfig.make(claude: claude, worktree: worktree.url, options: options, baseEnvironment: shell.variables)
         config.environment.merge(configuration.extraEnvironment) { _, new in new }
@@ -1467,6 +1522,8 @@ public final class SessionManager {
         runtime.hosted = hosted != nil
         runtime.usesRepoRules = hosted?.usesRepoRules ?? true
         runtime.trusted = trusted
+        runtime.settingsFiles = scanner.ruleFiles(home: configuration.home, folder: worktree.url, trusted: trusted, localSettings: localSettings)
+        runtime.repoAskRules = limits.ask
         runtime.trustChanged = false
         runtime.servers = []
         runtime.lookingUp = []
@@ -1508,6 +1565,19 @@ public final class SessionManager {
             update(id) { $0.status = .idle }
             scheduleIdleStop(runtime)
             Task { await refreshReview(id) }
+        }
+    }
+
+    /// Starts the session once git has said whether it has the local settings in `checkout`: if so the repo brings them
+    /// along, and they do not count without trust.
+    private func prepare(_ id: Int64, askingGitIn checkout: URL) {
+        guard preparing.insert(id).inserted else { return }
+        Task {
+            let isUntracked = await git.isUntracked(TrustScanner.localSettingsPath, in: checkout)
+            preparing.remove(id)
+            // The user can have stopped it in the meantime; then the next one gets the slot.
+            guard session(id)?.status == .queued, runtimes[id]?.process == nil else { return pump() }
+            launch(id, ownsLocalSettings: isUntracked)
         }
     }
 

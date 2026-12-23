@@ -213,7 +213,7 @@ import Testing
         let reconnect = try #require(h.sentLines.firstIndex { $0.contains("mcp_reconnect") && $0.contains(connector) })
         let message = try #require(h.sentLines.lastIndex { $0.contains("De gebruiker is ingelogd bij Example 2") })
         #expect(reconnect < message)
-        #expect(h.manager.connectionServers(of: id)?.trusted == true)
+        #expect(h.manager.runtime(id)?.trusted == true)
         let last = h.manager.runtime(id)?.conversation.items.compactMap { item -> MessageSender? in
             if case .user(let text, _) = item.kind { return MessageSender.split(text).sender }
             return nil
@@ -333,27 +333,44 @@ import Testing
         await h.manager.shutdown()
     }
 
-    @Test func connectSaysThatAnUntrustedRepoHasNone() async throws {
+    @Test func connectWorksInAnUntrustedRepoToo() async throws {
         let h = try await SessionHarness(fixture: basic)
         let host = host(h)
         let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
         try await h.wait("first turn") { h.status(id) == .idle }
         let result = await connect(host, "Example 2", id)
-        #expect(result.isError && result.text.contains("knop boven dit gesprek"))
-        #expect(h.manager.session(id)?.loginRequest == nil)
-        // Nor does a login start in its folder, where its servers and hooks would load.
-        #expect(h.manager.trustedFolder(of: id) == nil)
+        #expect(!result.isError && h.manager.session(id)?.loginRequest?.connection == connector)
+        // The login runs in its folder with the same settings: nothing of the repo starts there.
+        let folder = h.worktrees[0].url
+        #expect(await h.manager.connectionPlace(of: id) == ConnectionPlace(folder: folder, trusted: false, localSettings: true))
         try trust(h)
-        #expect(h.manager.trustedFolder(of: id) == h.worktrees[0].url)
+        #expect(await h.manager.connectionPlace(of: id) == ConnectionPlace(folder: folder, trusted: true, localSettings: true))
         await h.manager.shutdown()
     }
 
-    /// Whether a process has the connections is settled when it starts.
-    @Test func afterTrustingARepoTheNextMessageHasTheConnections() async throws {
+    /// Logging in does not help against a server that does not start, so Claude hears why instead.
+    @Test func connectTellsWhyAServerDoesNotStart() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let status = try h.fixture("status.json", [#"{"mcpServers":[{"name":"docker","status":"failed","error":"Executable not found in $PATH: docker"},{"name":"off","status":"disabled"},{"name":"fine","status":"connected"}]}"#])
+        h.configuration.extraEnvironment["FAKE_CLAUDE_CONNECTIONS"] = status.path
+        h.restart()
+        let host = host(h)
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
+        try await h.wait("first turn") { h.status(id) == .idle }
+        // It is there at the second try, as the fake CLI connects everything.
+        #expect(await connect(host, "docker", id).text.contains("docker is nu verbonden"))
+        #expect(await connect(host, "off", id).isError)
+        #expect(await connect(host, "fine", id).text.contains("al verbonden"))
+        #expect(h.manager.session(id)?.loginRequest == nil)
+        await h.manager.shutdown()
+    }
+
+    /// Whether a process has the hooks and servers of the repo is settled when it starts.
+    @Test func afterTrustingARepoTheNextMessageHasWhatItBringsAlong() async throws {
         let h = try await SessionHarness(fixture: basic)
         let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
         try await h.wait("first turn") { h.status(id) == .idle }
-        #expect(h.launches[0].contains("--strict-mcp-config"))
+        #expect(h.launches[0].contains("--setting-sources"))
         h.manager.trustChanged(repoId: h.worktrees[0].repoId)
         try await Task.sleep(for: .milliseconds(100))
         #expect(h.manager.runtime(id)?.hasProcess == true, "nothing changed yet")
@@ -364,7 +381,7 @@ import Testing
         #expect(h.status(id) == .idle)
         h.manager.send("En nu?", to: id)
         try await h.wait("second turn") { h.launches.count == 2 && h.status(id) == .idle }
-        #expect(!h.launches[1].contains("--strict-mcp-config") && h.launches[1].contains("--resume"))
+        #expect(!h.launches[1].contains("--setting-sources") && h.launches[1].contains("--resume"))
         await h.manager.shutdown()
     }
 

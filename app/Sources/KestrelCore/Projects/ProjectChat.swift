@@ -104,9 +104,7 @@ public final class ProjectChat {
         if request.toolName == "WebSearch" {
             return .answer(.allow(), summary: localized("toegestaan (de projectchat mag op het web zoeken)"))
         }
-        if Self.server.tools.contains(where: { request.toolName == "mcp__\(AgentHost.serverName)__\($0.name)" }) {
-            return .answer(.allow(), summary: localized("toegestaan (tool van Kestrel)"))
-        }
+        if Self.server.isCalled(by: request) { return AgentHost.ownTool }
         if isAlwaysAllowed(request, sessionId: sessionId) { return Self.always }
         if request.isConnectionCall { return .lookUp }
         if request.toolName == "WebFetch" { return .ask }
@@ -235,7 +233,7 @@ public final class ProjectChat {
             case Self.proposeTool: await self.propose(arguments, toolUseId: toolUseId, sessionId: sessionId)
             case Self.agentsTool: await self.agents(sessionId: sessionId)
             case Self.sendTool: self.prepareMessage(arguments, toolUseId: toolUseId, sessionId: sessionId)
-            case AgentHost.connectTool.name: AgentHost.connect(arguments, sessionId: sessionId, in: self.sessions)
+            case AgentHost.connectTool.name: await AgentHost.connect(arguments, sessionId: sessionId, in: self.sessions)
             default: .error(localized("Onbekende tool: \(name)"))
             }
         }

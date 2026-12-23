@@ -124,13 +124,11 @@ public final class Connections {
     /// agent that asked, whose repo may have the connection.
     public func logIn(_ name: String, sessionId: Int64? = nil) {
         guard logins[name]?.isBusy != true else { return }
-        // Only a trusted repo: starting in its folder starts its servers and hooks.
-        let worktree = sessionId.flatMap { sessions?.trustedFolder(of: $0) }
         logins[name] = .starting
         confirmations[name] = nil
         tasks[name] = Task { [weak self] in
             do {
-                try await self?.runLogin(name, worktree: worktree)
+                try await self?.runLogin(name, sessionId: sessionId)
                 self?.logins[name] = nil
             } catch is CancellationError {
                 self?.logins[name] = nil
@@ -157,8 +155,10 @@ public final class Connections {
         for task in tasks.values { task.cancel() }
     }
 
-    private func runLogin(_ name: String, worktree: URL?) async throws {
-        let process = try await start(in: worktree)
+    private func runLogin(_ name: String, sessionId: Int64?) async throws {
+        var place: ConnectionPlace?
+        if let sessionId { place = await sessions?.connectionPlace(of: sessionId) }
+        let process = try await start(in: place)
         defer { process.stop() }
         guard let connection = try await process.connections().first(where: { $0.name == name }) else {
             throw ConnectionError(message: localized("Claude Code kent de koppeling \(Connection.displayName(name)) niet meer."))
@@ -227,13 +227,14 @@ public final class Connections {
         }
     }
 
-    private func start(in worktree: URL?) async throws -> ConnectionProcess {
+    /// `place`: nil for the user's own connections.
+    private func start(in place: ConnectionPlace?) async throws -> ConnectionProcess {
         guard let claude = claude() else {
             throw ConnectionError(message: localized("Claude Code is niet gevonden. Installeer het met Homebrew of stel het pad in bij Instellingen."))
         }
-        if worktree == nil { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        if place == nil { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
         let process = ConnectionProcess(
-            claude: claude, folder: worktree ?? folder, shell: await sessions?.shell.current() ?? ProcessEnvironment.base(),
+            claude: claude, place: place ?? ConnectionPlace(folder: folder, trusted: true, localSettings: true), shell: await sessions?.shell.current() ?? ProcessEnvironment.base(),
             environment: configuration.extraEnvironment, leftoverGrace: configuration.leftoverGrace)
         do {
             try await process.start()

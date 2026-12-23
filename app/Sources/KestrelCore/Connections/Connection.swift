@@ -21,6 +21,11 @@ public struct Connection: Identifiable, Hashable, Sendable {
             }
         }
 
+        var isBroken: Bool {
+            if case .failed = self { return true }
+            return false
+        }
+
         public var displayName: String {
             switch self {
             case .connected: localized("Verbonden")
