@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.38.0] - Koppelingen, vertrouwen en berichten aan agents
+
 - **De projectchat schrijft je agents.** Zeg in de projectchat wat een agent moet weten, bijvoorbeeld "zeg tegen Valuta
   dat hij de helper in `rates.ts` gebruikt". Claude zet het bericht klaar op een kaart. Je past de tekst aan als je wilt en
   klikt op *Versturen*; zonder die klik gaat er niets weg.
