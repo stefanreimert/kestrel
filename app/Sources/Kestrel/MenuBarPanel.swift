@@ -115,7 +115,7 @@ struct MenuBarPanel: View {
                         .controlSize(.small)
                         .help(record.request.command ?? record.request.summary)
                     } else {
-                        Button(item.kind == .failed ? String(localized: "Openen") : String(localized: "Beantwoorden")) {
+                        Button(item.kind == .failed || item.kind == .login ? String(localized: "Openen") : String(localized: "Beantwoorden")) {
                             model.openWaiting(item)
                         }
                         .controlSize(.small)

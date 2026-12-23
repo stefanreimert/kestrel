@@ -174,11 +174,14 @@ public struct WaitingItem: Identifiable, Sendable, Hashable {
         case failed
         /// Toezicht or the user paused a session (Besluiten, *Pauzeren*).
         case paused
+        /// An agent needs a login to a connection (Besluiten, *Koppelingen en inloggen*).
+        case login
 
         public var displayName: String {
             switch self {
             case .approval: localized("Toestemming")
             case .paused: localized("Gepauzeerd")
+            case .login: localized("Inloggen")
             case .question: localized("Vraag")
             case .plan: localized("Plan")
             case .review: localized("Review")
@@ -225,7 +228,7 @@ public struct Workspace: Sendable {
     /// first. *Voor jou*, J, ⌘3 and the menu bar all walk it in this order, so an old review never comes before a
     /// fresh question.
     public let waiting: [WaitingItem]
-    /// *Wacht op jou*: questions, approvals, plans, paused and failed agents. An agent stands still until you act.
+    /// *Wacht op jou*: questions, approvals, plans, logins, paused and failed agents. An agent stands still until you act.
     /// This is the one number of the status line, *Voor jou*, the menu bar and the Dock.
     public let blocking: [WaitingItem]
     /// *Klaar voor review*: main agents that are done, with nothing of their agents still out.
@@ -440,6 +443,10 @@ private struct Builder {
         for session in snapshot.sessions where session.status != .done {
             guard let id = session.id, let pause = session.pause, let owner = node(session: id) else { continue }
             items.append(item(.paused, .session(id), owner, detail: pause.text, since: pause.at, sessionId: id))
+        }
+        for session in snapshot.sessions where session.waitsForLogin && session.pause == nil {
+            guard let id = session.id, let login = session.loginRequest, let owner = node(session: id) else { continue }
+            items.append(item(.login, .session(id), owner, detail: login.displayName, since: login.at, sessionId: id))
         }
         for owner in nodes where owner.state == .failed || owner.state == .review {
             guard let sessionId = owner.sessionId, let session = sessionById[sessionId] else { continue }
