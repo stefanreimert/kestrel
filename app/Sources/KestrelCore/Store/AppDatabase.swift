@@ -199,6 +199,19 @@ public final class AppDatabase: Sendable {
                 t.column("decidedAt", .datetime)
             }
         }
+        // What each project's chat may read (Besluiten, *Projectchat leest GitHub en koppelingen*).
+        migrator.registerMigration("v23") { db in
+            try db.create(table: "projectConnection") { t in
+                t.primaryKey {
+                    t.belongsTo("project", onDelete: .cascade)
+                    t.column("connection", .text)
+                }
+                t.column("allowedAt", .datetime).notNull()
+            }
+            try db.alter(table: "pendingRequest") { t in
+                t.add(column: "connection", .text)
+            }
+        }
         return migrator
     }
 }

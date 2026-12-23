@@ -52,6 +52,8 @@ final class AppModel {
     var startingProposals: Set<String> = []
     /// Messages for agents from the project chats, by tool call id.
     var agentMessages: [String: AgentMessage] = [:]
+    /// What the project chats may read (Besluiten, *Projectchat leest GitHub en koppelingen*), by name.
+    var projectConnections: [ProjectConnection] = []
 
     var selection: Selection? = .toezicht
     /// The tab of the agent on screen, when it is not *Claude*. It belongs to that agent: another agent, or the same
@@ -345,9 +347,11 @@ final class AppModel {
         if let sessions {
             // The project chat is no agent: not in the tree, *Voor jou* or the menu bar (Besluiten, *Projectchat*).
             let agents = sessions.sessions.filter { !$0.isProjectChat }
-            // Its messages for agents do wait for you (Besluiten, *Projectchat stuurt berichten*).
+            // Its messages for agents do wait for you (Besluiten, *Projectchat stuurt berichten*), and so does the chat
+            // itself when it wants to read from a connection or needs a login.
             snapshot.messages = projectChat?.openMessages(agentMessages.values) ?? []
-            let ids = Set(agents.compactMap(\.id))
+            snapshot.chats = sessions.sessions.filter(\.isProjectChat)
+            let ids = Set(sessions.sessions.compactMap(\.id))
             snapshot.sessions = agents
             snapshot.requests = sessions.openRequests.filter { ids.contains($0.sessionId) }
             for session in agents where session.status == .queued {
@@ -415,15 +419,15 @@ final class AppModel {
         }
     }
 
-    /// *Voor jou*: the agent it waits for, or the project chat of a message, with its card in the conversation; nil = the
-    /// oldest that waits.
+    /// *Voor jou*: the agent it waits for, or the project chat with the card, in the conversation; nil = the oldest that
+    /// waits.
     func openWaiting(itemId: String? = nil) {
         let workspace = workspace
         guard let item = workspace.waiting.first(where: { $0.id == itemId }) ?? workspace.waiting.first else {
             show(String(localized: "Niets wacht op jou."))
             return
         }
-        if case .message = item.reference {
+        if item.isInProjectChat {
             showProject(item.projectId)
         } else if case .request(let id) = item.reference, let agentId = sessions?.request(id)?.agentId, let sessionId = item.sessionId {
             reveal(sessionId: sessionId, taskId: agentId)

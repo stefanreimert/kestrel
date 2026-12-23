@@ -32,6 +32,7 @@ struct ProjectOverviewView: View {
         AdaptivePage(single: 920, minimums: (520, 660)) {
             header
             repoSection
+            connectionSection
         } secondary: {
             worktreeSection
             cleanupCard
@@ -163,6 +164,36 @@ struct ProjectOverviewView: View {
         .fixedSize()
         .controlSize(.small)
         .help("Meer voor \(repo.name)")
+    }
+
+    // MARK: Koppelingen in de projectchat
+
+    /// What this project's chat may read; nothing until you allowed the first one on its card.
+    @ViewBuilder private var connectionSection: some View {
+        let allowed = model.projectConnections.filter { $0.projectId == projectId }
+        if !allowed.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Koppelingen in de projectchat").font(.headline)
+                Card {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(allowed) { connection in
+                            HStack(spacing: 8) {
+                                Text(verbatim: connection.displayName).fontWeight(.semibold).lineLimit(1)
+                                Text("lezen mag sinds \(connection.allowedAt.formatted(date: .abbreviated, time: .omitted))")
+                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Spacer(minLength: 6)
+                                Button("Intrekken") { model.withdrawReading(connection) }
+                                    .controlSize(.small)
+                                    .help("De projectchat vraagt het opnieuw voordat hij \(connection.displayName) leest")
+                            }
+                        }
+                    }
+                    .padding(12)
+                }
+                Text("De projectchat leest hier alleen; schrijven doen je agents.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
     }
 
     // MARK: Agents en worktrees
@@ -627,13 +658,51 @@ struct UntrustedRepoBar: View {
     }
 
     private func bar(_ text: LocalizedStringKey, @ViewBuilder buttons: () -> some View) -> some View {
+        WarningBar(text: text, buttons: buttons)
+    }
+}
+
+/// Above the project chat while its connections are off: its repo is not trusted, or brings along something else than
+/// what you trusted.
+struct UntrustedChatBar: View {
+    var repo: Repo
+    var state: TrustState
+
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        switch state {
+        case .trusted:
+            EmptyView()
+        case .changedSinceTrust:
+            WarningBar(text: "Wat \(repo.name) meebrengt is veranderd sinds je hem vertrouwde. Daarom leest de projectchat je koppelingen (connectors en MCP-servers) nu niet.") {
+                Button("Bekijk…") { model.trustReview = TrustReviewRequest(repo: repo, folder: repo.url) }
+            }
+        case .notTrusted:
+            WarningBar(text: "\(repo.name) is nog niet vertrouwd. De projectchat werkt gewoon, maar kan je koppelingen (connectors en MCP-servers) niet lezen.") {
+                Button("Vertrouwen…") { model.trustReview = TrustReviewRequest(repo: repo, folder: repo.url) }
+            }
+        }
+    }
+}
+
+private struct WarningBar<Buttons: View>: View {
+    var text: LocalizedStringKey
+    @ViewBuilder var buttons: Buttons
+
+    init(text: LocalizedStringKey, @ViewBuilder buttons: () -> Buttons) {
+        self.text = text
+        self.buttons = buttons()
+    }
+
+    var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.signalOrange)
             Text(text)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 6)
-            buttons()
+            buttons
         }
         .controlSize(.small)
         .padding(8)

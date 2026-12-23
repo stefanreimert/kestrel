@@ -29,11 +29,13 @@ public struct PermissionRequest: Sendable, Equatable {
     public var decisionReasonType: String?
     /// `decision_reason`: why auto mode asks.
     public var decisionReason: String?
+    /// The connection a tool belongs to (`mcp_server.name`), e.g. `claude.ai Gmail`; nil for a built-in tool.
+    public var server: String?
 
     public init(requestId: String, toolName: String, displayName: String? = nil, input: JSONValue,
                 description: String? = nil, toolUseId: String? = nil, blockedPath: String? = nil,
                 suggestions: [JSONValue] = [], agentId: String? = nil, decisionReasonType: String? = nil,
-                decisionReason: String? = nil) {
+                decisionReason: String? = nil, server: String? = nil) {
         self.requestId = requestId
         self.toolName = toolName
         self.displayName = displayName
@@ -45,6 +47,7 @@ public struct PermissionRequest: Sendable, Equatable {
         self.agentId = agentId
         self.decisionReasonType = decisionReasonType
         self.decisionReason = decisionReason
+        self.server = server
     }
 
     /// Reads the `request` object of a `can_use_tool` control request; nil for other subtypes.
@@ -55,7 +58,7 @@ public struct PermissionRequest: Sendable, Equatable {
                   toolUseId: request["tool_use_id"]?.string, blockedPath: request["blocked_path"]?.string,
                   suggestions: request["permission_suggestions"]?.array ?? [], agentId: request["agent_id"]?.string,
                   decisionReasonType: request["decision_reason_type"]?.string,
-                  decisionReason: request["decision_reason"]?.string)
+                  decisionReason: request["decision_reason"]?.string, server: request["mcp_server"]?["name"]?.string)
     }
 
     /// Auto mode blocked this call 3 times in a row and now asks the user (spec, *Blokkades van de classifier*).

@@ -52,16 +52,7 @@ public enum SafeCommandClassifier {
 
     public static func classify(command: String, worktree: String) -> CommandSafety {
         guard let tokens = tokenize(command) else { return .unsafe(unchecked) }
-        var current: [Token] = []
-        var verdicts: [CommandSafety] = []
-        for token in tokens + [.op(";")] {
-            if case .op(let op) = token, ["&&", "||", ";", "|"].contains(op) {
-                if !current.isEmpty { verdicts.append(classify(simple: current, worktree: worktree)) }
-                current = []
-            } else {
-                current.append(token)
-            }
-        }
+        let verdicts = simpleCommands(tokens).map { classify(simple: $0, worktree: worktree) }
         guard !verdicts.isEmpty else { return .unsafe(unknown) }
         // The most serious reason wins, so "rm" is reported over an unknown command next to it.
         let reasons = verdicts.compactMap(\.reason)
@@ -71,9 +62,17 @@ public enum SafeCommandClassifier {
         return reasons.first.map { .unsafe($0) } ?? .safe
     }
 
+    /// The commands of a line, without the `&&`, `||`, `;` and `|` between them.
+    static func simpleCommands(_ tokens: [Token]) -> [[Token]] {
+        tokens.split { token in
+            if case .op(let op) = token { return ["&&", "||", ";", "|"].contains(op) }
+            return false
+        }.map(Array.init)
+    }
+
     // MARK: One simple command
 
-    private static func classify(simple tokens: [Token], worktree: String) -> CommandSafety {
+    static func classify(simple tokens: [Token], worktree: String) -> CommandSafety {
         var words: [String] = []
         var index = 0
         while index < tokens.count {

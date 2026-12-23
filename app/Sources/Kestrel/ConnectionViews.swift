@@ -22,7 +22,7 @@ struct ConnectionSettings: View {
                             .disabled(connections.isRefreshing)
                     }
                 } footer: {
-                    Caption("Elke agent kan deze koppelingen gebruiken, behalve in een repo die je niet vertrouwt. Claude Code bewaart de logins; Kestrel ziet ze niet. Een nieuwe koppeling voeg je toe op claude.ai. Servers uit een repo zelf (.mcp.json) staan hier niet bij.")
+                    Caption("Elke agent kan deze koppelingen gebruiken, behalve in een repo die je niet vertrouwt. Claude Code bewaart de logins; Kestrel ziet ze niet. Een nieuwe koppeling voeg je toe op claude.ai. Servers uit een repo zelf (.mcp.json) staan hier niet bij. De projectchat leest er alleen, en vraagt je eerst per project of dat mag.")
                 }
                 Section {
                     Button("Connectors beheren op claude.ai…") { NSWorkspace.shared.open(Self.claudeAI) }
@@ -140,7 +140,9 @@ struct LoginCard: View {
                 Text("Inloggen bij \(request.displayName)").fontWeight(.semibold)
                 Text(request.at.formatted(date: .omitted, time: .shortened)).foregroundStyle(.secondary)
             }
-            Text("De agent heeft deze koppeling nodig. Je logt in via je browser; daarna gaat hij vanzelf verder.")
+            Text(session.isProjectChat
+                ? "De projectchat heeft deze koppeling nodig. Je logt in via je browser; daarna gaat hij vanzelf verder."
+                : "De agent heeft deze koppeling nodig. Je logt in via je browser; daarna gaat hij vanzelf verder.")
                 .fixedSize(horizontal: false, vertical: true)
             if let connections = model.connections {
                 if case .failed(let message) = connections.logins[request.connection] {
@@ -155,7 +157,7 @@ struct LoginCard: View {
                         Button("Zonder verdergaan") {
                             if let id = session.id { model.sessions?.declineLogin(id) }
                         }
-                        .help("De agent hoort dat je nu niet inlogt en gaat verder zonder deze koppeling")
+                        .help("Claude hoort dat je nu niet inlogt en gaat verder zonder deze koppeling")
                     }
                 }
             }

@@ -13,6 +13,8 @@ public struct WorkspaceSnapshot: Sendable {
     public var sessions: [Session] = []
     /// Open permission requests, questions and plans.
     public var requests: [PendingRequest] = []
+    /// The project chats: no agents, so not in the tree. What they wait for is in *Voor jou*, at their project.
+    public var chats: [Session] = []
     /// Messages for agents that wait in a project chat for *Versturen* (Besluiten, *Projectchat stuurt berichten*).
     public var messages: [AgentMessage] = []
     /// What a session does now, by session id, e.g. `Bash(npm test)`.
@@ -207,13 +209,14 @@ public struct WaitingItem: Identifiable, Sendable, Hashable {
 
     public var kind: Kind
     public var reference: Reference
-    /// The agent it belongs to; "aan Valuta" for a message.
+    /// The agent it belongs to; for the project chat what it is about: "aan Valuta" for a message, "voor Gmail" when it
+    /// wants to read from that connection.
     public var title: String
     /// What it is about: the command, the question, the first line of a plan, the error.
     public var detail: String
     public var since: Date
     public var projectId: Int64
-    /// The node in the tree it belongs to; for a message `projectNodeId`, as the agent itself waits for nothing.
+    /// The node in the tree it belongs to; `projectNodeId` for what is in the project chat.
     public var nodeId: String
     public var sessionId: Int64?
     public var worktreeId: Int64?
@@ -225,6 +228,9 @@ public struct WaitingItem: Identifiable, Sendable, Hashable {
         case .message(let id): "message-\(id)"
         }
     }
+
+    /// Its card is in the project chat.
+    public var isInProjectChat: Bool { nodeId == Self.projectNodeId(projectId) }
 
     /// Stands for the project itself, whose chat has the card; no agent has this id.
     public static func projectNodeId(_ projectId: Int64) -> String { "project-\(projectId)" }
@@ -471,6 +477,24 @@ private struct Builder {
             }
         }
         let projectIds = Set(projects.map(\.id))
+        for chat in snapshot.chats where chat.status != .done {
+            guard let id = chat.id, let projectId = chat.projectId, projectIds.contains(projectId) else { continue }
+            func inChat(_ kind: WaitingItem.Kind, _ reference: WaitingItem.Reference, _ title: String, _ detail: String, _ since: Date) {
+                items.append(WaitingItem(kind: kind, reference: reference, title: title, detail: detail, since: since,
+                                         projectId: projectId, nodeId: WaitingItem.projectNodeId(projectId), sessionId: id, worktreeId: nil))
+            }
+            // One question per connection, however many calls wait for it.
+            var asked: Set<String> = []
+            for record in snapshot.requests where record.isOpen && record.sessionId == id {
+                guard let requestId = record.id, let connection = record.connection, asked.insert(connection).inserted else { continue }
+                let name = Connection.displayName(connection)
+                inChat(.approval, .request(requestId), localized("voor \(name)"), localized("De projectchat wil \(name) lezen"), record.createdAt)
+            }
+            if chat.waitsForLogin, let login = chat.loginRequest {
+                inChat(.login, .session(id), localized("bij \(login.displayName)"),
+                       localized("De projectchat wacht tot je inlogt bij \(login.displayName)"), login.at)
+            }
+        }
         for message in snapshot.messages where message.state == .open {
             // Only where *Versturen* can still reach someone: an agent in view.
             guard let owner = message.worktreeId.flatMap({ byWorktree[$0] }), projectIds.contains(owner.projectId) else { continue }

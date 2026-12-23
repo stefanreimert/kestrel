@@ -21,8 +21,8 @@ import Testing
         let projectId: Int64
     }
 
-    func setup(maxParallel: Int = 3) async throws -> Setup {
-        let h = try await SessionHarness(fixture: recording, maxParallel: maxParallel)
+    func setup(maxParallel: Int = 3, fixture: URL? = nil) async throws -> Setup {
+        let h = try await SessionHarness(fixture: fixture ?? recording, maxParallel: maxParallel)
         var worktrees = WorktreeService(database: h.database, git: TestTools.gitService)
         worktrees.ports = PortAllocator(isFree: { _ in true })
         let host = AgentHost(database: h.database, git: TestTools.gitService, worktrees: worktrees, sessions: h.manager)
@@ -82,7 +82,8 @@ import Testing
         let start = try #require(log.lastIndex { $0.hasPrefix("ARGS ") })
         let args = log[start...].prefix { !$0.hasPrefix("IN ") }.joined(separator: "\n")
         #expect(args.contains("--permission-mode default"))
-        #expect(args.contains("--tools Read,Grep,Glob,Bash,WebSearch,WebFetch,Agent"))
+        #expect(args.contains("--tools Read,Grep,Glob,Bash,WebSearch,WebFetch,Agent,ToolSearch"))
+        #expect(args.contains(#"--settings {"permissions":{"ask":["mcp__*","Bash(gh *)"]}}"#))
         #expect(args.contains("--allowedTools mcp__kestrel"))
         #expect(!args.contains("npm install"))
         #expect(args.contains("--add-dir \(s.other.path)"))
@@ -482,11 +483,6 @@ import Testing
         await s.h.manager.shutdown()
     }
 
-    @Test func theWebIsAllowedAndEverythingElseRefused() {
-        let chat = ProjectChat.self
-        #expect(chat.tools == ["Read", "Grep", "Glob", "Bash", "WebSearch", "WebFetch", "Agent"])
-        #expect(chat.allowedWhenAsked == ["WebFetch", "WebSearch"])
-    }
 }
 
 @Suite struct ProjectChatMigrationTests {
@@ -524,6 +520,39 @@ import Testing
         #expect(try db.agentMessage(toolUseId: "t1")?.agentName == "a")
         _ = try db.writer.write { db in try Session.deleteOne(db, key: 1) }
         #expect(try db.agentMessages().isEmpty)
+    }
+
+    /// `v23` adds what a project's chat may read; it goes along with the project, and older requests have none.
+    @Test func aDatabaseGetsTheConnectionsOfAProject() throws {
+        let dir = try TempDir()
+        let paths = AppPaths(supportDirectory: dir.url)
+        let queue = try DatabaseQueue(path: paths.databaseFile.path)
+        try AppDatabase.migrator.migrate(queue, upTo: "v22")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO repo (id, name, path, defaultBranch, worktreeRoot, portRangeStart, portRangeEnd, createdAt)
+                VALUES (1, 'r', '/tmp/r', 'main', '/tmp/w', 3001, 3010, '2026-12-01 08:00:00');
+                INSERT INTO worktree (id, repoId, path, branch, baseBranch, createdAt, status, setupState, setupLog)
+                VALUES (1, 1, '/tmp/r', 'main', 'origin/main', '2026-12-01 08:00:00', 'checkout', 'skipped', '');
+                INSERT INTO session (id, worktreeId, claudeSessionId, title, model, permissionMode, status, startedAt,
+                                     lastActivityAt, cliStarted, resumeTurn)
+                VALUES (1, 1, 'abc', 'Vraag', 'opus', 'default', 'idle', '2026-12-01 08:00:00', '2026-12-01 08:00:00', 1, 0);
+                INSERT INTO pendingRequest (id, sessionId, requestId, kind, tool, input, suggestions, createdAt, state)
+                VALUES (1, 1, 'r1', 'tool', 'Bash', '{}', '[]', '2026-12-01 08:00:00', 'open');
+                """)
+        }
+        try queue.close()
+
+        let db = try AppDatabase.open(paths: paths)
+        #expect(try db.openRequests().map(\.connection) == [nil])
+        let project = try #require(try db.createProject(name: "Kasboek", color: .blue, repoIds: [1]).id)
+        let allowed = ProjectConnection(projectId: project, connection: "jira", allowedAt: Date(timeIntervalSince1970: 1_800_000_000))
+        try db.save(allowed)
+        try db.save(allowed)
+        #expect(try db.projectConnections() == [allowed])
+        #expect(try db.mayRead("jira", projectId: project) && !db.mayRead("Jira 2", projectId: project))
+        _ = try db.writer.write { db in try Project.deleteOne(db, key: project) }
+        #expect(try db.projectConnections().isEmpty)
     }
 
     /// `v19` adds the advised model; a proposal from before it has none, so its card shows the standard model.

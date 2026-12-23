@@ -15,6 +15,8 @@ struct ProjectChatView: View {
     @State private var withdrawn: UserMessage?
     /// The repo's branch and how far it is behind its default branch on origin.
     @State private var checkout: (branch: String?, behind: Int, compareRef: String)?
+    /// Whether the repo's folder is as you trusted it: without that the chat has no connections.
+    @State private var trust: TrustState?
 
     private var projectId: Int64 { project.id ?? -1 }
     private var repos: [Repo] { model.repos(projectId: projectId) }
@@ -30,6 +32,13 @@ struct ProjectChatView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 10)
             Divider()
+            if let repo, let trust, trust != .trusted {
+                UntrustedChatBar(repo: repo, state: trust)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 10)
+                    // Its text wraps: at the smallest width it would be taller than the window, and push that apart.
+                    .frame(minHeight: 0)
+            }
             if let session, let runtime {
                 ConversationView(runtime: runtime, session: session, worktreePath: repo?.path ?? "",
                                  toolRow: cardRow, onWithdrawn: { withdrawn = $0 })
@@ -40,7 +49,7 @@ struct ProjectChatView: View {
                 ChatComposer(project: project, session: session, runtime: runtime,
                              model: session?.model ?? newModel ?? model.settings.preferences.featureModel,
                              effort: session == nil ? newEffort : session?.effort,
-                             holdsShortcut: latestOpenCard == nil, withdrawn: $withdrawn,
+                             holdsShortcut: latestOpenCard == nil && runtime?.pending.isEmpty != false, withdrawn: $withdrawn,
                              setModel: { choice in
                                  if let id = session?.id { model.sessions?.setModel(choice, for: id) } else { newModel = choice }
                              },
@@ -55,6 +64,8 @@ struct ProjectChatView: View {
             model.reloadProposals()
         }
         .task(id: repo?.id) { await readCheckout() }
+        .onChange(of: repo, initial: true) { readTrust() }
+        .onChange(of: runtime?.turnActive) { readTrust() }
     }
 
     // MARK: Header
@@ -75,7 +86,7 @@ struct ProjectChatView: View {
                 .padding(.vertical, 2)
                 .background(Color.signalGreen.opacity(0.14), in: RoundedRectangle(cornerRadius: 5))
                 .fixedSize()
-                .help("Claude leest de code en kijkt in git, maar verandert niets. Bouwen doet een agent. Een agent start of krijgt een bericht pas als jij klikt.")
+                .help("Claude leest de code, git, GitHub en je koppelingen, maar verandert niets. Bouwen doet een agent. Een agent start of krijgt een bericht pas als jij klikt.")
             Spacer(minLength: 8)
             if let cost {
                 Text("\(Money.format(cost)) geschat")
@@ -153,7 +164,7 @@ struct ProjectChatView: View {
                 if let repo {
                     Text(folderLine(repo)).font(.callout)
                 }
-                step(1, "Een vraag kost geen worktree en geen branch. Claude leest de code, zoekt en kijkt in git, maar schrijft niets. Hij ziet ook hoe je agents ervoor staan.")
+                step(1, "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub, maar schrijft niets. Hij ziet ook hoe je agents ervoor staan. Een koppeling zoals Jira of Gmail leest hij pas als jij dat voor dit project goedvindt.")
                 step(2, "Wil je iets bouwen, dan zet Claude een voorstel voor een agent in de chat: een naam en een opdracht, die je nog kunt aanpassen.")
                 step(3, "Klik op Starten: Kestrel maakt de worktree, branch en poort en start de agent met die opdracht. Je ziet hem links onder het project.")
                 step(4, "Wil je een agent iets laten weten, vraag het hier. Claude zet het bericht klaar op een kaart en de agent krijgt het als jij op Versturen klikt.")
@@ -194,6 +205,10 @@ struct ProjectChatView: View {
         checkout = (branch, behind, compareRef)
     }
 
+    private func readTrust() {
+        trust = repo.map { TrustScanner().trustState(of: $0, at: $0.url) }
+    }
+
     private func send(_ text: String) {
         let choice = newModel ?? model.settings.preferences.featureModel
         Task { await model.sendToProjectChat(UserMessage(text: text), projectId: projectId, model: choice, effort: newEffort) }
@@ -217,7 +232,8 @@ struct ProjectChatView: View {
 
     /// The newest open card of this chat: its *Starten* or *Versturen* answers ⌘↩.
     private var latestOpenCard: String? {
-        guard let id = session?.id else { return nil }
+        // What the chat waits for itself goes first.
+        guard let id = session?.id, runtime?.pending.isEmpty != false else { return nil }
         let proposals = model.proposals.values.filter { $0.sessionId == id && $0.state == .open }
             .map { (id: $0.toolUseId, at: $0.createdAt) }
         let messages = model.agentMessages.values.filter { $0.sessionId == id && $0.state == .open }
@@ -235,7 +251,7 @@ private struct ChatComposer: View {
     var runtime: SessionRuntime?
     var model: ModelChoice
     var effort: EffortLevel?
-    /// ⌘↩ sends, unless a card waits for *Starten* or *Versturen*.
+    /// ⌘↩ sends, unless a card waits for you.
     var holdsShortcut: Bool
     /// A waiting message you took back (*Intrekken*): it comes back in the field.
     @Binding var withdrawn: UserMessage?

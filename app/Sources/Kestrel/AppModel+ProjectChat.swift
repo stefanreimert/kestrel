@@ -38,6 +38,26 @@ extension AppModel {
         if let all = try? database?.agentMessages() {
             agentMessages = Dictionary(all.map { ($0.toolUseId, $0) }) { _, new in new }
         }
+        if let all = try? database?.projectConnections() { projectConnections = all }
+    }
+
+    /// *Toestaan voor dit project*, on the card of a connection.
+    func allowReading(_ record: PendingRequest) {
+        guard let id = record.id else { return }
+        do { try projectChat?.allowReading(id) } catch { errorMessage = error.localizedDescription }
+        notifier.updateBadge()
+    }
+
+    /// *Niet nu* there.
+    func refuseReading(_ record: PendingRequest) {
+        guard let id = record.id else { return }
+        projectChat?.refuseReading(id)
+        notifier.updateBadge()
+    }
+
+    /// *Intrekken* in the project overview.
+    func withdrawReading(_ allowed: ProjectConnection) {
+        do { try projectChat?.withdrawReading(allowed) } catch { errorMessage = error.localizedDescription }
     }
 
     /// *Versturen*: the message as the user left it on the card. The chat stays in view.

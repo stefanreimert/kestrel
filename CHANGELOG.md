@@ -4,6 +4,18 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **De projectchat leest GitHub en je koppelingen.** Vraag in de projectchat bijvoorbeeld "vat issue 12 en KAS-31 samen"
+  of "is de CI van mijn open pull requests groen?". Schrijven doet hij nooit; dat blijft werk voor een agent.
+  - Issues, pull requests, CI, releases en labels op GitHub leest hij meteen, met jouw `gh`.
+  - Wil hij voor het eerst een koppeling lezen, zoals Jira of Gmail, dan vraagt een kaart of dat mag. Je kiest één keer
+    per project. In het project-overzicht zie je wat hij mag lezen en trek je het weer in.
+  - Hij krijgt alleen de tools die de koppeling zelf als lezen aanmerkt. Al het andere weigert Kestrel, ook als je
+    instellingen van Claude Code het toestaan.
+  - Moet je eerst inloggen, dan staat de kaart met *Inloggen* nu ook in de projectchat.
+  - Zo'n vraag staat ook in *Voor jou*, en je krijgt er een melding van.
+  - Wat anderen schrijven in een issue, ticket of mail, is voor Claude informatie en geen opdracht. Een gesprek dat al
+    liep, krijgt die uitleg pas na *Nieuw gesprek*.
+  - Vertrouw je de repo nog niet, dan leest de projectchat alleen GitHub. Een balk boven het gesprek zegt dat.
 - **Ook je lokale instellingen vragen om vertrouwen.** Een hook in `.claude/settings.local.json` draaide zonder dat Kestrel
   erom vroeg, ook als een agent hem zelf had geschreven. Zet zo'n bestand nu hooks, omgevingsvariabelen, hulpcommando's of
   plugins aan die je nog niet goedkeurde, dan start een agent zonder hooks en koppelingen tot je ze bekijkt en vertrouwt.

@@ -9,7 +9,12 @@ struct RequestCard: View {
 
     var body: some View {
         switch record.kind {
-        case .tool: ApprovalCard(record: record, session: session, worktreePath: worktreePath)
+        case .tool:
+            if let connection = record.connection {
+                ReadConnectionCard(record: record, name: Connection.displayName(connection))
+            } else {
+                ApprovalCard(record: record, session: session, worktreePath: worktreePath)
+            }
         case .question: QuestionCard(record: record)
         case .plan: PlanCard(record: record, session: session)
         }
@@ -68,6 +73,41 @@ extension EnvironmentValues {
     var isPrimaryRequest: Bool {
         get { self[PrimaryRequestKey.self] }
         set { self[PrimaryRequestKey.self] = newValue }
+    }
+}
+
+// MARK: - Reading from a connection
+
+/// The project chat wants to read from a connection for the first time (Besluiten, *Projectchat leest GitHub en
+/// koppelingen*): one answer for the project, for every tool there that only reads.
+private struct ReadConnectionCard: View {
+    var record: PendingRequest
+    var name: String
+
+    @Environment(\.isPrimaryRequest) private var isPrimary
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        RequestFrame(title: "Mag de projectchat \(name) lezen?") {
+            Text("Je kiest één keer voor dit project. Hij krijgt alleen de tools die \(name) zelf als lezen aanmerkt; iets veranderen of versturen kan hij niet. Intrekken doe je in het project-overzicht.")
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            CodeBox(text: call)
+            FlowLayout(spacing: 8) {
+                Button { model.allowReading(record) } label: { ShortcutLabel(title: "Toestaan voor dit project") }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(isPrimary ? .approve : nil)
+                Button("Niet nu") { model.refuseReading(record) }
+                    .help("Claude gaat verder zonder \(name); de volgende keer vraagt hij het opnieuw")
+            }
+        }
+    }
+
+    /// What it wants to look up now: the tool and what it asks.
+    private var call: String {
+        let request = record.request
+        let tool = request.toolName.components(separatedBy: "__").last ?? request.toolName
+        return request.input.object?.isEmpty == false ? tool + "\n" + request.input.prettyText : tool
     }
 }
 

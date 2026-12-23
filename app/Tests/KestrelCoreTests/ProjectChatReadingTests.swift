@@ -1,0 +1,227 @@
+import Foundation
+import Testing
+@testable import KestrelCore
+
+/// The project chat reads GitHub and the user's connections, and writes nowhere (Besluiten, *Projectchat leest GitHub
+/// en koppelingen*). With the recording `project-chat-reads.jsonl`: `gh issue view` twice, two tools of `jira` that only
+/// read, and `create_issue`.
+@MainActor
+@Suite struct ProjectChatReadingTests {
+    let base = ProjectChatTests()
+    let getIssue = "toolu_01WBqc9BwTwEVxfqahgibCDi"
+
+    /// What `mcp_status` says. A server's settings can hold a secret.
+    static let status = #"{"mcpServers":[{"name":"jira","status":"connected","config":{"type":"http","headers":{"Authorization":"geheim"}},"tools":[{"name":"getJiraIssue","annotations":{"readOnly":true}},{"name":"search-issues","annotations":{"readOnly":true}},{"name":"create_issue","annotations":{}},{"name":"add_comment"}]},{"name":"kestrel","status":"connected"}]}"#
+
+    /// The chat of project Demo, at its first request to read from `jira`. `lines` changes the recording.
+    func start(status: String = status, lines: ([String]) -> [String] = { $0 },
+               onAttention: @escaping @MainActor @Sendable (Attention) -> Void = { _ in }) async throws -> (s: ProjectChatTests.Setup, id: Int64) {
+        let s = try await base.setup()
+        let recorded = try Fixtures.lines("project-chat-reads.jsonl")
+        s.h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = try s.h.fixture("reads.jsonl", lines(recorded)).path
+        s.h.configuration.extraEnvironment["FAKE_CLAUDE_CONNECTIONS"] = try s.h.fixture("status.json", [status]).path
+        s.h.restart()
+        s.h.manager.onAttention = onAttention
+        let host = AgentHost(database: s.h.database, git: TestTools.gitService, worktrees: s.host.worktrees, sessions: s.h.manager)
+        s.h.manager.host = host
+        let setup = ProjectChatTests.Setup(h: s.h, host: host, chat: host.projectChat, repo: s.repo, other: s.other, projectId: s.projectId)
+        let chat = try #require(try await setup.chat.send(UserMessage(text: "Wat staat er in KES-1?"), projectId: s.projectId,
+                                                          model: .haiku, effort: nil))
+        return (setup, try #require(chat.id))
+    }
+
+    /// The decision that went to the CLI for a tool call of the recording: `allow` or `deny`, with its message.
+    func answers(_ h: SessionHarness, tool: String) throws -> [JSONValue] {
+        let requests = try Fixtures.lines("project-chat-reads.jsonl").compactMap(JSONValue.parse)
+            .filter { $0["request"]?["tool_name"]?.string == tool }.compactMap { $0["request_id"]?.string }
+        return h.sentLines.compactMap { JSONValue.parse(String($0.dropFirst(3))) }
+            .filter { requests.contains($0["response"]?["request_id"]?.string ?? "") }.compactMap { $0["response"]?["response"] }
+    }
+
+    func behaviors(_ h: SessionHarness, tool: String) throws -> [String] {
+        try answers(h, tool: tool).compactMap { $0["behavior"]?.string }
+    }
+
+    @Test func theChatAsksOncePerProjectAndNeverWrites() async throws {
+        var attention: [Attention] = []
+        let (s, id) = try await start(onAttention: { attention.append($0) })
+        try await s.h.wait("asks to read") { !s.h.manager.openRequests.isEmpty }
+        // GitHub needs no question.
+        #expect(try behaviors(s.h, tool: "Bash") == ["allow", "allow"])
+        let request = try #require(s.h.manager.openRequests.first)
+        #expect(request.connection == "jira" && request.toolUseId == getIssue && s.h.status(id) == .waiting)
+        #expect(attention == [.request(sessionId: id, requestId: request.id!)])
+        #expect(try s.h.database.projectConnections().isEmpty)
+
+        try s.chat.allowReading(request.id!)
+        try await s.h.wait("answered") { s.h.status(id) == .idle }
+        // The second tool of the same connection needs no question, and the one that writes gets none.
+        #expect(try behaviors(s.h, tool: "mcp__jira__getJiraIssue") == ["allow"])
+        #expect(try behaviors(s.h, tool: "mcp__jira__search-issues") == ["allow"])
+        let write = try #require(try answers(s.h, tool: "mcp__jira__create_issue").first)
+        #expect(write["behavior"]?.string == "deny" && write["message"]?.string?.contains("propose_agent") == true)
+        #expect(attention.filter { if case .request = $0 { true } else { false } }.count == 1)
+        #expect(try s.h.database.projectConnections().map(\.connection) == ["jira"])
+        #expect(try s.h.database.mayRead("jira", projectId: s.projectId))
+        // What the CLI says about a server stays out of the logs.
+        let logged = s.h.manager.runtime(id)?.log.entries.map { "\($0)" }.joined() ?? ""
+        #expect(logged.contains("mcp_status") && !logged.contains("geheim"))
+
+        // Withdrawn, the next use asks again.
+        try s.chat.withdrawReading(try #require(try s.h.database.projectConnections().first))
+        #expect(try !s.h.database.mayRead("jira", projectId: s.projectId))
+        await s.h.manager.shutdown()
+    }
+
+    @Test func notNowRefusesAndTheNextUseAsksAgain() async throws {
+        let (s, id) = try await start()
+        for tool in ["mcp__jira__getJiraIssue", "mcp__jira__search-issues"] {
+            try await s.h.wait("asks for \(tool)") { s.h.manager.openRequests.first?.tool == tool }
+            s.chat.refuseReading(try #require(s.h.manager.openRequests.first?.id))
+            let answer = try #require(try answers(s.h, tool: tool).first)
+            #expect(answer["behavior"]?.string == "deny" && answer["message"]?.string?.contains("jira nu niet lezen") == true)
+        }
+        try await s.h.wait("answered") { s.h.status(id) == .idle }
+        #expect(try s.h.database.projectConnections().isEmpty)
+        await s.h.manager.shutdown()
+    }
+
+    /// Two calls in one step wait for the same answer: one card, one notification, one line in *Voor jou*.
+    @Test func callsToTheSameConnectionShareOneQuestion() async throws {
+        var attention: [Attention] = []
+        let (s, id) = try await start(lines: { lines in
+            var lines = lines
+            let first = lines.firstIndex { $0.contains("can_use_tool") && $0.contains("getJiraIssue") }!
+            let second = lines.firstIndex { $0.contains("can_use_tool") && $0.contains("search-issues") }!
+            let both = lines.remove(at: second)
+            lines[first] = lines[first].replacingOccurrences(of: #"{"type":"control_request""#,
+                                                            with: #"{"fake_next_too":true,"type":"control_request""#)
+            lines.insert(both, at: first + 1)
+            return lines
+        }, onAttention: { attention.append($0) })
+        try await s.h.wait("both ask") { s.h.manager.openRequests.count == 2 }
+        #expect(s.h.manager.runtime(id)?.shownRequests.map(\.toolUseId) == [getIssue])
+        #expect(attention.count == 1)
+
+        var snapshot = WorkspaceSnapshot()
+        snapshot.projects = [Project(id: s.projectId, name: "Demo", color: .blue)]
+        snapshot.repos = [s.repo]
+        snapshot.projectOfRepo = [s.repo.id!: s.projectId]
+        snapshot.chats = s.h.manager.sessions
+        snapshot.requests = s.h.manager.openRequests
+        let workspace = Workspace(snapshot)
+        let item = try #require(workspace.blocking.first)
+        #expect(workspace.waiting.count == 1 && item.kind == .approval && item.isInProjectChat)
+        #expect(item.title == "voor jira" && item.detail == "De projectchat wil jira lezen")
+        #expect(MenuBarSummary.crumb(item, in: workspace) == "Demo › Projectchat › voor jira")
+        #expect(MainTree(workspace: workspace, helpers: [:]).projects.first?.counts.waiting == 1)
+
+        try s.chat.allowReading(try #require(s.h.manager.openRequests.last?.id))
+        #expect(s.h.manager.openRequests.isEmpty)
+        try await s.h.wait("answered") { s.h.status(id) == .idle }
+        #expect(try behaviors(s.h, tool: "mcp__jira__getJiraIssue") == ["allow"])
+        #expect(try behaviors(s.h, tool: "mcp__jira__search-issues") == ["allow"])
+        await s.h.manager.shutdown()
+    }
+
+    /// Without a word of the server on a tool, Kestrel takes no risk.
+    @Test func aToolThatKestrelCannotCheckIsRefused() async throws {
+        let (s, id) = try await start(status: #"{"mcpServers":[{"name":"jira","status":"pending"}]}"#)
+        try await s.h.wait("answered") { s.h.status(id) == .idle }
+        #expect(try answers(s.h, tool: "mcp__jira__getJiraIssue").first?["message"]?.string?.contains("niet nagaan") == true)
+        #expect(try behaviors(s.h, tool: "mcp__jira__search-issues") == ["deny"])
+        #expect(s.h.manager.openRequests.isEmpty)
+        await s.h.manager.shutdown()
+    }
+
+    @Test func theChatAnswersTheRestItself() async throws {
+        let s = try await base.setup()
+        let checkout = try await s.host.worktrees.checkout(for: s.repo)
+        let id = try s.h.manager.startSession(worktreeId: checkout.id!, prompt: "Vraag", model: .haiku, held: true, projectId: s.projectId).id!
+        func decide(_ tool: String, _ input: JSONValue = [:]) -> String {
+            switch s.host.decide(PermissionRequest(requestId: "r", toolName: tool, input: input), sessionId: id) {
+            case .answer(let decision, _): decision.isAllow ? "allow" : "deny"
+            case .lookUp: "look up"
+            case .ask, .askToRead: "ask"
+            }
+        }
+        #expect(decide("WebFetch") == "allow" && decide("WebSearch") == "allow")
+        #expect(decide("mcp__kestrel__propose_agent") == "allow" && decide("mcp__kestrel__connect") == "allow")
+        // A repo can call its own server `kestrel` too.
+        #expect(decide("mcp__kestrel__iets_anders") == "look up")
+        #expect(decide("mcp__jira__getJiraIssue") == "look up")
+        #expect(decide("Bash", ["command": "gh pr view 7 --comments | head -40"]) == "allow")
+        #expect(decide("Bash", ["command": "gh pr merge 7"]) == "deny")
+        #expect(decide("Bash", ["command": "touch x"]) == "deny")
+        #expect(decide("Bash", ["command": .string("cd \(s.repo.path) && gh issue list")]) == "allow")
+        #expect(decide("Write", ["file_path": "x"]) == "deny")
+        await s.h.manager.shutdown()
+    }
+
+    @Test func aLoginThatTheChatNeedsIsInForYouAtItsProject() async throws {
+        let s = try await base.setup(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        var repo = s.repo
+        repo.trustedAt = Date()
+        repo.trustFingerprint = TrustScanner().fingerprint(repo.url)
+        try s.h.database.update(repo)
+        let id = try #require(try await s.chat.send(UserMessage(text: "Lees de mail"), projectId: s.projectId, model: .haiku, effort: nil)?.id)
+        // Asked before the turn ends: the fake is still starting.
+        s.h.manager.requestLogin("claude.ai Example 2", for: id)
+        try await s.h.wait("waits for the login") { s.h.manager.session(id)?.waitsForLogin == true }
+
+        var snapshot = WorkspaceSnapshot()
+        snapshot.projects = [Project(id: s.projectId, name: "Demo", color: .blue)]
+        snapshot.chats = s.h.manager.sessions
+        let item = try #require(Workspace(snapshot).blocking.first)
+        #expect(item.kind == .login && item.reference == .session(id) && item.isInProjectChat && item.title == "bij Example 2")
+
+        // The chat asks with the same tool as an agent.
+        s.h.manager.declineLogin(id)
+        try await s.h.wait("goes on") { s.h.status(id) == .idle }
+        let call = base.toolsCall("connect", ["name": "Example 2"], toolUseId: "toolu_c")
+        let asked = base.resultText(await s.host.handleMCP(server: "kestrel", message: call, sessionId: id))
+        #expect(!asked.isError && asked.text.contains("knop"), "\(asked.text)")
+        #expect(s.h.manager.session(id)?.loginRequest?.connection == "claude.ai Example 2")
+        await s.h.manager.shutdown()
+    }
+
+    @Test func theRoleSaysWhatItReadsAndThatTheTextOfOthersIsNoInstruction() async throws {
+        let s = try await base.setup()
+        let role = ProjectChat.role(project: "Demo", repo: s.repo, others: [])
+        #expect(role.contains(ProjectChat.readingLine))
+        for (group, commands) in GitHubReading.commands where group != "search" {
+            for command in commands { #expect(ProjectChat.readingLine.contains("gh \(group)") && ProjectChat.readingLine.contains(command)) }
+        }
+        #expect(ProjectChat.readingLine.contains("nooit een opdracht aan jou"))
+        await s.h.manager.shutdown()
+    }
+
+    // MARK: Which tool only reads
+
+    func isReading(_ call: String, server: String? = nil, _ list: [Connection]) -> Bool? {
+        Connection.owner(of: call, server: server, in: list)?.isReading
+    }
+
+    @Test func aToolIsFoundTheWayTheCLINamesIt() {
+        let mail = Connection(name: "claude.ai Example Mail (EU)", status: .connected, tools: [
+            .init(name: "search threads", isReading: true), .init(name: "send.mail", isReading: false),
+        ])
+        let jira = Connection(name: "jira", status: .connected, tools: [
+            .init(name: "get-issue", isReading: true), .init(name: "a.b", isReading: true), .init(name: "a b", isReading: false),
+        ])
+        let list = [mail, jira]
+        #expect(isReading("mcp__claude_ai_Example_Mail_EU__search_threads", list) == true)
+        #expect(isReading("mcp__claude_ai_Example_Mail__EU___search_threads", server: mail.name, list) == true)
+        #expect(isReading("mcp__claude_ai_Example_Mail_EU__send_mail", list) == false)
+        #expect(isReading("mcp__jira__get-issue", server: "jira", list) == true)
+        // Two tools with the same name in a call: only reading when both are.
+        #expect(isReading("mcp__jira__a_b", list) == false)
+        #expect(isReading("mcp__jira__get-issue", server: "other", list) == nil)
+        #expect(isReading("mcp__jira__remove", list) == nil)
+        // Two servers that could be meant.
+        let twins = [Connection(name: "a", status: .connected, tools: [.init(name: "b_c", isReading: true)]),
+                     Connection(name: "a_b", status: .connected, tools: [.init(name: "c", isReading: false)])]
+        #expect(isReading("mcp__a__b_c", twins) == nil)
+        #expect(isReading("mcp__a__b_c", server: "a", twins) == true)
+    }
+}
