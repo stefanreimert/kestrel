@@ -76,6 +76,13 @@ public final class SessionRuntime {
     @ObservationIgnored var hosted = false
     /// What the CLI said it can do in its latest `system/init`.
     @ObservationIgnored var capabilities: Set<String> = []
+    /// Its repo was trusted when the process started; without that the CLI has no connections.
+    @ObservationIgnored var trusted = false
+    /// The user trusted its repo or withdrew that since: the process stops after the turn, and the next message starts
+    /// one that knows.
+    @ObservationIgnored var trustChanged = false
+    /// The connections the CLI named at its last `init`, as they were then.
+    @ObservationIgnored var servers: [MCPServerStatus] = []
     /// The skills and slash commands the CLI named at its last `init`; empty before the process started.
     public internal(set) var skills: [String] = []
     public internal(set) var slashCommands: [String] = []
@@ -145,6 +152,10 @@ public enum Attention: Sendable, Equatable {
     case limitReached(until: Date?)
     /// Toezicht or the user paused the session; it waits for the user (Besluiten, *Pauzeren*).
     case paused(sessionId: Int64)
+    /// The agent's turn is over and it waits until the user logs in to a connection.
+    case login(sessionId: Int64)
+    /// The user logged in or let it go on without; its notification can go.
+    case loginClosed(sessionId: Int64)
 }
 
 /// Starts, feeds and stops the `claude` processes, keeps the queue and the statuses (spec, *Sessies*).
@@ -219,6 +230,8 @@ public final class SessionManager {
     @ObservationIgnored private var turnWaiters: [Int64: [UUID: CheckedContinuation<String?, Never>]] = [:]
     /// Messages at the CLI that Kestrel asked back, by their `uuid`.
     @ObservationIgnored private var withdrawals: [String: Withdrawal] = [:]
+    /// `mcp_reconnect` requests that wait for their answer.
+    @ObservationIgnored private var reconnects: [String: (_ isConnected: Bool) -> Void] = [:]
 
     private enum Withdrawal {
         /// *Intrekken*: the message goes back to the input field.
@@ -261,8 +274,10 @@ public final class SessionManager {
         }
     }
 
-    /// A paused session waits for the user, but takes no slot; nor does a project chat.
-    public var activeCount: Int { sessions.filter { $0.status.isActive && $0.pause == nil && !$0.isProjectChat }.count }
+    /// A paused session, or one that waits for a login, waits for the user but takes no slot; nor does a project chat.
+    public var activeCount: Int {
+        sessions.filter { $0.status.isActive && $0.pause == nil && !$0.waitsForLogin && !$0.isProjectChat }.count
+    }
 
     /// Some agent is at work: keep the Mac awake.
     public var isBusy: Bool { sessions.contains { $0.status.isActive } }
@@ -363,8 +378,10 @@ public final class SessionManager {
         } catch { report(error) }
         reload()
         // A paused session stays paused until the user chooses (Besluiten, *Pauzeren*). The others had a slot: they
-        // go first, also when Kestrel did not quit cleanly or Claude Code had not confirmed the session yet.
-        for session in sessions where session.status.isActive && session.pause == nil {
+        // go first, also when Kestrel did not quit cleanly or Claude Code had not confirmed the session yet. One that
+        // waits for a login had ended its turn: it goes on waiting.
+        for session in sessions where session.status.isActive && session.pause == nil
+            && (!session.waitsForLogin || session.resumeTurn) {
             update(session.id!) { s in
                 s.status = .queued
                 s.queuedAt = s.queuedAt ?? Date()
@@ -476,6 +493,9 @@ public final class SessionManager {
     public func send(_ message: UserMessage, to id: Int64, delivery: Delivery = .afterTurn) {
         let message = message.trimmed
         guard !message.isEmpty, let session = session(id), session.status != .done else { return }
+        // You or its main agent says how it goes on, so it waits for the login no more. A message of Kestrel's own does
+        // not change that.
+        if delivery == .duringTurn { clearLoginRequest(id) }
         let runtime = runtimeFor(id)
         if session.pause != nil {
             // It waits until the user lets the session go on.
@@ -732,6 +752,113 @@ public final class SessionManager {
         return unsent
     }
 
+    // MARK: Connections (Besluiten, *Koppelingen en inloggen*)
+
+    /// An agent needs a login to a connection (tool `connect`). Its turn goes on; when that ends it waits for the user.
+    func requestLogin(_ connection: String, for id: Int64) {
+        guard let session = session(id), session.status != .done else { return }
+        update(id) { $0.loginRequest = LoginRequest(connection: connection) }
+        runtimes[id]?.log.add(.system, localized("vraagt om inloggen bij \(Connection.displayName(connection))"))
+    }
+
+    /// The user logged in to `connection`: every session that runs connects to it again, and those that waited for it
+    /// go on. A session without a process connects by itself when it starts.
+    func connectionReady(_ connection: String) async {
+        await withTaskGroup(of: Void.self) { group in
+            for runtime in runtimes.values where runtime.process != nil && runtime.trusted
+                && runtime.servers.contains(where: { $0.name == connection && $0.status != "connected" }) {
+                group.addTask { await self.reconnect(runtime, to: connection) }
+            }
+        }
+        let name = Connection.displayName(connection)
+        for session in sessions where session.loginRequest?.connection == connection {
+            guard let id = session.id else { continue }
+            clearLoginRequest(id)
+            send(UserMessage(text: MessageSender.fromKestrel(localized("""
+                De gebruiker is ingelogd bij \(name). De koppeling is nu verbonden: je hebt zijn tools. Ga verder waar je \
+                gebleven was.
+                """))), to: id)
+        }
+    }
+
+    /// *Zonder verdergaan*: the agent goes on without the connection.
+    public func declineLogin(_ id: Int64) {
+        guard let request = session(id)?.loginRequest else { return }
+        clearLoginRequest(id)
+        send(UserMessage(text: MessageSender.fromKestrel(localized("""
+            De gebruiker logt nu niet in bij \(request.displayName). Ga verder zonder die koppeling en vraag er niet \
+            opnieuw om. Kan het werk niet zonder, zeg dan wat er niet lukt.
+            """))), to: id)
+    }
+
+    private func clearLoginRequest(_ id: Int64) {
+        guard session(id)?.loginRequest != nil else { return }
+        update(id) { s in
+            if s.waitsForLogin, runtimes[id]?.isWorking != true { s.status = .idle }
+            s.loginRequest = nil
+        }
+        onAttention?(.loginClosed(sessionId: id))
+        Task { await refreshReview(id) }
+    }
+
+    /// The connections of a session as the CLI named them at its last turn, and whether its repo is trusted; nil while
+    /// it has no process.
+    func connectionServers(of id: Int64) -> (trusted: Bool, servers: [MCPServerStatus])? {
+        guard let runtime = runtimes[id], runtime.process != nil else { return nil }
+        return (runtime.trusted, runtime.servers.filter { $0.name != AgentHost.serverName })
+    }
+
+    /// The worktree of a session, when its repo is trusted: only then may something start in it that loads the repo's
+    /// servers and hooks.
+    func trustedFolder(of id: Int64) -> URL? {
+        guard let session = session(id), let worktree = try? database.worktree(id: session.worktreeId),
+              let repo = try? database.repo(id: worktree.repoId),
+              scanner.trustState(of: repo, at: worktree.url) == .trusted else { return nil }
+        return worktree.url
+    }
+
+    /// The user trusted a repo or withdrew that: whether a process has the connections and hooks is settled when it
+    /// starts, so those that differ now start anew at their next message.
+    public func trustChanged(repoId: Int64) {
+        guard let repo = try? database.repo(id: repoId) else { return }
+        for runtime in runtimes.values where runtime.process != nil {
+            guard let session = session(runtime.sessionId), let worktree = try? database.worktree(id: session.worktreeId),
+                  worktree.repoId == repoId,
+                  runtime.trusted != (scanner.trustState(of: repo, at: worktree.url) == .trusted) else { continue }
+            runtime.trustChanged = true
+            if !runtime.isWorking { scheduleIdleStop(runtime) }
+        }
+    }
+
+    /// Waits for the CLI's answer, so the next message finds the tools.
+    private func reconnect(_ runtime: SessionRuntime, to connection: String) async {
+        guard let process = runtime.process else { return }
+        let id = Self.reconnectPrefix + UUID().uuidString.prefix(8)
+        await withCheckedContinuation { continuation in
+            reconnects[id] = { isConnected in
+                // The CLI names its connections again only at the next turn; `connect` may ask before that.
+                if isConnected, let index = runtime.servers.firstIndex(where: { $0.name == connection }) {
+                    runtime.servers[index].status = "connected"
+                }
+                continuation.resume()
+            }
+            do {
+                try process.write(StdinMessage.reconnect(id, server: connection))
+            } catch {
+                reconnected(id, isConnected: false)
+                return
+            }
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(20))
+                self?.reconnected(id, isConnected: false)
+            }
+        }
+    }
+
+    private func reconnected(_ requestId: String, isConnected: Bool) {
+        reconnects.removeValue(forKey: requestId)?(isConnected)
+    }
+
     // MARK: Pause (Besluiten, *Pauzeren*)
 
     /// Pauses a session: the turn is interrupted and no new turn starts, also after a restart, until the user lets it
@@ -836,6 +963,7 @@ public final class SessionManager {
     /// *Starten* or your next message.
     public func stop(_ id: Int64, by stoppedBy: Session.CutShort = .user) {
         guard let session = session(id) else { return }
+        clearLoginRequest(id)
         if let runtime = runtimes[id], runtime.process != nil {
             runtime.stopReason = .user
             runtime.stoppedBy = stoppedBy
@@ -860,6 +988,7 @@ public final class SessionManager {
 
     /// Marks the session as done (*Klaar*); stops its process first, and then what the session left running.
     public func archive(_ id: Int64) {
+        clearLoginRequest(id)
         if let runtime = runtimes[id], runtime.process != nil {
             runtime.stopReason = .user
             _ = takeUnsent(runtime)
@@ -1081,7 +1210,9 @@ public final class SessionManager {
         if state == .expired { runtime.log.add(.permission, "\(record.tool) · " + localized("vervallen")) }
         // A paused session goes on waiting for the user, whatever becomes of its requests.
         if runtime.pending.isEmpty, let session = session(runtime.sessionId), session.status == .waiting, session.pause == nil {
-            update(runtime.sessionId) { $0.status = runtime.isWorking ? .running : .idle }
+            // Nor does one that waits for a login.
+            let waits = session.loginRequest?.turnEnded == true
+            update(runtime.sessionId) { $0.status = runtime.isWorking ? .running : waits ? .waiting : .idle }
         }
         if let id = record.id { onAttention?(.requestClosed(requestId: id)) }
     }
@@ -1235,6 +1366,9 @@ public final class SessionManager {
         runtime.ledger = costLedger(for: session)
         runtime.stderrTail = []
         runtime.hosted = hosted != nil
+        runtime.trusted = trusted
+        runtime.trustChanged = false
+        runtime.servers = []
         runtime.log.add(.system, [
             localized("proces gestart"), session.cliStarted ? localized("hervat") : localized("nieuw"), session.model.rawValue,
             session.permissionMode.rawValue, trusted ? localized("vertrouwd") : localized("beperkt (repo niet vertrouwd)"),
@@ -1351,6 +1485,9 @@ public final class SessionManager {
                 }
                 return
             }
+            if case .controlResponse(let requestId?, let success, _) = event, requestId.hasPrefix(Self.reconnectPrefix) {
+                reconnected(requestId, isConnected: success)
+            }
             runtime.log.add(event, json: json)
             handle(event, runtime: runtime, process: process)
         case .stderr(let line):
@@ -1369,6 +1506,7 @@ public final class SessionManager {
         case .systemInit(let info):
             runtime.reportedModel = info.model
             runtime.capabilities = Set(info.capabilities)
+            runtime.servers = info.mcpServers
             if runtime.skills != info.skills { runtime.skills = info.skills }
             if runtime.slashCommands != info.slashCommands { runtime.slashCommands = info.slashCommands }
             if session(id)?.cliStarted == false {
@@ -1584,11 +1722,16 @@ public final class SessionManager {
             let status = await reviewStatus(worktree)
             guard runtime.turnNumber == turn, !runtime.isWorking,
                   let current = self.session(id), current.status == .running else { return }
+            // It asked for a login during the turn: it goes on after that, so there is nothing to review yet.
+            let waits = current.loginRequest != nil
             update(id) { s in
-                s.status = status
+                s.status = waits ? .waiting : status
+                s.loginRequest?.turnEnded = true
                 if !runtime.isUpkeep { s.cutShort = runtime.cutShort }
             }
-            if status == .review, reviewIsYours(worktree) { onAttention?(.review(sessionId: id)) }
+            if waits {
+                if !runtime.isUpkeep { onAttention?(.login(sessionId: id)) }
+            } else if status == .review, reviewIsYours(worktree) { onAttention?(.review(sessionId: id)) }
             pump()
         }
     }
@@ -1611,13 +1754,15 @@ public final class SessionManager {
 
     private func scheduleIdleStop(_ runtime: SessionRuntime) {
         runtime.idleTask?.cancel()
-        let timeout = configuration.idleTimeout
+        let timeout = runtime.trustChanged ? .zero : configuration.idleTimeout
         runtime.idleTask = Task { [weak self, weak runtime] in
             try? await Task.sleep(for: timeout)
             guard !Task.isCancelled, let runtime, !runtime.isWorking, runtime.stopReason == nil,
                   runtime.process != nil else { return }
             runtime.stopReason = .idle
-            runtime.log.add(.system, localized("geen activiteit: proces gestopt; het volgende bericht hervat de sessie"))
+            runtime.log.add(.system, runtime.trustChanged
+                ? localized("vertrouwen van de repo veranderd: proces gestopt; het volgende bericht hervat de sessie")
+                : localized("geen activiteit: proces gestopt; het volgende bericht hervat de sessie"))
             self?.stopProcess(runtime)
         }
     }
@@ -1764,6 +1909,8 @@ public final class SessionManager {
     static let contextPrefix = "kestrel-context-"
     /// Request ids of `cancel_async_message`: this prefix and the message's `uuid`.
     static let withdrawPrefix = "kestrel-withdraw-"
+    /// Request ids of `mcp_reconnect`.
+    static let reconnectPrefix = "kestrel-reconnect-"
     /// Request ids of *Nu sturen*'s `background_tasks`.
     static let moveAsidePrefix = "kestrel-background-"
 

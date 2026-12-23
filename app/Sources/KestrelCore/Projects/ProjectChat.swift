@@ -328,6 +328,8 @@ public final class ProjectChat {
         case whenStarted
         /// It is at rest: the message starts a turn.
         case newTurn
+        /// It asked for a login to this connection, and goes on without waiting for that, as when you type there.
+        case insteadOfLogin(String)
         /// It is paused, until the user lets it go on.
         case afterPause
         /// Its conversation is closed.
@@ -337,6 +339,7 @@ public final class ProjectChat {
     public func arrival(of message: AgentMessage) -> Arrival {
         guard let session = message.worktreeId.flatMap(openSession), let id = session.id else { return .never }
         if session.pause != nil { return .afterPause }
+        if let login = session.loginRequest { return .insteadOfLogin(login.displayName) }
         if let runtime = sessions?.runtime(id), runtime.turnActive {
             return runtime.takesMessagesDuringTurn ? .nextStep : .afterTurn
         }

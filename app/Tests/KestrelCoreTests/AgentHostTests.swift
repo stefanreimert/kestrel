@@ -47,7 +47,7 @@ import Testing
         }
     }
 
-    @Test func aMainAgentGetsTheToolsAndADelegatedAgentOnlyItsRole() async throws {
+    @Test func aMainAgentGetsTheToolsAndADelegatedAgentOnlyConnect() async throws {
         let s = try await setup()
         let mainLaunch = try #require(s.host.launch(for: s.h.manager.session(s.sessionId)!, worktree: s.main, repo: s.repo))
         #expect(mainLaunch.allowedTools == ["mcp__kestrel"] && mainLaunch.mcpServers == ["kestrel"])
@@ -77,7 +77,8 @@ import Testing
         let childSession = try #require(s.h.manager.sessions(worktreeId: child.id!).first)
         try await s.h.wait("delegated agent ran") { s.h.status(childSession.id!) == .idle }
         let childArgs = try #require(s.h.launches.last)
-        #expect(!childArgs.contains("mcp__kestrel"))
+        // Its server has one tool, `connect` (ConnectionTests).
+        #expect(childArgs.contains("--allowedTools mcp__kestrel"))
         #expect(childArgs.contains("--append-system-prompt Je bent een uitbestede agent in Kestrel"))
         // A delegated agent gets one task from its main agent, already split: no line about separate questions.
         let childRole = try #require(s.host.launch(for: childSession, worktree: child, repo: s.repo)).systemPrompt
@@ -85,9 +86,9 @@ import Testing
         // Its task is already bounded, on a model chosen for it: no line about handing work on.
         #expect(!childRole.contains(AgentHost.helpersLine) && !childRole.contains(ModelAdvice.guide))
         #expect(childRole.contains(AgentHost.askLine))
-        #expect(s.h.sentLines.filter { $0.contains(#""subtype":"initialize""#) }.count == 1)
+        #expect(s.h.sentLines.filter { $0.contains(#""subtype":"initialize""#) }.count == 2)
 
-        // A delegated agent cannot use the tools.
+        // A delegated agent cannot use the other tools.
         let refused = await call(s, "agents", as: childSession.id!)
         #expect(refused.isError && refused.text.contains("Alleen een hoofdagent"))
         await s.h.manager.shutdown()

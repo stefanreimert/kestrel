@@ -55,6 +55,11 @@ public enum MessageSender: Sendable, Equatable {
         Localization.string("Kestrel: er is iets gebeurd bij jou of je agents.", language: language)
     }
 
+    /// A message of Kestrel itself to an agent, under the line that says so.
+    static func fromKestrel(_ text: String) -> String {
+        kestrelHeader() + "\n\n" + text
+    }
+
     /// The first line of Kestrel's request for a handover (`Handoffs.request`).
     static func handoffRequestHeader(language: String = Localization.language) -> String {
         Localization.string("Kestrel: schrijf een overdracht voor een nieuwe sessie.", language: language)

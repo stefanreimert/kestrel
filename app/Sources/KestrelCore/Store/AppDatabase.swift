@@ -161,8 +161,14 @@ public final class AppDatabase: Sendable {
                 t.add(column: "modelReason", .text)
             }
         }
-        // The messages the project chat writes for agents (Besluiten, *Projectchat stuurt berichten*). `v20` and `v21`
-        // are taken by work on other branches.
+        // The connection a session waits for a login of (Besluiten, *Koppelingen en inloggen*).
+        migrator.registerMigration("v20") { db in
+            try db.alter(table: "session") { t in
+                t.add(column: "loginRequest", .text)
+            }
+        }
+        // The messages the project chat writes for agents (Besluiten, *Projectchat stuurt berichten*). `v21` is
+        // kept for trust per version (Besluiten, *Vertrouwen opnieuw vragen*).
         migrator.registerMigration("v22") { db in
             try db.create(table: "agentMessage") { t in
                 t.primaryKey("toolUseId", .text)

@@ -58,6 +58,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             center.removeDeliveredNotifications(withIdentifiers: ["request-\(requestId)"])
             center.removePendingNotificationRequests(withIdentifiers: ["request-\(requestId)"])
             return
+        case .loginClosed(let sessionId):
+            center.removeDeliveredNotifications(withIdentifiers: ["login-\(sessionId)"])
+            return
         default:
             break
         }
@@ -113,7 +116,14 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             content.body = session.pause?.text ?? ""
             content.threadIdentifier = "session-\(sessionId)"
             content.userInfo = ["sessionId": sessionId]
-        case .requestClosed:
+        case .login(let sessionId):
+            guard let session = model.session(id: sessionId), let login = session.loginRequest else { return }
+            identifier = "login-\(sessionId)"
+            content.title = String(localized: "\(session.title) wacht tot je inlogt")
+            content.body = String(localized: "De agent heeft de koppeling \(login.displayName) nodig. Inloggen doe je in Kestrel.")
+            content.threadIdentifier = "session-\(sessionId)"
+            content.userInfo = ["sessionId": sessionId]
+        case .requestClosed, .loginClosed:
             return
         }
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
@@ -221,12 +231,12 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     static func kind(of attention: Attention) -> NotificationKind {
         switch attention {
-        case .request: .waiting
+        case .request, .login: .waiting
         case .review: .review
         case .failed: .failures
         case .limitReached: .limit
         case .paused: .toezicht
-        case .requestClosed: .waiting
+        case .requestClosed, .loginClosed: .waiting
         }
     }
 

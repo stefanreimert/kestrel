@@ -52,6 +52,10 @@ public final class AgentEvents {
             return
         }
         guard session.status != previous else { return }
+        if session.waitsForLogin, let login = session.loginRequest {
+            standstill(of: agentId, localized("Agent \(agent.name) (\(agent.branch)) wacht tot de gebruiker inlogt bij \(login.displayName); zijn werk is nog niet af."), for: mainId)
+            return
+        }
         switch session.status {
         case .review, .idle:
             // Not after *Samenvatten* or a handover: that is no work.
@@ -100,7 +104,7 @@ public final class AgentEvents {
         events.filter { event in
             guard let agentId = standstills.first(where: { $0.event == event.id })?.agent else { return true }
             let open = sessions?.sessions(worktreeId: agentId).filter { $0.status != .done } ?? []
-            return open.contains { $0.pause != nil || $0.cutShort != nil }
+            return open.contains { $0.pause != nil || $0.cutShort != nil || $0.waitsForLogin }
         }
     }
 

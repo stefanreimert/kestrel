@@ -301,6 +301,7 @@ private struct TreeBuilder {
             case .approval: return localized("vraagt toestemming: \(waiting.detail)")
             case .plan: return localized("legt een plan voor: \(waiting.detail)")
             case .paused: return localized("gepauzeerd: \(waiting.detail)")
+            case .login: return localized("wacht tot je inlogt bij \(waiting.detail)")
             // A message waits at the project, not at an agent.
             case .review, .message: break
             case .failed: return waiting.detail

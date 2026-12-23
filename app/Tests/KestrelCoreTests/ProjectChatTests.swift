@@ -420,6 +420,13 @@ import Testing
         #expect(double.isError && double.text.contains("feat-0, feat-1"), "\(double.text)")
         #expect(!(await write(s, chat, "feat-0", "Hoi", id: "toolu_c")).isError)
 
+        // One that asked you to log in stops waiting for that, as when you type in its conversation; the card says so.
+        s.h.manager.requestLogin("claude.ai Example", for: login.id!)
+        let waiting = try #require(s.chat.message(toolUseId: "toolu_c"))
+        #expect(s.chat.arrival(of: waiting) == .insteadOfLogin("Example"))
+        s.h.manager.declineLogin(login.id!)
+        #expect(s.chat.arrival(of: waiting) != .insteadOfLogin("Example"))
+
         // A paused agent gets it later, and Claude hears so.
         s.h.manager.pauseSession(login.id!, SessionPause(reason: .user, text: "even wachten"))
         let paused = await write(s, chat, "feat-0", "Hoi", id: "toolu_d")

@@ -115,6 +115,8 @@ final class AppModel {
     private(set) var signalMonitor: SignalMonitor?
     /// Toezicht: signals, pausing and its own Claude session (Besluiten, *Toezicht*).
     private(set) var supervisor: Supervisor?
+    /// What Claude Code is connected to, and logging in to it (Besluiten, *Koppelingen en inloggen*).
+    private(set) var connections: Connections?
     /// Estimated costs of everything (Besluiten, *Kosten*), refreshed after each turn and reload.
     private(set) var costs = CostReport(CostData())
 
@@ -195,6 +197,12 @@ final class AppModel {
         notifier.model = self
         notifier.start()
         sessions?.onAttention = { [weak self] attention in self?.notifier.post(attention) }
+        connections = sessions.map { sessions in
+            Connections(sessions: sessions, folder: paths.supportDirectory.appendingPathComponent("koppelingen", isDirectory: true)) {
+                [weak self] in ClaudeCLI.locate(override: self?.settings.claudePath)
+            }
+        }
+        connections?.openURL = { NSWorkspace.shared.open($0) }
         supervisor?.runner = supervisorRunner()
         supervisor?.onSignal = { [weak self] signal in self?.notifier.post(signal: signal) }
         supervisor?.onReport = { [weak self] report in self?.notifier.post(report: report) }
@@ -745,10 +753,18 @@ final class AppModel {
         do {
             try repoService.setTrusted(repo, trusted, folder: folder)
             reload()
+            if let id = repo.id { sessions?.trustChanged(repoId: id) }
             show(trusted ? String(localized: "\(repo.name) is vertrouwd.") : String(localized: "Vertrouwen ingetrokken: sessies draaien zonder hooks en MCP-servers."))
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// Looks again whether what the repo brings along in a worktree is still what you trusted.
+    func updateTrust(of worktree: Worktree) {
+        guard let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
+        let state = TrustScanner().trustState(of: repo, at: worktree.url)
+        if worktreeTrust[id] != state { worktreeTrust[id] = state }
     }
 
     // MARK: Worktrees
@@ -1101,6 +1117,7 @@ final class AppModel {
         pullRequests?.stop()
         signalMonitor?.stop()
         terminals.closeEverything()
+        connections?.shutdown()
         await sessions?.shutdown()
         keepAwake.set(false, reason: "")
     }

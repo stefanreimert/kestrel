@@ -249,12 +249,12 @@
         }
       }
     },
-    "%@ is nog niet vertrouwd. Agents werken gewoon, maar zonder de hooks en MCP-servers van deze repo." : {
+    "%@ is nog niet vertrouwd. Agents werken gewoon, maar zonder hooks en zonder koppelingen (connectors en MCP-servers)." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ is not trusted yet. Agents work as usual, but without the hooks and MCP servers of this repo."
+            "value" : "%@ is not trusted yet. Agents work as usual, but without hooks and without connections (connectors and MCP servers)."
           }
         }
       }
@@ -427,6 +427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove %@?"
+          }
+        }
+      }
+    },
+    "%@ wacht tot je inlogt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is waiting for you to sign in"
           }
         }
       }
@@ -3293,6 +3303,16 @@
         }
       }
     },
+    "Claude Code heeft nog geen koppelingen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code has no connections yet."
+          }
+        }
+      }
+    },
     "Claude Code heeft voor deze sessie nog geen transcript." : {
       "localizations" : {
         "en" : {
@@ -3363,6 +3383,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude Code niet gevonden"
+          }
+        }
+      }
+    },
+    "Claude Code vragen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asking Claude Code…"
           }
         }
       }
@@ -3803,6 +3833,16 @@
         }
       }
     },
+    "Connectors beheren op claude.ai…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage connectors on claude.ai…"
+          }
+        }
+      }
+    },
     "Context bijna vol" : {
       "localizations" : {
         "en" : {
@@ -4009,6 +4049,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The agent is in the queue and reads this when it starts."
+          }
+        }
+      }
+    },
+    "De agent vroeg je in te loggen bij %@. Verstuur je dit, dan wacht hij daar niet meer op." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent asked you to sign in to %@. If you send this, it no longer waits for that."
+          }
+        }
+      }
+    },
+    "De agent heeft de koppeling %@ nodig. Inloggen doe je in Kestrel." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent needs the connection %@. You sign in from Kestrel."
+          }
+        }
+      }
+    },
+    "De agent heeft deze koppeling nodig. Je logt in via je browser; daarna gaat hij vanzelf verder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent needs this connection. You sign in with your browser; after that it continues by itself."
+          }
+        }
+      }
+    },
+    "De agent hoort dat je nu niet inlogt en gaat verder zonder deze koppeling" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent hears that you are not signing in now and continues without this connection"
           }
         }
       }
@@ -5149,6 +5229,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elke agent heeft een eigen worktree en poort, dus servers draaien naast elkaar."
+          }
+        }
+      }
+    },
+    "Elke agent kan deze koppelingen gebruiken, behalve in een repo die je niet vertrouwt. Claude Code bewaart de logins; Kestrel ziet ze niet. Een nieuwe koppeling voeg je toe op claude.ai. Servers uit een repo zelf (.mcp.json) staan hier niet bij." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every agent can use these connections, except in a repo you do not trust. Claude Code keeps the logins; Kestrel does not see them. You add a new connection on claude.ai. Servers from a repo itself (.mcp.json) are not listed here."
           }
         }
       }
@@ -6699,6 +6789,16 @@
         }
       }
     },
+    "Inloggen bij %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to %@"
+          }
+        }
+      }
+    },
     "Inloggen bij Claude" : {
       "localizations" : {
         "en" : {
@@ -7615,6 +7715,16 @@
         }
       }
     },
+    "Koppelingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connections"
+          }
+        }
+      }
+    },
     "Korte opdracht in een tijdelijke map" : {
       "localizations" : {
         "en" : {
@@ -8075,6 +8185,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maximum aantal agents tegelijk"
+          }
+        }
+      }
+    },
+    "MCP-server" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP server"
           }
         }
       }
@@ -10009,6 +10129,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opnieuw draaien in een terminal"
+          }
+        }
+      }
+    },
+    "Opnieuw openen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Again"
           }
         }
       }
@@ -12543,6 +12673,16 @@
         }
       }
     },
+    "Uitloggen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign Out"
+          }
+        }
+      }
+    },
     "Uitvoer" : {
       "localizations" : {
         "en" : {
@@ -13293,6 +13433,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wacht tot het setup-script klaar is."
+          }
+        }
+      }
+    },
+    "Wat %@ meebrengt is hier anders dan toen je hem vertrouwde. Daarom werken de hooks en koppelingen (connectors en MCP-servers) hier niet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What %@ brings along is different here from when you trusted it. That is why hooks and connections (connectors and MCP servers) do not work here."
           }
         }
       }
@@ -14211,6 +14361,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zoekveld leegmaken"
+          }
+        }
+      }
+    },
+    "Zonder verdergaan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue Without"
           }
         }
       }
@@ -15841,6 +16001,16 @@
         }
       }
     },
+    "Verbinden…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        }
+      }
+    },
     "versie %@" : {
       "localizations" : {
         "en" : {
@@ -15895,6 +16065,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "waarvan %lld fout"
+          }
+        }
+      }
+    },
+    "Wacht op je browser…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for your browser…"
           }
         }
       }

@@ -46,6 +46,9 @@ struct ConversationView: View {
                     if let pause = session.pause {
                         PausedCard(session: session, pause: pause).font(.body)
                     }
+                    if let login = session.loginRequest, session.waitsForLogin, !runtime.turnActive {
+                        LoginCard(session: session, request: login).font(.body)
+                    }
                     if session.status == .failed, !runtime.turnActive {
                         ErrorCard(session: session, openTerminal: openTerminal)
                     }
@@ -78,6 +81,7 @@ struct ConversationView: View {
             .onChange(of: runtime.turnActive) { scroll(proxy) }
             .onChange(of: runtime.pending.count) { scroll(proxy) }
             .onChange(of: runtime.queued.count) { scroll(proxy) }
+            .onChange(of: session.waitsForLogin) { scroll(proxy) }
             .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
         }
     }

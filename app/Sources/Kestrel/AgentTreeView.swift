@@ -697,7 +697,7 @@ extension AgentState {
 extension WaitingItem.Kind {
     var tint: Color {
         switch self {
-        case .approval, .question, .plan, .paused, .message: .signalOrange
+        case .approval, .question, .plan, .paused, .login, .message: .signalOrange
         case .review: .signalPurple
         case .failed: .signalRed
         }

@@ -78,6 +78,8 @@ private struct OpenMessage: View {
         case .afterTurn: "De agent is bezig en leest dit als zijn beurt klaar is."
         case .whenStarted: "De agent staat in de wachtrij en leest dit als hij begint."
         case .newTurn: "De agent begint hiermee een nieuwe beurt."
+        case .insteadOfLogin(let connection):
+            "De agent vroeg je in te loggen bij \(connection). Verstuur je dit, dan wacht hij daar niet meer op."
         case .afterPause: "De agent is gepauzeerd en leest dit pas als je hem laat verdergaan."
         case .never: "Het gesprek van deze agent is gesloten; het bericht kan niet meer weg."
         }
