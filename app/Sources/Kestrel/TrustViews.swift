@@ -16,12 +16,12 @@ struct TrustSummaryList: View {
             ForEach(report.instructionFiles, id: \.self) { file in
                 item(file, detail: String(localized: "projectinstructies"))
             }
-            ForEach(settingsFiles, id: \.path) { file in
-                item(file.path, detail: file.detail) {
-                    ForEach(report.hooks.filter { $0.source.hasPrefix(file.path) }, id: \.self) { hook in
+            ForEach(report.settingsFiles, id: \.self) { file in
+                item(file.path, detail: detail(of: file), url: file.url) {
+                    ForEach(report.hooks.filter { $0.source == file.label }, id: \.self) { hook in
                         line(hook.matcher.map { "\(hook.event) (\($0)) → \(hook.action)" } ?? "\(hook.event) → \(hook.action)")
                     }
-                    ForEach(report.helpers.filter { $0.source.hasPrefix(file.path) }, id: \.self) { helper in
+                    ForEach(report.helpers.filter { $0.source == file.label }, id: \.self) { helper in
                         line("\(helper.key) → \(helper.command)")
                     }
                 }
@@ -50,36 +50,40 @@ struct TrustSummaryList: View {
             if !report.skills.isEmpty { note("Skills", report.skills.joined(separator: ", ")) }
             if !report.commands.isEmpty { note("Commando's", report.commands.joined(separator: ", ")) }
             ForEach(report.unreadableFiles, id: \.self) { file in
-                Label("\(file) is geen geldige JSON; Claude Code slaat het mogelijk over.", systemImage: "exclamationmark.triangle")
+                Label("\(file) is geen geldige JSON of heeft een sleutel dubbel. Kestrel kan niet tonen wat Claude Code eruit uitvoert: bekijk het bestand zelf.",
+                      systemImage: "exclamationmark.triangle")
                     .font(.caption).foregroundStyle(.signalOrange)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private var settingsFiles: [(path: String, detail: String)] {
-        [".claude/settings.json", ".claude/settings.local.json"].compactMap { path in
-            guard FileManager.default.fileExists(atPath: folder.appendingPathComponent(path).path) else { return nil }
-            let hooks = report.hooks.filter { $0.source.hasPrefix(path) }.count
-            let helpers = report.helpers.filter { $0.source.hasPrefix(path) }.count
-            var parts: [String] = []
-            if hooks > 0 { parts.append(hooks == 1 ? String(localized: "1 hook") : String(localized: "\(hooks) hooks")) }
-            if helpers > 0 { parts.append(helpers == 1 ? String(localized: "1 hulpcommando") : String(localized: "\(helpers) hulpcommando's")) }
-            if path.hasSuffix("local.json") { parts.append(String(localized: "lokaal")) }
-            return (path, parts.isEmpty ? String(localized: "instellingen") : parts.joined(separator: " · "))
+    private func detail(of file: TrustReport.SettingsFile) -> String {
+        let hooks = report.hooks.filter { $0.source == file.label }.count
+        let helpers = report.helpers.filter { $0.source == file.label }.count
+        var parts: [String] = []
+        if hooks > 0 { parts.append(hooks == 1 ? String(localized: "1 hook") : String(localized: "\(hooks) hooks")) }
+        if helpers > 0 { parts.append(helpers == 1 ? String(localized: "1 hulpcommando") : String(localized: "\(helpers) hulpcommando's")) }
+        switch file.place {
+        case .repo: break
+        case .local: parts.append(String(localized: "lokaal"))
+        case .mainCheckout: parts.append(String(localized: "lokaal, in de hoofdmap van de repo"))
         }
+        return parts.isEmpty ? String(localized: "instellingen") : parts.joined(separator: " · ")
     }
 
     private func item(_ file: String, detail: String) -> some View {
         item(file, detail: detail) { EmptyView() }
     }
 
-    private func item<Lines: View>(_ file: String, detail: String, @ViewBuilder lines: () -> Lines) -> some View {
+    /// `url`: where the file is, when that is not in `folder`.
+    private func item<Lines: View>(_ file: String, detail: String, url: URL? = nil, @ViewBuilder lines: () -> Lines) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
                 Text(file).font(.system(.callout, design: .monospaced).weight(.medium))
                 Text(detail).font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("Bekijk") { onShow(FilePreview(url: folder.appendingPathComponent(file), title: file)) }
+                Button("Bekijk") { onShow(FilePreview(url: url ?? folder.appendingPathComponent(file), title: file)) }
                     .buttonStyle(.link)
                     .font(.caption)
             }
@@ -131,7 +135,7 @@ struct TrustReviewSheet: View {
 
     var body: some View {
         let report = change?.changes.first?.report ?? request.report
-        let changed = request.repo.isTrusted && !request.repo.hasApproved(report.fingerprint)
+        let changed = request.repo.isTrusted && !request.repo.hasApproved(report.fingerprint, local: report.localFingerprints)
         VStack(alignment: .leading, spacing: 14) {
             Text("Vertrouw je \(request.repo.name)?").font(.title3.weight(.semibold))
             Text(changed

@@ -184,7 +184,7 @@ public struct RepoService: Sendable {
         repo.id = nil
         repo.createdAt = now()
         repo.withdrawTrust()
-        if let shown { repo.approve(shown.fingerprint, at: now()) }
+        if let shown { repo.approve(shown.fingerprint, local: shown.localFingerprints, at: now()) }
         let saved = try database.insert(repo)
         guard let repoId = saved.id else { return saved }
         if let projectId {
@@ -204,7 +204,7 @@ public struct RepoService: Sendable {
         try requireUnchanged([(repo.name, folder, shown)])
         var copy = try stored(repo)
         // The version that was shown, not a new look at the folder: that may have changed since the check.
-        copy.approve(shown.fingerprint, at: now())
+        copy.approve(shown.fingerprint, local: shown.localFingerprints, at: now())
         try database.update(copy)
         return copy
     }
@@ -223,8 +223,8 @@ public struct RepoService: Sendable {
         try repo.id.flatMap { try database.repo(id: $0) } ?? repo
     }
 
-    /// Throws when a folder no longer brings along what was shown of it. Compares the whole report, so a change in the
-    /// user's local settings, which the window lists but the fingerprint leaves out, counts too.
+    /// Throws when a folder no longer brings along what was shown of it. Compares the whole report, so a change in what
+    /// the window lists but no fingerprint has, such as a permission rule in the local settings, counts too.
     func requireUnchanged(_ shown: [(repoName: String, folder: URL, report: TrustReport)]) throws {
         let changes = shown.compactMap { item -> TrustChangedError.Change? in
             let now = scanner.scan(item.folder)

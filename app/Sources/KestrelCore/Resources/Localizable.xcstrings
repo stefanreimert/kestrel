@@ -611,6 +611,22 @@
         }
       }
     },
+    "%lld onleesbare bestanden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld unreadable files"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld onleesbare bestanden"
+          }
+        }
+      }
+    },
     "%lld keer dezelfde fout zonder wijziging (%@)" : {
       "localizations" : {
         "en" : {
@@ -977,6 +993,22 @@
         }
       }
     },
+    ".claude/settings.local.json (lokaal, in de hoofdmap)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".claude/settings.local.json (local, in the main checkout)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".claude/settings.local.json (lokaal, in de hoofdmap)"
+          }
+        }
+      }
+    },
     "/simplify Vergelijk met %@: git diff %@...HEAD." : {
       "localizations" : {
         "en" : {
@@ -1121,6 +1153,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 hulpcommando"
+          }
+        }
+      }
+    },
+    "1 onleesbaar bestand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 unreadable file"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 onleesbaar bestand"
           }
         }
       }
