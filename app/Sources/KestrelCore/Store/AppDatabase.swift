@@ -167,8 +167,26 @@ public final class AppDatabase: Sendable {
                 t.add(column: "loginRequest", .text)
             }
         }
-        // The messages the project chat writes for agents (Besluiten, *Projectchat stuurt berichten*). `v21` is
-        // kept for trust per version (Besluiten, *Vertrouwen opnieuw vragen*).
+        // Every version of what a repo brings along that the user approved (Besluiten, *Vertrouwen opnieuw vragen*).
+        migrator.registerMigration("v21") { db in
+            try db.alter(table: "repo") { t in
+                t.add(column: "approvedFingerprints", .text).notNull().defaults(to: "[]")
+            }
+            try db.execute(sql: """
+                UPDATE repo SET approvedFingerprints = json_array(trustFingerprint)
+                WHERE trustedAt IS NOT NULL AND trustFingerprint IS NOT NULL
+                """)
+            // An older Kestrel (*Vorige versie terugzetten*) does not know the column. Withdrawing trust there must
+            // clear it too, or those versions would count again once the repo is trusted anew.
+            try db.execute(sql: """
+                CREATE TRIGGER repoTrustWithdrawn AFTER UPDATE OF trustedAt ON repo
+                WHEN NEW.trustedAt IS NULL AND NEW.approvedFingerprints <> '[]'
+                BEGIN
+                    UPDATE repo SET approvedFingerprints = '[]' WHERE id = NEW.id;
+                END
+                """)
+        }
+        // The messages the project chat writes for agents (Besluiten, *Projectchat stuurt berichten*).
         migrator.registerMigration("v22") { db in
             try db.create(table: "agentMessage") { t in
                 t.primaryKey("toolUseId", .text)
