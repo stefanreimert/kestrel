@@ -76,7 +76,8 @@ struct LinkRepoSheet: View {
             HStack {
                 if let linkError {
                     Label(linkError, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.signalRed).font(.callout).lineLimit(2)
+                        .foregroundStyle(.signalRed).font(.callout).lineLimit(5)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 Button("Annuleren") { dismiss() }.keyboardShortcut(.cancelAction)

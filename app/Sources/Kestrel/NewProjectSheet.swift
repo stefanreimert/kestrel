@@ -249,7 +249,8 @@ struct NewProjectSheet: View {
         HStack(spacing: 10) {
             if let createError {
                 Label(createError, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout).foregroundStyle(.signalRed).lineLimit(2)
+                    .font(.callout).foregroundStyle(.signalRed).lineLimit(5)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if creating {
                 ProgressView().controlSize(.small)
             }
