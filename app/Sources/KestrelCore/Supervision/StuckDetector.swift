@@ -43,7 +43,7 @@ public struct StuckDetector: Sendable {
         case .user(let blocks, let isReplay, _, _):
             guard !isReplay else { return nil }
             var found: Stuck?
-            for case .toolResult(let id, let content, let isError) in blocks {
+            for case .toolResult(let id, let content, let isError, _) in blocks {
                 guard let call = calls.removeValue(forKey: id) else { continue }
                 let agent = call.agent ?? ""
                 if !isError {

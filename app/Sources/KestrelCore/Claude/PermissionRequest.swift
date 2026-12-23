@@ -1,12 +1,13 @@
 import Foundation
 
 /// A `can_use_tool` request from the CLI (`--permission-prompt-tool stdio`, NOTES "Alternatief: approvals via
-/// stdin/stdout"). Claude waits until Kestrel answers it with a `control_response`.
+/// stdin/stdout"), or the question of an MCP server (`ServerQuestion`). Claude waits until Kestrel answers it with a
+/// `control_response`.
 public struct PermissionRequest: Sendable, Equatable {
     public enum Kind: String, Codable, Sendable {
         /// A tool call that needs permission (Bash, Write, …).
         case tool
-        /// `AskUserQuestion`: Claude asks the user something.
+        /// `AskUserQuestion`: Claude asks the user something. Or an MCP server does (`serverQuestion`).
         case question
         /// `ExitPlanMode`: a plan waiting for approval.
         case plan
@@ -67,6 +68,18 @@ public struct PermissionRequest: Sendable, Equatable {
                   ruleSource: request["decision_reason_rule_source"]?.string)
     }
 
+    /// Reads the `request` object of an `elicitation` control request; nil for other subtypes.
+    init?(requestId: String, elicitation request: JSONValue) {
+        guard ServerQuestion(request) != nil else { return nil }
+        self.init(requestId: requestId, toolName: ServerQuestion.tool, input: request, agentId: request["agent_id"]?.string,
+                  server: request["mcp_server_name"]?.string)
+    }
+
+    /// The question of an MCP server; nil for a request of Claude.
+    public var serverQuestion: ServerQuestion? {
+        toolName == ServerQuestion.tool ? ServerQuestion(input) : nil
+    }
+
     /// Auto mode blocked this call 3 times in a row and now asks the user (spec, *Blokkades van de classifier*).
     public var isClassifierBlock: Bool {
         decisionReasonType == "classifier"
@@ -74,7 +87,7 @@ public struct PermissionRequest: Sendable, Equatable {
 
     public var kind: Kind {
         switch toolName {
-        case "AskUserQuestion": .question
+        case "AskUserQuestion", ServerQuestion.tool: .question
         case "ExitPlanMode": .plan
         default: .tool
         }
@@ -93,6 +106,7 @@ public struct PermissionRequest: Sendable, Equatable {
     /// One line for cards, notifications and logs: the command, the file or the description.
     public var summary: String {
         if let command { return command }
+        if let serverQuestion { return serverQuestion.message }
         if let tool = connectionTool { return connectionName.map { "\(Connection.displayName($0)) · \(tool)" } ?? tool }
         if let filePath { return filePath }
         if let url = input["url"]?.string { return url }
@@ -110,6 +124,7 @@ public struct PermissionRequest: Sendable, Equatable {
         case "WebSearch": return localized("wil op het web zoeken")
         case "AskUserQuestion": return localized("heeft een vraag")
         case "ExitPlanMode": return localized("heeft een plan klaar")
+        case ServerQuestion.tool: return localized("heeft een vraag van \(place)")
         case let tool where Self.resourceTools.contains(tool):
             return connectionName.map { localized("wil iets lezen uit \(Connection.displayName($0))") }
                 ?? localized("wil \(displayName ?? toolName) gebruiken")
@@ -186,6 +201,11 @@ public struct PermissionRequest: Sendable, Equatable {
 
     public var questions: [Question] {
         (input["questions"]?.array ?? []).compactMap(Question.init)
+    }
+
+    /// What it asks, for one line: Claude's first question, or that of a server.
+    public var question: String? {
+        serverQuestion?.message ?? questions.first?.question
     }
 
     /// The plan text of an `ExitPlanMode` request (markdown).

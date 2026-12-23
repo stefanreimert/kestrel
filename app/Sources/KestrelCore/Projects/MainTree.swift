@@ -385,7 +385,7 @@ private struct TreeBuilder {
 
     func helperLine(_ helper: SubagentNode, request: PendingRequest?) -> String {
         if let request {
-            let detail = request.request.questions.first?.question ?? request.request.summary
+            let detail = request.request.question ?? request.request.summary
             return localized("vraagt: \(detail)")
         }
         if helper.stopRequested { return localized("stopt…") }

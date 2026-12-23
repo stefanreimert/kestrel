@@ -535,7 +535,7 @@ extension WaitingItem {
         let request = record.request
         return switch record.kind {
         case .tool: (.approval, request.summary)
-        case .question: (.question, request.questions.first?.question ?? request.wantsTo)
+        case .question: (.question, request.question ?? request.wantsTo)
         case .plan: (.plan, Builder.firstLine(request.plan) ?? request.wantsTo)
         }
     }

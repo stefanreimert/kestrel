@@ -1855,6 +1855,16 @@
         }
       }
     },
+    "Beantwoord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answered"
+          }
+        }
+      }
+    },
     "Bericht" : {
       "localizations" : {
         "en" : {
@@ -3661,6 +3671,16 @@
         }
       }
     },
+    "heeft een vraag van %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "has a question from %@"
+          }
+        }
+      }
+    },
     "Hervat door jou: %@" : {
       "localizations" : {
         "en" : {
@@ -4027,6 +4047,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoofdagent %@"
+          }
+        }
+      }
+    },
+    "Hooguit %@ tekens." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At most %@ characters."
+          }
+        }
+      }
+    },
+    "Hooguit %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At most %@."
           }
         }
       }
@@ -4809,6 +4849,26 @@
         }
       }
     },
+    "Kies er hooguit %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose at most %@."
+          }
+        }
+      }
+    },
+    "Kies er minstens %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose at least %@."
+          }
+        }
+      }
+    },
     "Kies minstens één repo voor het project." : {
       "localizations" : {
         "en" : {
@@ -5101,6 +5161,26 @@
         }
       }
     },
+    "Minstens %@ tekens." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least %@ characters."
+          }
+        }
+      }
+    },
+    "Minstens %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least %@."
+          }
+        }
+      }
+    },
     "Mislukt" : {
       "localizations" : {
         "en" : {
@@ -5145,6 +5225,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niet als veilig herkend"
+          }
+        }
+      }
+    },
+    "Niet beantwoord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not answered"
           }
         }
       }
@@ -6715,6 +6805,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ask"
+          }
+        }
+      }
+    },
+    "Vul een datum en tijd in als 2026-12-24 09:30." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a date and time like 2026-12-24 09:30."
+          }
+        }
+      }
+    },
+    "Vul een datum in als 2026-12-24." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a date like 2026-12-24."
+          }
+        }
+      }
+    },
+    "Vul een e-mailadres in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an email address."
+          }
+        }
+      }
+    },
+    "Vul een getal in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a number."
+          }
+        }
+      }
+    },
+    "Vul een heel getal in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a whole number."
+          }
+        }
+      }
+    },
+    "Vul een volledig webadres in, met https:// ervoor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a full web address, starting with https://."
           }
         }
       }

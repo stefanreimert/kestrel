@@ -3,8 +3,9 @@
 #
 # Replays the recorded stdout in $FAKE_CLAUDE_FIXTURE turn by turn: it waits for a line on stdin, then prints
 # fixture lines up to and including the next `result` event. Control requests on stdin get a success response
-# right away (`get_context_usage` one with 42000 of 200000 tokens). After a `can_use_tool` or `mcp_message` request
-# in the fixture it waits, like the real CLI, until a `control_response` (or an interrupt) arrives on stdin.
+# right away (`get_context_usage` one with 42000 of 200000 tokens). After a `can_use_tool`, `mcp_message` or
+# `elicitation` request in the fixture it waits, like the real CLI, until a `control_response` (or an interrupt) arrives
+# on stdin.
 # Closing stdin or SIGINT ends it with exit code 0.
 #
 #   FAKE_CLAUDE_FIXTURE   fixture to replay (required)
@@ -133,7 +134,7 @@ while next_input; do
         fi
         ended=1; break ;;
       *'"fake_next_too":true'*) ;;
-      *'"subtype":"can_use_tool"'*|*'"subtype":"mcp_message"'*)
+      *'"subtype":"can_use_tool"'*|*'"subtype":"mcp_message"'*|*'"subtype":"elicitation"'*)
         while IFS= read -r answer; do
           [ -n "$log" ] && printf 'IN %s\n' "$answer" >> "$log"
           status "$answer" && continue

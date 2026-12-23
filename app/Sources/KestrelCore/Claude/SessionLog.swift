@@ -84,8 +84,21 @@ public struct SessionLog: Sendable, Equatable {
         case .task, .backgroundTasks: true
         default: false
         }
+        // The conversation has the images; as text in the logs they would only take memory.
+        let json = Self.hasImages(event) ? json.map(PromptImage.withoutData) : json
         for (kind, summary, isError) in Self.describe(event) {
             add(kind, summary, json: json, isError: isError, isSubagent: subagent, at: time)
+        }
+    }
+
+    private static func hasImages(_ event: StreamEvent) -> Bool {
+        guard case .user(let blocks, _, _, _) = event else { return false }
+        return blocks.contains { block in
+            switch block {
+            case .image: true
+            case .toolResult(_, _, _, let images): !images.isEmpty
+            default: false
+            }
         }
     }
 
@@ -135,8 +148,9 @@ public struct SessionLog: Sendable, Equatable {
         case .user(let blocks, let isReplay, _, _):
             return blocks.compactMap { block in
                 switch block {
-                case .toolResult(_, let content, let isError):
-                    (.tool, "→ " + (content.isEmpty ? localized("(leeg)") : Self.short(content)), isError)
+                case .toolResult(_, let content, let isError, let images):
+                    (.tool, "→ " + [content.isEmpty && !images.isEmpty ? nil : content.isEmpty ? localized("(leeg)") : Self.short(content),
+                                    PromptImage.count(images.count)].compactMap { $0 }.joined(separator: " · "), isError)
                 case .text(let text): (.user, (isReplay ? "replay · " : "") + Self.short(text), false)
                 case .image: (.user, (isReplay ? "replay · " : "") + localized("afbeelding"), false)
                 default: nil
@@ -175,9 +189,8 @@ public struct SessionLog: Sendable, Equatable {
 
     /// A sent message in one line: its text and how many images it has.
     static func short(_ message: UserMessage) -> String {
-        let count = message.images.count
-        let images = count == 0 ? nil : count == 1 ? localized("1 afbeelding") : localized("\(count) afbeeldingen")
-        return [message.text.isEmpty ? nil : short(message.text), images].compactMap { $0 }.joined(separator: " · ")
+        [message.text.isEmpty ? nil : short(message.text), PromptImage.count(message.images.count)]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 
     static func short(_ text: String, limit: Int = 160) -> String {

@@ -16,6 +16,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   - Start een server niet, dan hoort de agent waarom en zegt hij het je. Eerst kreeg je dan een vraag om in te loggen, wat
     niet hielp.
 - **De projectchat vraagt per site of hij een webpagina mag ophalen.** Zoeken op het web mag hij zonder vraag.
+- **Een MCP-server kan je iets vragen.** Heeft hij tijdens een actie iets van je nodig, dan krijg je een kaart met zijn
+  vragen, of een webpagina om te openen. Je ziet wie het vraagt, ook in *Voor jou* en in de melding. Kestrel bewaart je
+  antwoord niet.
+- **Screenshots in het gesprek.** Laat een tool een beeld zien, zoals een screenshot uit een browser, dan staat het bij die
+  stap; een klik toont het groot.
 
 ## [0.39.0] - De projectchat leest GitHub en je koppelingen
 

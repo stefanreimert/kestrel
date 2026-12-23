@@ -207,7 +207,7 @@ public final class Connections {
     }
 
     /// The address comes from the server: only a web page goes to the browser, not a file or another app's scheme.
-    static func loginPage(_ text: String) -> URL? {
+    nonisolated static func loginPage(_ text: String) -> URL? {
         guard let url = URL(string: text), let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased() else { return nil }
         let isLocal = ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host)
         return scheme == "https" || (scheme == "http" && isLocal) ? url : nil

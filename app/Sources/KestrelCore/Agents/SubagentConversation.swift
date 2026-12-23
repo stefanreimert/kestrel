@@ -22,7 +22,7 @@ public struct SubagentConversation: Sendable, Equatable {
             entries.remove(at: first)
         }
         var results: [String: Bool] = [:]
-        for case .toolResult(let id, _, let isError) in entries.flatMap(\.blocks) { results[id] = isError }
+        for case .toolResult(let id, _, let isError, _) in entries.flatMap(\.blocks) { results[id] = isError }
 
         var handedBack: String?
         for index in entries.indices where entries[index].role == .assistant && !entries[index].isSynthetic {

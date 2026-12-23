@@ -373,6 +373,16 @@
         }
       }
     },
+    "%@ krijgt te horen dat je niet antwoordt; Claude gaat daarna verder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hears that you do not answer; Claude then goes on"
+          }
+        }
+      }
+    },
     "%@ mislukt." : {
       "localizations" : {
         "en" : {
@@ -1382,6 +1392,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "(leeg)"
+          }
+        }
+      }
+    },
+    "(optioneel)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(optional)"
           }
         }
       }
@@ -4767,6 +4787,16 @@
         }
       }
     },
+    "Dit doe je in je browser, op %@. Kom daarna hier terug." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You do this in your browser, on %@. Come back here afterwards."
+          }
+        }
+      }
+    },
     "Dit kun je niet ongedaan maken." : {
       "localizations" : {
         "en" : {
@@ -5171,6 +5201,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A question costs no worktree and no branch. Claude reads the code, looks in git and reads issues and pull requests on GitHub, but writes nothing there. It also sees how your agents are doing."
+          }
+        }
+      }
+    },
+    "Een vraag van %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A question from %@"
           }
         }
       }
@@ -5785,6 +5825,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not an issue Kestrel recognizes: use #12 or ABC-12, or leave it empty."
+          }
+        }
+      }
+    },
+    "Geen keuze" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No choice"
           }
         }
       }
@@ -6997,6 +7047,16 @@
         }
       }
     },
+    "Je antwoord gaat naar %@. Vul hier geen wachtwoorden in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your answer goes to %@. Do not enter passwords here."
+          }
+        }
+      }
+    },
     "Je beslist in Kestrel, één keer voor dit project." : {
       "localizations" : {
         "en" : {
@@ -7339,6 +7399,16 @@
         }
       }
     },
+    "Kestrel opent dit adres niet: het is geen beveiligde webpagina (https)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel does not open this address: it is not a secure web page (https)."
+          }
+        }
+      }
+    },
     "Kestrel rebaset op %@ als Claude klaar is" : {
       "localizations" : {
         "en" : {
@@ -7603,6 +7673,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klaar voor review · %lld"
+          }
+        }
+      }
+    },
+    "Klaar, ga verder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done, continue"
           }
         }
       }

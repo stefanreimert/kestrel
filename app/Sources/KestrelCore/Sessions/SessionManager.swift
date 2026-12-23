@@ -1170,25 +1170,49 @@ public final class SessionManager {
     /// no longer open (answered elsewhere, or its process stopped).
     @discardableResult
     public func answer(_ requestId: Int64, _ decision: Decision, summary: String? = nil) -> Bool {
-        guard let runtime = runtimes.values.first(where: { $0.pending.contains { $0.id == requestId } }),
-              let record = runtime.pending.first(where: { $0.id == requestId }) else { return false }
-        guard let process = runtime.process else {
-            close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
-            return false
-        }
+        // Only `answer(_:to:)` can answer a server; whoever refuses its question here does not leave it waiting.
+        if request(requestId)?.request.serverQuestion != nil { return answer(requestId, .decline) }
+        guard let (runtime, record) = open(requestId) else { return false }
         let line = StdinMessage.permission(record.requestId, decision)
-        do {
-            try process.write(line)
-        } catch {
-            runtime.log.add(.error, localized("antwoord versturen mislukt: \(error.localizedDescription)"), isError: true)
-            close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
-            return false
-        }
+        guard send(line, answering: record, runtime: runtime) else { return false }
         let state: PendingRequest.State = record.kind == .tool ? (decision.isAllow ? .allowed : .denied) : .answered
         let text = summary ?? Self.describe(decision)
         runtime.log.add(.permission, "\(record.tool) · \(text)", json: JSONValue.parse(line), isSubagent: record.agentId != nil)
         close(record, runtime: runtime, state: state, answer: text)
         return true
+    }
+
+    /// Answers the question of an MCP server. What the user filled in goes to that server and nowhere else: not to the
+    /// database and not to the logs (Besluiten, *Vraag van een MCP-server*).
+    @discardableResult
+    public func answer(_ requestId: Int64, _ reply: ServerQuestion.Reply) -> Bool {
+        guard let (runtime, record) = open(requestId), record.request.serverQuestion != nil,
+              send(StdinMessage.serverReply(record.requestId, reply), answering: record, runtime: runtime) else { return false }
+        let text = reply == .decline ? localized("Niet beantwoord") : localized("Beantwoord")
+        runtime.log.add(.permission, "\(record.tool) · \(text)", isSubagent: record.agentId != nil)
+        close(record, runtime: runtime, state: .answered, answer: text)
+        return true
+    }
+
+    /// A request that still waits, with its session; one whose process is gone expires.
+    private func open(_ requestId: Int64) -> (runtime: SessionRuntime, record: PendingRequest)? {
+        guard let runtime = runtimes.values.first(where: { $0.pending.contains { $0.id == requestId } }),
+              let record = runtime.pending.first(where: { $0.id == requestId }) else { return nil }
+        guard runtime.process == nil else { return (runtime, record) }
+        close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
+        return nil
+    }
+
+    /// Writes the answer to the CLI; when that fails the request expires.
+    private func send(_ line: String, answering record: PendingRequest, runtime: SessionRuntime) -> Bool {
+        do {
+            try runtime.process?.write(line)
+            return true
+        } catch {
+            runtime.log.add(.error, localized("antwoord versturen mislukt: \(error.localizedDescription)"), isError: true)
+            close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
+            return false
+        }
     }
 
     /// *Altijd toestaan in deze repo*: stores the rules the CLI suggested in the repo, so new sessions get them
@@ -1300,7 +1324,8 @@ public final class SessionManager {
             if isShown { onAttention?(.request(sessionId: id, requestId: record.id!)) }
         } catch {
             report(error)
-            try? process.write(StdinMessage.permission(permission.requestId, .deny(message: localized("Kestrel kon de vraag niet bewaren."))))
+            try? process.write(permission.serverQuestion != nil ? StdinMessage.serverReply(permission.requestId, .decline)
+                : StdinMessage.permission(permission.requestId, .deny(message: localized("Kestrel kon de vraag niet bewaren."))))
         }
     }
 
@@ -1750,6 +1775,8 @@ public final class SessionManager {
         case .controlRequest(let requestId, let subtype, let request):
             if let permission = PermissionRequest(requestId: requestId, request: request) {
                 receive(permission, runtime: runtime, process: process)
+            } else if let question = PermissionRequest(requestId: requestId, elicitation: request) {
+                store(question, connection: nil, runtime: runtime, process: process)
             } else {
                 // Refuse what Kestrel does not handle, so the CLI does not wait for ever.
                 try? process.write(StdinMessage.controlError(requestId, localized("Kestrel ondersteunt '\(subtype)' niet.")))

@@ -15,14 +15,19 @@ struct RequestCard: View {
             } else {
                 ApprovalCard(record: record, session: session, worktreePath: worktreePath)
             }
-        case .question: QuestionCard(record: record)
+        case .question:
+            if let question = record.request.serverQuestion {
+                ServerQuestionCard(record: record, question: question)
+            } else {
+                QuestionCard(record: record)
+            }
         case .plan: PlanCard(record: record, session: session)
         }
     }
 }
 
-/// The frame all three cards share: tinted, with a dot and a heading.
-private struct RequestFrame<Content: View>: View {
+/// The frame all cards share: tinted, with a dot and a heading.
+struct RequestFrame<Content: View>: View {
     var title: LocalizedStringKey
     var subtitle: LocalizedStringKey?
     var tint: Color = .signalOrange
@@ -47,7 +52,7 @@ private struct RequestFrame<Content: View>: View {
 }
 
 /// "⌘↩" next to a button title, on the card that has the shortcut.
-private struct ShortcutLabel: View {
+struct ShortcutLabel: View {
     var title: LocalizedStringKey
     @Environment(\.isPrimaryRequest) private var isPrimary
 

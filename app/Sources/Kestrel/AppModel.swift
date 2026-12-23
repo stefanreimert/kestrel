@@ -1235,6 +1235,13 @@ final class AppModel {
         notifier.updateBadge()
     }
 
+    /// The answer to a question of an MCP server.
+    func answer(_ record: PendingRequest, _ reply: ServerQuestion.Reply) {
+        guard let sessions, let id = record.id else { return }
+        if !sessions.answer(id, reply) { show(String(localized: "Deze vraag is al beantwoord of vervallen.")) }
+        notifier.updateBadge()
+    }
+
     /// *Altijd toestaan in deze repo*, or *in dit project* on a card of the project chat.
     func allowAlways(_ record: PendingRequest) {
         guard let sessions, let id = record.id else { return }

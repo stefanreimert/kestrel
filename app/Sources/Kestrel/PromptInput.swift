@@ -51,10 +51,13 @@ func attachImages(_ inputs: [PromptImageInput], to images: Binding<[PromptImage]
 
 // MARK: - Thumbnails
 
-/// A square thumbnail of an image; a click shows it large. With `onRemove` it gets an ✕ to take it out of a message.
+/// A thumbnail of an image; a click shows it large. With `onRemove` it gets an ✕ to take it out of a message.
 struct PromptImageThumbnail: View {
     var image: PromptImage
+    /// How high it is, and how wide unless `keepsShape`.
     var size: CGFloat
+    /// As wide as the image is, within reason, so a screenshot shows whole.
+    var keepsShape = false
     var onRemove: (() -> Void)?
 
     @State private var thumbnail: NSImage?
@@ -68,7 +71,7 @@ struct PromptImageThumbnail: View {
                 Color.secondary.opacity(0.12)
             }
         }
-        .frame(width: size, height: size)
+        .frame(width: width, height: size)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
         .contentShape(Rectangle())
@@ -93,12 +96,17 @@ struct PromptImageThumbnail: View {
         .accessibilityLabel("Afbeelding")
         .task(id: image.id) {
             let image = image
-            let pixels = Int(size * 2)
+            let pixels = Int(max(width, size) * 2)
             let box = await Task.detached(priority: .utility) { ImageBox(image.thumbnail(maxPixelSize: pixels)) }.value
             if let cgImage = box.image {
                 thumbnail = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
             }
         }
+    }
+
+    private var width: CGFloat {
+        guard keepsShape, image.pixelHeight > 0 else { return size }
+        return min(max(size * CGFloat(image.pixelWidth) / CGFloat(image.pixelHeight), size * 0.6), size * 2.4)
     }
 
     private var details: String {
@@ -125,7 +133,7 @@ private struct LargeImage: View {
                 Text("Deze afbeelding kan niet getoond worden.").foregroundStyle(.secondary).padding()
             }
         }
-        .frame(maxWidth: 720, maxHeight: 560)
+        .frame(maxWidth: 1000, maxHeight: 720)
         .padding(8)
     }
 }
