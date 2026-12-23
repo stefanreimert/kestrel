@@ -82,8 +82,8 @@ import Testing
         let start = try #require(log.lastIndex { $0.hasPrefix("ARGS ") })
         let args = log[start...].prefix { !$0.hasPrefix("IN ") }.joined(separator: "\n")
         #expect(args.contains("--permission-mode default"))
-        #expect(args.contains("--tools Read,Grep,Glob,Bash,WebSearch,WebFetch,Agent,ToolSearch"))
-        #expect(args.contains(#"--settings {"permissions":{"ask":["mcp__*","Bash(gh *)"]}}"#))
+        #expect(args.contains("--tools Read,Grep,Glob,Bash,WebSearch,WebFetch,Agent,ToolSearch,ListMcpResourcesTool,"))
+        #expect(args.contains(#"--settings {"permissions":{"ask":["Bash(gh *)","ListMcpResourcesTool","ReadMcpResourceDirTool","ReadMcpResourceTool"]}}"#))
         #expect(args.contains("--allowedTools mcp__kestrel"))
         #expect(!args.contains("npm install"))
         #expect(args.contains("--add-dir \(s.other.path)"))
@@ -94,7 +94,7 @@ import Testing
         let sent = s.h.sentLines
         let toolList = try #require(sent.first { $0.contains(#""tools":["#) && $0.contains("propose_agent") })
         #expect(!toolList.contains("delegate"))
-        #expect(sent.contains { $0.contains(#""behavior":"deny""#) && $0.contains("De projectchat leest alleen") })
+        #expect(sent.contains { $0.contains(#""behavior":"deny""#) && $0.contains("De projectchat leest de code alleen") })
         #expect(s.h.manager.runtime(id)?.pending.isEmpty == true)
 
         // The proposal is kept by its tool call, open until the user decides.
@@ -240,14 +240,14 @@ import Testing
         #expect(launch.additionalDirectories == [s.other.url, s.repo.worktreeRootURL, s.other.worktreeRootURL])
         #expect(!launch.usesRepoRules)
         #expect(launch.systemPrompt.contains("extra (\(s.other.path))"))
-        // Separate questions each get a helper agent; the chat only reads, so the line about tasks is not there.
+        // Separate questions each get a helper agent; the chat only reads the code, so the line about tasks is not there.
         #expect(launch.systemPrompt.contains(AgentHost.questionsLine))
         #expect(!launch.systemPrompt.contains(AgentHost.tasksLine))
-        let fetch = PermissionRequest(requestId: "r1", toolName: "WebFetch", input: ["url": "https://example.com"])
+        let search = PermissionRequest(requestId: "r1", toolName: "WebSearch", input: ["query": "swift"])
         let write = PermissionRequest(requestId: "r2", toolName: "Bash", input: ["command": "touch x"])
-        guard case .answer(let allowed, _) = s.host.decide(fetch, sessionId: first.id!),
+        guard case .answer(let allowed, _) = s.host.decide(search, sessionId: first.id!),
               case .answer(let refused, _) = s.host.decide(write, sessionId: first.id!) else {
-            Issue.record("the chat answers every request itself")
+            Issue.record("the chat answers these itself")
             return
         }
         #expect(allowed.isAllow && !refused.isAllow)
@@ -402,6 +402,21 @@ import Testing
         await s.h.manager.shutdown()
     }
 
+    /// The card said "at its next step" while that step waited for the user.
+    @Test func aMessageToAnAgentThatAsksYouSomethingComesAfterYourAnswer() async throws {
+        let (s, chat, login, _) = try await setupForMessages()
+        #expect(!(await write(s, chat, "login", "Hoi")).isError)
+        let message = try #require(s.chat.message(toolUseId: "toolu_m"))
+        #expect(s.chat.arrival(of: message) == .whenStarted)
+        s.h.manager.release(login.id!)
+        try await s.h.wait("asks") { !s.h.manager.openRequests.isEmpty }
+        let runtime = try #require(s.h.manager.runtime(login.id!))
+        #expect(runtime.takesMessagesDuringTurn && s.chat.arrival(of: message) == .afterAnswer)
+        #expect(s.h.manager.answer(s.h.manager.openRequests[0].id!, .allow()))
+        #expect(s.chat.arrival(of: message) != .afterAnswer)
+        await s.h.manager.shutdown()
+    }
+
     @Test func aMessageNeedsAnAgentThatCanReadIt() async throws {
         let (s, chat, login, _) = try await setupForMessages()
         #expect(await write(s, chat, "login", "Hoi", id: nil).isError)
@@ -553,6 +568,40 @@ import Testing
         #expect(try db.mayRead("jira", projectId: project) && !db.mayRead("Jira 2", projectId: project))
         _ = try db.writer.write { db in try Project.deleteOne(db, key: project) }
         #expect(try db.projectConnections().isEmpty)
+    }
+
+    /// `v24` adds what a project's chat may always do; it goes along with the project, and older requests name no server.
+    @Test func aDatabaseGetsTheRulesOfAProject() throws {
+        let dir = try TempDir()
+        let paths = AppPaths(supportDirectory: dir.url)
+        let queue = try DatabaseQueue(path: paths.databaseFile.path)
+        try AppDatabase.migrator.migrate(queue, upTo: "v23")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO repo (id, name, path, defaultBranch, worktreeRoot, portRangeStart, portRangeEnd, createdAt)
+                VALUES (1, 'r', '/tmp/r', 'main', '/tmp/w', 3001, 3010, '2026-12-01 08:00:00');
+                INSERT INTO worktree (id, repoId, path, branch, baseBranch, createdAt, status, setupState, setupLog)
+                VALUES (1, 1, '/tmp/r', 'main', 'origin/main', '2026-12-01 08:00:00', 'checkout', 'skipped', '');
+                INSERT INTO session (id, worktreeId, claudeSessionId, title, model, permissionMode, status, startedAt,
+                                     lastActivityAt, cliStarted, resumeTurn)
+                VALUES (1, 1, 'abc', 'Vraag', 'opus', 'default', 'idle', '2026-12-01 08:00:00', '2026-12-01 08:00:00', 1, 0);
+                INSERT INTO pendingRequest (id, sessionId, requestId, kind, tool, input, suggestions, createdAt, state)
+                VALUES (1, 1, 'r1', 'tool', 'mcp__claude_ai_Example__send', '{}', '[]', '2026-12-01 08:00:00', 'open');
+                """)
+        }
+        try queue.close()
+
+        let db = try AppDatabase.open(paths: paths)
+        let old = try #require(try db.openRequests().first)
+        #expect(old.server == nil && old.request.wantsTo == "wil send van claude_ai_Example gebruiken")
+        let project = try #require(try db.createProject(name: "Kasboek", color: .blue, repoIds: [1]).id)
+        let rule = ProjectRule(projectId: project, rule: "mcp__jira__create_issue", connection: "jira",
+                               allowedAt: Date(timeIntervalSince1970: 1_800_000_000))
+        try db.save(rule)
+        try db.save(rule)
+        #expect(try db.projectRules() == [rule] && db.projectRules(projectId: project + 1).isEmpty)
+        _ = try db.writer.write { db in try Project.deleteOne(db, key: project) }
+        #expect(try db.projectRules().isEmpty)
     }
 
     /// `v19` adds the advised model; a proposal from before it has none, so its card shows the standard model.

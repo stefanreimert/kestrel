@@ -54,6 +54,8 @@ final class AppModel {
     var agentMessages: [String: AgentMessage] = [:]
     /// What the project chats may read (Besluiten, *Projectchat leest GitHub en koppelingen*), by name.
     var projectConnections: [ProjectConnection] = []
+    /// What each project's chat may always do.
+    var projectRules: [ProjectRule] = []
 
     var selection: Selection? = .toezicht
     /// The tab of the agent on screen, when it is not *Claude*. It belongs to that agent: another agent, or the same
@@ -221,8 +223,10 @@ final class AppModel {
         agentHost?.projectChat.onChange = { [weak self] in self?.reloadProposals() }
         agentHost?.projectChat.workspace = { [weak self] in self?.workspace ?? Workspace(WorkspaceSnapshot()) }
         reloadProposals()
-        // Before `restore`: Toezicht hears every session from its first event.
+        // Before `restore`: Toezicht hears every session from its first event, and no session starts without what the
+        // user's shell has.
         supervisor?.start()
+        sessions?.readShell()
         sessions?.restore()
         // After `restore`: what a main agent was not told yet before the app quit goes now.
         sessions?.onStatusChanged = { [weak self] session, previous in
@@ -773,7 +777,7 @@ final class AppModel {
         do {
             try repoService.withdrawTrust(repo)
             trustChanged(repo)
-            show(String(localized: "Vertrouwen ingetrokken: sessies draaien zonder hooks en MCP-servers."))
+            show(String(localized: "Vertrouwen ingetrokken: sessies draaien zonder de hooks en MCP-servers van de repo."))
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -1231,9 +1235,20 @@ final class AppModel {
         notifier.updateBadge()
     }
 
-    /// *Altijd toestaan in deze repo*.
+    /// The answer to a question of an MCP server.
+    func answer(_ record: PendingRequest, _ reply: ServerQuestion.Reply) {
+        guard let sessions, let id = record.id else { return }
+        if !sessions.answer(id, reply) { show(String(localized: "Deze vraag is al beantwoord of vervallen.")) }
+        notifier.updateBadge()
+    }
+
+    /// *Altijd toestaan in deze repo*, or *in dit project* on a card of the project chat.
     func allowAlways(_ record: PendingRequest) {
         guard let sessions, let id = record.id else { return }
+        if sessions.session(record.sessionId)?.isProjectChat == true {
+            allowAlwaysInChat(record)
+            return
+        }
         if sessions.allowAlways(id) {
             reload()
             let rules = record.request.suggestedRules.joined(separator: ", ")

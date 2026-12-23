@@ -2,16 +2,51 @@
 # A stand-in for a `claude` that only answers control requests about connections (NOTES, "Koppelingen: stand en
 # inloggen"): `mcp_status`, `mcp_reconnect`, `mcp_authenticate` and `mcp_clear_auth`, with the answers of Claude Code
 # 2.1.352. It knows a claude.ai connector (`claude.ai Example Mail`), a server with its own login (`tickets`) and a program
-# (`files`).
+# (`files`). `mcp add-json` and `mcp remove` add and remove others, for the user or for the folder it runs in.
 #
 #   FAKE_CONNECTIONS   folder with what the user did: a file `mail` or `tickets` means that login was given. The fake
 #                      writes every request it gets to `requests`, and `ARGS …` at the start (required)
 #   FAKE_LOGIN_PAGE    address `mcp_authenticate` gives (optional)
+#   FAKE_REFUSAL       what `mcp add-json` and `mcp remove` say instead of doing it (optional)
 set -u
 dir="${FAKE_CONNECTIONS:?FAKE_CONNECTIONS is not set}"
 page="${FAKE_LOGIN_PAGE:-https://example.invalid/login}"
 printf 'ARGS %s\n' "$*" >> "$dir/requests"
 trap 'exit 0' INT
+
+# claude mcp add-json --scope <scope> <name> -   (the server on stdin)
+# claude mcp remove --scope <scope> <name>
+if [ "${1:-}" = "mcp" ]; then
+  scope="$4"; name="$5"
+  [ "$2" = "add-json" ] && server=$(cat)
+  if [ -n "${FAKE_REFUSAL:-}" ]; then echo "$FAKE_REFUSAL" >&2; exit 1; fi
+  file="$dir/servers/user/$name"
+  [ "$scope" = "local" ] && file="$dir/servers/local/$(printf '%s' "$PWD" | tr / _)/$name"
+  case "$2" in
+    add-json)
+      if [ -e "$file" ]; then echo "MCP server $name already exists in $scope config" >&2; exit 1; fi
+      mkdir -p "${file%/*}"
+      printf '%s' "$server" > "$file"
+      echo "Added MCP server $name to $scope config"
+      ;;
+    remove)
+      if [ "$name" = "files" ] && [ "$scope" = "user" ]; then touch "$dir/no-files"
+      elif [ ! -e "$file" ]; then echo "No MCP server named \"$name\" in $scope scope" >&2; exit 1; fi
+      rm -f "$file"
+      echo "Removed MCP server $name from $scope config"
+      ;;
+  esac
+  exit 0
+fi
+
+# The servers added in one folder of `servers`, for the answer to `mcp_status`.
+added() {
+  local file
+  for file in "$1"/*; do
+    [ -e "$file" ] || continue
+    printf ',{"name":"%s","status":"connected","scope":"%s","config":%s}' "${file##*/}" "$2" "$(cat "$file")"
+  done
+}
 
 # claude.ai connectors only count as connected after `mcp_reconnect`, as in the real CLI.
 mail="needs-auth"
@@ -26,7 +61,12 @@ while IFS= read -r input; do
   [ -e "$dir/tickets" ] && tickets="connected"
   case "$input" in
     *'"subtype":"mcp_status"'*)
-      answer '{"mcpServers":[{"name":"files","status":"connected","scope":"user","transport":"stdio","tools":[{"name":"read","annotations":{"readOnly":true}}]},{"name":"claude.ai Example Mail","status":"'"$mail"'","scope":"claudeai"},{"name":"tickets","status":"'"$tickets"'","scope":"user","config":{"type":"http","url":"https://example.invalid/mcp"},"tools":[]},{"name":"kestrel","status":"connected"}]}'
+      files='{"name":"files","status":"connected","scope":"user","transport":"stdio","tools":[{"name":"read","annotations":{"readOnly":true}}]},'
+      [ -e "$dir/no-files" ] && files=""
+      own="$(added "$dir/servers/user" user)"
+      # Without the local settings Claude Code leaves out what is only for this folder.
+      case "$*" in *"--setting-sources user "*) ;; *) own="$own$(added "$dir/servers/local/$(printf '%s' "$PWD" | tr / _)" local)" ;; esac
+      answer '{"mcpServers":['"$files"'{"name":"claude.ai Example Mail","status":"'"$mail"'","scope":"claudeai"},{"name":"tickets","status":"'"$tickets"'","scope":"user","config":{"type":"http","url":"https://example.invalid/mcp"},"tools":[]},{"name":"kestrel","status":"connected"}'"$own"']}'
       ;;
     *'"subtype":"mcp_reconnect"'*)
       if [ "$name" = "claude.ai Example Mail" ] && [ -e "$dir/mail" ]; then mail="connected"; answer '{}'

@@ -15,14 +15,19 @@ struct RequestCard: View {
             } else {
                 ApprovalCard(record: record, session: session, worktreePath: worktreePath)
             }
-        case .question: QuestionCard(record: record)
+        case .question:
+            if let question = record.request.serverQuestion {
+                ServerQuestionCard(record: record, question: question)
+            } else {
+                QuestionCard(record: record)
+            }
         case .plan: PlanCard(record: record, session: session)
         }
     }
 }
 
-/// The frame all three cards share: tinted, with a dot and a heading.
-private struct RequestFrame<Content: View>: View {
+/// The frame all cards share: tinted, with a dot and a heading.
+struct RequestFrame<Content: View>: View {
     var title: LocalizedStringKey
     var subtitle: LocalizedStringKey?
     var tint: Color = .signalOrange
@@ -47,7 +52,7 @@ private struct RequestFrame<Content: View>: View {
 }
 
 /// "⌘↩" next to a button title, on the card that has the shortcut.
-private struct ShortcutLabel: View {
+struct ShortcutLabel: View {
     var title: LocalizedStringKey
     @Environment(\.isPrimaryRequest) private var isPrimary
 
@@ -79,7 +84,8 @@ extension EnvironmentValues {
 // MARK: - Reading from a connection
 
 /// The project chat wants to read from a connection for the first time (Besluiten, *Projectchat leest GitHub en
-/// koppelingen*): one answer for the project, for every tool there that only reads.
+/// koppelingen*): one answer for the project, for every tool there that only reads. What changes something has its own
+/// card, per action.
 private struct ReadConnectionCard: View {
     var record: PendingRequest
     var name: String
@@ -89,7 +95,7 @@ private struct ReadConnectionCard: View {
 
     var body: some View {
         RequestFrame(title: "Mag de projectchat \(name) lezen?") {
-            Text("Je kiest één keer voor dit project. Hij krijgt alleen de tools die \(name) zelf als lezen aanmerkt; iets veranderen of versturen kan hij niet. Intrekken doe je in het project-overzicht.")
+            Text("Je kiest één keer voor dit project. Het geldt voor wat \(name) zelf als lezen aanmerkt; wil hij iets veranderen of versturen, dan vraagt hij dat apart. Intrekken doe je in het project-overzicht.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             CodeBox(text: call)
@@ -106,7 +112,7 @@ private struct ReadConnectionCard: View {
     /// What it wants to look up now: the tool and what it asks.
     private var call: String {
         let request = record.request
-        let tool = request.toolName.components(separatedBy: "__").last ?? request.toolName
+        let tool = request.connectionTool ?? request.toolName
         return request.input.object?.isEmpty == false ? tool + "\n" + request.input.prettyText : tool
     }
 }
@@ -153,8 +159,13 @@ private struct ApprovalCard: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(isPrimary ? .approve : nil)
                 if !rules.isEmpty {
-                    Button("Altijd toestaan in deze repo") { model.allowAlways(record) }
-                        .help("Bewaart \(rules.joined(separator: ", ")) voor deze repo; nieuwe sessies krijgen dit mee.")
+                    if session.isProjectChat {
+                        Button("Altijd toestaan in dit project") { model.allowAlways(record) }
+                            .help("De projectchat vraagt dit niet meer: \(rules.joined(separator: ", ")). Intrekken doe je in het project-overzicht.")
+                    } else {
+                        Button("Altijd toestaan in deze repo") { model.allowAlways(record) }
+                            .help("Bewaart \(rules.joined(separator: ", ")) voor deze repo; nieuwe sessies krijgen dit mee.")
+                    }
                 }
                 Button("Weigeren…") { denying = true }
                     .popover(isPresented: $denying, arrowEdge: .bottom) { denyForm }

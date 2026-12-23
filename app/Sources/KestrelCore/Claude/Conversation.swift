@@ -6,6 +6,10 @@ public struct ToolCall: Sendable, Equatable {
     public var name: String
     public var input: JSONValue
     public var result: String?
+    /// What it showed, such as a screenshot. Only in memory: Claude Code's transcript has it.
+    public var images: [PromptImage] = []
+    /// How many images it showed, also when they are no longer in memory (`Conversation.keptImageSteps`).
+    public var imageCount = 0
     public var isError: Bool
     /// What the CLI told besides the result text: the change of an edit (`ToolDetails`).
     public var details: ToolDetails?
@@ -111,7 +115,11 @@ public struct Conversation: Sendable, Equatable {
     /// Claude's own task list, as its task tools built it up in this conversation.
     public private(set) var tasks = TaskList()
     private var toolIndex: [String: Int] = [:]
+    /// Where the steps with images are in `items`, oldest first.
+    private var imageSteps: [Int] = []
     private var nextId = 0
+    /// An agent in a browser makes a screenshot at every step; only those of the latest steps stay in memory.
+    static let keptImageSteps = 100
 
     public init() {}
 
@@ -181,8 +189,8 @@ public struct Conversation: Sendable, Equatable {
             let single = blocks.count { if case .toolResult = $0 { true } else { false } } == 1
             for block in blocks {
                 switch block {
-                case .toolResult(let id, let content, let isError):
-                    attachResult(id, content, isError, details: single ? details : nil, at: now)
+                case .toolResult(let id, let content, let isError, let images):
+                    attachResult(id, content, isError, images: images, details: single ? details : nil, at: now)
                 case .text(let text) where text.hasPrefix(Self.interruptMarker):
                     addInterrupted()
                 default:
@@ -235,8 +243,8 @@ public struct Conversation: Sendable, Equatable {
                 let single = entry.blocks.count { if case .toolResult = $0 { true } else { false } } == 1
                 for block in entry.blocks {
                     switch block {
-                    case .toolResult(let id, let content, let isError):
-                        conversation.attachResult(id, content, isError, details: single ? entry.details : nil)
+                    case .toolResult(let id, let content, let isError, let images):
+                        conversation.attachResult(id, content, isError, images: images, details: single ? entry.details : nil)
                     case .text(let text) where text.hasPrefix(interruptMarker):
                         conversation.addInterrupted()
                     case .text(let text):
@@ -284,15 +292,24 @@ public struct Conversation: Sendable, Equatable {
         }
     }
 
-    private mutating func attachResult(_ id: String, _ content: String, _ isError: Bool, details: ToolDetails? = nil,
-                                       at now: Date? = nil) {
+    private mutating func attachResult(_ id: String, _ content: String, _ isError: Bool, images: [PromptImage],
+                                       details: ToolDetails? = nil, at now: Date? = nil) {
         guard let index = toolIndex[id], case .tool(var call) = items[index].kind else { return }
         call.result = content
+        call.images = images
+        call.imageCount = images.count
         call.isError = isError
         call.details = details
         call.finishedAt = now
         items[index].kind = .tool(call)
         tasks.apply(call)
+        guard !images.isEmpty else { return }
+        imageSteps.append(index)
+        guard imageSteps.count > Self.keptImageSteps else { return }
+        let first = imageSteps.removeFirst()
+        guard case .tool(var oldest) = items[first].kind else { return }
+        oldest.images = []
+        items[first].kind = .tool(oldest)
     }
 
     private mutating func addInterrupted() {

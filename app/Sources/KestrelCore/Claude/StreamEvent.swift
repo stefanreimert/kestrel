@@ -36,7 +36,8 @@ public enum ContentBlock: Sendable, Equatable {
     case text(String)
     case thinking(String)
     case toolUse(id: String, name: String, input: JSONValue)
-    case toolResult(toolUseId: String, content: String, isError: Bool)
+    /// `images`: what the tool shows, such as a screenshot; `content` says `[image]` for one that cannot be read.
+    case toolResult(toolUseId: String, content: String, isError: Bool, images: [PromptImage] = [])
     /// An image the user sent; nil when its data is not base64 or broken.
     case image(PromptImage?)
     case other(String)
@@ -52,7 +53,8 @@ public enum ContentBlock: Sendable, Equatable {
         case "tool_result":
             self = .toolResult(toolUseId: json["tool_use_id"]?.string ?? "",
                                content: Self.text(of: json["content"]),
-                               isError: json["is_error"]?.bool ?? false)
+                               isError: json["is_error"]?.bool ?? false,
+                               images: (json["content"]?.array ?? []).compactMap(PromptImage.init(block:)))
         case "image":
             self = .image(PromptImage(block: json))
         case let other:
@@ -67,7 +69,7 @@ public enum ContentBlock: Sendable, Equatable {
         case .array(let items)?:
             return items.compactMap { item -> String? in
                 if let text = item["text"]?.string { return text }
-                if let type = item["type"]?.string, type != "text" { return "[\(type)]" }
+                if let type = item["type"]?.string, type != "text" { return PromptImage(block: item) == nil ? "[\(type)]" : nil }
                 return nil
             }.joined(separator: "\n")
         default: return ""

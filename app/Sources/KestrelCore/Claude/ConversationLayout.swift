@@ -69,8 +69,9 @@ public enum ConversationLayout {
         return blocks
     }
 
+    /// A step that shows an image is not quiet: the image is what you want to see.
     static func isQuiet(_ call: ToolCall) -> Bool {
-        quietTools.contains(call.name) && call.isFinished && !call.isError
+        quietTools.contains(call.name) && call.isFinished && !call.isError && call.imageCount == 0
     }
 
     /// What a folded run did, in words: "2 bestanden gelezen, 1 keer gezocht, takenlijst bijgewerkt".
@@ -195,6 +196,8 @@ extension ToolCall {
             let content = DiffHunk.lines(of: input["content"]?.string)
             let summary = content.count == 1 ? localized("1 regel geschreven") : localized("\(content.count) regels geschreven")
             return StepOutput(summary: summary, lines: content)
+        case "Read" where imageCount > 0:
+            return StepOutput(summary: PromptImage.count(imageCount))
         case "Read":
             return StepOutput(summary: filled.count == 1 ? localized("1 regel gelezen") : localized("\(filled.count) regels gelezen"))
         case "Grep", "Glob":
@@ -207,7 +210,8 @@ extension ToolCall {
         case "mcp__\(AgentHost.serverName)__\(ProjectChat.agentsTool)":
             return StepOutput(summary: Self.agents(result) ?? filled.first.map { String($0.prefix(160)) })
         default:
-            return StepOutput(summary: filled.first.map { String($0.trimmingCharacters(in: .whitespaces).prefix(160)) })
+            let first = filled.first.map { String($0.trimmingCharacters(in: .whitespaces).prefix(160)) }
+            return StepOutput(summary: first ?? PromptImage.count(imageCount))
         }
     }
 

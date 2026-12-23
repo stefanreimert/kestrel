@@ -168,31 +168,48 @@ struct ProjectOverviewView: View {
 
     // MARK: Koppelingen in de projectchat
 
-    /// What this project's chat may read; nothing until you allowed the first one on its card.
+    /// What this project's chat may read and do without a question; nothing until you allowed the first one on its card.
     @ViewBuilder private var connectionSection: some View {
-        let allowed = model.projectConnections.filter { $0.projectId == projectId }
-        if !allowed.isEmpty {
+        let reads = model.projectConnections.filter { $0.projectId == projectId }
+        let rules = model.projectRules.filter { $0.projectId == projectId }
+        if !reads.isEmpty || !rules.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Koppelingen in de projectchat").font(.headline)
+                Text("Wat de projectchat zonder vragen mag").font(.headline)
                 Card {
                     VStack(alignment: .leading, spacing: 8) {
-                        ForEach(allowed) { connection in
-                            HStack(spacing: 8) {
-                                Text(verbatim: connection.displayName).fontWeight(.semibold).lineLimit(1)
-                                Text("lezen mag sinds \(connection.allowedAt.formatted(date: .abbreviated, time: .omitted))")
-                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                Spacer(minLength: 6)
-                                Button("Intrekken") { model.withdrawReading(connection) }
-                                    .controlSize(.small)
-                                    .help("De projectchat vraagt het opnieuw voordat hij \(connection.displayName) leest")
+                        ForEach(reads) { connection in
+                            allowedRow(connection.displayName, Text("lezen"), since: connection.allowedAt,
+                                       help: "De projectchat vraagt het opnieuw voordat hij \(connection.displayName) leest") {
+                                model.withdrawReading(connection)
+                            }
+                        }
+                        ForEach(rules) { rule in
+                            allowedRow(rule.place, rule.tool.map { Text(verbatim: $0) } ?? Text("webpagina's ophalen"), since: rule.allowedAt,
+                                       help: "De projectchat vraagt het weer bij elke keer") {
+                                model.withdraw(rule)
                             }
                         }
                     }
                     .padding(12)
                 }
-                Text("De projectchat leest hier alleen; schrijven doen je agents.")
+                Text("Voor al het andere met je koppelingen vraagt de projectchat het je per actie. De code verandert hij nooit; dat doen je agents.")
                     .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    private func allowedRow(_ place: String, _ what: Text, since: Date, help: LocalizedStringKey,
+                            withdraw: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: place).fontWeight(.semibold).lineLimit(1)
+            what.lineLimit(1).truncationMode(.middle)
+            Text("sinds \(since.formatted(date: .abbreviated, time: .omitted))")
+                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Spacer(minLength: 6)
+            Button("Intrekken", action: withdraw)
+                .controlSize(.small)
+                .help(help)
         }
     }
 
@@ -632,9 +649,9 @@ private struct ProjectRemovalDialog: ViewModifier {
     }
 }
 
-/// Above a project and each of its agents while a repo that brings hooks or MCP servers is not trusted (spec, *Het
-/// hoofdscherm*): agents work, but without them. Above an agent also for a repo that brings nothing, and when what it
-/// brings along changed: the connections are off then too (Besluiten, *Koppelingen en inloggen*).
+/// Above a project or an agent while its repo is not trusted, or brings along something else than what you trusted: what
+/// that turns off, and what Kestrel asks (Besluiten, *Niet-vertrouwde repo*). Above a project only when it turns
+/// something off.
 struct UntrustedRepoBar: View {
     var repo: Repo
     /// The agent's worktree; nil above a project.
@@ -644,26 +661,24 @@ struct UntrustedRepoBar: View {
 
     var body: some View {
         if !repo.isTrusted {
-            if worktree != nil || model.trustReports[repo.id ?? -1]?.runsCode == true {
-                bar("\(repo.name) is nog niet vertrouwd. Agents werken gewoon, maar zonder hooks en zonder koppelingen (connectors en MCP-servers).") {
-                    Button("Bekijken") { model.selection = .repo(repo.id ?? -1) }
-                    Button("Vertrouwen…") { model.trustReview = TrustReviewRequest(repo: repo, folder: repo.url) }
-                }
+            if model.trustReports[repo.id ?? -1]?.needsTrust == true {
+                bar("\(repo.name) is nog niet vertrouwd. Wat de repo zelf meebrengt (hooks, MCP-servers, agents en skills) staat uit. Je eigen koppelingen werken wel; wat een agent daarmee wil doen, vraagt Kestrel je per actie.")
+            } else if worktree != nil {
+                bar("\(repo.name) is nog niet vertrouwd. Daarom vraagt Kestrel je bij elke actie via een koppeling of die mag.")
             }
         } else if let worktree, model.worktreeTrust[worktree.id ?? -1] == .changedSinceTrust {
-            bar("Wat \(repo.name) meebrengt is hier anders dan toen je hem vertrouwde. Daarom werken de hooks en koppelingen (connectors en MCP-servers) hier niet.") {
-                Button("Bekijk…") { model.trustReview = TrustReviewRequest(repo: repo, folder: worktree.url) }
-            }
+            bar("Wat \(repo.name) meebrengt is hier anders dan toen je hem vertrouwde. De hooks, MCP-servers, agents en skills uit de repo staan hier uit tot je dat goedkeurt. Je eigen koppelingen werken wel; Kestrel vraagt je per actie.")
         }
     }
 
-    private func bar(_ text: LocalizedStringKey, @ViewBuilder buttons: () -> some View) -> some View {
-        WarningBar(text: text, buttons: buttons)
+    private func bar(_ text: LocalizedStringKey) -> some View {
+        WarningBar(text: text) {
+            Button("Vertrouwen…") { model.trustReview = TrustReviewRequest(repo: repo, folder: worktree?.url ?? repo.url) }
+        }
     }
 }
 
-/// Above the project chat while its connections are off: its repo is not trusted, or brings along something else than
-/// what you trusted.
+/// Above the project chat while something of its repo is off. The user's own connections work, as everywhere.
 struct UntrustedChatBar: View {
     var repo: Repo
     var state: TrustState
@@ -671,15 +686,10 @@ struct UntrustedChatBar: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        switch state {
-        case .trusted:
-            EmptyView()
-        case .changedSinceTrust:
-            WarningBar(text: "Wat \(repo.name) meebrengt is veranderd sinds je hem vertrouwde. Daarom leest de projectchat je koppelingen (connectors en MCP-servers) nu niet.") {
-                Button("Bekijk…") { model.trustReview = TrustReviewRequest(repo: repo, folder: repo.url) }
-            }
-        case .notTrusted:
-            WarningBar(text: "\(repo.name) is nog niet vertrouwd. De projectchat werkt gewoon, maar kan je koppelingen (connectors en MCP-servers) niet lezen.") {
+        if state != .trusted, model.trustReports[repo.id ?? -1]?.needsTrust == true {
+            WarningBar(text: state == .notTrusted
+                ? "\(repo.name) is nog niet vertrouwd. Wat de repo zelf meebrengt (hooks, MCP-servers, agents en skills) staat uit. Je eigen koppelingen werken wel."
+                : "Wat \(repo.name) meebrengt is veranderd sinds je hem vertrouwde. De hooks, MCP-servers, agents en skills uit de repo staan uit tot je dat goedkeurt. Je eigen koppelingen werken wel.") {
                 Button("Vertrouwen…") { model.trustReview = TrustReviewRequest(repo: repo, folder: repo.url) }
             }
         }

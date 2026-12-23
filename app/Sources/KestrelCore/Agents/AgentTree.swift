@@ -223,7 +223,7 @@ public struct AgentTree: Sendable, Equatable {
             }
         case .user(let blocks, _, _, _):
             // A command in the background says at once where it writes; read that while it runs.
-            for case .toolResult(let toolUseId, let content, _) in blocks {
+            for case .toolResult(let toolUseId, let content, _, _) in blocks {
                 guard let node = node(toolUseId: toolUseId), node.kind == .command,
                       let file = Self.outputFile(inToolResult: content) else { continue }
                 update(node.id) { $0.outputFile = file }

@@ -249,22 +249,32 @@
         }
       }
     },
-    "%@ is nog niet vertrouwd. Agents werken gewoon, maar zonder hooks en zonder koppelingen (connectors en MCP-servers)." : {
+    "%@ is nog niet vertrouwd. Daarom vraagt Kestrel je bij elke actie via een koppeling of die mag." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ is not trusted yet. Agents work as usual, but without hooks and without connections (connectors and MCP servers)."
+            "value" : "%@ is not trusted yet. That is why Kestrel asks you about every action through a connection."
           }
         }
       }
     },
-    "%@ is nog niet vertrouwd. De projectchat werkt gewoon, maar kan je koppelingen (connectors en MCP-servers) niet lezen." : {
+    "%@ is nog niet vertrouwd. Wat de repo zelf meebrengt (hooks, MCP-servers, agents en skills) staat uit. Je eigen koppelingen werken wel." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ is not trusted yet. The project chat works as usual, but cannot read your connections (connectors and MCP servers)."
+            "value" : "%@ is not trusted yet. What the repo itself brings along (hooks, MCP servers, agents and skills) is off. Your own connections do work."
+          }
+        }
+      }
+    },
+    "%@ is nog niet vertrouwd. Wat de repo zelf meebrengt (hooks, MCP-servers, agents en skills) staat uit. Je eigen koppelingen werken wel; wat een agent daarmee wil doen, vraagt Kestrel je per actie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not trusted yet. What the repo itself brings along (hooks, MCP servers, agents and skills) is off. Your own connections do work; Kestrel asks you about each action an agent wants to do with them."
           }
         }
       }
@@ -275,6 +285,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ was fetched from GitHub."
+          }
+        }
+      }
+    },
+    "%@ is toegevoegd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was added"
           }
         }
       }
@@ -359,6 +379,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ was thrown away, with its changes."
+          }
+        }
+      }
+    },
+    "%@ krijgt te horen dat je niet antwoordt; Claude gaat daarna verder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hears that you do not answer; Claude then goes on"
           }
         }
       }
@@ -1376,6 +1406,16 @@
         }
       }
     },
+    "(optioneel)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(optional)"
+          }
+        }
+      }
+    },
     "+ Worktree" : {
       "localizations" : {
         "en" : {
@@ -2095,6 +2135,16 @@
         }
       }
     },
+    "Al je projecten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All your projects"
+          }
+        }
+      }
+    },
     "Algemeen" : {
       "localizations" : {
         "en" : {
@@ -2195,6 +2245,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All repos of this project are linked already; their settings and trust stay as they are."
+          }
+        }
+      }
+    },
+    "Alleen %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only %@"
+          }
+        }
+      }
+    },
+    "Alleen als de maker erom vraagt, bijvoorbeeld Authorization met een sleutel. Vraagt de server een login, dan log je daarna in via je browser." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only when its maker asks for it, for example Authorization with a key. If the server wants a login, you log in through your browser afterwards."
+          }
+        }
+      }
+    },
+    "Alleen als de maker erom vraagt, bijvoorbeeld een sleutel. Met ${NAAM} als waarde neemt Claude Code hem uit je shell." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only when its maker asks for it, for example a key. With ${NAME} as the value, Claude Code takes it from your shell."
           }
         }
       }
@@ -2347,6 +2427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Altijd toestaan in deze repo"
+          }
+        }
+      }
+    },
+    "Altijd toestaan in dit project" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always allow in this project"
           }
         }
       }
@@ -2923,6 +3013,16 @@
         }
       }
     },
+    "Bij headersHelper staat een commando: dat voert Claude Code uit zodra het met de server verbindt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "headersHelper has a command: Claude Code runs it whenever it connects to the server."
+          }
+        }
+      }
+    },
     "Bij het limiet" : {
       "localizations" : {
         "en" : {
@@ -3213,6 +3313,36 @@
         }
       }
     },
+    "Claude Code bewaart hem, dus je hebt hem ook in je terminal. Lopende agents krijgen hem meteen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code keeps it, so you have it in your terminal too. Running agents get it right away."
+          }
+        }
+      }
+    },
+    "Claude Code vergeet deze server met zijn sleutels en login: in deze repo, en daar ook in je terminal. Een agent die nu werkt, heeft hem nog tot zijn beurt klaar is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code forgets this server with its keys and login: in this repo, and there in your terminal too. An agent that is working now has it until its turn is over."
+          }
+        }
+      }
+    },
+    "Claude Code vergeet deze server met zijn sleutels en login: voor al je projecten, en ook in je terminal. Een agent die nu werkt, heeft hem nog tot zijn beurt klaar is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code forgets this server with its keys and login: for all your projects, and in your terminal too. An agent that is working now has it until its turn is over."
+          }
+        }
+      }
+    },
     "Claude gaat verder zonder %@; de volgende keer vraagt hij het opnieuw" : {
       "localizations" : {
         "en" : {
@@ -3233,12 +3363,12 @@
         }
       }
     },
-    "Claude leest de code, git, GitHub en je koppelingen, maar verandert niets. Bouwen doet een agent. Een agent start of krijgt een bericht pas als jij klikt." : {
+    "Claude leest de code, git en GitHub. Met je koppelingen kan hij ook iets doen; dat vraagt hij je per actie. Bouwen doet een agent, en die start of krijgt een bericht pas als jij klikt." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude reads the code, git, GitHub and your connections, but changes nothing. An agent does the building. An agent only starts or gets a message when you click."
+            "value" : "Claude reads the code, git and GitHub. It can also do things with your connections; it asks you for each action. An agent does the building, and it only starts or gets a message when you click."
           }
         }
       }
@@ -4107,6 +4237,16 @@
         }
       }
     },
+    "De agent wacht op jouw antwoord op een vraag. Dit leest hij daarna." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent is waiting for your answer to a question. It reads this after that."
+          }
+        }
+      }
+    },
     "De GitHub CLI (gh) is niet gevonden. Installeer die met `brew install gh`." : {
       "localizations" : {
         "en" : {
@@ -4377,12 +4517,12 @@
         }
       }
     },
-    "De projectchat leest hier alleen; schrijven doen je agents." : {
+    "De projectchat vraagt dit niet meer: %@. Intrekken doe je in het project-overzicht." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The project chat only reads here; your agents do the writing."
+            "value" : "The project chat no longer asks for this: %@. You withdraw it in the project overview."
           }
         }
       }
@@ -4393,6 +4533,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The project chat asks again before it reads %@"
+          }
+        }
+      }
+    },
+    "De projectchat vraagt het weer bij elke keer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project chat asks each time again"
           }
         }
       }
@@ -4705,6 +4855,16 @@
         }
       }
     },
+    "Dit adres is niet beveiligd (http): anderen op het netwerk kunnen meelezen, ook je sleutel." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This address is not secure (http): others on the network can read along, your key included."
+          }
+        }
+      }
+    },
     "Dit bestand is geen tekst." : {
       "localizations" : {
         "en" : {
@@ -4733,6 +4893,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dit bestand is te groot om hier te tonen."
+          }
+        }
+      }
+    },
+    "Dit doe je in je browser, op %@. Kom daarna hier terug." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You do this in your browser, on %@. Come back here afterwards."
           }
         }
       }
@@ -5093,6 +5263,16 @@
         }
       }
     },
+    "Een regel met claude mcp add, JSON, een webadres of het commando dat de server start. Kestrel voert het niet uit, maar vult er de velden mee in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A line with claude mcp add, JSON, a web address or the command that starts the server. Kestrel does not run it, but fills in the fields with it."
+          }
+        }
+      }
+    },
     "Een uitbestede agent maakt geen PR: zijn werk gaat terug in de branch van zijn hoofdagent." : {
       "localizations" : {
         "en" : {
@@ -5135,12 +5315,22 @@
         }
       }
     },
-    "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub, maar schrijft niets. Hij ziet ook hoe je agents ervoor staan. Een koppeling zoals Jira of Gmail leest hij pas als jij dat voor dit project goedvindt." : {
+    "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub, maar schrijft daar niets. Hij ziet ook hoe je agents ervoor staan." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A question costs no worktree and no branch. Claude reads the code, looks in git and reads issues and pull requests on GitHub, but writes nothing. It also sees how your agents are doing. It only reads a connection such as Jira or Gmail once you allow that for this project."
+            "value" : "A question costs no worktree and no branch. Claude reads the code, looks in git and reads issues and pull requests on GitHub, but writes nothing there. It also sees how your agents are doing."
+          }
+        }
+      }
+    },
+    "Een vraag van %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A question from %@"
           }
         }
       }
@@ -5255,6 +5445,16 @@
         }
       }
     },
+    "Elke agent en de projectchat hebben deze koppelingen. De projectchat vraagt je voor elke actie of het mag, tenzij je die al toestond; een agent doet dat in een repo die je niet vertrouwt. Claude Code bewaart de servers en de logins, dus in je terminal heb je ze ook. Servers uit een repo zelf (.mcp.json) staan erbij als je die repo kiest en vertrouwt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every agent and the project chat have these connections. The project chat asks you before every action whether it may, unless you allowed it before; an agent does that in a repo you do not trust. Claude Code keeps the servers and the logins, so you have them in your terminal too. Servers of a repo itself (.mcp.json) are listed when you choose that repo and trust it."
+          }
+        }
+      }
+    },
     "Elke agent heeft een eigen worktree en poort, dus servers draaien naast elkaar." : {
       "localizations" : {
         "en" : {
@@ -5267,16 +5467,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elke agent heeft een eigen worktree en poort, dus servers draaien naast elkaar."
-          }
-        }
-      }
-    },
-    "Elke agent kan deze koppelingen gebruiken, behalve in een repo die je niet vertrouwt. Claude Code bewaart de logins; Kestrel ziet ze niet. Een nieuwe koppeling voeg je toe op claude.ai. Servers uit een repo zelf (.mcp.json) staan hier niet bij. De projectchat leest er alleen, en vraagt je eerst per project of dat mag." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every agent can use these connections, except in a repo you do not trust. Claude Code keeps the logins; Kestrel does not see them. You add a new connection on claude.ai. Servers from a repo itself (.mcp.json) are not listed here. The project chat only reads there, and first asks you per project whether it may."
           }
         }
       }
@@ -5759,6 +5949,16 @@
         }
       }
     },
+    "Geen keuze" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No choice"
+          }
+        }
+      }
+    },
     "Geen open pull requests." : {
       "localizations" : {
         "en" : {
@@ -6229,6 +6429,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GitHub-namen, met komma's"
+          }
+        }
+      }
+    },
+    "Goedkeuren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve"
           }
         }
       }
@@ -6779,6 +6989,16 @@
         }
       }
     },
+    "In deze tekst staan %lld servers. Eerst:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This text has %lld servers. First:"
+          }
+        }
+      }
+    },
     "Ingelogd bij Claude" : {
       "localizations" : {
         "en" : {
@@ -6967,6 +7187,16 @@
         }
       }
     },
+    "Je antwoord gaat naar %@. Vul hier geen wachtwoorden in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your answer goes to %@. Do not enter passwords here."
+          }
+        }
+      }
+    },
     "Je beslist in Kestrel, één keer voor dit project." : {
       "localizations" : {
         "en" : {
@@ -6977,12 +7207,22 @@
         }
       }
     },
-    "Je kiest één keer voor dit project. Hij krijgt alleen de tools die %@ zelf als lezen aanmerkt; iets veranderen of versturen kan hij niet. Intrekken doe je in het project-overzicht." : {
+    "Je kiest één keer voor dit project. Het geldt voor wat %@ zelf als lezen aanmerkt; wil hij iets veranderen of versturen, dan vraagt hij dat apart. Intrekken doe je in het project-overzicht." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You choose once for this project. It only gets the tools that %@ itself marks as reading; it cannot change or send anything. You withdraw this in the project overview."
+            "value" : "You choose once for this project. It covers what %@ itself marks as reading; if it wants to change or send something, it asks separately. You withdraw this in the project overview."
+          }
+        }
+      }
+    },
+    "Je koppelingen, zoals Jira, Gmail of een browser, gebruikt hij net als in de terminal. Lezen vraagt hij één keer per project. Wil hij iets veranderen of versturen, dan vraagt hij dat per actie, tot je Altijd toestaan kiest." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It uses your connections, such as Jira, Gmail or a browser, just like in the terminal. It asks once per project to read. If it wants to change or send something, it asks for each action, until you choose Always allow."
           }
         }
       }
@@ -7233,6 +7473,16 @@
         }
       }
     },
+    "Kestrel kon de omgeving van je shell niet lezen. Een server die daar een programma of sleutel uit nodig heeft, werkt nu misschien niet. Kijk de startbestanden van je shell na en controleer opnieuw." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel couldn't read your shell's environment. A server that needs a program or key from it may not work now. Look at your shell's startup files and check again."
+          }
+        }
+      }
+    },
     "Kestrel kon niet nagaan of origin de branch heeft; hij houdt zijn naam." : {
       "localizations" : {
         "en" : {
@@ -7285,6 +7535,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Kestrel"
+          }
+        }
+      }
+    },
+    "Kestrel opent dit adres niet: het is geen beveiligde webpagina (https)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel does not open this address: it is not a secure web page (https)."
+          }
+        }
+      }
+    },
+    "Kestrel pauzeerde de agent: %@. Claude Code kan uitvoeren wat daarin staat. Bekijk het bestand; laat je hem verder gaan, dan telt het voor hem niet mee." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel paused the agent: %@. Claude Code can run what is in it. Look at the file; if you let the agent go on, it does not count for that agent."
           }
         }
       }
@@ -7557,6 +7827,16 @@
         }
       }
     },
+    "Klaar, ga verder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done, continue"
+          }
+        }
+      }
+    },
     "Klaar. Kestrel herstart zodra alle agents klaar zijn (nu %lld bezig)." : {
       "localizations" : {
         "en" : {
@@ -7793,12 +8073,32 @@
         }
       }
     },
-    "Koppelingen in de projectchat" : {
+    "Koppelingen voor" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connections in the project chat"
+            "value" : "Connections for"
+          }
+        }
+      }
+    },
+    "Kopregel toevoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add header"
+          }
+        }
+      }
+    },
+    "Kopregels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Headers"
           }
         }
       }
@@ -8027,12 +8327,12 @@
         }
       }
     },
-    "lezen mag sinds %@" : {
+    "lezen" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "may be read since %@"
+            "value" : "read"
           }
         }
       }
@@ -8137,6 +8437,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "May the project chat read %@?"
+          }
+        }
+      }
+    },
+    "MCP-server toevoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add MCP server"
+          }
+        }
+      }
+    },
+    "MCP-server uit de repo zelf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP server of the repo itself"
+          }
+        }
+      }
+    },
+    "MCP-server voor alleen deze repo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP server for this repo only"
           }
         }
       }
@@ -8699,18 +9029,12 @@
         }
       }
     },
-    "Niet aangevinkt? Dan starten sessies zonder hooks en MCP-servers. Je kunt dit later per repo aanpassen." : {
+    "Niet aangevinkt? Dan starten sessies zonder de hooks en MCP-servers van de repo. Je eigen koppelingen werken wel, met een vraag per actie. Je kunt dit later per repo aanpassen." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not checked? Then sessions start without hooks and MCP servers. You can change this per repo later."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niet aangevinkt? Dan starten sessies zonder hooks en MCP-servers. Je kunt dit later per repo aanpassen."
+            "value" : "Not checked? Then sessions start without the hooks and MCP servers of the repo. Your own connections do work, with a question for each action. You can change this per repo later."
           }
         }
       }
@@ -8743,6 +9067,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niet beantwoorden"
+          }
+        }
+      }
+    },
+    "Niet goedkeuren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't approve"
+          }
+        }
+      }
+    },
+    "Niet goedkeuren? Dan starten sessies met deze versie zonder de hooks en MCP-servers van de repo. Je eigen koppelingen werken wel, met een vraag per actie. Wat je eerder goedkeurde, blijft goedgekeurd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not approving it? Then sessions with this version start without the hooks and MCP servers of the repo. Your own connections do work, with a question for each action. What you approved before stays approved."
           }
         }
       }
@@ -8861,18 +9205,12 @@
         }
       }
     },
-    "Niet vertrouwd: sessies starten zonder hooks en MCP-servers." : {
+    "Niet vertrouwd: sessies starten zonder de hooks en MCP-servers van de repo. Je eigen koppelingen werken wel." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not trusted: sessions start without hooks and MCP servers."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niet vertrouwd: sessies starten zonder hooks en MCP-servers."
+            "value" : "Not trusted: sessions start without the hooks and MCP servers of the repo. Your own connections do work."
           }
         }
       }
@@ -8893,18 +9231,12 @@
         }
       }
     },
-    "Niet vertrouwen? Dan starten sessies zonder hooks en MCP-servers. Je kunt dit later per repo aanpassen." : {
+    "Niet vertrouwen? Dan starten sessies zonder de hooks en MCP-servers van de repo. Je eigen koppelingen werken wel, met een vraag per actie. Je kunt dit later per repo aanpassen." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not trusting it? Then sessions start without hooks and MCP servers. You can change this per repo later."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niet vertrouwen? Dan starten sessies zonder hooks en MCP-servers. Je kunt dit later per repo aanpassen."
+            "value" : "Not trusting it? Then sessions start without the hooks and MCP servers of the repo. Your own connections do work, with a question for each action. You can change this per repo later."
           }
         }
       }
@@ -9713,6 +10045,16 @@
         }
       }
     },
+    "Ook uit de tekst" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also from the text"
+          }
+        }
+      }
+    },
     "Op GitHub: %@" : {
       "localizations" : {
         "en" : {
@@ -10367,6 +10709,16 @@
         }
       }
     },
+    "Plak wat de maker geeft" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste what its maker gives"
+          }
+        }
+      }
+    },
     "PR" : {
       "localizations" : {
         "en" : {
@@ -10743,6 +11095,16 @@
         }
       }
     },
+    "Programma op deze Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Program on this Mac"
+          }
+        }
+      }
+    },
     "Project" : {
       "localizations" : {
         "en" : {
@@ -10845,6 +11207,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Projectchat"
+          }
+        }
+      }
+    },
+    "Projectchat %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project chat %1$@ %2$@"
           }
         }
       }
@@ -11297,6 +11669,16 @@
         }
       }
     },
+    "Server toevoegen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add server…"
+          }
+        }
+      }
+    },
     "Sessie" : {
       "localizations" : {
         "en" : {
@@ -11553,6 +11935,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Signals"
+          }
+        }
+      }
+    },
+    "sinds %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "since %@"
           }
         }
       }
@@ -11867,18 +12259,12 @@
         }
       }
     },
-    "Stel een vraag over de code, of vertel wat je wilt gaan doen. Claude leest mee in je repo en verandert zelf niets." : {
+    "Stel een vraag over de code, of vertel wat je wilt gaan doen. Claude leest mee in je repo en verandert je code niet." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ask a question about the code, or say what you want to do. Claude reads along in your repo and changes nothing itself."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stel een vraag over de code, of vertel wat je wilt gaan doen. Claude leest mee in je repo en verandert zelf niets."
+            "value" : "Ask a question about the code, or say what you want to do. Claude reads along in your repo and does not change your code."
           }
         }
       }
@@ -12915,12 +13301,32 @@
         }
       }
     },
+    "Variabele toevoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add variable"
+          }
+        }
+      }
+    },
     "Vastloper" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stuck agent"
+          }
+        }
+      }
+    },
+    "verandert je code niet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "does not change your code"
           }
         }
       }
@@ -13139,18 +13545,12 @@
         }
       }
     },
-    "Vertrouwen ingetrokken: sessies draaien zonder hooks en MCP-servers." : {
+    "Vertrouwen ingetrokken: sessies draaien zonder de hooks en MCP-servers van de repo." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trust revoked: sessions run without hooks and MCP servers."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vertrouwen ingetrokken: sessies draaien zonder hooks en MCP-servers."
+            "value" : "Trust revoked: sessions run without the hooks and MCP servers of the repo."
           }
         }
       }
@@ -13245,6 +13645,16 @@
         }
       }
     },
+    "Voeg alleen een server toe die je vertrouwt: een programma draait met jouw rechten, en Claude leest wat een server teruggeeft." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only add a server you trust: a program runs with your rights, and Claude reads what a server returns."
+          }
+        }
+      }
+    },
     "Volgende" : {
       "localizations" : {
         "en" : {
@@ -13275,12 +13685,32 @@
         }
       }
     },
+    "Voor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For"
+          }
+        }
+      }
+    },
     "Voor agents die een agent start in een eigen worktree, afgesplitst van zijn branch, als hij zelf geen model kiest. Ze besteden niet verder uit." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "For agents an agent starts in a worktree of their own, split off from its branch, when it doesn't choose a model itself. They don't delegate further."
+          }
+        }
+      }
+    },
+    "Voor al het andere met je koppelingen vraagt de projectchat het je per actie. De code verandert hij nooit; dat doen je agents." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For everything else with your connections the project chat asks you for each action. It never changes the code; your agents do that."
           }
         }
       }
@@ -13481,6 +13911,16 @@
         }
       }
     },
+    "Vul bij %@ je eigen waarde in; dit is het voorbeeld van de maker." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill in your own value for %@; this is the example of its maker."
+          }
+        }
+      }
+    },
     "Waar de branch van de agent begint" : {
       "localizations" : {
         "en" : {
@@ -13509,6 +13949,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waar staan de tests?"
+          }
+        }
+      }
+    },
+    "Waarde" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Value"
           }
         }
       }
@@ -13565,22 +14015,32 @@
         }
       }
     },
-    "Wat %@ meebrengt is hier anders dan toen je hem vertrouwde. Daarom werken de hooks en koppelingen (connectors en MCP-servers) hier niet." : {
+    "Wat %@ meebrengt is hier anders dan toen je hem vertrouwde. De hooks, MCP-servers, agents en skills uit de repo staan hier uit tot je dat goedkeurt. Je eigen koppelingen werken wel; Kestrel vraagt je per actie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What %@ brings along is different here from when you trusted it. That is why hooks and connections (connectors and MCP servers) do not work here."
+            "value" : "What %@ brings along is different here from when you trusted it. The hooks, MCP servers, agents and skills of the repo are off here until you approve that. Your own connections do work; Kestrel asks you about each action."
           }
         }
       }
     },
-    "Wat %@ meebrengt is veranderd sinds je hem vertrouwde. Daarom leest de projectchat je koppelingen (connectors en MCP-servers) nu niet." : {
+    "Wat %@ meebrengt is veranderd sinds je hem vertrouwde. De hooks, MCP-servers, agents en skills uit de repo staan uit tot je dat goedkeurt. Je eigen koppelingen werken wel." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What %@ brings along has changed since you trusted it. That is why the project chat does not read your connections (connectors and MCP servers) now."
+            "value" : "What %@ brings along has changed since you trusted it. The hooks, MCP servers, agents and skills of the repo are off until you approve that. Your own connections do work."
+          }
+        }
+      }
+    },
+    "Wat de projectchat zonder vragen mag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What the project chat may do without asking"
           }
         }
       }
@@ -13813,6 +14273,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "First we check that everything is ready."
+          }
+        }
+      }
+    },
+    "Webadres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web address"
+          }
+        }
+      }
+    },
+    "webpagina's ophalen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fetch web pages"
           }
         }
       }
@@ -14359,6 +14839,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This many times the same error, without the code changing."
+          }
+        }
+      }
+    },
+    "Zoals je het in een terminal zou typen. Claude Code start het zonder shell." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As you would type it in a terminal. Claude Code starts it without a shell."
           }
         }
       }
@@ -15411,22 +15901,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "last %lld days"
-          }
-        }
-      }
-    },
-    "leest mee, verandert niets" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "reads along, changes nothing"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "leest mee, verandert niets"
           }
         }
       }

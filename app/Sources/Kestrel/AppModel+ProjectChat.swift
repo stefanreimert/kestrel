@@ -1,8 +1,9 @@
 import Foundation
 import KestrelCore
 
-/// The project chat (Besluiten, *Projectchat*): a conversation per project that only reads, and the agents it
-/// proposes, which start only with *Starten* on their card. Its messages for agents go only with *Versturen*.
+/// The project chat (Besluiten, *Projectchat*): a conversation per project that only reads the code, and the agents it
+/// proposes, which start only with *Starten* on their card. Its messages for agents go only with *Versturen*, and what
+/// it does with a connection waits for you, unless you always allow it.
 extension AppModel {
     var projectChat: ProjectChat? { agentHost?.projectChat }
 
@@ -39,6 +40,7 @@ extension AppModel {
             agentMessages = Dictionary(all.map { ($0.toolUseId, $0) }) { _, new in new }
         }
         if let all = try? database?.projectConnections() { projectConnections = all }
+        if let all = try? database?.projectRules() { projectRules = all }
     }
 
     /// *Toestaan voor dit project*, on the card of a connection.
@@ -53,6 +55,22 @@ extension AppModel {
         guard let id = record.id else { return }
         projectChat?.refuseReading(id)
         notifier.updateBadge()
+    }
+
+    /// *Altijd toestaan in dit project*, on the card of an action or a web page.
+    func allowAlwaysInChat(_ record: PendingRequest) {
+        guard let id = record.id else { return }
+        do {
+            if try projectChat?.allowAlways(id) != true { show(String(localized: "Deze vraag is al beantwoord of vervallen.")) }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        notifier.updateBadge()
+    }
+
+    /// *Intrekken* of what the chat may always do, in the project overview.
+    func withdraw(_ rule: ProjectRule) {
+        do { try projectChat?.withdraw(rule) } catch { errorMessage = error.localizedDescription }
     }
 
     /// *Intrekken* in the project overview.

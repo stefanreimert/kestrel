@@ -997,7 +997,7 @@ private struct Composer: View {
 
     /// Under the field: what typing does now.
     private var hint: String? {
-        if runtime.pending.contains(where: { $0.kind == .question && $0.agentId == nil }) {
+        if runtime.pending.contains(where: { $0.kind == .question && $0.agentId == nil && $0.request.serverQuestion == nil }) {
             return String(localized: "Aanbevolen is wat Claude zelf zou kiezen. Het staat bovenaan.")
         }
         if waitingPlan != nil { return String(localized: "Wat je typt, gaat als feedback op het plan.") }

@@ -413,9 +413,7 @@ private struct Builder {
 
     func mainSession(_ worktree: Worktree) -> Session? {
         let sessions = (sessionsByWorktree[worktree.id ?? -1] ?? []).sorted { $0.startedAt < $1.startedAt }
-        return sessions.first { $0.status != .done }
-            ?? sessions.last { $0.status != .done }
-            ?? sessions.last
+        return sessions.first { $0.status != .done } ?? sessions.last
     }
 
     func featureState(worktree: Worktree?, session: Session?) -> AgentState {
@@ -483,12 +481,19 @@ private struct Builder {
                 items.append(WaitingItem(kind: kind, reference: reference, title: title, detail: detail, since: since,
                                          projectId: projectId, nodeId: WaitingItem.projectNodeId(projectId), sessionId: id, worktreeId: nil))
             }
-            // One question per connection, however many calls wait for it.
+            // One question to read per connection, however many calls wait for it.
             var asked: Set<String> = []
             for record in snapshot.requests where record.isOpen && record.sessionId == id {
-                guard let requestId = record.id, let connection = record.connection, asked.insert(connection).inserted else { continue }
-                let name = Connection.displayName(connection)
-                inChat(.approval, .request(requestId), localized("voor \(name)"), localized("De projectchat wil \(name) lezen"), record.createdAt)
+                guard let requestId = record.id else { continue }
+                if let connection = record.connection {
+                    guard asked.insert(connection).inserted else { continue }
+                    let name = Connection.displayName(connection)
+                    inChat(.approval, .request(requestId), localized("voor \(name)"), localized("De projectchat wil \(name) lezen"), record.createdAt)
+                } else {
+                    let request = record.request
+                    inChat(WaitingItem.ask(record).kind, .request(requestId), localized("voor \(request.place)"),
+                           localized("De projectchat \(request.wantsTo)"), record.createdAt)
+                }
             }
             if chat.waitsForLogin, let login = chat.loginRequest {
                 inChat(.login, .session(id), localized("bij \(login.displayName)"),
@@ -528,7 +533,7 @@ extension WaitingItem {
         let request = record.request
         return switch record.kind {
         case .tool: (.approval, request.summary)
-        case .question: (.question, request.questions.first?.question ?? request.wantsTo)
+        case .question: (.question, request.question ?? request.wantsTo)
         case .plan: (.plan, Builder.firstLine(request.plan) ?? request.wantsTo)
         }
     }

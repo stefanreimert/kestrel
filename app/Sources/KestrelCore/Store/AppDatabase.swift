@@ -212,6 +212,20 @@ public final class AppDatabase: Sendable {
                 t.add(column: "connection", .text)
             }
         }
+        // What each project's chat may always do (Besluiten, *Projectchat werkt met koppelingen*).
+        migrator.registerMigration("v24") { db in
+            try db.create(table: "projectRule") { t in
+                t.primaryKey {
+                    t.belongsTo("project", onDelete: .cascade)
+                    t.column("rule", .text)
+                }
+                t.column("connection", .text)
+                t.column("allowedAt", .datetime).notNull()
+            }
+            try db.alter(table: "pendingRequest") { t in
+                t.add(column: "server", .text)
+            }
+        }
         return migrator
     }
 }
@@ -432,6 +446,10 @@ extension AppDatabase {
         try writer.write { db in
             var query = PendingRequest.filter(Column("state") == PendingRequest.State.open.rawValue)
             if let sessionId { query = query.filter(Column("sessionId") == sessionId) }
+            for var request in try query.filter(Column("tool") == ServerQuestion.tool).fetchAll(db) {
+                request.forgetAddress()
+                try request.update(db)
+            }
             return try query.updateAll(db, Column("state").set(to: PendingRequest.State.expired.rawValue),
                                        Column("answeredAt").set(to: date))
         }

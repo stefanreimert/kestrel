@@ -4,7 +4,8 @@ import Foundation
 ///
 /// A Mac app started from Finder gets a minimal PATH from launchd without Homebrew, and Kestrel may itself be
 /// started from a shell with variables that must not leak into child processes (for example `ANTHROPIC_API_KEY`
-/// or the `CLAUDE_CODE_*` variables of a surrounding Claude session). So children get a small, explicit set.
+/// or the `CLAUDE_CODE_*` variables of a surrounding Claude session). So children get a small, explicit set. A session gets
+/// more: the environment of the user's shell (`ShellEnvironment`).
 public enum ProcessEnvironment {
     public static let searchPaths = [
         "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin",
@@ -21,6 +22,10 @@ public enum ProcessEnvironment {
         env["PATH"] = searchPaths.joined(separator: ":")
         return env
     }
+
+    /// Whether a variable is one Claude Code itself reads: a key would take the place of the subscription, and what a
+    /// surrounding session or a shell sets changes how a session works.
+    static func isClaudes(_ key: String) -> Bool { key.hasPrefix("ANTHROPIC_") || key.hasPrefix("CLAUDE") }
 }
 
 /// Finds command-line tools in the usual install locations.

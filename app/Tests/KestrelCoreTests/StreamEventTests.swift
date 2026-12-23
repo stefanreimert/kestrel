@@ -110,7 +110,7 @@ import Testing
             if case .user(let blocks, _, _, _) = event { return blocks }
             return []
         }
-        #expect(toolResults.contains { if case .toolResult(_, _, true) = $0 { true } else { false } })
+        #expect(toolResults.contains { if case .toolResult(_, _, true, _) = $0 { true } else { false } })
     }
 
     @Test func controlResponsesAndStatus() throws {

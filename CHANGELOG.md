@@ -4,6 +4,42 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Je MCP-servers werken zoals in de terminal, in elke chat.** Elke connector en MCP-server die je in Claude Code hebt,
+  gebruiken je agents en de projectchat met jouw instellingen: lezen, kijken en iets veranderen.
+  - Een server krijgt dezelfde omgeving als in je terminal, dus ook programma's en sleutels die je in je shell instelt.
+  - De projectchat mag er nu ook iets mee doen, zoals een ticket aanmaken of klikken in een browser. Hij vraagt dat per
+    actie. Met *Altijd toestaan in dit project* vraagt hij die ene actie niet meer; intrekken doe je in het
+    project-overzicht. Wat je in Claude Code al toestaat, gaat meteen door.
+  - Ook in een repo die je niet vertrouwt, of die sindsdien veranderde, werken je eigen koppelingen. Een agent vraagt het
+    je daar bij elke actie, tot je *Altijd toestaan in deze repo* kiest. Wat de repo zelf meebrengt, blijft uit tot je het
+    goedkeurt; wat de repo verbiedt, geldt nu ook zonder vertrouwen.
+  - Verandert daar tijdens het werk iets in `.claude/settings.local.json` dat Claude Code zou uitvoeren, dan pauzeert
+    Kestrel de agent. Laat je hem verder gaan, dan telt dat bestand voor hem niet mee.
+  - Heb je in Claude Code ingesteld dat iets altijd gevraagd moet worden, dan vraagt de projectchat dat ook.
+  - Start een server niet, dan hoort de agent waarom en zegt hij het je. Eerst kreeg je dan een vraag om in te loggen, wat
+    niet hielp.
+- **MCP-servers toevoegen en verwijderen in Kestrel.** Kies in *Instellingen › Koppelingen* voor *Server toevoegen…* en
+  plak wat de maker geeft: een regel met `claude mcp add`, JSON, een webadres of het commando dat de server start.
+  Zelf invullen kan ook.
+  - Je kiest of hij voor al je projecten is of voor één repo, met al zijn worktrees. Claude Code bewaart hem, dus je hebt
+    hem ook in je terminal; wat je daar toevoegt, staat in Kestrel.
+  - Een agent die al werkt, krijgt een nieuwe server binnen een paar seconden. Alleen in een repo die je niet vertrouwt,
+    kan dat pas na zijn beurt zijn.
+  - Bovenaan kies je van welke repo je de koppelingen ziet.
+- **De projectchat vraagt per site of hij een webpagina mag ophalen.** Zoeken op het web mag hij zonder vraag.
+- **Een MCP-server kan je iets vragen.** Heeft hij tijdens een actie iets van je nodig, dan krijg je een kaart met zijn
+  vragen, of een webpagina om te openen. Je ziet wie het vraagt, ook in *Voor jou* en in de melding. Kestrel bewaart je
+  antwoord niet.
+- **Screenshots in het gesprek.** Laat een tool een beeld zien, zoals een screenshot uit een browser, dan staat het bij die
+  stap; een klik toont het groot.
+- **Een nieuwe versie niet goedkeuren trekt het vertrouwen niet meer in.** Vroeg Kestrel om een veranderde repo opnieuw te
+  bekijken en koos je *Niet vertrouwen*, dan verloren alle agents in die repo hun hooks en koppelingen. Met
+  *Niet goedkeuren* blijft nu alleen die versie dicht. Vertrouwen intrekken doe je op de pagina van de repo.
+- **De projectchat krijgt minder GitHub-commando's geweigerd.** Een commando met commentaar erboven of met `GH_PAGER=cat`
+  ervoor leest ook alleen. Weigert Kestrel iets anders, dan hoort Claude hoe het wel kan.
+- **De kaart van een bericht aan een agent klopt als die op jou wacht.** Er stond dat hij het bij zijn volgende stap las; dat
+  is pas nadat je zijn vraag beantwoordt.
+
 ## [0.39.0] - De projectchat leest GitHub en je koppelingen
 
 - **De projectchat leest GitHub en je koppelingen.** Vraag in de projectchat bijvoorbeeld "vat issue 12 en KAS-31 samen"

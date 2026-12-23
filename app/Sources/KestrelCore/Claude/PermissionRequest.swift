@@ -1,12 +1,13 @@
 import Foundation
 
 /// A `can_use_tool` request from the CLI (`--permission-prompt-tool stdio`, NOTES "Alternatief: approvals via
-/// stdin/stdout"). Claude waits until Kestrel answers it with a `control_response`.
+/// stdin/stdout"), or the question of an MCP server (`ServerQuestion`). Claude waits until Kestrel answers it with a
+/// `control_response`.
 public struct PermissionRequest: Sendable, Equatable {
     public enum Kind: String, Codable, Sendable {
         /// A tool call that needs permission (Bash, Write, …).
         case tool
-        /// `AskUserQuestion`: Claude asks the user something.
+        /// `AskUserQuestion`: Claude asks the user something. Or an MCP server does (`serverQuestion`).
         case question
         /// `ExitPlanMode`: a plan waiting for approval.
         case plan
@@ -31,11 +32,15 @@ public struct PermissionRequest: Sendable, Equatable {
     public var decisionReason: String?
     /// The connection a tool belongs to (`mcp_server.name`), e.g. `claude.ai Gmail`; nil for a built-in tool.
     public var server: String?
+    /// `decision_reason_rule_source`: whose rule made the CLI ask, e.g. `userSettings` or `kestrelsRule`.
+    public var ruleSource: String?
+    /// The `ruleSource` of a rule that Kestrel gave the CLI at its start.
+    static let kestrelsRule = "flagSettings"
 
     public init(requestId: String, toolName: String, displayName: String? = nil, input: JSONValue,
                 description: String? = nil, toolUseId: String? = nil, blockedPath: String? = nil,
                 suggestions: [JSONValue] = [], agentId: String? = nil, decisionReasonType: String? = nil,
-                decisionReason: String? = nil, server: String? = nil) {
+                decisionReason: String? = nil, server: String? = nil, ruleSource: String? = nil) {
         self.requestId = requestId
         self.toolName = toolName
         self.displayName = displayName
@@ -48,6 +53,7 @@ public struct PermissionRequest: Sendable, Equatable {
         self.decisionReasonType = decisionReasonType
         self.decisionReason = decisionReason
         self.server = server
+        self.ruleSource = ruleSource
     }
 
     /// Reads the `request` object of a `can_use_tool` control request; nil for other subtypes.
@@ -58,7 +64,20 @@ public struct PermissionRequest: Sendable, Equatable {
                   toolUseId: request["tool_use_id"]?.string, blockedPath: request["blocked_path"]?.string,
                   suggestions: request["permission_suggestions"]?.array ?? [], agentId: request["agent_id"]?.string,
                   decisionReasonType: request["decision_reason_type"]?.string,
-                  decisionReason: request["decision_reason"]?.string, server: request["mcp_server"]?["name"]?.string)
+                  decisionReason: request["decision_reason"]?.string, server: request["mcp_server"]?["name"]?.string,
+                  ruleSource: request["decision_reason_rule_source"]?.string)
+    }
+
+    /// Reads the `request` object of an `elicitation` control request; nil for other subtypes.
+    init?(requestId: String, elicitation request: JSONValue) {
+        guard ServerQuestion(request) != nil else { return nil }
+        self.init(requestId: requestId, toolName: ServerQuestion.tool, input: request, agentId: request["agent_id"]?.string,
+                  server: request["mcp_server_name"]?.string)
+    }
+
+    /// The question of an MCP server; nil for a request of Claude.
+    public var serverQuestion: ServerQuestion? {
+        toolName == ServerQuestion.tool ? ServerQuestion(input) : nil
     }
 
     /// Auto mode blocked this call 3 times in a row and now asks the user (spec, *Blokkades van de classifier*).
@@ -68,7 +87,7 @@ public struct PermissionRequest: Sendable, Equatable {
 
     public var kind: Kind {
         switch toolName {
-        case "AskUserQuestion": .question
+        case "AskUserQuestion", ServerQuestion.tool: .question
         case "ExitPlanMode": .plan
         default: .tool
         }
@@ -87,6 +106,8 @@ public struct PermissionRequest: Sendable, Equatable {
     /// One line for cards, notifications and logs: the command, the file or the description.
     public var summary: String {
         if let command { return command }
+        if let serverQuestion { return serverQuestion.message }
+        if let tool = connectionTool { return connectionName.map { "\(Connection.displayName($0)) · \(tool)" } ?? tool }
         if let filePath { return filePath }
         if let url = input["url"]?.string { return url }
         if let pattern = input["pattern"]?.string { return pattern }
@@ -103,12 +124,70 @@ public struct PermissionRequest: Sendable, Equatable {
         case "WebSearch": return localized("wil op het web zoeken")
         case "AskUserQuestion": return localized("heeft een vraag")
         case "ExitPlanMode": return localized("heeft een plan klaar")
+        case ServerQuestion.tool: return localized("heeft een vraag van \(place)")
+        case let tool where Self.resourceTools.contains(tool):
+            return connectionName.map { localized("wil iets lezen uit \(Connection.displayName($0))") }
+                ?? localized("wil \(displayName ?? toolName) gebruiken")
         default:
-            // MCP tools are called mcp__<server>__<tool>.
-            let parts = toolName.components(separatedBy: "__")
-            if parts.count == 3, parts[0] == "mcp" { return localized("wil \(parts[2]) van \(parts[1]) gebruiken") }
+            if let tool = connectionTool, let name = connectionName {
+                return localized("wil \(tool) van \(Connection.displayName(name)) gebruiken")
+            }
             return localized("wil \(displayName ?? toolName) gebruiken")
         }
+    }
+
+    // MARK: Connections
+
+    /// The built-in tools that read what a connection offers besides its tools. They name it in their input.
+    static let resourceTools: Set<String> = ["ListMcpResourcesTool", "ReadMcpResourceTool", "ReadMcpResourceDirTool"]
+
+    /// Goes to a connection of the user: a tool of it, or something it offers to read.
+    public var isConnectionCall: Bool {
+        toolName.hasPrefix("mcp__") || Self.resourceTools.contains(toolName)
+    }
+
+    /// The connection it goes to, by its name in the CLI, or as the call has it when the CLI did not name it.
+    public var connectionName: String? {
+        if let server { return server }
+        if Self.resourceTools.contains(toolName) { return input["server"]?.string }
+        guard toolName.hasPrefix("mcp__"), let end = toolName.dropFirst(5).range(of: "__") else { return nil }
+        return String(toolName.dropFirst(5)[..<end.lowerBound])
+    }
+
+    /// The tool as its connection calls it: `create_issue` for `mcp__jira__create_issue`.
+    public var connectionTool: String? {
+        guard toolName.hasPrefix("mcp__") else { return nil }
+        return connectionCall.map { String($0.tool.drop { $0 == "_" }) } ?? String(toolName.dropFirst(5))
+    }
+
+    /// The call split after its connection, as the CLI spells both: `mcp__jira` and `create_issue`.
+    var connectionCall: (connection: String, tool: String)? {
+        guard toolName.hasPrefix("mcp__"), let name = connectionName.map(Connection.callName) else { return nil }
+        let call = toolName.dropFirst(5)
+        // The name of a connection can hold `__` itself.
+        let end = call.ranges(of: "__").first { Connection.callName(String(call[..<$0.lowerBound])) == name }
+        return end.map { (String(toolName[..<$0.lowerBound]), String(call[$0.upperBound...])) }
+    }
+
+    /// Where it goes, in a word or two: the connection ("Jira"), the site, or what it wants to use.
+    public var place: String {
+        if let connectionName { return Connection.displayName(connectionName) }
+        let sites = suggestedRules.compactMap(ProjectRule.site)
+        return sites.first ?? input["url"]?.string.flatMap { URLComponents(string: $0)?.host } ?? displayName ?? toolName
+    }
+
+    /// A rule of the user, or of a repo, says to ask about this every time: then no earlier answer counts.
+    public var isAlwaysAsked: Bool { ruleSource != nil && ruleSource != Self.kestrelsRule }
+
+    /// The request with the rule for *Altijd toestaan* that the CLI left out: it gives none for what an ask rule made it
+    /// ask (NOTES, *MCP-servers zoals in de terminal*). When that rule is the user's own there is nothing to add: always
+    /// asking is what it says.
+    func withRuleForAlways() -> PermissionRequest {
+        guard isConnectionCall, suggestedRules.isEmpty, !isClassifierBlock, !isAlwaysAsked,
+              let rule = toolName.hasPrefix("mcp__") ? toolName : connectionName.map({ "\(toolName)(server:\($0))" }) else { return self }
+        var copy = self
+        copy.suggestions.append(PermissionUpdate.addRules([rule]).json)
+        return copy
     }
 
     /// Rules the CLI suggests for "always allow", as `--allowedTools` strings such as `Bash(echo hallo *)`.
@@ -125,6 +204,11 @@ public struct PermissionRequest: Sendable, Equatable {
 
     public var questions: [Question] {
         (input["questions"]?.array ?? []).compactMap(Question.init)
+    }
+
+    /// What it asks, for one line: Claude's first question, or that of a server.
+    public var question: String? {
+        serverQuestion?.message ?? questions.first?.question
     }
 
     /// The plan text of an `ExitPlanMode` request (markdown).

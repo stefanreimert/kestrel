@@ -40,8 +40,19 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
     /// The connection that the project chat asks to read from, by its name in the CLI (Besluiten, *Projectchat leest
     /// GitHub en koppelingen*); nil for any other request.
     public var connection: String?
+    /// The connection a tool belongs to, by its name in the CLI; nil for a built-in tool.
+    public var server: String?
 
     public static let databaseTableName = "pendingRequest"
+
+    /// Leaves out what comes after the `?` or `#` in the page a server wanted the user to visit: it can hold a one-time
+    /// code, and once the request is closed nobody needs it.
+    mutating func forgetAddress() {
+        guard let address = request.serverQuestion?.address, let end = address.firstIndex(where: { "?#".contains($0) }),
+              var object = JSONValue.parse(input)?.object else { return }
+        object["url"] = .string(String(address[..<end]))
+        input = JSONValue.object(object).compactText
+    }
 
     /// The message field is where you type your own answer: a question of the agent itself that one click answers.
     /// With more questions, or more choices per question, the card has a field per question and the message field
@@ -62,6 +73,7 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
         reason = request.isClassifierBlock ? request.decisionReason ?? "" : nil
         suggestions = JSONValue.array(request.suggestions).compactText
         self.connection = connection
+        server = request.server
         self.createdAt = createdAt
         state = .open
     }
@@ -77,6 +89,6 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
         PermissionRequest(requestId: requestId, toolName: tool, input: JSONValue.parse(input) ?? .object([:]),
                           description: details, toolUseId: toolUseId,
                           suggestions: JSONValue.parse(suggestions)?.array ?? [], agentId: agentId,
-                          decisionReasonType: reason == nil ? nil : "classifier", decisionReason: reason)
+                          decisionReasonType: reason == nil ? nil : "classifier", decisionReason: reason, server: server)
     }
 }

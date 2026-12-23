@@ -1,10 +1,12 @@
 import Foundation
+import GRDB
 import Testing
 @testable import KestrelCore
 
-/// The project chat reads GitHub and the user's connections, and writes nowhere (Besluiten, *Projectchat leest GitHub
-/// en koppelingen*). With the recording `project-chat-reads.jsonl`: `gh issue view` twice, two tools of `jira` that only
-/// read, and `create_issue`.
+/// The project chat reads GitHub, and works with the user's connections: one question per project to read, one per
+/// action for the rest (Besluiten, *Projectchat leest GitHub en koppelingen* and *Projectchat werkt met koppelingen*).
+/// With the recording `project-chat-reads.jsonl`: `gh issue view` twice, two tools of `jira` that only read, and
+/// `create_issue`.
 @MainActor
 @Suite struct ProjectChatReadingTests {
     let base = ProjectChatTests()
@@ -42,9 +44,13 @@ import Testing
         try answers(h, tool: tool).compactMap { $0["behavior"]?.string }
     }
 
-    @Test func theChatAsksOncePerProjectAndNeverWrites() async throws {
+    @Test func theChatAsksOncePerProjectToReadAndForEveryAction() async throws {
         var attention: [Attention] = []
         let (s, id) = try await start(onAttention: { attention.append($0) })
+        // What the agents of the repo may do says nothing about the chat.
+        var repo = s.repo
+        repo.allowRules = ["mcp__jira__create_issue"]
+        try s.h.database.update(repo)
         try await s.h.wait("asks to read") { !s.h.manager.openRequests.isEmpty }
         // GitHub needs no question.
         #expect(try behaviors(s.h, tool: "Bash") == ["allow", "allow"])
@@ -54,15 +60,24 @@ import Testing
         #expect(try s.h.database.projectConnections().isEmpty)
 
         try s.chat.allowReading(request.id!)
-        try await s.h.wait("answered") { s.h.status(id) == .idle }
-        // The second tool of the same connection needs no question, and the one that writes gets none.
+        try await s.h.wait("asks for the action") { s.h.manager.openRequests.first?.tool == "mcp__jira__create_issue" }
+        // The second tool of the same connection needs no question.
         #expect(try behaviors(s.h, tool: "mcp__jira__getJiraIssue") == ["allow"])
         #expect(try behaviors(s.h, tool: "mcp__jira__search-issues") == ["allow"])
-        let write = try #require(try answers(s.h, tool: "mcp__jira__create_issue").first)
-        #expect(write["behavior"]?.string == "deny" && write["message"]?.string?.contains("propose_agent") == true)
-        #expect(attention.filter { if case .request = $0 { true } else { false } }.count == 1)
         #expect(try s.h.database.projectConnections().map(\.connection) == ["jira"])
         #expect(try s.h.database.mayRead("jira", projectId: s.projectId))
+
+        let action = try #require(s.h.manager.openRequests.first)
+        #expect(action.connection == nil && action.server == "jira" && s.h.status(id) == .waiting)
+        #expect(action.request.wantsTo == "wil create_issue van jira gebruiken" && action.request.summary == "jira · create_issue")
+        #expect(action.request.suggestedRules == ["mcp__jira__create_issue"])
+        #expect(attention.last == .request(sessionId: id, requestId: action.id!))
+        // The rules of the repo's agents are not for the chat, also not to add to.
+        #expect(!s.h.manager.allowAlways(action.id!))
+        #expect(s.h.manager.answer(action.id!, .allow()))
+        try await s.h.wait("answered") { s.h.status(id) == .idle }
+        #expect(try behaviors(s.h, tool: "mcp__jira__create_issue") == ["allow"])
+        #expect(try s.h.database.projectRules().isEmpty)
         // What the CLI says about a server stays out of the logs.
         let logged = s.h.manager.runtime(id)?.log.entries.map { "\($0)" }.joined() ?? ""
         #expect(logged.contains("mcp_status") && !logged.contains("geheim"))
@@ -70,6 +85,90 @@ import Testing
         // Withdrawn, the next use asks again.
         try s.chat.withdrawReading(try #require(try s.h.database.projectConnections().first))
         #expect(try !s.h.database.mayRead("jira", projectId: s.projectId))
+        await s.h.manager.shutdown()
+    }
+
+    /// The recording with `create_issue` `count` times, each with its own request; `atOnce` when Claude makes them in one
+    /// step.
+    func issues(_ count: Int, atOnce: Bool, in lines: [String]) -> [String] {
+        let asks = lines.firstIndex { $0.contains("can_use_tool") && $0.contains("create_issue") }!
+        let ids = ["f5eca917-6dc8-4454-b90a-bff6255b784d", "toolu_01NVpo1Z52iFB9NS4Hhcwtg8"]
+        let requests = (0..<count).map { number in
+            var line = lines[asks].replacingOccurrences(of: ids[0], with: "request-\(number)")
+                .replacingOccurrences(of: ids[1], with: "toolu_issue\(number)")
+            if atOnce, number < count - 1 {
+                line = line.replacingOccurrences(of: #"{"type":"control_request""#, with: #"{"fake_next_too":true,"type":"control_request""#)
+            }
+            return line
+        }
+        return lines[..<asks] + requests + lines[(asks + 1)...]
+    }
+
+    /// The answers to those requests, by their number.
+    func issueAnswers(_ h: SessionHarness) -> [String: String] {
+        let answers = h.sentLines.compactMap { JSONValue.parse(String($0.dropFirst(3)))?["response"] }
+            .filter { $0["request_id"]?.string?.hasPrefix("request-") == true }
+        return Dictionary(answers.map { ($0["request_id"]!.string!, $0["response"]?["behavior"]?.string ?? "") }) { _, new in new }
+    }
+
+    /// Ten issues to change: *Altijd toestaan* on the first card, and the other nine go on by themselves.
+    @Test func alwaysAllowingAnActionAnswersTheRestInThisProject() async throws {
+        var attention: [Attention] = []
+        let (s, id) = try await start(lines: { issues(10, atOnce: false, in: $0) }, onAttention: { attention.append($0) })
+        try await s.h.wait("asks to read") { !s.h.manager.openRequests.isEmpty }
+        try s.chat.allowReading(s.h.manager.openRequests[0].id!)
+        try await s.h.wait("asks for the action") { s.h.manager.openRequests.first?.requestId == "request-0" }
+        var changes = 0
+        s.chat.onChange = { changes += 1 }
+        #expect(try s.chat.allowAlways(s.h.manager.openRequests[0].id!))
+        #expect(changes == 1)
+        try await s.h.wait("answered") { s.h.status(id) == .idle }
+        #expect(issueAnswers(s.h).count == 10 && issueAnswers(s.h).values.allSatisfy { $0 == "allow" })
+        #expect(attention.filter { if case .request = $0 { true } else { false } }.count == 2)
+
+        // Kept for this project, and for this one tool.
+        let rule = try #require(try s.h.database.projectRules(projectId: s.projectId).first)
+        #expect(rule.rule == "mcp__jira__create_issue" && rule.connection == "jira" && rule.place == "jira" && rule.tool == "create_issue")
+        #expect(try s.h.database.repo(id: s.repo.id!)?.allowRules.isEmpty == true)
+        func decide(_ tool: String) -> HostDecision {
+            s.host.decide(PermissionRequest(requestId: "r", toolName: tool, input: [:], server: "jira").withRuleForAlways(), sessionId: id)
+        }
+        #expect(decide("mcp__jira__create_issue") == .answer(.allow(), summary: "toegestaan (altijd toestaan in dit project)"))
+        #expect(decide("mcp__jira__delete_issue") == .lookUp)
+        // Withdrawn, it asks from the next call.
+        try s.chat.withdraw(rule)
+        #expect(decide("mcp__jira__create_issue") == .lookUp && changes == 2)
+        await s.h.manager.shutdown()
+    }
+
+    /// Calls that Claude makes in one step each have a card; *Altijd toestaan* on one of them answers them all, *Toestaan*
+    /// only that one.
+    @Test func alwaysAllowingAnswersTheCardsThatWaitForTheSame() async throws {
+        let (s, id) = try await start(lines: { issues(4, atOnce: true, in: $0) })
+        try await s.h.wait("asks to read") { !s.h.manager.openRequests.isEmpty }
+        try s.chat.allowReading(s.h.manager.openRequests[0].id!)
+        try await s.h.wait("all four ask") { s.h.manager.openRequests.count == 4 }
+        #expect(s.h.manager.runtime(id)?.shownRequests.count == 4)
+        func open(_ number: Int) throws -> Int64 {
+            try #require(s.h.manager.openRequests.first { $0.requestId == "request-\(number)" }?.id)
+        }
+        s.h.manager.answer(try open(3), .deny(message: "Niet dubbel"))
+        s.h.manager.answer(try open(0), .allow())
+        #expect(s.h.manager.openRequests.count == 2)
+
+        var snapshot = WorkspaceSnapshot()
+        snapshot.projects = [Project(id: s.projectId, name: "Demo", color: .blue)]
+        snapshot.chats = s.h.manager.sessions
+        snapshot.requests = s.h.manager.openRequests
+        let items = Workspace(snapshot).blocking
+        #expect(items.count == 2 && items.allSatisfy { $0.kind == .approval && $0.isInProjectChat && $0.title == "voor jira" })
+        #expect(items.first?.detail == "De projectchat wil create_issue van jira gebruiken")
+
+        #expect(try s.chat.allowAlways(try open(2)))
+        #expect(s.h.manager.openRequests.isEmpty)
+        try await s.h.wait("answered") { s.h.status(id) == .idle }
+        let answered = try await s.h.database.writer.read { db in try PendingRequest.filter(Column("connection") == nil).fetchAll(db) }
+        #expect(answered.sorted { $0.requestId < $1.requestId }.map(\.state) == [.allowed, .allowed, .allowed, .denied])
         await s.h.manager.shutdown()
     }
 
@@ -81,6 +180,7 @@ import Testing
             let answer = try #require(try answers(s.h, tool: tool).first)
             #expect(answer["behavior"]?.string == "deny" && answer["message"]?.string?.contains("jira nu niet lezen") == true)
         }
+        try await refuseTheAction(s.h)
         try await s.h.wait("answered") { s.h.status(id) == .idle }
         #expect(try s.h.database.projectConnections().isEmpty)
         await s.h.manager.shutdown()
@@ -118,19 +218,43 @@ import Testing
 
         try s.chat.allowReading(try #require(s.h.manager.openRequests.last?.id))
         #expect(s.h.manager.openRequests.isEmpty)
+        try await refuseTheAction(s.h)
         try await s.h.wait("answered") { s.h.status(id) == .idle }
         #expect(try behaviors(s.h, tool: "mcp__jira__getJiraIssue") == ["allow"])
         #expect(try behaviors(s.h, tool: "mcp__jira__search-issues") == ["allow"])
         await s.h.manager.shutdown()
     }
 
-    /// Without a word of the server on a tool, Kestrel takes no risk.
-    @Test func aToolThatKestrelCannotCheckIsRefused() async throws {
+    /// *Weigeren* on the card of `create_issue`, with which the recording ends.
+    func refuseTheAction(_ h: SessionHarness) async throws {
+        try await h.wait("asks for the action") { h.manager.openRequests.first?.tool == "mcp__jira__create_issue" }
+        h.manager.answer(try #require(h.manager.openRequests.first?.id), .deny(message: "Nee"))
+    }
+
+    /// Without a word of the server on a tool, Kestrel takes it for an action: the user decides each time.
+    @Test func aToolThatKestrelCannotCheckAsksEveryTime() async throws {
         let (s, id) = try await start(status: #"{"mcpServers":[{"name":"jira","status":"pending"}]}"#)
+        for tool in ["mcp__jira__getJiraIssue", "mcp__jira__search-issues"] {
+            try await s.h.wait("asks for \(tool)") { s.h.manager.openRequests.first?.tool == tool }
+            let request = try #require(s.h.manager.openRequests.first)
+            #expect(request.connection == nil && request.request.suggestedRules == [tool])
+            s.h.manager.answer(request.id!, .allow())
+        }
+        try await refuseTheAction(s.h)
         try await s.h.wait("answered") { s.h.status(id) == .idle }
-        #expect(try answers(s.h, tool: "mcp__jira__getJiraIssue").first?["message"]?.string?.contains("niet nagaan") == true)
-        #expect(try behaviors(s.h, tool: "mcp__jira__search-issues") == ["deny"])
-        #expect(s.h.manager.openRequests.isEmpty)
+        #expect(try s.h.database.projectConnections().isEmpty && s.h.database.projectRules().isEmpty)
+        await s.h.manager.shutdown()
+    }
+
+    /// What you always want to be asked in Claude Code goes before what you allowed this chat to read.
+    @Test func yourOwnAskRuleGoesFirst() async throws {
+        let s = try await base.setup()
+        let checkout = try await s.host.worktrees.checkout(for: s.repo)
+        let id = try s.h.manager.startSession(worktreeId: checkout.id!, prompt: "Vraag", model: .haiku, held: true, projectId: s.projectId).id!
+        for (source, expected) in [("userSettings", HostDecision.ask), ("localSettings", .ask), ("flagSettings", .lookUp)] {
+            let request = PermissionRequest(requestId: "r", toolName: "mcp__jira__getJiraIssue", input: [:], server: "jira", ruleSource: source)
+            #expect(s.host.decide(request.withRuleForAlways(), sessionId: id) == expected, "\(source)")
+        }
         await s.h.manager.shutdown()
     }
 
@@ -138,23 +262,72 @@ import Testing
         let s = try await base.setup()
         let checkout = try await s.host.worktrees.checkout(for: s.repo)
         let id = try s.h.manager.startSession(worktreeId: checkout.id!, prompt: "Vraag", model: .haiku, held: true, projectId: s.projectId).id!
-        func decide(_ tool: String, _ input: JSONValue = [:]) -> String {
-            switch s.host.decide(PermissionRequest(requestId: "r", toolName: tool, input: input), sessionId: id) {
+        func decide(_ request: PermissionRequest) -> String {
+            switch s.host.decide(request.withRuleForAlways(), sessionId: id) {
             case .answer(let decision, _): decision.isAllow ? "allow" : "deny"
             case .lookUp: "look up"
-            case .ask, .askToRead: "ask"
+            case .askToRead: "ask to read"
+            case .ask: "ask"
             }
         }
-        #expect(decide("WebFetch") == "allow" && decide("WebSearch") == "allow")
+        func decide(_ tool: String, _ input: JSONValue = [:]) -> String {
+            decide(PermissionRequest(requestId: "r", toolName: tool, input: input))
+        }
+        #expect(decide("WebSearch") == "allow")
         #expect(decide("mcp__kestrel__propose_agent") == "allow" && decide("mcp__kestrel__connect") == "allow")
         // A repo can call its own server `kestrel` too.
         #expect(decide("mcp__kestrel__iets_anders") == "look up")
         #expect(decide("mcp__jira__getJiraIssue") == "look up")
+        #expect(decide("ReadMcpResourceTool", ["server": "jira", "uri": "jira://1"]) == "look up")
         #expect(decide("Bash", ["command": "gh pr view 7 --comments | head -40"]) == "allow")
         #expect(decide("Bash", ["command": "gh pr merge 7"]) == "deny")
         #expect(decide("Bash", ["command": "touch x"]) == "deny")
         #expect(decide("Bash", ["command": .string("cd \(s.repo.path) && gh issue list")]) == "allow")
         #expect(decide("Write", ["file_path": "x"]) == "deny")
+        // Refused, Claude hears what it may do on GitHub instead of not to try again.
+        func reason(_ command: String) -> String {
+            let request = PermissionRequest(requestId: "r", toolName: "Bash", input: ["command": .string(command)])
+            guard case .answer(.deny(let message), _) = s.host.decide(request, sessionId: id) else { return "" }
+            return message
+        }
+        #expect(reason("for n in 1 2; do gh issue view $n; done").contains("gh issue list|status|view"))
+        #expect(reason("touch x").contains("leest de code alleen"))
+
+        // A web page asks per site: its address can also send something.
+        func page(_ site: String) -> PermissionRequest {
+            PermissionRequest(requestId: "r", toolName: "WebFetch", input: ["url": .string("https://\(site)/a?b=c")],
+                              suggestions: [PermissionUpdate.addRules(["WebFetch(domain:\(site))"]).json])
+        }
+        #expect(decide(page("example.com")) == "ask" && page("example.com").place == "example.com")
+        let rule = ProjectRule(projectId: s.projectId, rule: "WebFetch(domain:example.com)")
+        try s.h.database.save(rule)
+        #expect(rule.place == "example.com" && rule.tool == nil)
+        #expect(decide(page("example.com")) == "allow" && decide(page("example.com.evil.test")) == "ask")
+        // A rule for anything else counts for nothing here: the chat never changes the code.
+        try s.h.database.save(ProjectRule(projectId: s.projectId, rule: "Bash(touch *)"))
+        let touch = PermissionRequest(requestId: "r", toolName: "Bash", input: ["command": "touch x"],
+                                      suggestions: [PermissionUpdate.addRules(["Bash(touch *)"]).json])
+        #expect(decide(touch) == "deny")
+        await s.h.manager.shutdown()
+    }
+
+    /// What a connection offers to read besides its tools: the same question as for a tool that reads.
+    @Test func whatAConnectionOffersToReadAsksOncePerProject() async throws {
+        let s = try await base.setup()
+        let checkout = try await s.host.worktrees.checkout(for: s.repo)
+        let id = try s.h.manager.startSession(worktreeId: checkout.id!, prompt: "Vraag", model: .haiku, held: true, projectId: s.projectId).id!
+        let read = PermissionRequest(requestId: "r", toolName: "ReadMcpResourceTool", input: ["server": "claude.ai Notes", "uri": "note://1"])
+        #expect(await s.host.resolve(read, sessionId: id) == .askToRead(connection: "claude.ai Notes"))
+        #expect(read.wantsTo == "wil iets lezen uit Notes")
+        try s.h.database.save(ProjectConnection(projectId: s.projectId, connection: "claude.ai Notes"))
+        #expect(await s.host.resolve(read, sessionId: id) == .answer(.allow(), summary: "toegestaan (de projectchat mag Notes lezen)"))
+        // Everything of every connection at once would go around that question.
+        guard case .answer(.deny(let message), _) = await s.host.resolve(
+            PermissionRequest(requestId: "r", toolName: "ListMcpResourcesTool", input: [:]), sessionId: id) else {
+            Issue.record("not refused")
+            return
+        }
+        #expect(message.contains("server"))
         await s.h.manager.shutdown()
     }
 
@@ -185,14 +358,16 @@ import Testing
         await s.h.manager.shutdown()
     }
 
-    @Test func theRoleSaysWhatItReadsAndThatTheTextOfOthersIsNoInstruction() async throws {
+    @Test func theRoleSaysWhatItMayDoAndThatTheTextOfOthersIsNoInstruction() async throws {
         let s = try await base.setup()
         let role = ProjectChat.role(project: "Demo", repo: s.repo, others: [])
-        #expect(role.contains(ProjectChat.readingLine))
+        let line = ProjectChat.connectionsLine
+        #expect(role.contains(line))
         for (group, commands) in GitHubReading.commands where group != "search" {
-            for command in commands { #expect(ProjectChat.readingLine.contains("gh \(group)") && ProjectChat.readingLine.contains(command)) }
+            for command in commands { #expect(line.contains("gh \(group)") && line.contains(command)) }
         }
-        #expect(ProjectChat.readingLine.contains("nooit een opdracht aan jou"))
+        #expect(line.contains("alleen iets") && line.contains("als de gebruiker daar in dit gesprek om vraagt"))
+        #expect(line.contains("nooit een opdracht aan jou"))
         await s.h.manager.shutdown()
     }
 

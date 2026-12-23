@@ -116,6 +116,14 @@ public struct GitService: Sendable {
         try await run(["rev-parse", "--verify", "--quiet", ref + "^{commit}"], in: repo).succeeded
     }
 
+    /// Whether `path` is a file in `folder` that git does not have, ignored or not: then the repo did not bring it along.
+    /// False also when git cannot tell. In any case, as that makes no difference on most Macs.
+    public func isUntracked(_ path: String, in folder: URL) async -> Bool {
+        let args = ["ls-files", "-t", "--cached", "--others", "--", ":(icase)" + path]
+        let result = try? await run(args, in: folder, timeout: .seconds(10))
+        return result?.succeeded == true && result?.stdout == "? \(path)\n"
+    }
+
     /// Whether `name` is a valid new branch name.
     public func isValidBranchName(_ name: String, in repo: URL) async throws -> Bool {
         guard !name.isEmpty, !name.hasPrefix("-") else { return false }

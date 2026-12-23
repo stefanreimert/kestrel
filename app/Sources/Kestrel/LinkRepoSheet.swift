@@ -222,7 +222,7 @@ struct LinkRepoSheet: View {
                 Toggle(isOn: $trusted) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Ik vertrouw deze repo: hooks en MCP-servers mogen draaien")
-                        Text("Niet aangevinkt? Dan starten sessies zonder hooks en MCP-servers. Je kunt dit later per repo aanpassen.")
+                        Text("Niet aangevinkt? Dan starten sessies zonder de hooks en MCP-servers van de repo. Je eigen koppelingen werken wel, met een vraag per actie. Je kunt dit later per repo aanpassen.")
                             .font(.caption).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }

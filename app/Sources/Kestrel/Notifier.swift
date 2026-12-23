@@ -84,7 +84,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             }
             let request = record.request
             identifier = "request-\(requestId)"
-            content.title = "\(session.title) \(request.wantsTo)"
+            content.title = session.isProjectChat ? String(localized: "Projectchat \(projectName(session)) \(request.wantsTo)")
+                : "\(session.title) \(request.wantsTo)"
             content.threadIdentifier = "session-\(sessionId)"
             content.userInfo = ["sessionId": sessionId, "requestId": requestId]
             switch record.kind {
@@ -95,7 +96,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                 // *Toestaan* on the notification only for safe commands (spec, Besluiten).
                 content.categoryIdentifier = safety.isSafe ? Category.safeRequest : Category.request
             case .question:
-                content.body = request.questions.map(\.question).joined(separator: "\n")
+                content.body = request.serverQuestion?.message ?? request.questions.map(\.question).joined(separator: "\n")
                 content.categoryIdentifier = Category.question
             case .plan:
                 content.body = Self.firstLine(of: request.plan ?? "")

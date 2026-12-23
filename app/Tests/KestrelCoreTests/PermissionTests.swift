@@ -45,6 +45,50 @@ import Testing
         #expect(request.suggestedRules.isEmpty)
     }
 
+    /// An ask rule that Kestrel gave the CLI: it sends no rule for *Altijd toestaan*, so Kestrel adds the one of the tool.
+    @Test func anActionOfAConnectionGetsTheRuleTheCLILeftOut() throws {
+        let asked = try request(in: "project-chat-reads.jsonl", tool: "mcp__jira__create_issue")
+        #expect(asked.ruleSource == "flagSettings" && asked.suggestedRules.isEmpty)
+        #expect(asked.withRuleForAlways().suggestedRules == ["mcp__jira__create_issue"])
+        // Kept with the request, for the card.
+        let record = PendingRequest(sessionId: 1, request: asked.withRuleForAlways())
+        #expect(record.request.suggestedRules == ["mcp__jira__create_issue"] && record.request.connectionName == "jira")
+
+        var other = asked
+        // What the CLI does send stays.
+        other.suggestions = [PermissionUpdate.addRules(["mcp__jira__create_issue(project:KES)"]).json]
+        #expect(other.withRuleForAlways() == other)
+        // The user's own rule says to ask every time, and a block of auto mode is no rule.
+        for source in ["userSettings", "localSettings", "projectSettings", "policySettings"] {
+            other = asked
+            other.ruleSource = source
+            #expect(other.withRuleForAlways().suggestedRules.isEmpty)
+        }
+        other = asked
+        other.decisionReasonType = "classifier"
+        #expect(other.withRuleForAlways().suggestedRules.isEmpty)
+        // A command keeps what the CLI says of it.
+        let command = PermissionRequest(requestId: "r", toolName: "Bash", input: ["command": "ls"], ruleSource: "flagSettings")
+        #expect(command.withRuleForAlways() == command)
+
+        let read = PermissionRequest(requestId: "r", toolName: "ReadMcpResourceTool", input: ["server": "notes", "uri": "note://1"])
+        #expect(read.withRuleForAlways().suggestedRules == ["ReadMcpResourceTool(server:notes)"])
+        let list = PermissionRequest(requestId: "r", toolName: "ListMcpResourcesTool", input: [:])
+        #expect(list.withRuleForAlways().suggestedRules.isEmpty)
+    }
+
+    @Test func aToolIsShownWithItsConnection() {
+        func shown(_ tool: String, _ server: String?) -> String {
+            PermissionRequest(requestId: "r", toolName: tool, input: [:], server: server).summary
+        }
+        #expect(shown("mcp__claude_ai_Example_Mail_EU__send_mail", "claude.ai Example Mail (EU)") == "Example Mail (EU) · send_mail")
+        #expect(shown("mcp__claude_ai_Example_Mail__EU___send_mail", "claude.ai Example Mail (EU)") == "Example Mail (EU) · send_mail")
+        #expect(shown("mcp__my__server__open_page", "my__server") == "my__server · open_page")
+        #expect(shown("mcp__jira__get__all", "jira") == "jira · get__all")
+        // An older CLI names no server.
+        #expect(shown("mcp__jira__create_issue", nil) == "jira · create_issue")
+    }
+
     @Test func denyMatchesWhatTheCLIAccepted() throws {
         let request = try request(in: "stdio-deny.jsonl")
         #expect(encoded(request.requestId, .deny(message: "Niet nu, dank je.")) == (try sentResponses("stdio-deny.jsonl")).first)

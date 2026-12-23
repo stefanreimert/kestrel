@@ -123,7 +123,8 @@ struct TrustSummaryList: View {
 }
 
 /// Asks whether to trust a repo as it is in a given folder; used for trusting, and for a changed worktree. It approves
-/// the version on screen, or nothing when the folder changed in the meantime.
+/// the version on screen, or nothing when the folder changed in the meantime. It never withdraws: what you approved
+/// before stays approved (Besluiten, *Vertrouwen opnieuw vragen*).
 struct TrustReviewSheet: View {
     var request: TrustReviewRequest
     @Environment(AppModel.self) private var model
@@ -154,16 +155,16 @@ struct TrustReviewSheet: View {
             }
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
-            Text("Niet vertrouwen? Dan starten sessies zonder hooks en MCP-servers. Je kunt dit later per repo aanpassen.")
+            Text(request.repo.isTrusted
+                ? "Niet goedkeuren? Dan starten sessies met deze versie zonder de hooks en MCP-servers van de repo. Je eigen koppelingen werken wel, met een vraag per actie. Wat je eerder goedkeurde, blijft goedgekeurd."
+                : "Niet vertrouwen? Dan starten sessies zonder de hooks en MCP-servers van de repo. Je eigen koppelingen werken wel, met een vraag per actie. Je kunt dit later per repo aanpassen.")
                 .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button("Annuleren") { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Niet vertrouwen") {
-                    model.withdrawTrust(request.repo)
-                    dismiss()
-                }
-                Button("Vertrouwen") {
+                Button(request.repo.isTrusted ? "Niet goedkeuren" : "Niet vertrouwen") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button(request.repo.isTrusted ? "Goedkeuren" : "Vertrouwen") {
                     if let change = model.approve(request.repo, shown: report, in: request.folder) {
                         self.change = change
                         settling.begin()

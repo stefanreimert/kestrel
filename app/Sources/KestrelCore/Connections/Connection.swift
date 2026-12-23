@@ -21,6 +21,11 @@ public struct Connection: Identifiable, Hashable, Sendable {
             }
         }
 
+        var isBroken: Bool {
+            if case .failed = self { return true }
+            return false
+        }
+
         public var displayName: String {
             switch self {
             case .connected: localized("Verbonden")
@@ -80,6 +85,10 @@ public struct Connection: Identifiable, Hashable, Sendable {
     /// and the login of a claude.ai connector belongs to that account.
     public var canLogOut: Bool { status == .connected && !isClaudeAI && ["http", "sse"].contains(transport ?? "") }
 
+    /// Whether Kestrel can take it out of Claude Code: a server the user added, for all projects or for one. A connector
+    /// belongs to the claude.ai account, and a server of the repo itself to its `.mcp.json`.
+    public var canRemove: Bool { !isClaudeAI && ["user", "local"].contains(scope ?? "") }
+
     /// The connections in the `response` of `mcp_status`, without Kestrel's own server; unknown fields are skipped.
     static func list(_ response: JSONValue?) -> [Connection] {
         (response?["mcpServers"]?.array ?? []).compactMap { server in
@@ -108,7 +117,7 @@ public struct Connection: Identifiable, Hashable, Sendable {
 
     /// `mcp__claude_ai_Example_Mail__search` for the tool `search` of `claude.ai Example Mail`; without double `_`, as
     /// the CLI leaves those out for some servers only (NOTES, "Koppelingen: stand en inloggen").
-    private static func callName(_ name: String) -> String {
+    static func callName(_ name: String) -> String {
         let plain = String(name.map { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") ? $0 : "_" })
         return plain.split(separator: "_").joined(separator: "_")
     }

@@ -23,11 +23,27 @@ enum GitHubReading {
         "head", "tail", "grep", "egrep", "fgrep", "rg", "jq", "sed", "sort", "uniq", "cut", "tr", "wc", "cat", "column", "echo", "cd",
     ]
 
+    /// What may be set for one `gh`, as Claude often does so that the output does not go to a pager.
+    private static let harmlessSettings: Set<String> = [
+        "GH_PAGER=cat", "GH_PAGER=", "PAGER=cat", "PAGER=", "NO_COLOR=1", "CLICOLOR=0", "GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1",
+    ]
+
+    /// Whether `gh` stands in a command that `reads` does not recognise, so Claude can hear how it does work.
+    static func isAbout(_ command: String) -> Bool { command.contains(/(^|[\s;&|(\/])gh(\s|$)/) }
+
+    /// "gh issue list|status|view, gh label list, …", for Claude.
+    static var list: String {
+        commands.sorted { $0.key < $1.key }.map { "gh \($0.key) \($0.value.sorted().joined(separator: "|"))" }.joined(separator: ", ")
+    }
+
     static func reads(_ command: String, worktree: String) -> Bool {
-        guard let tokens = SafeCommandClassifier.tokenize(command) else { return false }
+        guard let tokens = SafeCommandClassifier.tokenize(command, skipsComments: true) else { return false }
         var readsGitHub = false
         for simple in SafeCommandClassifier.simpleCommands(tokens) {
-            guard let words = words(simple), let name = words.first else { return false }
+            guard var words = words(simple) else { return false }
+            let settings = words.prefix { harmlessSettings.contains($0) }
+            if words.count > settings.count, words[settings.count] == "gh" { words.removeFirst(settings.count) }
+            guard let name = words.first else { return false }
             if name == "gh" {
                 guard isReading(Array(words.dropFirst())) else { return false }
                 readsGitHub = true

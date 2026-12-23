@@ -171,6 +171,27 @@ public struct PromptImage: Sendable, Hashable, Codable, Identifiable {
         return ["type": "image", "source": ["type": "base64", "media_type": .string(mediaType), "data": data]]
     }
 
+    /// "2 afbeeldingen"; nil for none.
+    static func count(_ images: Int) -> String? {
+        images == 0 ? nil : images == 1 ? localized("1 afbeelding") : localized("\(images) afbeeldingen")
+    }
+
+    /// An event of the CLI with only the size of the images in it, for the logs. MCP and the CLI each have their own
+    /// form: `data` beside a type, or inside `source`.
+    static func withoutData(_ json: JSONValue) -> JSONValue {
+        switch json {
+        case .array(let items):
+            return .array(items.map(withoutData))
+        case .object(var object):
+            if let data = object["data"]?.string, object["media_type"] != nil || object["mimeType"] != nil {
+                object["data"] = .string("<\(data.utf8.count / 4 * 3) bytes>")
+            }
+            return .object(object.mapValues(withoutData))
+        default:
+            return json
+        }
+    }
+
     static func pixelSize(of data: Data) -> (width: Int, height: Int)? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],

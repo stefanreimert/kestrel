@@ -48,10 +48,15 @@ public struct LaunchConfig: Sendable, Equatable {
         public var mode: PermissionMode
         /// Repo trusted and the worktree still matches the trusted fingerprint.
         public var trusted: Bool
+        /// Without trust: the local settings are the user's own, so they count, with the MCP servers the user added to
+        /// this repo alone (`TrustScanner.localSettings`).
+        public var localSettings: Bool
         /// "Always allow in this repo" rules.
         public var allowRules: [String]
         /// Rules for which the CLI asks Kestrel first, whatever the settings of the user or the repo allow.
         public var askRules: [String]
+        /// What Claude may not do at all.
+        public var denyRules: [String]
         public var port: Int?
         /// Main checkout of the repo, as `REPO_ROOT`.
         public var repoRoot: URL?
@@ -64,7 +69,7 @@ public struct LaunchConfig: Sendable, Equatable {
         public var additionalDirectories: [URL]
 
         public init(sessionId: String, resume: Bool, model: ModelChoice, effort: EffortLevel? = nil, mode: PermissionMode, trusted: Bool,
-                    allowRules: [String] = [], askRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil, appendSystemPrompt: String? = nil,
+                    localSettings: Bool = false, allowRules: [String] = [], askRules: [String] = [], denyRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil, appendSystemPrompt: String? = nil,
                     tools: [String]? = nil, additionalDirectories: [URL] = []) {
             self.sessionId = sessionId
             self.resume = resume
@@ -72,8 +77,10 @@ public struct LaunchConfig: Sendable, Equatable {
             self.effort = effort
             self.mode = mode
             self.trusted = trusted
+            self.localSettings = localSettings
             self.allowRules = allowRules
             self.askRules = askRules
+            self.denyRules = denyRules
             self.port = port
             self.repoRoot = repoRoot
             self.appendSystemPrompt = appendSystemPrompt
@@ -82,7 +89,8 @@ public struct LaunchConfig: Sendable, Equatable {
         }
     }
 
-    /// Builds the launch for a session in `worktree`. NOTES says why each flag is there.
+    /// Builds the launch for a session in `worktree`. NOTES says why each flag is there. `baseEnvironment`: that of the
+    /// user's shell (`ShellEnvironment`).
     public static func make(
         claude: URL, worktree: URL, options: Options,
         baseEnvironment: [String: String] = ProcessEnvironment.base()
@@ -101,9 +109,10 @@ public struct LaunchConfig: Sendable, Equatable {
         // Messages of deeper subagents come along for the agent tree (NOTES, "Agentboom op 2.1.311").
         args += ["--forward-subagent-text"]
         // An `ask` rule goes before every `allow` rule, wherever that one is (NOTES, "Lezen via `gh` en koppelingen").
-        if !options.askRules.isEmpty {
-            let rules = JSONValue.array(options.askRules.map { .string($0) })
-            args += ["--settings", JSONValue.object(["permissions": ["ask": rules]]).compactText]
+        let rules = ["ask": options.askRules, "deny": options.denyRules].filter { !$0.value.isEmpty }
+        if !rules.isEmpty {
+            let permissions = JSONValue.object(rules.mapValues { .array($0.map { .string($0) }) })
+            args += ["--settings", JSONValue.object(["permissions": permissions]).compactText]
         }
         if !options.allowRules.isEmpty {
             args += ["--allowedTools"] + options.allowRules
@@ -122,9 +131,7 @@ public struct LaunchConfig: Sendable, Equatable {
 
         var env = baseEnvironment
         // Never let an API key or a surrounding Claude session's settings reach the child (NOTES, "Login en omgeving").
-        for key in env.keys where key.hasPrefix("ANTHROPIC_") || key.hasPrefix("CLAUDE_CODE_") || key == "CLAUDECODE" {
-            env[key] = nil
-        }
+        for key in env.keys where ProcessEnvironment.isClaudes(key) { env[key] = nil }
         // Claude's task list (TaskCreate, TaskUpdate): off by default on the newer models in this mode; Kestrel
         // shows its progress in the tree (NOTES, "Takenlijst").
         env["CLAUDE_CODE_ENABLE_TODO_TOOLS"] = "1"
@@ -140,8 +147,9 @@ public struct LaunchConfig: Sendable, Equatable {
         if let root = options.repoRoot { env["REPO_ROOT"] = root.path }
 
         if !options.trusted {
-            // No hooks, repo MCP servers, env block or helpers from the repo; CLAUDE.md still loads.
-            args += ["--setting-sources", "user", "--strict-mcp-config", "--add-dir", worktree.path]
+            // Nothing of the repo: no hooks, MCP servers, env block, helpers, agents or skills. Its CLAUDE.md still
+            // loads, and so do the user's own connections (NOTES, *MCP-servers zoals in de terminal*).
+            args += ["--setting-sources", options.localSettings ? "user,local" : "user", "--add-dir", worktree.path]
             env["CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD"] = "1"
         }
         return LaunchConfig(executable: claude, arguments: args, environment: env, workingDirectory: worktree)

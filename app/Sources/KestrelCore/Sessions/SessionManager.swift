@@ -74,13 +74,30 @@ public final class SessionRuntime {
     @ObservationIgnored var loaded = false
     /// The process runs for a `SessionHost`.
     @ObservationIgnored var hosted = false
+    /// The repo's *Altijd toestaan* rules answer for the user; not in the project chat, which has its own.
+    @ObservationIgnored var usesRepoRules = true
     /// What the CLI said it can do in its latest `system/init`.
     @ObservationIgnored var capabilities: Set<String> = []
-    /// Its repo was trusted when the process started; without that the CLI has no connections.
+    /// Its repo was trusted when the process started; without that nothing of the repo runs.
     @ObservationIgnored var trusted = false
-    /// The user trusted its repo or withdrew that since: the process stops after the turn, and the next message starts
-    /// one that knows.
-    @ObservationIgnored var trustChanged = false
+    /// What the user set in Claude Code about connections, with what the repo wants asked when it is not trusted. As it was
+    /// when the process started: what an agent writes in those files afterwards allows it nothing.
+    @ObservationIgnored var connectionRules = ConnectionRules()
+    /// Not trusted, and yet with the local settings, for the servers the user added to this repo alone.
+    @ObservationIgnored var watchesLocalSettings = false
+    /// What changed since the process started and only counts at a start: it stops after the turn, and the next message
+    /// starts one that knows.
+    @ObservationIgnored var outdated: Outdated?
+
+    enum Outdated {
+        /// The user trusted its repo or withdrew that.
+        case trust
+        /// The user removed a connection it has.
+        case connections
+        /// The user added a connection that the process cannot get while it runs.
+        case newConnection
+    }
+
     /// The connections the CLI named at its last `init`, as they were then.
     @ObservationIgnored var servers: [MCPServerStatus] = []
     /// Permission requests for which the host still looks something up (`HostDecision.lookUp`), by request id.
@@ -179,6 +196,9 @@ public final class SessionManager {
         public var shutdownTimeout: Duration = .seconds(12)
         /// How long what a session left running gets to stop before SIGKILL.
         public var leftoverGrace: Duration = .seconds(3)
+        /// How long to wait before asking a session again for a server it does not know yet, and when to give up.
+        public var newServerRetry: Duration = .seconds(1)
+        public var newServerTimeout: Duration = .seconds(15)
         /// How long to wait for the turn the CLI starts itself after its background subagents finished.
         public var backgroundSettleDelay: Duration = .seconds(2)
         /// Added to every process environment (tests use it for the fake `claude`).
@@ -239,7 +259,7 @@ public final class SessionManager {
     /// Messages at the CLI that Kestrel asked back, by their `uuid`.
     @ObservationIgnored private var withdrawals: [String: Withdrawal] = [:]
     /// `mcp_reconnect` requests that wait for their answer.
-    @ObservationIgnored private var reconnects: [String: (_ isConnected: Bool) -> Void] = [:]
+    @ObservationIgnored private var reconnects: [String: (_ problem: String?) -> Void] = [:]
     /// `mcp_status` requests that wait for their answer.
     @ObservationIgnored private var statusRequests: [String: (JSONValue?) -> Void] = [:]
 
@@ -253,16 +273,26 @@ public final class SessionManager {
     @ObservationIgnored public let database: AppDatabase
     @ObservationIgnored let git: GitService
     @ObservationIgnored public let configuration: Configuration
+    /// The environment of the user's shell: every process starts with it (Besluiten, *Omgeving van sessies*).
+    public let shell: ShellEnvironment
+    /// Kestrel quits: nothing starts any more, whatever still waited for git or the shell.
+    @ObservationIgnored private var isShuttingDown = false
+    /// What had to start at once while Kestrel still read the shell.
+    @ObservationIgnored private var startAfterShell: Set<Int64> = []
+    /// Sessions that start as soon as git has said whose the local settings are; they have their slot already.
+    @ObservationIgnored private var preparing: Set<Int64> = []
     @ObservationIgnored private let scanner = TrustScanner()
     @ObservationIgnored private var resumeTask: Task<Void, Never>?
     /// How many times `stopLeftovers` is at work, by session.
     @ObservationIgnored private var stoppingLeftovers: [Int64: Int] = [:]
     @ObservationIgnored private let logger = Logger(subsystem: "local.kestrel.Kestrel", category: "sessions")
 
-    public init(database: AppDatabase, git: GitService, configuration: Configuration = Configuration()) {
+    public init(database: AppDatabase, git: GitService, configuration: Configuration = Configuration(),
+                shell: ShellEnvironment = ShellEnvironment()) {
         self.database = database
         self.git = git
         self.configuration = configuration
+        self.shell = shell
     }
 
     // MARK: Reading
@@ -368,6 +398,19 @@ public final class SessionManager {
 
     // MARK: Lifecycle of the app
 
+    /// Reads the user's shell. At the start of the app, before `restore`: until it is done nothing starts, so no session
+    /// misses what the shell has.
+    public func readShell() {
+        let reading = shell.read()
+        Task {
+            await reading.value
+            let waiting = startAfterShell
+            startAfterShell = []
+            for id in waiting where session(id)?.status == .queued && runtimes[id]?.process == nil { launch(id) }
+            pump()
+        }
+    }
+
     /// Reads the sessions and continues what the last run left: busy turns go back into the queue with
     /// `resumeTurn`, so they continue with `--resume` (NOTES, "Hervatten"), before agents that had not started. The
     /// limits of the last run still hold: Toezicht holds back what it held back, and at the limit the queue waits.
@@ -412,6 +455,7 @@ public final class SessionManager {
     /// Stops every process with SIGINT and waits for them, then stops what any session left running. Busy turns are
     /// marked to continue at the next launch.
     public func shutdown() async {
+        isShuttingDown = true
         resumeTask?.cancel()
         for runtime in runtimes.values where runtime.process != nil {
             let id = runtime.sessionId
@@ -515,6 +559,13 @@ public final class SessionManager {
                 update(id) { requeue([message], into: &$0) }
             }
             return
+        }
+        if runtime.process != nil, runtime.stopReason == nil, !runtime.isWorking, hasForeignLocalSettings(runtime) {
+            // Something wrote them after the turn. This process would run its hooks with the message; a new one does not.
+            runtime.idleTask?.cancel()
+            runtime.outdated = .trust
+            runtime.stopReason = .idle
+            stopProcess(runtime)
         }
         if runtime.process != nil, runtime.stopReason == nil {
             // A turn runs, or one is about to start for a message at the CLI.
@@ -775,9 +826,9 @@ public final class SessionManager {
     /// go on. A session without a process connects by itself when it starts.
     func connectionReady(_ connection: String) async {
         await withTaskGroup(of: Void.self) { group in
-            for runtime in runtimes.values where runtime.process != nil && runtime.trusted
+            for runtime in runtimes.values where runtime.process != nil
                 && runtime.servers.contains(where: { $0.name == connection && $0.status != "connected" }) {
-                group.addTask { await self.reconnect(runtime, to: connection) }
+                group.addTask { _ = await self.reconnect(runtime, to: connection) }
             }
         }
         let name = Connection.displayName(connection)
@@ -811,11 +862,13 @@ public final class SessionManager {
         Task { await refreshReview(id) }
     }
 
-    /// The connections of a session as the CLI named them at its last turn, and whether its repo is trusted; nil while
-    /// it has no process.
-    func connectionServers(of id: Int64) -> (trusted: Bool, servers: [MCPServerStatus])? {
+    /// The connections of a session as they are now, by the CLI's own answer, and those it named at the last turn; nil
+    /// while it has no process.
+    func currentConnections(of id: Int64) async -> [Connection]? {
         guard let runtime = runtimes[id], runtime.process != nil else { return nil }
-        return (runtime.trusted, runtime.servers.filter { $0.name != AgentHost.serverName })
+        let now = await connections(of: id) ?? []
+        let named = runtime.servers.filter { server in server.name != AgentHost.serverName && !now.contains { $0.name == server.name } }
+        return now + named.map { Connection(name: $0.name, status: Connection.Status(cli: $0.status)) }
     }
 
     /// The connections of a session as the CLI knows them now, with their tools; nil when it gives no answer.
@@ -842,13 +895,58 @@ public final class SessionManager {
         statusRequests.removeValue(forKey: statusRequest)?(response)
     }
 
-    /// The worktree of a session, when its repo is trusted: only then may something start in it that loads the repo's
-    /// servers and hooks.
-    func trustedFolder(of id: Int64) -> URL? {
+    /// The worktree of a session, for a process that sees the same connections as the session.
+    func connectionPlace(of id: Int64) async -> ConnectionPlace? {
         guard let session = session(id), let worktree = try? database.worktree(id: session.worktreeId),
-              let repo = try? database.repo(id: worktree.repoId),
-              scanner.trustState(of: repo, at: worktree.url) == .trusted else { return nil }
-        return worktree.url
+              let repo = try? database.repo(id: worktree.repoId) else { return nil }
+        return await connectionPlace(in: repo, at: worktree.url)
+    }
+
+    /// The main checkout of a repo, for what every session in that repo has.
+    func connectionPlace(ofRepo id: Int64) async -> ConnectionPlace? {
+        guard let repo = try? database.repo(id: id) else { return nil }
+        return await connectionPlace(in: repo, at: repo.url)
+    }
+
+    /// `folder`: the repo's own, or that of a worktree.
+    func connectionPlace(in repo: Repo, at folder: URL) async -> ConnectionPlace {
+        guard scanner.trustState(of: repo, at: folder) != .trusted else {
+            return ConnectionPlace(folder: folder, trusted: true, localSettings: true)
+        }
+        let own = switch scanner.localSettings(of: repo, at: folder) {
+        case .none: true
+        case .notTheirs: false
+        case .unlessInGit(let checkout): await git.isUntracked(TrustScanner.localSettingsPath, in: checkout)
+        }
+        return ConnectionPlace(folder: folder, trusted: false, localSettings: own)
+    }
+
+    /// Claude Code reads the local settings again while it runs, and runs the hooks in them. Claude may not edit that file, but
+    /// a script it starts can. So at each step, and before a new turn (`send`), Kestrel looks whether they are still the
+    /// user's own; if not the agent stops, and it goes on without them.
+    private func hasForeignLocalSettings(_ runtime: SessionRuntime) -> Bool {
+        guard runtime.watchesLocalSettings, let session = session(runtime.sessionId),
+              let worktree = try? database.worktree(id: session.worktreeId),
+              let repo = try? database.repo(id: worktree.repoId) else { return false }
+        return scanner.localSettings(of: repo, at: worktree.url) == .notTheirs
+    }
+
+    private func checkLocalSettings(after event: StreamEvent, runtime: SessionRuntime) {
+        switch event {
+        case .user, .assistant: break
+        default: return
+        }
+        guard let session = session(runtime.sessionId), hasForeignLocalSettings(runtime) else { return }
+        runtime.watchesLocalSettings = false
+        let text = localized("\(TrustScanner.localSettingsPath) is veranderd in een repo die je niet vertrouwt")
+        if session.isProjectChat {
+            // Your next message is enough to go on.
+            runtime.conversation.appendNotice(.info(localized("Gestopt: \(text)")))
+            interrupt(runtime.sessionId)
+        } else {
+            pauseSession(runtime.sessionId, SessionPause(reason: .settings, text: text))
+        }
+        startAnew(runtime, .trust)
     }
 
     /// The user trusted a repo or withdrew that: whether a process has the connections and hooks is settled when it
@@ -859,38 +957,98 @@ public final class SessionManager {
             guard let session = session(runtime.sessionId), let worktree = try? database.worktree(id: session.worktreeId),
                   worktree.repoId == repoId,
                   runtime.trusted != (scanner.trustState(of: repo, at: worktree.url) == .trusted) else { continue }
-            runtime.trustChanged = true
-            if !runtime.isWorking { scheduleIdleStop(runtime) }
+            startAnew(runtime, .trust)
         }
     }
 
-    /// Waits for the CLI's answer, so the next message finds the tools.
-    private func reconnect(_ runtime: SessionRuntime, to connection: String) async {
-        guard let process = runtime.process else { return }
+    private func startAnew(_ runtime: SessionRuntime, _ reason: SessionRuntime.Outdated) {
+        runtime.outdated = reason
+        if !runtime.isWorking { scheduleIdleStop(runtime) }
+    }
+
+    /// The user added a server to Claude Code (Besluiten, *Koppelingen toevoegen en verwijderen*): the sessions that run
+    /// get it now, the others when they start. `repoId`: for that repo only; nil = for all.
+    func serverAdded(_ name: String, repoId: Int64?) async {
+        await withTaskGroup(of: Void.self) { group in
+            for runtime in runtimes.values where runtime.process != nil && isAt(runtime, repoId) {
+                if repoId != nil, !runtime.trusted, !runtime.watchesLocalSettings {
+                    // It started without the local settings, so it never sees a server for this repo alone.
+                    startAnew(runtime, .newConnection)
+                } else {
+                    group.addTask { await self.connect(runtime, toNew: name) }
+                }
+            }
+        }
+    }
+
+    /// Claude Code looks at its settings every few seconds; until then it does not know the name (NOTES, *MCP-servers
+    /// zoals in de terminal*).
+    private func connect(_ runtime: SessionRuntime, toNew name: String) async {
+        let process = runtime.process
+        let deadline = ContinuousClock.now + configuration.newServerTimeout
+        while runtime.process === process, ContinuousClock.now < deadline {
+            let problem = await tryToReconnect(runtime, to: name)
+            guard problem?.hasPrefix("Server not found") == true else {
+                // The CLI names it only at the next turn. A login that comes before that has to find it here.
+                runtime.servers.removeAll { $0.name == name }
+                runtime.servers.append(MCPServerStatus(name: name, status: problem == nil ? "connected" : "needs-auth"))
+                runtime.log.add(.system, localized("koppeling toegevoegd: \(name)"))
+                return
+            }
+            try? await Task.sleep(for: configuration.newServerRetry)
+        }
+    }
+
+    /// The user removed a server: a process that has it keeps it, so that one stops after its turn. One that has not named
+    /// its servers yet may have it.
+    func serverRemoved(_ name: String, repoId: Int64?) {
+        for runtime in runtimes.values where runtime.process != nil && isAt(runtime, repoId)
+            && (runtime.servers.isEmpty || runtime.servers.contains { $0.name == name }) {
+            startAnew(runtime, .connections)
+        }
+    }
+
+    private func isAt(_ runtime: SessionRuntime, _ repoId: Int64?) -> Bool {
+        repoId == nil || repo(of: runtime.sessionId)?.id == repoId
+    }
+
+    /// Lets a session connect again; false when that fails or it has no process.
+    func reconnect(_ id: Int64, to connection: String) async -> Bool {
+        guard let runtime = runtimes[id] else { return false }
+        return await reconnect(runtime, to: connection)
+    }
+
+    private func reconnect(_ runtime: SessionRuntime, to connection: String) async -> Bool {
+        await tryToReconnect(runtime, to: connection) == nil
+    }
+
+    /// Waits for the CLI's answer, so the next message finds the tools. Nil when it is connected, else why not.
+    private func tryToReconnect(_ runtime: SessionRuntime, to connection: String) async -> String? {
+        guard let process = runtime.process else { return "no process" }
         let id = Self.reconnectPrefix + UUID().uuidString.prefix(8)
-        await withCheckedContinuation { continuation in
-            reconnects[id] = { isConnected in
+        return await withCheckedContinuation { continuation in
+            reconnects[id] = { problem in
                 // The CLI names its connections again only at the next turn; `connect` may ask before that.
-                if isConnected, let index = runtime.servers.firstIndex(where: { $0.name == connection }) {
+                if problem == nil, let index = runtime.servers.firstIndex(where: { $0.name == connection }) {
                     runtime.servers[index].status = "connected"
                 }
-                continuation.resume()
+                continuation.resume(returning: problem)
             }
             do {
                 try process.write(StdinMessage.reconnect(id, server: connection))
             } catch {
-                reconnected(id, isConnected: false)
+                reconnected(id, problem: error.localizedDescription)
                 return
             }
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(20))
-                self?.reconnected(id, isConnected: false)
+                self?.reconnected(id, problem: "no answer")
             }
         }
     }
 
-    private func reconnected(_ requestId: String, isConnected: Bool) {
-        reconnects.removeValue(forKey: requestId)?(isConnected)
+    private func reconnected(_ requestId: String, problem: String?) {
+        reconnects.removeValue(forKey: requestId)?(problem)
     }
 
     // MARK: Pause (Besluiten, *Pauzeren*)
@@ -1124,25 +1282,49 @@ public final class SessionManager {
     /// no longer open (answered elsewhere, or its process stopped).
     @discardableResult
     public func answer(_ requestId: Int64, _ decision: Decision, summary: String? = nil) -> Bool {
-        guard let runtime = runtimes.values.first(where: { $0.pending.contains { $0.id == requestId } }),
-              let record = runtime.pending.first(where: { $0.id == requestId }) else { return false }
-        guard let process = runtime.process else {
-            close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
-            return false
-        }
+        // Only `answer(_:to:)` can answer a server; whoever refuses its question here does not leave it waiting.
+        if request(requestId)?.request.serverQuestion != nil { return answer(requestId, .decline) }
+        guard let (runtime, record) = open(requestId) else { return false }
         let line = StdinMessage.permission(record.requestId, decision)
-        do {
-            try process.write(line)
-        } catch {
-            runtime.log.add(.error, localized("antwoord versturen mislukt: \(error.localizedDescription)"), isError: true)
-            close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
-            return false
-        }
+        guard send(line, answering: record, runtime: runtime) else { return false }
         let state: PendingRequest.State = record.kind == .tool ? (decision.isAllow ? .allowed : .denied) : .answered
         let text = summary ?? Self.describe(decision)
         runtime.log.add(.permission, "\(record.tool) · \(text)", json: JSONValue.parse(line), isSubagent: record.agentId != nil)
         close(record, runtime: runtime, state: state, answer: text)
         return true
+    }
+
+    /// Answers the question of an MCP server. What the user filled in goes to that server and nowhere else: not to the
+    /// database and not to the logs (Besluiten, *Vraag van een MCP-server*).
+    @discardableResult
+    public func answer(_ requestId: Int64, _ reply: ServerQuestion.Reply) -> Bool {
+        guard let (runtime, record) = open(requestId), record.request.serverQuestion != nil,
+              send(StdinMessage.serverReply(record.requestId, reply), answering: record, runtime: runtime) else { return false }
+        let text = reply == .decline ? localized("Niet beantwoord") : localized("Beantwoord")
+        runtime.log.add(.permission, "\(record.tool) · \(text)", isSubagent: record.agentId != nil)
+        close(record, runtime: runtime, state: .answered, answer: text)
+        return true
+    }
+
+    /// A request that still waits, with its session; one whose process is gone expires.
+    private func open(_ requestId: Int64) -> (runtime: SessionRuntime, record: PendingRequest)? {
+        guard let runtime = runtimes.values.first(where: { $0.pending.contains { $0.id == requestId } }),
+              let record = runtime.pending.first(where: { $0.id == requestId }) else { return nil }
+        guard runtime.process == nil else { return (runtime, record) }
+        close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
+        return nil
+    }
+
+    /// Writes the answer to the CLI; when that fails the request expires.
+    private func send(_ line: String, answering record: PendingRequest, runtime: SessionRuntime) -> Bool {
+        do {
+            try runtime.process?.write(line)
+            return true
+        } catch {
+            runtime.log.add(.error, localized("antwoord versturen mislukt: \(error.localizedDescription)"), isError: true)
+            close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
+            return false
+        }
     }
 
     /// *Altijd toestaan in deze repo*: stores the rules the CLI suggested in the repo, so new sessions get them
@@ -1151,6 +1333,7 @@ public final class SessionManager {
     @discardableResult
     public func allowAlways(_ requestId: Int64) -> Bool {
         guard let record = request(requestId), let session = session(record.sessionId),
+              runtimes[record.sessionId]?.usesRepoRules == true,
               let worktree = try? database.worktree(id: session.worktreeId),
               var repo = try? database.repo(id: worktree.repoId) else { return false }
         let rules = record.request.suggestedRules
@@ -1163,14 +1346,26 @@ public final class SessionManager {
             return false
         }
         guard answer(requestId, .allow(updates: [.addRules(rules)]), summary: localized("Altijd toegestaan in deze repo")) else { return false }
-        for other in openRequests where covered(other.request, by: repo) && repoId(of: other.sessionId) == repo.id {
+        for other in openRequests where covered(other.request, by: repo) && usesRules(of: repo, sessionId: other.sessionId) {
             answer(other.id!, .allow(), summary: localized("Altijd toegestaan in deze repo"))
         }
         return true
     }
 
-    private func receive(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
+    private func receive(_ request: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
         let id = runtime.sessionId
+        var permission = request
+        var answer: ConnectionRules.Answer?
+        if request.isConnectionCall, request.ruleSource == PermissionRequest.kestrelsRule {
+            answer = runtime.connectionRules.answer(to: request)
+        }
+        switch answer {
+        case .allow:
+            settle(request, .answer(.allow(), summary: localized("toegestaan (je instellingen van Claude Code)")), runtime: runtime, process: process)
+            return
+        case .ask: break
+        case nil: permission = request.withRuleForAlways()
+        }
         if runtime.hosted, let host {
             let decision = host.decide(permission, sessionId: id)
             if decision == .lookUp {
@@ -1208,7 +1403,7 @@ public final class SessionManager {
         let id = runtime.sessionId
         // What auto mode blocked 3 times in a row goes to the user, whatever the rules say (spec, *Blokkades van de
         // classifier*).
-        if !permission.isClassifierBlock, let repo = repo(of: id), covered(permission, by: repo) {
+        if !permission.isClassifierBlock, runtime.usesRepoRules, let repo = repo(of: id), covered(permission, by: repo) {
             // The CLI still asks for some commands it was given with --allowedTools, e.g. with `>` (NOTES).
             let line = StdinMessage.permission(permission.requestId, .allow())
             try? process.write(line)
@@ -1241,7 +1436,8 @@ public final class SessionManager {
             if isShown { onAttention?(.request(sessionId: id, requestId: record.id!)) }
         } catch {
             report(error)
-            try? process.write(StdinMessage.permission(permission.requestId, .deny(message: localized("Kestrel kon de vraag niet bewaren."))))
+            try? process.write(permission.serverQuestion != nil ? StdinMessage.serverReply(permission.requestId, .decline)
+                : StdinMessage.permission(permission.requestId, .deny(message: localized("Kestrel kon de vraag niet bewaren."))))
         }
     }
 
@@ -1265,9 +1461,9 @@ public final class SessionManager {
         return try? database.repo(id: worktree.repoId)
     }
 
-    private func repoId(of sessionId: Int64) -> Int64? {
-        guard let session = session(sessionId) else { return nil }
-        return (try? database.worktree(id: session.worktreeId))?.repoId
+    private func usesRules(of repo: Repo, sessionId: Int64) -> Bool {
+        guard let session = session(sessionId), runtimes[sessionId]?.usesRepoRules == true else { return false }
+        return (try? database.worktree(id: session.worktreeId))?.repoId == repo.id
     }
 
     private func close(_ record: PendingRequest, runtime: SessionRuntime, state: PendingRequest.State, answer: String) {
@@ -1276,6 +1472,7 @@ public final class SessionManager {
         closed.state = state
         closed.answeredAt = Date()
         closed.answer = answer
+        closed.forgetAddress()
         do { try database.update(closed) } catch { report(error) }
         if state == .expired { runtime.log.add(.permission, "\(record.tool) · " + localized("vervallen")) }
         // A paused session goes on waiting for the user, whatever becomes of its requests.
@@ -1305,6 +1502,7 @@ public final class SessionManager {
 
     /// Starts queued sessions while slots are free and the limit is not reached.
     public func pump() {
+        guard !shell.isFirstReading, !isShuttingDown else { return }
         if let until = pausedUntil {
             if until > Date() {
                 scheduleResume(at: until)
@@ -1313,9 +1511,9 @@ public final class SessionManager {
             pausedUntil = nil
         }
         let limit = max(1, ((try? database.settings()) ?? AppSettings()).maxParallel)
-        var active = activeCount
+        var active = activeCount + preparing.filter { session($0)?.isProjectChat == false }.count
         for session in queue {
-            guard let id = session.id, runtimes[id]?.process == nil, !held.contains(id) else { continue }
+            guard let id = session.id, runtimes[id]?.process == nil, !held.contains(id), !preparing.contains(id) else { continue }
             // A project chat takes no slot and Toezicht leaves it alone: you are waiting for its answer.
             if session.isProjectChat {
                 launch(id)
@@ -1329,9 +1527,9 @@ public final class SessionManager {
         }
     }
 
-    /// Why a queued session has not started; nil for a session that is not in the queue.
+    /// Why a queued session has not started; nil for a session that is not in the queue, and while Kestrel starts up.
     public func queueReason(_ id: Int64) -> QueueReason? {
-        guard let session = session(id), session.status == .queued else { return nil }
+        guard let session = session(id), session.status == .queued, !shell.isFirstReading, !preparing.contains(id) else { return nil }
         if let until = pausedUntil, until > Date() { return .limitReached(until: until) }
         if !session.isProjectChat, let hold = launchHold?(session) { return .hold(hold) }
         return .slots
@@ -1390,8 +1588,14 @@ public final class SessionManager {
 
     // MARK: Process
 
-    private func launch(_ id: Int64) {
-        guard let session = session(id) else { return }
+    /// `ownsLocalSettings`: what git said of them (`prepare(_:askingGitIn:)`).
+    private func launch(_ id: Int64, ownsLocalSettings: Bool? = nil) {
+        // Kestrel quits: it stays in the queue for the next start.
+        guard !isShuttingDown, let session = session(id) else { return }
+        guard !shell.isFirstReading else {
+            startAfterShell.insert(id)
+            return
+        }
         guard let worktree = try? database.worktree(id: session.worktreeId), worktree.status != .removed,
               let repo = try? database.repo(id: worktree.repoId) else {
             fail(id, localized("De worktree van deze sessie bestaat niet meer."))
@@ -1407,11 +1611,21 @@ public final class SessionManager {
             return
         }
         let trusted = scanner.trustState(of: repo, at: worktree.url) == .trusted
+        var localSettings = trusted
+        if !trusted, scanner.hasOwnServers(home: configuration.home, folder: worktree.url) {
+            switch scanner.localSettings(of: repo, at: worktree.url) {
+            case .none: localSettings = true
+            case .notTheirs: localSettings = false
+            case .unlessInGit(let checkout):
+                guard let ownsLocalSettings else { return prepare(id, askingGitIn: checkout) }
+                localSettings = ownsLocalSettings
+            }
+        }
         let hosted = host?.launch(for: session, worktree: worktree, repo: repo)
         var options = LaunchConfig.Options(
             sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model, effort: session.effort,
-            mode: session.permissionMode, trusted: trusted, allowRules: repo.allowRules, port: worktree.port,
-            repoRoot: repo.url)
+            mode: session.permissionMode, trusted: trusted, localSettings: localSettings, allowRules: repo.allowRules,
+            port: worktree.port, repoRoot: repo.url)
         if let hosted {
             let rules = hosted.usesRepoRules ? repo.allowRules : []
             options.allowRules = rules + hosted.allowedTools.filter { !rules.contains($0) }
@@ -1420,7 +1634,15 @@ public final class SessionManager {
             options.tools = hosted.tools
             options.additionalDirectories = hosted.additionalDirectories
         }
-        var config = LaunchConfig.make(claude: claude, worktree: worktree.url, options: options)
+        let limits = trusted ? (deny: [], ask: []) : scanner.limits(in: worktree.url, localSettings: localSettings)
+        if !trusted {
+            // In auto mode the CLI would not ask what an agent does with the user's connections; the project chat's mode
+            // does (Besluiten, *Niet-vertrouwde repo*).
+            if !session.isProjectChat { options.askRules += ["mcp__*"] + PermissionRequest.resourceTools.sorted() }
+            options.askRules += limits.ask
+            options.denyRules = limits.deny
+        }
+        var config = LaunchConfig.make(claude: claude, worktree: worktree.url, options: options, baseEnvironment: shell.variables)
         config.environment.merge(configuration.extraEnvironment) { _, new in new }
 
         prepare(id)
@@ -1437,8 +1659,12 @@ public final class SessionManager {
         runtime.ledger = costLedger(for: session)
         runtime.stderrTail = []
         runtime.hosted = hosted != nil
+        runtime.usesRepoRules = hosted?.usesRepoRules ?? true
         runtime.trusted = trusted
-        runtime.trustChanged = false
+        runtime.connectionRules = ConnectionRules(
+            files: scanner.ruleFiles(home: configuration.home, folder: worktree.url, trusted: trusted), ask: limits.ask)
+        runtime.watchesLocalSettings = !trusted && localSettings
+        runtime.outdated = nil
         runtime.servers = []
         runtime.lookingUp = []
         runtime.log.add(.system, [
@@ -1479,6 +1705,19 @@ public final class SessionManager {
             update(id) { $0.status = .idle }
             scheduleIdleStop(runtime)
             Task { await refreshReview(id) }
+        }
+    }
+
+    /// Starts the session once git has said whether it has the local settings in `checkout`: if so the repo brings them
+    /// along, and they do not count without trust.
+    private func prepare(_ id: Int64, askingGitIn checkout: URL) {
+        guard preparing.insert(id).inserted else { return }
+        Task {
+            let isUntracked = await git.isUntracked(TrustScanner.localSettingsPath, in: checkout)
+            preparing.remove(id)
+            // The user can have stopped it in the meantime; then the next one gets the slot.
+            guard session(id)?.status == .queued, runtimes[id]?.process == nil else { return pump() }
+            launch(id, ownsLocalSettings: isUntracked)
         }
     }
 
@@ -1563,8 +1802,8 @@ public final class SessionManager {
                 }
                 return
             }
-            if case .controlResponse(let requestId?, let success, _) = event, requestId.hasPrefix(Self.reconnectPrefix) {
-                reconnected(requestId, isConnected: success)
+            if case .controlResponse(let requestId?, let success, let error) = event, requestId.hasPrefix(Self.reconnectPrefix) {
+                reconnected(requestId, problem: success ? nil : error ?? "unknown")
             }
             runtime.log.add(event, json: json)
             handle(event, runtime: runtime, process: process)
@@ -1580,6 +1819,7 @@ public final class SessionManager {
         let id = runtime.sessionId
         applyToAgentTree(runtime) { $0.apply(event) }
         onEvent?(id, event)
+        if runtime.watchesLocalSettings { checkLocalSettings(after: event, runtime: runtime) }
         switch event {
         case .systemInit(let info):
             runtime.reportedModel = info.model
@@ -1651,6 +1891,8 @@ public final class SessionManager {
         case .controlRequest(let requestId, let subtype, let request):
             if let permission = PermissionRequest(requestId: requestId, request: request) {
                 receive(permission, runtime: runtime, process: process)
+            } else if let question = PermissionRequest(requestId: requestId, elicitation: request) {
+                store(question, connection: nil, runtime: runtime, process: process)
             } else {
                 // Refuse what Kestrel does not handle, so the CLI does not wait for ever.
                 try? process.write(StdinMessage.controlError(requestId, localized("Kestrel ondersteunt '\(subtype)' niet.")))
@@ -1833,15 +2075,19 @@ public final class SessionManager {
 
     private func scheduleIdleStop(_ runtime: SessionRuntime) {
         runtime.idleTask?.cancel()
-        let timeout = runtime.trustChanged ? .zero : configuration.idleTimeout
+        let timeout = runtime.outdated == nil ? configuration.idleTimeout : .zero
         runtime.idleTask = Task { [weak self, weak runtime] in
             try? await Task.sleep(for: timeout)
             guard !Task.isCancelled, let runtime, !runtime.isWorking, runtime.stopReason == nil,
                   runtime.process != nil else { return }
             runtime.stopReason = .idle
-            runtime.log.add(.system, runtime.trustChanged
-                ? localized("vertrouwen van de repo veranderd: proces gestopt; het volgende bericht hervat de sessie")
-                : localized("geen activiteit: proces gestopt; het volgende bericht hervat de sessie"))
+            let reason = switch runtime.outdated {
+            case .trust: localized("vertrouwen van de repo veranderd: proces gestopt; het volgende bericht hervat de sessie")
+            case .connections: localized("koppeling verwijderd: proces gestopt; het volgende bericht hervat de sessie")
+            case .newConnection: localized("koppeling toegevoegd: proces gestopt; het volgende bericht hervat de sessie")
+            case nil: localized("geen activiteit: proces gestopt; het volgende bericht hervat de sessie")
+            }
+            runtime.log.add(.system, reason)
             self?.stopProcess(runtime)
         }
     }

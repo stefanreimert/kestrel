@@ -365,7 +365,7 @@ struct ToolCallRow: View {
                 }
             }
             if let output = call.output {
-                StepOutputView(output: output).padding(.leading, stepIndent)
+                StepOutputView(output: output, images: call.images).padding(.leading, stepIndent)
             } else if !call.isFinished {
                 HStack(spacing: 8) {
                     Text(verbatim: "⎿").foregroundStyle(.tertiary)
@@ -444,6 +444,8 @@ struct ToolCallRow: View {
 /// "… nog 6 regels" shows the rest.
 private struct StepOutputView: View {
     var output: StepOutput
+    /// What it showed, such as a screenshot of the browser.
+    var images: [PromptImage] = []
     @State private var showAll = false
 
     /// Lines of output, and of a change, shown before "… nog N regels".
@@ -470,6 +472,12 @@ private struct StepOutputView: View {
                 if !output.hunks.isEmpty {
                     StepDiff(hunks: output.hunks, limit: showAll ? nil : Self.changePreview)
                         .padding(.top, 2)
+                }
+                if !images.isEmpty {
+                    FlowLayout(spacing: 6, lineSpacing: 6) {
+                        ForEach(images) { PromptImageThumbnail(image: $0, size: 120, keepsShape: true) }
+                    }
+                    .padding(.vertical, 2)
                 }
                 if hiddenLines > 0 {
                     if showAll {

@@ -2,14 +2,23 @@ import AppKit
 import SwiftUI
 import KestrelCore
 
-/// Instellingen › Koppelingen (Besluiten, *Koppelingen en inloggen*): what Claude Code is connected to, for every agent
-/// the same, and logging in without a terminal.
+/// Instellingen › Koppelingen (Besluiten, *Koppelingen en inloggen* and *Koppelingen toevoegen en verwijderen*): what
+/// Claude Code is connected to, for all projects or in one repo, and logging in, adding and removing without a terminal.
 struct ConnectionSettings: View {
     @Environment(AppModel.self) private var model
+    @State private var isAdding = false
+    @State private var removing: Connection?
 
     var body: some View {
         Form {
             if let connections = model.connections {
+                Section {
+                    Picker("Koppelingen voor", selection: Binding(
+                        get: { connections.scope }, set: { scope in Task { await connections.show(scope) } })) {
+                        Text("Al je projecten").tag(ServerScope.everywhere)
+                        ForEach(model.repos.filter { $0.id != nil }) { Text(verbatim: $0.name).tag(ServerScope.repo($0.id!)) }
+                    }
+                }
                 Section {
                     rows(connections)
                 } header: {
@@ -17,22 +26,37 @@ struct ConnectionSettings: View {
                         Text("Koppelingen")
                         Spacer()
                         if connections.isRefreshing { ProgressView().controlSize(.small) }
-                        Button("Opnieuw controleren") { Task { await connections.refresh() } }
+                        Button("Opnieuw controleren") { Task { await connections.checkAgain() } }
                             .controlSize(.small)
                             .disabled(connections.isRefreshing)
                     }
                 } footer: {
-                    Caption("Elke agent kan deze koppelingen gebruiken, behalve in een repo die je niet vertrouwt. Claude Code bewaart de logins; Kestrel ziet ze niet. Een nieuwe koppeling voeg je toe op claude.ai. Servers uit een repo zelf (.mcp.json) staan hier niet bij. De projectchat leest er alleen, en vraagt je eerst per project of dat mag.")
+                    Caption("Elke agent en de projectchat hebben deze koppelingen. De projectchat vraagt je voor elke actie of het mag, tenzij je die al toestond; een agent doet dat in een repo die je niet vertrouwt. Claude Code bewaart de servers en de logins, dus in je terminal heb je ze ook. Servers uit een repo zelf (.mcp.json) staan erbij als je die repo kiest en vertrouwt.")
                 }
                 Section {
-                    Button("Connectors beheren op claude.ai…") { NSWorkspace.shared.open(Self.claudeAI) }
-                        .buttonStyle(.link)
+                    HStack {
+                        Button("Server toevoegen…") { isAdding = true }
+                        Spacer()
+                        Button("Connectors beheren op claude.ai…") { NSWorkspace.shared.open(Self.claudeAI) }
+                            .buttonStyle(.link)
+                    }
                 }
             }
         }
         .formStyle(.grouped)
-        .frame(width: 560, height: 460)
+        .frame(width: 560, height: 520)
         .task { await model.connections?.refresh() }
+        .sheet(isPresented: $isAdding) {
+            if let connections = model.connections { AddServerSheet(connections: connections) }
+        }
+        .confirmationDialog("\(removing?.displayName ?? "") verwijderen?", isPresented: Binding(
+            get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { connection in
+            Button("Verwijderen", role: .destructive) { Task { await model.connections?.remove(connection) } }
+        } message: { connection in
+            Text(connection.scope == "user"
+                ? "Claude Code vergeet deze server met zijn sleutels en login: voor al je projecten, en ook in je terminal. Een agent die nu werkt, heeft hem nog tot zijn beurt klaar is."
+                : "Claude Code vergeet deze server met zijn sleutels en login: in deze repo, en daar ook in je terminal. Een agent die nu werkt, heeft hem nog tot zijn beurt klaar is.")
+        }
     }
 
     static let claudeAI = URL(string: "https://claude.ai/settings/connectors")!
@@ -42,12 +66,17 @@ struct ConnectionSettings: View {
             Label(problem, systemImage: "exclamationmark.triangle.fill")
                 .font(.callout).foregroundStyle(.signalOrange)
         }
+        if connections.isShellUnread {
+            Label("Kestrel kon de omgeving van je shell niet lezen. Een server die daar een programma of sleutel uit nodig heeft, werkt nu misschien niet. Kijk de startbestanden van je shell na en controleer opnieuw.",
+                  systemImage: "exclamationmark.triangle.fill")
+                .font(.callout).foregroundStyle(.signalOrange)
+        }
         if connections.all.isEmpty, connections.problem == nil {
             Text(connections.hasLoaded ? "Claude Code heeft nog geen koppelingen." : "Claude Code vragen…")
                 .foregroundStyle(.secondary)
         }
         ForEach(connections.all) { connection in
-            ConnectionRow(connection: connection, connections: connections)
+            ConnectionRow(connection: connection, connections: connections) { removing = connection }
         }
     }
 }
@@ -55,23 +84,37 @@ struct ConnectionSettings: View {
 private struct ConnectionRow: View {
     var connection: Connection
     var connections: Connections
+    var remove: () -> Void
 
     private var login: Connections.Login? { connections.logins[connection.name] }
 
     var body: some View {
         LabeledContent {
-            if login?.isBusy == true {
-                LoginProgress(name: connection.name, connections: connections)
-            } else {
-                switch connection.status {
-                case .needsLogin:
-                    Button("Inloggen") { connections.logIn(connection.name) }
-                case .failed:
-                    Button("Opnieuw proberen") { connections.logIn(connection.name) }
-                case .connected where connection.canLogOut:
-                    Button("Uitloggen") { Task { await connections.logOut(connection.name) } }
-                case .connected, .pending, .disabled:
-                    EmptyView()
+            HStack(spacing: 8) {
+                if login?.isBusy == true {
+                    LoginProgress(name: connection.name, connections: connections)
+                } else {
+                    switch connection.status {
+                    case .needsLogin:
+                        Button("Inloggen") { connections.logIn(connection.name) }
+                    case .failed:
+                        Button("Opnieuw proberen") { connections.logIn(connection.name) }
+                    case .connected where connection.canLogOut:
+                        Button("Uitloggen") { Task { await connections.logOut(connection.name) } }
+                    case .connected, .pending, .disabled:
+                        EmptyView()
+                    }
+                }
+                if connection.canRemove {
+                    Menu {
+                        Button("Verwijderen…", action: remove)
+                    } label: {
+                        MoreMenuLabel()
+                    }
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .help("Meer")
+                    .accessibilityLabel("Meer")
                 }
             }
         } label: {
@@ -102,8 +145,17 @@ private struct ConnectionRow: View {
         var parts = [connection.status.displayName]
         if connection.status == .connected { parts.append(String(localized: "\(connection.toolCount) tools")) }
         if case .failed(let message?) = connection.status { parts.append(message) }
-        parts.append(connection.isClaudeAI ? "claude.ai" : String(localized: "MCP-server"))
+        parts.append(origin)
         return parts.joined(separator: " · ")
+    }
+
+    private var origin: String {
+        switch connection.scope {
+        case _ where connection.isClaudeAI: "claude.ai"
+        case "local": String(localized: "MCP-server voor alleen deze repo")
+        case "project": String(localized: "MCP-server uit de repo zelf")
+        default: String(localized: "MCP-server")
+        }
     }
 }
 
