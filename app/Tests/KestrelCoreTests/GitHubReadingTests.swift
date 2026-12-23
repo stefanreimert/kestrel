@@ -16,6 +16,9 @@ import Testing
         "gh run view 123 --log 2>&1 | grep -i error | tail -20", "gh pr view 7 2>/dev/null",
         "gh issue view 1; gh issue view 2", "cd /Users/user/code/demo && gh pr list", "gh issue view 1 && echo '---' && gh pr view 2",
         "gh issue view 1 | sed -n '1,40p'", "gh pr list\ngh issue list",
+        // As Claude often writes it: what it does above it, and no pager.
+        "# Get the issue, don't list \"all\"; or $(more)\ngh issue view 12", "gh pr list # the open ones\ngh issue list",
+        "GH_PAGER=cat gh pr view 7", "NO_COLOR=1 GH_PAGER= gh pr diff 7 | head -40", "gh issue list --label '#bug'",
     ])
     func readingIsRecognised(_ command: String) {
         #expect(reads(command))
@@ -34,11 +37,22 @@ import Testing
         "gh issue list &> out.txt", "gh issue list | tee out.txt", "gh issue list | xargs rm", "gh issue list | sort -o out.txt",
         "gh issue list | sh", "gh issue view $(touch x)", "gh issue view `touch x`", "gh issue list &", "cd /tmp && gh pr list",
         "gh issue view 1 | cat - /Users/user/.ssh/id_rsa", "gh issue view 1 < /etc/passwd", "git add . && gh pr list",
+        "# gh issue list\ntouch x", "gh issue list # list\ntouch x", "# gh issue list", "gh issue list#; touch x",
+        "GH_PAGER=cat touch x", "GH_PAGER=cat; gh issue list > x", "GH_PAGER=cat", "PATH=/tmp gh issue list",
         "GH_PAGER='sh -c x' gh issue list", "GH_HOST=example.invalid gh issue list", "./gh issue list", "sudo gh issue list",
         // No GitHub in it: the CLI asks for a reason.
         "echo hallo", "", "npm install",
     ])
     func everythingElseIsNot(_ command: String) {
         #expect(!reads(command))
+    }
+
+    /// A refused `gh` gets a reason that says what does work.
+    @Test func aCommandAboutGitHubIsKnown() {
+        for command in ["gh api x", "cd /tmp && gh issue list", "for n in 1 2; do gh issue view $n; done", "/opt/homebrew/bin/gh pr list", "x=$(gh pr list)", "gh"] {
+            #expect(GitHubReading.isAbout(command), "\(command)")
+        }
+        for command in ["npm test", "echo high", "./gh-tool x", "cat gh.txt", ""] { #expect(!GitHubReading.isAbout(command), "\(command)") }
+        #expect(GitHubReading.list.contains("gh issue list|status|view, gh label list, gh pr checks|diff|list|status|view"))
     }
 }

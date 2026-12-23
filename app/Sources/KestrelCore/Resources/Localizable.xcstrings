@@ -2807,6 +2807,16 @@
         }
       }
     },
+    "De projectchat leest GitHub alleen, en dit commando herkent Kestrel niet als lezen. Wil je iets lezen, gebruik dan een van deze: %@. Zet er alleen head, tail, grep, jq, sed, sort of wc achter; geen lus, geen variabele en geen bestand. gh api kan niet. Moet er op GitHub iets veranderen, stel dan een agent voor met propose_agent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project chat only reads GitHub, and Kestrel does not recognize this command as reading. To read something, use one of these: %@. Put only head, tail, grep, jq, sed, sort or wc after it; no loop, no variable and no file. gh api is not possible. If something has to change on GitHub, propose an agent with propose_agent."
+          }
+        }
+      }
+    },
     "De projectchat wacht tot je inlogt bij %@" : {
       "localizations" : {
         "en" : {
@@ -3709,6 +3719,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "refused (the project chat only reads the code)"
+          }
+        }
+      }
+    },
+    "geweigerd (de projectchat leest GitHub alleen)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "refused (the project chat only reads GitHub)"
           }
         }
       }

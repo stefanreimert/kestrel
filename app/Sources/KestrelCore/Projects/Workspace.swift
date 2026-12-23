@@ -413,9 +413,7 @@ private struct Builder {
 
     func mainSession(_ worktree: Worktree) -> Session? {
         let sessions = (sessionsByWorktree[worktree.id ?? -1] ?? []).sorted { $0.startedAt < $1.startedAt }
-        return sessions.first { $0.status != .done }
-            ?? sessions.last { $0.status != .done }
-            ?? sessions.last
+        return sessions.first { $0.status != .done } ?? sessions.last
     }
 
     func featureState(worktree: Worktree?, session: Session?) -> AgentState {

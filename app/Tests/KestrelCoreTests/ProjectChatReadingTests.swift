@@ -272,6 +272,14 @@ import Testing
         #expect(decide("Bash", ["command": "touch x"]) == "deny")
         #expect(decide("Bash", ["command": .string("cd \(s.repo.path) && gh issue list")]) == "allow")
         #expect(decide("Write", ["file_path": "x"]) == "deny")
+        // Refused, Claude hears what it may do on GitHub instead of not to try again.
+        func reason(_ command: String) -> String {
+            let request = PermissionRequest(requestId: "r", toolName: "Bash", input: ["command": .string(command)])
+            guard case .answer(.deny(let message), _) = s.host.decide(request, sessionId: id) else { return "" }
+            return message
+        }
+        #expect(reason("for n in 1 2; do gh issue view $n; done").contains("gh issue list|status|view"))
+        #expect(reason("touch x").contains("leest de code alleen"))
 
         // A web page asks per site: its address can also send something.
         func page(_ site: String) -> PermissionRequest {

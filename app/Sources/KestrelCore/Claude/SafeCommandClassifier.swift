@@ -383,7 +383,9 @@ public enum SafeCommandClassifier {
     }
 
     /// Splits a command line like a shell would, as far as needed here; nil for what cannot be checked.
-    static func tokenize(_ text: String) -> [Token]? {
+    ///
+    /// `skipsComments`: leaves out what a shell does not run after a `#`. Without it such a command is not recognised.
+    static func tokenize(_ text: String, skipsComments: Bool = false) -> [Token]? {
         var tokens: [Token] = []
         var word = ""
         var inWord = false
@@ -403,6 +405,8 @@ public enum SafeCommandClassifier {
             case "\n":
                 endWord()
                 tokens.append(.op(";"))
+            case "#" where skipsComments && !inWord:
+                while i + 1 < chars.count, chars[i + 1] != "\n" { i += 1 }
             case "\\":
                 guard let next else { return nil }
                 if next != "\n" {

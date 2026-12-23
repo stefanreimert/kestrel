@@ -111,6 +111,9 @@ public final class ProjectChat {
         if let command = request.command, let folder = folder(of: sessionId), GitHubReading.reads(command, worktree: folder) {
             return .answer(.allow(), summary: localized("toegestaan (leest GitHub)"))
         }
+        if let command = request.command, GitHubReading.isAbout(command) {
+            return .answer(.deny(message: Self.gitHubRefusal), summary: localized("geweigerd (de projectchat leest GitHub alleen)"))
+        }
         return .answer(.deny(message: Self.refusal), summary: localized("geweigerd (de projectchat leest de code alleen)"))
     }
 
@@ -223,6 +226,16 @@ public final class ProjectChat {
         localized("""
             De projectchat leest de code alleen: Kestrel weigert wat bestanden of git verandert of buiten het project \
             leest. Probeer het niet op een andere manier. Moet dit werk gebeuren, stel dan een agent voor met propose_agent.
+            """)
+    }
+
+    /// Says what does work: a command that only reads can still have a form that Kestrel does not recognise.
+    static var gitHubRefusal: String {
+        localized("""
+            De projectchat leest GitHub alleen, en dit commando herkent Kestrel niet als lezen. Wil je iets lezen, gebruik \
+            dan een van deze: \(GitHubReading.list). Zet er alleen head, tail, grep, jq, sed, sort of wc achter; geen lus, \
+            geen variabele en geen bestand. gh api kan niet. Moet er op GitHub iets veranderen, stel dan een agent voor met \
+            propose_agent.
             """)
     }
 
@@ -442,6 +455,8 @@ public final class ProjectChat {
     public enum Arrival: Sendable, Equatable {
         /// It works and takes the message in at its next step.
         case nextStep
+        /// Its step waits for your answer on a card in its conversation; it reads the message after that.
+        case afterAnswer
         /// It works, with a Claude Code that takes no messages during a turn.
         case afterTurn
         /// It waits in the queue for its turn.
@@ -461,7 +476,8 @@ public final class ProjectChat {
         if session.pause != nil { return .afterPause }
         if let login = session.loginRequest { return .insteadOfLogin(login.displayName) }
         if let runtime = sessions?.runtime(id), runtime.turnActive {
-            return runtime.takesMessagesDuringTurn ? .nextStep : .afterTurn
+            guard runtime.takesMessagesDuringTurn else { return .afterTurn }
+            return runtime.shownRequests.isEmpty ? .nextStep : .afterAnswer
         }
         return session.status == .queued ? .whenStarted : .newTurn
     }

@@ -402,6 +402,21 @@ import Testing
         await s.h.manager.shutdown()
     }
 
+    /// The card said "at its next step" while that step waited for the user.
+    @Test func aMessageToAnAgentThatAsksYouSomethingComesAfterYourAnswer() async throws {
+        let (s, chat, login, _) = try await setupForMessages()
+        #expect(!(await write(s, chat, "login", "Hoi")).isError)
+        let message = try #require(s.chat.message(toolUseId: "toolu_m"))
+        #expect(s.chat.arrival(of: message) == .whenStarted)
+        s.h.manager.release(login.id!)
+        try await s.h.wait("asks") { !s.h.manager.openRequests.isEmpty }
+        let runtime = try #require(s.h.manager.runtime(login.id!))
+        #expect(runtime.takesMessagesDuringTurn && s.chat.arrival(of: message) == .afterAnswer)
+        #expect(s.h.manager.answer(s.h.manager.openRequests[0].id!, .allow()))
+        #expect(s.chat.arrival(of: message) != .afterAnswer)
+        await s.h.manager.shutdown()
+    }
+
     @Test func aMessageNeedsAnAgentThatCanReadIt() async throws {
         let (s, chat, login, _) = try await setupForMessages()
         #expect(await write(s, chat, "login", "Hoi", id: nil).isError)

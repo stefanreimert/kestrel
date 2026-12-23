@@ -75,6 +75,7 @@ private struct OpenMessage: View {
     private var arrivalText: LocalizedStringKey {
         switch arrival {
         case .nextStep: "De agent is bezig en leest dit bij zijn volgende stap."
+        case .afterAnswer: "De agent wacht op jouw antwoord op een vraag. Dit leest hij daarna."
         case .afterTurn: "De agent is bezig en leest dit als zijn beurt klaar is."
         case .whenStarted: "De agent staat in de wachtrij en leest dit als hij begint."
         case .newTurn: "De agent begint hiermee een nieuwe beurt."

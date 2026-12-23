@@ -28,6 +28,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   antwoord niet.
 - **Screenshots in het gesprek.** Laat een tool een beeld zien, zoals een screenshot uit een browser, dan staat het bij die
   stap; een klik toont het groot.
+- **Een nieuwe versie niet goedkeuren trekt het vertrouwen niet meer in.** Vroeg Kestrel om een veranderde repo opnieuw te
+  bekijken en koos je *Niet vertrouwen*, dan verloren alle agents in die repo hun hooks en koppelingen. Met
+  *Niet goedkeuren* blijft nu alleen die versie dicht. Vertrouwen intrekken doe je op de pagina van de repo.
+- **De projectchat krijgt minder GitHub-commando's geweigerd.** Een commando met commentaar erboven of met `GH_PAGER=cat`
+  ervoor leest ook alleen. Weigert Kestrel iets anders, dan hoort Claude hoe het wel kan.
+- **De kaart van een bericht aan een agent klopt als die op jou wacht.** Er stond dat hij het bij zijn volgende stap las; dat
+  is pas nadat je zijn vraag beantwoordt.
 
 ## [0.39.0] - De projectchat leest GitHub en je koppelingen
 

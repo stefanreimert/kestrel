@@ -103,7 +103,8 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
         id = inserted.rowID
     }
 
-    /// The project chat, not an agent: it takes no slot and stays out of the tree, *Voor jou* and Toezicht.
+    /// The project chat, not an agent: it takes no slot and stays out of the tree and Toezicht. In *Voor jou* is only what
+    /// it asks you.
     public var isProjectChat: Bool { projectId != nil }
 
     /// Its turn is over and it waits for a login; like a paused session it takes no slot.
