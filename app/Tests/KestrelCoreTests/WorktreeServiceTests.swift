@@ -18,10 +18,11 @@ import Testing
         let (checkout, origin) = try await TestTools.makeRepoWithRemote(in: dir, files: files)
         let db = try AppDatabase.inMemory()
         let repos = RepoService(database: db, git: TestTools.gitService)
-        var draft = try repos.draft(for: try await repos.inspect(checkout))
+        let inspection = try await repos.inspect(checkout)
+        var draft = try repos.draft(for: inspection)
         draft.worktreeRoot = dir.url.appendingPathComponent("worktrees").path
         draft.setupScript = setupScript
-        let repo = try repos.link(draft, trusted: true)
+        let repo = try repos.link(draft, approving: inspection.trust)
         var service = WorktreeService(database: db, git: TestTools.gitService)
         service.ports = PortAllocator(isFree: { _ in true })
         return Fixture(dir: dir, checkout: checkout, origin: origin, db: db, repo: repo, service: service)
@@ -360,7 +361,7 @@ import Testing
 
         try write("nieuw\n")
         #expect(try states() == [.trusted, .trusted, .changedSinceTrust])
-        try repos.setTrusted(f.repo, true, folder: changed.url)
+        try repos.approve(f.repo, shown: TrustScanner().scan(changed.url), in: changed.url)
         #expect(try states() == [.trusted, .trusted, .trusted])
 
         // A version nobody approved asks again; going back to an approved one does not.
@@ -370,9 +371,9 @@ import Testing
         #expect(try states() == [.trusted, .trusted, .trusted])
 
         // Withdrawing trust forgets them all: trusting the main checkout anew approves only what is there.
-        try repos.setTrusted(f.repo, false)
+        try repos.withdrawTrust(f.repo)
         #expect(try states() == [.notTrusted, .notTrusted, .notTrusted])
-        try repos.setTrusted(f.repo, true)
+        try repos.approve(f.repo, shown: TrustScanner().scan(f.checkout), in: f.checkout)
         #expect(try states() == [.trusted, .trusted, .changedSinceTrust])
     }
 }

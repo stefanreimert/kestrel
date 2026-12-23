@@ -28,6 +28,7 @@ struct LinkRepoSheet: View {
     @State private var trusted = false
     @State private var linkError: String?
     @State private var preview: FilePreview?
+    @State private var settling = Settling()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -81,7 +82,7 @@ struct LinkRepoSheet: View {
                 Button("Annuleren") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Repo koppelen") { link() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(draft == nil || inspecting)
+                    .disabled(draft == nil || inspecting || settling.isActive)
             }
             .padding(16)
         }
@@ -251,8 +252,14 @@ struct LinkRepoSheet: View {
             return
         }
         do {
-            try model.link(draft, trusted: trusted)
+            try model.link(draft, approving: trusted ? inspection?.trust : nil)
             dismiss()
+        } catch let change as TrustChangedError {
+            linkError = change.localizedDescription
+            guard let report = change.changes.first?.report else { return }
+            inspection?.trust = report
+            trusted = !report.runsCode
+            settling.begin()
         } catch {
             linkError = error.localizedDescription
         }

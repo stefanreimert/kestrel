@@ -22,6 +22,24 @@ public enum RepoError: Error, LocalizedError, Equatable {
     }
 }
 
+/// What a repo brings along changed between showing it and approving it: nothing was approved or linked (Besluiten,
+/// *Vertrouwen opnieuw vragen*).
+public struct TrustChangedError: Error, LocalizedError, Equatable {
+    public struct Change: Equatable, Sendable {
+        public var repoName: String
+        public var folder: URL
+        /// What the folder brings along now, to show before asking again.
+        public var report: TrustReport
+    }
+
+    public var changes: [Change]
+
+    public var errorDescription: String? {
+        let names = changes.map(\.repoName).joined(separator: ", ")
+        return localized("Wat \(names) meebrengt, veranderde terwijl je keek. Er is niets goedgekeurd. Controleer de nieuwe inhoud.")
+    }
+}
+
 /// What removing a repo from Kestrel means (spec, Besluiten, *Repo uit Kestrel verwijderen*). The folder and its
 /// branches stay; Kestrel forgets the repo with its worktree records and sessions.
 public struct RepoRemovalCheck: Equatable, Sendable {
@@ -147,10 +165,18 @@ public struct RepoService: Sendable {
             defaultModel: settings.preferences.featureModel, createdAt: now())
     }
 
-    /// Saves the repo. When `trusted`, records the trust moment and the fingerprint of its main checkout. The repo goes
-    /// into `projectId`, or into a new project of its own.
+    /// Saves the repo, trusted when the user approved what it brings along: `shown` is what they saw of its main
+    /// checkout, nil when they do not trust it. The repo goes into `projectId`, or into a new project of its own.
+    /// Throws `TrustChangedError`, and links nothing, when the checkout is no longer as shown.
     @discardableResult
-    public func link(_ draft: Repo, trusted: Bool, projectId: Int64? = nil) throws -> Repo {
+    public func link(_ draft: Repo, approving shown: TrustReport?, projectId: Int64? = nil) throws -> Repo {
+        if let shown { try requireUnchanged([(draft.name, draft.url, shown)]) }
+        return try insert(draft, approving: shown, projectId: projectId)
+    }
+
+    /// `link` for a caller that already checked that the checkout is as shown.
+    @discardableResult
+    func insert(_ draft: Repo, approving shown: TrustReport?, projectId: Int64?) throws -> Repo {
         if let other = try database.repos().first(where: { $0.path == draft.path }) {
             throw RepoError.alreadyLinked(other.name)
         }
@@ -158,7 +184,7 @@ public struct RepoService: Sendable {
         repo.id = nil
         repo.createdAt = now()
         repo.withdrawTrust()
-        if trusted { repo.approve(scanner.fingerprint(repo.url), at: now()) }
+        if let shown { repo.approve(shown.fingerprint, at: now()) }
         let saved = try database.insert(repo)
         guard let repoId = saved.id else { return saved }
         if let projectId {
@@ -170,19 +196,41 @@ public struct RepoService: Sendable {
         return saved
     }
 
-    /// Trusts the repo as it is in `folder` (the main checkout by default), next to the versions approved before, or
-    /// revokes trust in all of them (Besluiten, *Vertrouwen opnieuw vragen*).
+    /// Trusts the version of `folder` that the user saw, next to the versions approved before (Besluiten, *Vertrouwen
+    /// opnieuw vragen*). Throws `TrustChangedError`, and approves nothing, when the folder is no longer as shown: an
+    /// agent may be working in it.
     @discardableResult
-    public func setTrusted(_ repo: Repo, _ trusted: Bool, folder: URL? = nil) throws -> Repo {
-        // As stored: `repo` may be older than the last approval or withdrawal.
-        var copy = try repo.id.flatMap { try database.repo(id: $0) } ?? repo
-        if trusted {
-            copy.approve(scanner.fingerprint(folder ?? repo.url), at: now())
-        } else {
-            copy.withdrawTrust()
-        }
+    public func approve(_ repo: Repo, shown: TrustReport, in folder: URL) throws -> Repo {
+        try requireUnchanged([(repo.name, folder, shown)])
+        var copy = try stored(repo)
+        // The version that was shown, not a new look at the folder: that may have changed since the check.
+        copy.approve(shown.fingerprint, at: now())
         try database.update(copy)
         return copy
+    }
+
+    /// Revokes trust in every version the user approved.
+    @discardableResult
+    public func withdrawTrust(_ repo: Repo) throws -> Repo {
+        var copy = try stored(repo)
+        copy.withdrawTrust()
+        try database.update(copy)
+        return copy
+    }
+
+    /// `repo` as stored: a window may hold it as it was before the last approval or withdrawal.
+    private func stored(_ repo: Repo) throws -> Repo {
+        try repo.id.flatMap { try database.repo(id: $0) } ?? repo
+    }
+
+    /// Throws when a folder no longer brings along what was shown of it. Compares the whole report, so a change in the
+    /// user's local settings, which the window lists but the fingerprint leaves out, counts too.
+    func requireUnchanged(_ shown: [(repoName: String, folder: URL, report: TrustReport)]) throws {
+        let changes = shown.compactMap { item -> TrustChangedError.Change? in
+            let now = scanner.scan(item.folder)
+            return now == item.report ? nil : .init(repoName: item.repoName, folder: item.folder, report: now)
+        }
+        if !changes.isEmpty { throw TrustChangedError(changes: changes) }
     }
 
     /// Whether the repo can leave Kestrel, and what goes with it.

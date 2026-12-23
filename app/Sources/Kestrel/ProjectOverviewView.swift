@@ -616,7 +616,7 @@ struct UntrustedRepoBar: View {
             if worktree != nil || model.trustReports[repo.id ?? -1]?.runsCode == true {
                 bar("\(repo.name) is nog niet vertrouwd. Agents werken gewoon, maar zonder hooks en zonder koppelingen (connectors en MCP-servers).") {
                     Button("Bekijken") { model.selection = .repo(repo.id ?? -1) }
-                    Button("Vertrouwen") { model.setTrusted(repo, true) }
+                    Button("Vertrouwen…") { model.trustReview = TrustReviewRequest(repo: repo, folder: repo.url) }
                 }
             }
         } else if let worktree, model.worktreeTrust[worktree.id ?? -1] == .changedSinceTrust {

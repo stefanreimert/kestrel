@@ -3,14 +3,15 @@ import Foundation
 /// What *Nieuw project* collected (Besluiten, *Project en repo's*): name and colour, repos, and per new repo its
 /// options and trust.
 public struct ProjectSetup: Sendable {
-    /// A repo that is not linked yet: its options as step 3 left them, and whether the user trusts it.
+    /// A repo that is not linked yet: its options as step 3 left them, and what the user approved.
     public struct NewRepo: Sendable {
         public var draft: Repo
-        public var trusted: Bool
+        /// What the window showed of the repo when the user approved it; nil when they do not trust it.
+        public var approved: TrustReport?
 
-        public init(draft: Repo, trusted: Bool) {
+        public init(draft: Repo, approved: TrustReport?) {
             self.draft = draft
-            self.trusted = trusted
+            self.approved = approved
         }
     }
 
@@ -59,7 +60,8 @@ extension RepoService {
     }
 
     /// Makes the project of *Nieuw project*: moves the linked repos into it and links the new ones. A project that a
-    /// repo left and that has no repos any more goes away.
+    /// repo left and that has no repos any more goes away. Throws `TrustChangedError`, and makes nothing, when a new
+    /// repo is no longer as the user saw it.
     @discardableResult
     public func createProject(_ setup: ProjectSetup) throws -> Project {
         let name = setup.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -69,12 +71,14 @@ extension RepoService {
         for new in setup.newRepos {
             if let other = linked.first(where: { $0.path == new.draft.path }) { throw RepoError.alreadyLinked(other.name) }
         }
+        // All of them before the project is made, so a change does not leave half a project behind.
+        try requireUnchanged(setup.newRepos.compactMap { new in new.approved.map { (new.draft.name, new.draft.url, $0) } })
         let leftProjects = Set(try setup.linkedRepoIds.compactMap { try database.project(repoId: $0)?.id })
 
         let project = try database.createProject(name: name, color: setup.color, repoIds: setup.linkedRepoIds, now: now())
         guard let projectId = project.id else { return project }
         for new in setup.newRepos {
-            try link(new.draft, trusted: new.trusted, projectId: projectId)
+            try insert(new.draft, approving: new.approved, projectId: projectId)
         }
 
         for id in leftProjects where id != projectId {

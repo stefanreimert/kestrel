@@ -104,17 +104,34 @@ struct TrustSummaryList: View {
     }
 }
 
-/// Asks whether to trust a repo as it is in a given folder; used for re-trusting and for a changed worktree.
+/// A moment in which *Vertrouwen* is off after the content of a window changed, so the second click of a double-click
+/// does not approve what nobody has seen yet.
+@MainActor @Observable final class Settling {
+    private(set) var isActive = false
+
+    func begin() {
+        isActive = true
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            isActive = false
+        }
+    }
+}
+
+/// Asks whether to trust a repo as it is in a given folder; used for trusting, and for a changed worktree. It approves
+/// the version on screen, or nothing when the folder changed in the meantime.
 struct TrustReviewSheet: View {
     var request: TrustReviewRequest
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var preview: FilePreview?
+    /// The folder changed while the window was open: what it shows since then.
+    @State private var change: TrustChangedError?
+    @State private var settling = Settling()
 
     var body: some View {
-        let report = TrustScanner().scan(request.folder)
-        let changed = request.repo.isTrusted
-            && TrustScanner().trustState(of: request.repo, at: request.folder) == .changedSinceTrust
+        let report = change?.changes.first?.report ?? request.report
+        let changed = request.repo.isTrusted && !request.repo.hasApproved(report.fingerprint)
         VStack(alignment: .leading, spacing: 14) {
             Text("Vertrouw je \(request.repo.name)?").font(.title3.weight(.semibold))
             Text(changed
@@ -122,6 +139,11 @@ struct TrustReviewSheet: View {
                 : "Sessies voeren de hooks en MCP-servers uit die de repo meebrengt. Controleer ze voordat je ze toestaat.")
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let change {
+                Label(change.localizedDescription, systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout).foregroundStyle(.signalOrange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ScrollView {
                 TrustSummaryList(report: report, folder: request.folder) { preview = $0 }
                     .padding(12)
@@ -134,14 +156,19 @@ struct TrustReviewSheet: View {
                 Button("Annuleren") { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
                 Button("Niet vertrouwen") {
-                    model.setTrusted(request.repo, false)
+                    model.withdrawTrust(request.repo)
                     dismiss()
                 }
                 Button("Vertrouwen") {
-                    model.setTrusted(request.repo, true, folder: request.folder)
-                    dismiss()
+                    if let change = model.approve(request.repo, shown: report, in: request.folder) {
+                        self.change = change
+                        settling.begin()
+                    } else {
+                        dismiss()
+                    }
                 }
                 .keyboardShortcut(.defaultAction)
+                .disabled(settling.isActive)
             }
         }
         .padding(20)
