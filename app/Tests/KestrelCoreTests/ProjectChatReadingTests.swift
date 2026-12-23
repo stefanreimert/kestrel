@@ -246,6 +246,18 @@ import Testing
         await s.h.manager.shutdown()
     }
 
+    /// What you always want to be asked in Claude Code goes before what you allowed this chat to read.
+    @Test func yourOwnAskRuleGoesFirst() async throws {
+        let s = try await base.setup()
+        let checkout = try await s.host.worktrees.checkout(for: s.repo)
+        let id = try s.h.manager.startSession(worktreeId: checkout.id!, prompt: "Vraag", model: .haiku, held: true, projectId: s.projectId).id!
+        for (source, expected) in [("userSettings", HostDecision.ask), ("localSettings", .ask), ("flagSettings", .lookUp)] {
+            let request = PermissionRequest(requestId: "r", toolName: "mcp__jira__getJiraIssue", input: [:], server: "jira", ruleSource: source)
+            #expect(s.host.decide(request.withRuleForAlways(), sessionId: id) == expected, "\(source)")
+        }
+        await s.h.manager.shutdown()
+    }
+
     @Test func theChatAnswersTheRestItself() async throws {
         let s = try await base.setup()
         let checkout = try await s.host.worktrees.checkout(for: s.repo)

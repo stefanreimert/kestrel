@@ -386,6 +386,13 @@ public enum SafeCommandClassifier {
     ///
     /// `skipsComments`: leaves out what a shell does not run after a `#`. Without it such a command is not recognised.
     static func tokenize(_ text: String, skipsComments: Bool = false) -> [Token]? {
+        // A shell reads code points. `\r\n`, or a quote with an accent on it, is one `Character` here, so the end of the line
+        // or the quote in it would go unseen. An accent on a letter or digit, as in a decomposed file name, does no harm.
+        guard text.allSatisfy({ character in
+            let scalars = character.unicodeScalars
+            guard scalars.count > 1, let first = scalars.first, first.isASCII else { return true }
+            return Character(first).isLetter || Character(first).isNumber
+        }) else { return nil }
         var tokens: [Token] = []
         var word = ""
         var inWord = false

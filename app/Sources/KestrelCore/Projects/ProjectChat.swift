@@ -105,6 +105,8 @@ public final class ProjectChat {
             return .answer(.allow(), summary: localized("toegestaan (de projectchat mag op het web zoeken)"))
         }
         if Self.server.isCalled(by: request) { return AgentHost.ownTool }
+        // Your own rule to always ask goes before what you allowed this chat, also for reading.
+        if request.isConnectionCall, request.isAlwaysAsked { return .ask }
         if isAlwaysAllowed(request, sessionId: sessionId) { return Self.always }
         if request.isConnectionCall { return .lookUp }
         if request.toolName == "WebFetch" { return .ask }

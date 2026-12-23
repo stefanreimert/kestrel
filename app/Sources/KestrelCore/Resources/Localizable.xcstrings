@@ -315,6 +315,16 @@
         }
       }
     },
+    "%@ is veranderd in een repo die je niet vertrouwt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ changed in a repo you do not trust"
+          }
+        }
+      }
+    },
     "%@ klaarmelden lukte niet: %@" : {
       "localizations" : {
         "en" : {
@@ -3713,6 +3723,16 @@
         }
       }
     },
+    "Gestopt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped: %@"
+          }
+        }
+      }
+    },
     "geweigerd (de projectchat leest de code alleen)" : {
       "localizations" : {
         "en" : {
@@ -5185,6 +5205,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "connection added: %@"
+          }
+        }
+      }
+    },
+    "koppeling toegevoegd: proces gestopt; het volgende bericht hervat de sessie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "connection added: process stopped; the next message resumes the session"
           }
         }
       }

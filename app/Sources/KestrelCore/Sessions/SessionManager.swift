@@ -80,10 +80,11 @@ public final class SessionRuntime {
     @ObservationIgnored var capabilities: Set<String> = []
     /// Its repo was trusted when the process started; without that nothing of the repo runs.
     @ObservationIgnored var trusted = false
-    /// The settings of Claude Code whose rules count for the process, and what the repo wants it to ask when it is not
-    /// trusted (`ConnectionRules`).
-    @ObservationIgnored var settingsFiles: [URL] = []
-    @ObservationIgnored var repoAskRules: [String] = []
+    /// What the user set in Claude Code about connections, with what the repo wants asked when it is not trusted. As it was
+    /// when the process started: what an agent writes in those files afterwards allows it nothing.
+    @ObservationIgnored var connectionRules = ConnectionRules()
+    /// Not trusted, and yet with the local settings, for the servers the user added to this repo alone.
+    @ObservationIgnored var watchesLocalSettings = false
     /// What changed since the process started and only counts at a start: it stops after the turn, and the next message
     /// starts one that knows.
     @ObservationIgnored var outdated: Outdated?
@@ -93,6 +94,8 @@ public final class SessionRuntime {
         case trust
         /// The user removed a connection it has.
         case connections
+        /// The user added a connection that the process cannot get while it runs.
+        case newConnection
     }
 
     /// The connections the CLI named at its last `init`, as they were then.
@@ -271,6 +274,8 @@ public final class SessionManager {
     @ObservationIgnored public let configuration: Configuration
     /// The environment of the user's shell: every process starts with it (Besluiten, *Omgeving van sessies*).
     public let shell: ShellEnvironment
+    /// Kestrel quits: nothing starts any more, whatever still waited for git or the shell.
+    @ObservationIgnored private var isShuttingDown = false
     /// What had to start at once while Kestrel still read the shell.
     @ObservationIgnored private var startAfterShell: Set<Int64> = []
     /// Sessions that start as soon as git has said whose the local settings are; they have their slot already.
@@ -449,6 +454,7 @@ public final class SessionManager {
     /// Stops every process with SIGINT and waits for them, then stops what any session left running. Busy turns are
     /// marked to continue at the next launch.
     public func shutdown() async {
+        isShuttingDown = true
         resumeTask?.cancel()
         for runtime in runtimes.values where runtime.process != nil {
             let id = runtime.sessionId
@@ -907,6 +913,27 @@ public final class SessionManager {
         return ConnectionPlace(folder: folder, trusted: false, localSettings: own)
     }
 
+    /// Claude Code reads the local settings again while it runs, and runs the hooks in them. Claude may not edit that file, but
+    /// a script it starts can. So after each step Kestrel looks whether they are still the user's own; if not the agent
+    /// stops, and it goes on without them.
+    private func checkLocalSettings(after event: StreamEvent, runtime: SessionRuntime) {
+        guard case .user(let blocks, _, _, _) = event,
+              blocks.contains(where: { if case .toolResult = $0 { true } else { false } }),
+              let session = session(runtime.sessionId), let worktree = try? database.worktree(id: session.worktreeId),
+              let repo = try? database.repo(id: worktree.repoId),
+              scanner.localSettings(of: repo, at: worktree.url) == .notTheirs else { return }
+        runtime.watchesLocalSettings = false
+        let text = localized("\(TrustScanner.localSettingsPath) is veranderd in een repo die je niet vertrouwt")
+        if session.isProjectChat {
+            // Your next message is enough to go on.
+            runtime.conversation.appendNotice(.info(localized("Gestopt: \(text)")))
+            interrupt(runtime.sessionId)
+        } else {
+            pauseSession(runtime.sessionId, SessionPause(reason: .settings, text: text))
+        }
+        startAnew(runtime, .trust)
+    }
+
     /// The user trusted a repo or withdrew that: whether a process has the connections and hooks is settled when it
     /// starts, so those that differ now start anew at their next message.
     public func trustChanged(repoId: Int64) {
@@ -929,7 +956,12 @@ public final class SessionManager {
     func serverAdded(_ name: String, repoId: Int64?) async {
         await withTaskGroup(of: Void.self) { group in
             for runtime in runtimes.values where runtime.process != nil && isAt(runtime, repoId) {
-                group.addTask { await self.connect(runtime, toNew: name) }
+                if repoId != nil, !runtime.trusted, !runtime.watchesLocalSettings {
+                    // It started without the local settings, so it never sees a server for this repo alone.
+                    startAnew(runtime, .newConnection)
+                } else {
+                    group.addTask { await self.connect(runtime, toNew: name) }
+                }
             }
         }
     }
@@ -1310,7 +1342,7 @@ public final class SessionManager {
         var permission = request
         var answer: ConnectionRules.Answer?
         if request.isConnectionCall, request.ruleSource == PermissionRequest.kestrelsRule {
-            answer = ConnectionRules(files: runtime.settingsFiles, ask: runtime.repoAskRules).answer(to: request)
+            answer = runtime.connectionRules.answer(to: request)
         }
         switch answer {
         case .allow:
@@ -1425,6 +1457,7 @@ public final class SessionManager {
         closed.state = state
         closed.answeredAt = Date()
         closed.answer = answer
+        closed.forgetAddress()
         do { try database.update(closed) } catch { report(error) }
         if state == .expired { runtime.log.add(.permission, "\(record.tool) · " + localized("vervallen")) }
         // A paused session goes on waiting for the user, whatever becomes of its requests.
@@ -1454,7 +1487,7 @@ public final class SessionManager {
 
     /// Starts queued sessions while slots are free and the limit is not reached.
     public func pump() {
-        guard !shell.isFirstReading else { return }
+        guard !shell.isFirstReading, !isShuttingDown else { return }
         if let until = pausedUntil {
             if until > Date() {
                 scheduleResume(at: until)
@@ -1542,7 +1575,8 @@ public final class SessionManager {
 
     /// `ownsLocalSettings`: what git said of them (`prepare(_:askingGitIn:)`).
     private func launch(_ id: Int64, ownsLocalSettings: Bool? = nil) {
-        guard let session = session(id) else { return }
+        // Kestrel quits: it stays in the queue for the next start.
+        guard !isShuttingDown, let session = session(id) else { return }
         guard !shell.isFirstReading else {
             startAfterShell.insert(id)
             return
@@ -1563,7 +1597,7 @@ public final class SessionManager {
         }
         let trusted = scanner.trustState(of: repo, at: worktree.url) == .trusted
         var localSettings = trusted
-        if !trusted {
+        if !trusted, scanner.hasOwnServers(home: configuration.home, folder: worktree.url) {
             switch scanner.localSettings(of: repo, at: worktree.url) {
             case .none: localSettings = true
             case .notTheirs: localSettings = false
@@ -1612,8 +1646,9 @@ public final class SessionManager {
         runtime.hosted = hosted != nil
         runtime.usesRepoRules = hosted?.usesRepoRules ?? true
         runtime.trusted = trusted
-        runtime.settingsFiles = scanner.ruleFiles(home: configuration.home, folder: worktree.url, trusted: trusted, localSettings: localSettings)
-        runtime.repoAskRules = limits.ask
+        runtime.connectionRules = ConnectionRules(
+            files: scanner.ruleFiles(home: configuration.home, folder: worktree.url, trusted: trusted), ask: limits.ask)
+        runtime.watchesLocalSettings = !trusted && localSettings
         runtime.outdated = nil
         runtime.servers = []
         runtime.lookingUp = []
@@ -1769,6 +1804,7 @@ public final class SessionManager {
         let id = runtime.sessionId
         applyToAgentTree(runtime) { $0.apply(event) }
         onEvent?(id, event)
+        if runtime.watchesLocalSettings { checkLocalSettings(after: event, runtime: runtime) }
         switch event {
         case .systemInit(let info):
             runtime.reportedModel = info.model
@@ -2033,6 +2069,7 @@ public final class SessionManager {
             let reason = switch runtime.outdated {
             case .trust: localized("vertrouwen van de repo veranderd: proces gestopt; het volgende bericht hervat de sessie")
             case .connections: localized("koppeling verwijderd: proces gestopt; het volgende bericht hervat de sessie")
+            case .newConnection: localized("koppeling toegevoegd: proces gestopt; het volgende bericht hervat de sessie")
             case nil: localized("geen activiteit: proces gestopt; het volgende bericht hervat de sessie")
             }
             runtime.log.add(.system, reason)

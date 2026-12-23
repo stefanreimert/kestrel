@@ -176,11 +176,14 @@ public struct PermissionRequest: Sendable, Equatable {
         return sites.first ?? input["url"]?.string.flatMap { URLComponents(string: $0)?.host } ?? displayName ?? toolName
     }
 
+    /// A rule of the user, or of a repo, says to ask about this every time: then no earlier answer counts.
+    public var isAlwaysAsked: Bool { ruleSource != nil && ruleSource != Self.kestrelsRule }
+
     /// The request with the rule for *Altijd toestaan* that the CLI left out: it gives none for what an ask rule made it
     /// ask (NOTES, *MCP-servers zoals in de terminal*). When that rule is the user's own there is nothing to add: always
     /// asking is what it says.
     func withRuleForAlways() -> PermissionRequest {
-        guard isConnectionCall, suggestedRules.isEmpty, !isClassifierBlock, ruleSource == nil || ruleSource == Self.kestrelsRule,
+        guard isConnectionCall, suggestedRules.isEmpty, !isClassifierBlock, !isAlwaysAsked,
               let rule = toolName.hasPrefix("mcp__") ? toolName : connectionName.map({ "\(toolName)(server:\($0))" }) else { return self }
         var copy = self
         copy.suggestions.append(PermissionUpdate.addRules([rule]).json)

@@ -214,6 +214,18 @@ public struct TrustScanner: Sendable {
         return .unlessInGit(main ?? folder)
     }
 
+    /// Whether the user added a server to this repo alone. Only then does a session without trust need the local settings,
+    /// as Claude Code gives those servers only together with that file, and with the hooks an agent could write in it
+    /// through a script (NOTES, *MCP-servers zoals in de terminal*). The file is Claude Code's own: unreadable is no.
+    func hasOwnServers(home: URL, folder: URL) -> Bool {
+        let place = (mainCheckout(of: folder) ?? folder).resolvingSymlinksInPath().path
+        guard let projects = readJSONObject(home.appendingPathComponent(".claude.json"))?["projects"] as? [String: Any] else { return false }
+        return projects.contains { path, project in
+            guard let servers = (project as? [String: Any])?["mcpServers"] as? [String: Any], !servers.isEmpty else { return false }
+            return URL(fileURLWithPath: path, isDirectory: true).resolvingSymlinksInPath().path == place
+        }
+    }
+
     /// What the repo's own settings forbid, or want Claude Code to ask: that only limits, so it counts without trust too.
     /// With `localSettings` Claude also cannot edit that file, as Claude Code would run the hooks in it.
     func limits(in folder: URL, localSettings: Bool) -> (deny: [String], ask: [String]) {
@@ -226,13 +238,15 @@ public struct TrustScanner: Sendable {
         return (rules("deny") + own.map { Self.anchored("Edit(/\(Self.localSettingsPath))", to: $0) }, rules("ask"))
     }
 
-    /// The settings files whose permission rules count for a session in `folder`.
-    func ruleFiles(home: URL, folder: URL, trusted: Bool, localSettings: Bool) -> [URL] {
-        let main = mainCheckout(of: folder)
-        var files = [home.appendingPathComponent(".claude/settings.json")]
-        if trusted { files += [".claude/settings.json", Self.localSettingsPath].map(folder.appendingPathComponent) }
-        if localSettings, main != nil || !trusted { files.append((main ?? folder).appendingPathComponent(Self.localSettingsPath)) }
-        return files
+    /// The settings files whose permission rules count for a session in `folder`. Without trust the local settings only
+    /// limit: a script that an agent runs there can write in them that it may do something.
+    func ruleFiles(home: URL, folder: URL, trusted: Bool) -> (allow: [URL], ask: [URL]) {
+        let own = home.appendingPathComponent(".claude/settings.json")
+        let main = mainCheckout(of: folder).map { [$0.appendingPathComponent(Self.localSettingsPath)] } ?? []
+        let local = [folder.appendingPathComponent(Self.localSettingsPath)] + main
+        guard trusted else { return ([own], [own] + local) }
+        let all = [own, folder.appendingPathComponent(".claude/settings.json")] + local
+        return (all, all)
     }
 
     private static let fileTools: Set<String> = ["Read", "Edit", "Write", "MultiEdit", "NotebookEdit", "Glob", "Grep"]

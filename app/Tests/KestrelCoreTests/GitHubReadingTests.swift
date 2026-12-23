@@ -19,6 +19,7 @@ import Testing
         // As Claude often writes it: what it does above it, and no pager.
         "# Get the issue, don't list \"all\"; or $(more)\ngh issue view 12", "gh pr list # the open ones\ngh issue list",
         "GH_PAGER=cat gh pr view 7", "NO_COLOR=1 GH_PAGER= gh pr diff 7 | head -40", "gh issue list --label '#bug'",
+        "gh issue list --search cafe\u{301}",
     ])
     func readingIsRecognised(_ command: String) {
         #expect(reads(command))
@@ -40,6 +41,8 @@ import Testing
         "# gh issue list\ntouch x", "gh issue list # list\ntouch x", "# gh issue list", "gh issue list#; touch x",
         "GH_PAGER=cat touch x", "GH_PAGER=cat; gh issue list > x", "GH_PAGER=cat", "PATH=/tmp gh issue list",
         "GH_PAGER='sh -c x' gh issue list", "GH_HOST=example.invalid gh issue list", "./gh issue list", "sudo gh issue list",
+        // A shell sees the end of the line or the quote in what Swift takes for one character.
+        "gh issue list #x\r\ntouch x", "gh issue list --json x\r\ntouch x", "gh issue list --search 'a'\u{301}; touch x; echo ''",
         // No GitHub in it: the CLI asks for a reason.
         "echo hallo", "", "npm install",
     ])

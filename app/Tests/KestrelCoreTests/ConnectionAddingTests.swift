@@ -132,6 +132,7 @@ extension ConnectionTests {
         try FileManager.default.createDirectory(at: servers, withIntermediateDirectories: true)
         h.configuration.extraEnvironment["FAKE_CLAUDE_NEW_SERVERS"] = servers.path
         h.configuration.newServerRetry = .milliseconds(20)
+        try trust(h)
         h.restart()
         let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: name, model: .haiku).id!
         try await h.wait("first turn") { h.status(id) == .idle }

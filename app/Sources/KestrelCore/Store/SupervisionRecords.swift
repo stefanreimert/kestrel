@@ -54,6 +54,8 @@ public struct SessionPause: Codable, Hashable, Sendable {
         case stuck
         /// The user paused it.
         case user
+        /// The local settings changed in a repo that is not trusted.
+        case settings
     }
 
     public var reason: Reason

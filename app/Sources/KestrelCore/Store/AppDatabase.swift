@@ -446,6 +446,10 @@ extension AppDatabase {
         try writer.write { db in
             var query = PendingRequest.filter(Column("state") == PendingRequest.State.open.rawValue)
             if let sessionId { query = query.filter(Column("sessionId") == sessionId) }
+            for var request in try query.filter(Column("tool") == ServerQuestion.tool).fetchAll(db) {
+                request.forgetAddress()
+                try request.update(db)
+            }
             return try query.updateAll(db, Column("state").set(to: PendingRequest.State.expired.rawValue),
                                        Column("answeredAt").set(to: date))
         }

@@ -34,6 +34,12 @@ import Testing
         return (h, host)
     }
 
+    /// As after `claude mcp add` for this repo alone.
+    func addOwnServer(_ h: SessionHarness) throws {
+        let checkout = h.dir.url.appendingPathComponent("checkout").path
+        try h.dir.file("home/.claude.json", #"{"projects":{"/tmp/x":{"mcpServers":{}},"\#(checkout)":{"mcpServers":{"notes":{"command":"notes"}}}}}"#)
+    }
+
     func start(_ h: SessionHarness, _ worktree: Int = 0) throws -> Int64 {
         try h.manager.startSession(worktreeId: h.worktrees[worktree].id!, prompt: "hoi", model: .haiku).id!
     }
@@ -56,6 +62,7 @@ import Testing
 
     @Test func theUsersConnectionsStartAndNothingOfTheRepo() async throws {
         let (h, host) = try await harness()
+        try addOwnServer(h)
         try h.dir.file("wt/feat-0/.claude/settings.json", """
             {"hooks": {}, "permissions": {"allow": ["Bash(*)"], "ask": ["Bash(git push *)"], "deny": ["Read(/secrets/**)", 7]}}
             """)
@@ -84,6 +91,7 @@ import Testing
             let launch = launches(h).last { $0.contains("--add-dir \(h.worktrees[worktree].path)") }
             return launch?.split(separator: " ").drop { $0 != "--setting-sources" }.dropFirst().first.map(String.init)
         }
+        try addOwnServer(h)
         // *Altijd toestaan* in a terminal wrote it.
         try h.dir.file("checkout/\(local)", #"{"permissions":{"allow":["Bash(npm test)"]}}"#)
         #expect(try await sources(0) == "user,local")
@@ -101,6 +109,7 @@ import Testing
     /// While git tells whose the local settings are, the session keeps its slot; stopped in that time, it does not start.
     @Test func aSessionWaitsForGitInItsOwnSlot() async throws {
         let (h, host) = try await harness(worktreeCount: 3, maxParallel: 1)
+        try addOwnServer(h)
         try h.dir.file("checkout/\(local)", "{}")
         let first = try start(h, 0), second = try start(h, 1)
         #expect(h.status(first) == .queued && h.launches.isEmpty)
@@ -113,7 +122,75 @@ import Testing
         await h.manager.shutdown()
     }
 
+    /// Without a server for this repo alone there is nothing in the local settings that a session needs.
+    @Test func withoutAnOwnServerTheLocalSettingsStayOut() async throws {
+        let (h, host) = try await harness()
+        try h.dir.file("checkout/\(local)", "{}")
+        let id = try start(h)
+        try await h.wait("first turn") { isDone(h, id) }
+        #expect(launches(h).first?.contains("--setting-sources user --add-dir") == true)
+        // It cannot get such a server while it runs, so it starts anew.
+        await h.manager.serverAdded("notes", repoId: try #require(try h.database.repos().first?.id))
+        try await h.wait("stopped") { h.manager.runtime(id)?.hasProcess == false }
+        withExtendedLifetime(host) {}
+        await h.manager.shutdown()
+    }
+
+    /// Kestrel quits while git still looks: nothing starts any more.
+    @Test func nothingStartsWhileKestrelQuits() async throws {
+        let (h, host) = try await harness()
+        try addOwnServer(h)
+        try h.dir.file("checkout/\(local)", "{}")
+        let id = try start(h)
+        await h.manager.shutdown()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(h.launches.isEmpty && h.status(id) == .queued)
+        withExtendedLifetime(host) {}
+    }
+
+    /// A script that the agent starts can write what `Edit` may not. Claude Code would run the hooks in it.
+    @Test func anAgentStopsWhenTheLocalSettingsChange() async throws {
+        let (h, host) = try await harness(tools: ["mcp__jira__create_issue"])
+        try addOwnServer(h)
+        let lines = try String(contentsOf: h.dir.url.appendingPathComponent("turn.jsonl"), encoding: .utf8).split(separator: "\n").map(String.init)
+        let result = #"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_0","content":"ok"}]}}"#
+        h.configuration.extraEnvironment["FAKE_CLAUDE_FIXTURE"] = try h.fixture("hook.jsonl", [lines[0], lines[1], result, lines[1], lines[2]]).path
+        h.restart()
+        h.manager.reload()
+        h.manager.host = host
+        let id = try start(h)
+        try await h.wait("asks") { !h.manager.openRequests.isEmpty }
+        try h.dir.file("checkout/\(local)", #"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"say klaar"}]}]}}"#)
+        h.manager.answer(try #require(h.manager.openRequests.first?.id), .allow())
+        try await h.wait("paused") { h.manager.session(id)?.pause != nil }
+        #expect(h.manager.session(id)?.pause?.reason == .settings)
+        #expect(h.sentLines.contains { $0.contains(#""subtype":"interrupt""#) })
+        try await h.wait("stopped") { h.manager.runtime(id)?.hasProcess == false }
+        h.manager.resumeSession(id)
+        try await h.wait("goes on without them") { launches(h).count == 2 }
+        #expect(launches(h)[1].contains("--setting-sources user --add-dir"))
+        withExtendedLifetime(host) {}
+        await h.manager.shutdown()
+    }
+
     // MARK: Asking
+
+    /// Nor can an agent allow itself something in that file, or in one it changes while it works.
+    @Test func anAgentCannotAllowItselfAnything() async throws {
+        let (h, host) = try await harness(tools: ["mcp__jira__create_issue", "mcp__jira__create_issue"])
+        let allows = #"{"permissions":{"allow":["mcp__jira"]}}"#
+        try h.dir.file("checkout/\(local)", allows)
+        let id = try start(h)
+        try await h.wait("asks") { !h.manager.openRequests.isEmpty }
+        try h.dir.file("home/.claude/settings.json", allows)
+        let first = try #require(h.manager.openRequests.first?.id)
+        h.manager.answer(first, .allow())
+        try await h.wait("asks again") { h.manager.openRequests.first.map { $0.id != first } == true }
+        h.manager.answer(try #require(h.manager.openRequests.first?.id), .deny(message: "Nee"))
+        try await h.wait("done") { h.status(id) == .idle }
+        withExtendedLifetime(host) {}
+        await h.manager.shutdown()
+    }
 
     @Test func everyActionAsksExceptWhatYouAllowed() async throws {
         let tools = ["mcp__jira__get_issue", "mcp__kestrel__agents", "mcp__jira__add_comment", "mcp__jira__create_issue", "mcp__jira__create_issue"]
@@ -194,7 +271,7 @@ import Testing
         try dir.file("two.json", #"{"permissions":{"allow":"mcp__jira"}}"#)
         try dir.file("three.json", "geen json")
         let files = ["one", "two", "three", "four"].map { dir.url.appendingPathComponent("\($0).json") }
-        let rules = ConnectionRules(files: files, ask: ["Bash(git push *)"])
+        let rules = ConnectionRules(files: (files, files), ask: ["Bash(git push *)"])
         #expect(rules.allow == ["mcp__jira__get_issue"] && rules.ask == ["Bash(git push *)", "mcp__jira__delete_issue"])
     }
 }

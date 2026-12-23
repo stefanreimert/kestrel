@@ -7549,6 +7549,16 @@
         }
       }
     },
+    "Kestrel pauzeerde de agent: %@. Claude Code kan uitvoeren wat daarin staat. Bekijk het bestand; laat je hem verder gaan, dan telt het voor hem niet mee." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel paused the agent: %@. Claude Code can run what is in it. Look at the file; if you let the agent go on, it does not count for that agent."
+          }
+        }
+      }
+    },
     "Kestrel rebaset op %@ als Claude klaar is" : {
       "localizations" : {
         "en" : {

@@ -307,6 +307,8 @@ struct PausedCard: View {
             return String(localized: "Toezicht pauzeerde de agent: \(pause.text).") + cost
         case .user:
             return String(localized: "Je hebt deze agent gepauzeerd. Berichten wachten tot je hem verder laat gaan.")
+        case .settings:
+            return String(localized: "Kestrel pauzeerde de agent: \(pause.text). Claude Code kan uitvoeren wat daarin staat. Bekijk het bestand; laat je hem verder gaan, dan telt het voor hem niet mee.")
         }
     }
 

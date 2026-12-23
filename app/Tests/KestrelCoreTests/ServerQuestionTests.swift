@@ -200,6 +200,20 @@ import Testing
         #expect(h.manager.answer(h.manager.openRequests[0].id!, .accept(nil)))
         try await h.wait("the end of the turn") { h.status(id) == .idle }
         #expect(reply(h) == ["action": "accept"])
+        // What comes after the page itself can be a one-time code.
+        let kept = try #require(try h.database.pendingRequests(sessionId: id).first?.request.serverQuestion)
+        #expect(kept.address == "https://example.com/approve" && kept.message == "Approve this in your browser")
+        await h.manager.shutdown()
+    }
+
+    /// Kestrel stopped while the question was open.
+    @Test func aPageThatNobodyVisitedIsForgottenToo() async throws {
+        let (h, id) = try await harness([asks("q1", ServerQuestionTests.web)])
+        try await h.wait("the question") { h.manager.openRequests.count == 1 }
+        #expect(try h.database.pendingRequests(sessionId: id).first?.input.contains("?id=1") == true)
+        #expect(try h.database.expireOpenRequests() == 1)
+        let kept = try #require(try h.database.pendingRequests(sessionId: id).first)
+        #expect(kept.state == .expired && kept.request.serverQuestion?.address == "https://example.com/approve")
         await h.manager.shutdown()
     }
 

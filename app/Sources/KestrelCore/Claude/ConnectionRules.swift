@@ -18,13 +18,14 @@ struct ConnectionRules: Sendable {
     }
 
     /// The rules in these settings files, with `ask` of the repo. A file that is not there or cannot be read has none.
-    init(files: [URL], ask: [String]) {
-        self.ask = ask
-        for file in files {
-            let permissions = (try? String(contentsOf: file, encoding: .utf8)).flatMap(JSONValue.parse)?["permissions"]
-            allow += (permissions?["allow"]?.array ?? []).compactMap(\.string)
-            self.ask += (permissions?["ask"]?.array ?? []).compactMap(\.string)
-        }
+    init(files: (allow: [URL], ask: [URL]), ask: [String]) {
+        allow = files.allow.flatMap { Self.rules("allow", in: $0) }
+        self.ask = ask + files.ask.flatMap { Self.rules("ask", in: $0) }
+    }
+
+    private static func rules(_ key: String, in file: URL) -> [String] {
+        let permissions = (try? String(contentsOf: file, encoding: .utf8)).flatMap(JSONValue.parse)?["permissions"]
+        return (permissions?[key]?.array ?? []).compactMap(\.string)
     }
 
     /// Nil when no rule is about this call.
