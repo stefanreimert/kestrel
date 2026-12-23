@@ -82,7 +82,8 @@ public struct LaunchConfig: Sendable, Equatable {
         }
     }
 
-    /// Builds the launch for a session in `worktree`. NOTES says why each flag is there.
+    /// Builds the launch for a session in `worktree`. NOTES says why each flag is there. `baseEnvironment`: that of the
+    /// user's shell (`ShellEnvironment`).
     public static func make(
         claude: URL, worktree: URL, options: Options,
         baseEnvironment: [String: String] = ProcessEnvironment.base()
@@ -122,9 +123,7 @@ public struct LaunchConfig: Sendable, Equatable {
 
         var env = baseEnvironment
         // Never let an API key or a surrounding Claude session's settings reach the child (NOTES, "Login en omgeving").
-        for key in env.keys where key.hasPrefix("ANTHROPIC_") || key.hasPrefix("CLAUDE_CODE_") || key == "CLAUDECODE" {
-            env[key] = nil
-        }
+        for key in env.keys where ProcessEnvironment.isClaudes(key) { env[key] = nil }
         // Claude's task list (TaskCreate, TaskUpdate): off by default on the newer models in this mode; Kestrel
         // shows its progress in the tree (NOTES, "Takenlijst").
         env["CLAUDE_CODE_ENABLE_TODO_TOOLS"] = "1"

@@ -17,7 +17,7 @@ struct ConnectionSettings: View {
                         Text("Koppelingen")
                         Spacer()
                         if connections.isRefreshing { ProgressView().controlSize(.small) }
-                        Button("Opnieuw controleren") { Task { await connections.refresh() } }
+                        Button("Opnieuw controleren") { Task { await connections.checkAgain() } }
                             .controlSize(.small)
                             .disabled(connections.isRefreshing)
                     }
@@ -40,6 +40,11 @@ struct ConnectionSettings: View {
     @ViewBuilder private func rows(_ connections: Connections) -> some View {
         if let problem = connections.problem {
             Label(problem, systemImage: "exclamationmark.triangle.fill")
+                .font(.callout).foregroundStyle(.signalOrange)
+        }
+        if connections.isShellUnread {
+            Label("Kestrel kon de omgeving van je shell niet lezen. Een server die daar een programma of sleutel uit nodig heeft, werkt nu misschien niet. Kijk de startbestanden van je shell na en controleer opnieuw.",
+                  systemImage: "exclamationmark.triangle.fill")
                 .font(.callout).foregroundStyle(.signalOrange)
         }
         if connections.all.isEmpty, connections.problem == nil {

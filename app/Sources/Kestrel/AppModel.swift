@@ -221,8 +221,10 @@ final class AppModel {
         agentHost?.projectChat.onChange = { [weak self] in self?.reloadProposals() }
         agentHost?.projectChat.workspace = { [weak self] in self?.workspace ?? Workspace(WorkspaceSnapshot()) }
         reloadProposals()
-        // Before `restore`: Toezicht hears every session from its first event.
+        // Before `restore`: Toezicht hears every session from its first event, and no session starts without what the
+        // user's shell has.
         supervisor?.start()
+        sessions?.readShell()
         sessions?.restore()
         // After `restore`: what a main agent was not told yet before the app quit goes now.
         sessions?.onStatusChanged = { [weak self] session, previous in

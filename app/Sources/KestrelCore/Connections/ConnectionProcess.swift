@@ -17,12 +17,14 @@ final class ConnectionProcess {
     private let leftoverGrace: Duration
 
     /// `folder`: the worktree whose connections count, or a folder of Kestrel's own for the user's connections.
-    init(claude: URL, folder: URL, environment: [String: String] = [:], leftoverGrace: Duration = .seconds(3)) {
+    /// `shell`: the environment of the user's shell, which a session has too.
+    init(claude: URL, folder: URL, shell: [String: String] = ProcessEnvironment.base(), environment: [String: String] = [:],
+         leftoverGrace: Duration = .seconds(3)) {
         marker = UUID().uuidString.lowercased()
         self.leftoverGrace = leftoverGrace
         var config = LaunchConfig.make(
             claude: claude, worktree: folder,
-            options: .init(sessionId: marker, resume: false, model: .haiku, mode: .default, trusted: true))
+            options: .init(sessionId: marker, resume: false, model: .haiku, mode: .default, trusted: true), baseEnvironment: shell)
         config.environment.merge(environment) { _, new in new }
         self.config = config
         process = ClaudeProcess(config: config)

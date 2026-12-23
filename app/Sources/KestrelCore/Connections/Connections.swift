@@ -77,6 +77,15 @@ public final class Connections {
 
     // MARK: Reading
 
+    /// *Opnieuw controleren*: reads the user's shell again too, as a server may need a program or key from it.
+    public func checkAgain() async {
+        await sessions?.shell.read().value
+        await refresh()
+    }
+
+    /// Kestrel could not read the user's shell, so a server may miss a program or key it has in a terminal.
+    public var isShellUnread: Bool { sessions?.shell.state == .failed }
+
     /// Asks Claude Code for the user's connections.
     public func refresh() async {
         guard !isRefreshing else { return }
@@ -223,8 +232,9 @@ public final class Connections {
             throw ConnectionError(message: localized("Claude Code is niet gevonden. Installeer het met Homebrew of stel het pad in bij Instellingen."))
         }
         if worktree == nil { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
-        let process = ConnectionProcess(claude: claude, folder: worktree ?? folder, environment: configuration.extraEnvironment,
-                                        leftoverGrace: configuration.leftoverGrace)
+        let process = ConnectionProcess(
+            claude: claude, folder: worktree ?? folder, shell: await sessions?.shell.current() ?? ProcessEnvironment.base(),
+            environment: configuration.extraEnvironment, leftoverGrace: configuration.leftoverGrace)
         do {
             try await process.start()
         } catch {

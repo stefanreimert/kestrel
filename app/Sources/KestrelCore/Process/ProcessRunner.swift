@@ -45,7 +45,8 @@ public struct ProcessRunner: Sendable {
     /// Runs `executable` with `arguments` and waits for it to exit.
     ///
     /// - Parameters:
-    ///   - timeout: after this long the process gets SIGINT, and 5 seconds later SIGKILL.
+    ///   - input: what the process reads on stdin; without it stdin is empty.
+    ///   - timeout: after this long the process gets SIGINT, and after `grace` SIGKILL.
     ///   - onLine: called for each complete output line, in order per channel.
     /// Cancelling the task sends SIGINT.
     public func run(
@@ -53,7 +54,9 @@ public struct ProcessRunner: Sendable {
         _ arguments: [String],
         cwd: URL? = nil,
         environment: [String: String],
+        input: String? = nil,
         timeout: Duration? = nil,
+        grace: Duration = .seconds(5),
         onLine: (@Sendable (OutputChannel, String) -> Void)? = nil
     ) async throws -> CommandResult {
         let box = ProcessBox()
@@ -62,10 +65,11 @@ public struct ProcessRunner: Sendable {
         process.arguments = arguments
         if let cwd { process.currentDirectoryURL = cwd }
         process.environment = environment
-        process.standardInput = FileHandle.nullDevice
+        let inPipe = input.map { _ in Pipe() }
         let outPipe = Pipe()
         let errPipe = Pipe()
-        guard outPipe.isOpen, errPipe.isOpen else { throw ProcessLaunchError.tooManyOpenFiles }
+        guard outPipe.isOpen, errPipe.isOpen, inPipe?.isOpen ?? true else { throw ProcessLaunchError.tooManyOpenFiles }
+        process.standardInput = inPipe ?? FileHandle.nullDevice
         process.standardOutput = outPipe
         process.standardError = errPipe
 
@@ -111,19 +115,30 @@ public struct ProcessRunner: Sendable {
                     state.fail(error)
                     return
                 }
+                if let input, let inPipe { Self.write(input, to: inPipe.fileHandleForWriting) }
                 if let timeout {
                     state.cancelWhenComplete(Task {
                         try? await Task.sleep(for: timeout)
                         guard !Task.isCancelled, box.process.isRunning else { return }
                         state.markTimedOut()
                         box.process.interrupt()
-                        try? await Task.sleep(for: .seconds(5))
+                        try? await Task.sleep(for: grace)
                         if !Task.isCancelled, box.process.isRunning { kill(box.process.processIdentifier, SIGKILL) }
                     })
                 }
             }
         } onCancel: {
             if box.process.isRunning { box.process.interrupt() }
+        }
+    }
+
+    /// Writes all of `input` and closes the pipe, on another thread: a program that does not read would hold this one.
+    private static func write(_ input: String, to handle: FileHandle) {
+        // A program that stopped reading gives an error here, not a signal that ends the app.
+        _ = fcntl(handle.fileDescriptor, F_SETNOSIGPIPE, 1)
+        DispatchQueue.global().async {
+            try? handle.write(contentsOf: Data(input.utf8))
+            try? handle.close()
         }
     }
 }

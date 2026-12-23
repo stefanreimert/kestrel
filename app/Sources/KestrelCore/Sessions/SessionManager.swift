@@ -253,16 +253,22 @@ public final class SessionManager {
     @ObservationIgnored public let database: AppDatabase
     @ObservationIgnored let git: GitService
     @ObservationIgnored public let configuration: Configuration
+    /// The environment of the user's shell: every process starts with it (Besluiten, *Omgeving van sessies*).
+    public let shell: ShellEnvironment
+    /// What had to start at once while Kestrel still read the shell.
+    @ObservationIgnored private var startAfterShell: Set<Int64> = []
     @ObservationIgnored private let scanner = TrustScanner()
     @ObservationIgnored private var resumeTask: Task<Void, Never>?
     /// How many times `stopLeftovers` is at work, by session.
     @ObservationIgnored private var stoppingLeftovers: [Int64: Int] = [:]
     @ObservationIgnored private let logger = Logger(subsystem: "local.kestrel.Kestrel", category: "sessions")
 
-    public init(database: AppDatabase, git: GitService, configuration: Configuration = Configuration()) {
+    public init(database: AppDatabase, git: GitService, configuration: Configuration = Configuration(),
+                shell: ShellEnvironment = ShellEnvironment()) {
         self.database = database
         self.git = git
         self.configuration = configuration
+        self.shell = shell
     }
 
     // MARK: Reading
@@ -367,6 +373,19 @@ public final class SessionManager {
     }
 
     // MARK: Lifecycle of the app
+
+    /// Reads the user's shell. At the start of the app, before `restore`: until it is done nothing starts, so no session
+    /// misses what the shell has.
+    public func readShell() {
+        let reading = shell.read()
+        Task {
+            await reading.value
+            let waiting = startAfterShell
+            startAfterShell = []
+            for id in waiting where session(id)?.status == .queued && runtimes[id]?.process == nil { launch(id) }
+            pump()
+        }
+    }
 
     /// Reads the sessions and continues what the last run left: busy turns go back into the queue with
     /// `resumeTurn`, so they continue with `--resume` (NOTES, "Hervatten"), before agents that had not started. The
@@ -1305,6 +1324,7 @@ public final class SessionManager {
 
     /// Starts queued sessions while slots are free and the limit is not reached.
     public func pump() {
+        guard !shell.isFirstReading else { return }
         if let until = pausedUntil {
             if until > Date() {
                 scheduleResume(at: until)
@@ -1329,9 +1349,9 @@ public final class SessionManager {
         }
     }
 
-    /// Why a queued session has not started; nil for a session that is not in the queue.
+    /// Why a queued session has not started; nil for a session that is not in the queue, and while Kestrel starts up.
     public func queueReason(_ id: Int64) -> QueueReason? {
-        guard let session = session(id), session.status == .queued else { return nil }
+        guard let session = session(id), session.status == .queued, !shell.isFirstReading else { return nil }
         if let until = pausedUntil, until > Date() { return .limitReached(until: until) }
         if !session.isProjectChat, let hold = launchHold?(session) { return .hold(hold) }
         return .slots
@@ -1392,6 +1412,10 @@ public final class SessionManager {
 
     private func launch(_ id: Int64) {
         guard let session = session(id) else { return }
+        guard !shell.isFirstReading else {
+            startAfterShell.insert(id)
+            return
+        }
         guard let worktree = try? database.worktree(id: session.worktreeId), worktree.status != .removed,
               let repo = try? database.repo(id: worktree.repoId) else {
             fail(id, localized("De worktree van deze sessie bestaat niet meer."))
@@ -1420,7 +1444,7 @@ public final class SessionManager {
             options.tools = hosted.tools
             options.additionalDirectories = hosted.additionalDirectories
         }
-        var config = LaunchConfig.make(claude: claude, worktree: worktree.url, options: options)
+        var config = LaunchConfig.make(claude: claude, worktree: worktree.url, options: options, baseEnvironment: shell.variables)
         config.environment.merge(configuration.extraEnvironment) { _, new in new }
 
         prepare(id)

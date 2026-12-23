@@ -7233,6 +7233,16 @@
         }
       }
     },
+    "Kestrel kon de omgeving van je shell niet lezen. Een server die daar een programma of sleutel uit nodig heeft, werkt nu misschien niet. Kijk de startbestanden van je shell na en controleer opnieuw." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel couldn't read your shell's environment. A server that needs a program or key from it may not work now. Look at your shell's startup files and check again."
+          }
+        }
+      }
+    },
     "Kestrel kon niet nagaan of origin de branch heeft; hij houdt zijn naam." : {
       "localizations" : {
         "en" : {
