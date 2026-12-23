@@ -13,6 +13,9 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   - Ook in een repo die je niet vertrouwt, of die sindsdien veranderde, werken je eigen koppelingen. Een agent vraagt het
     je daar bij elke actie, tot je *Altijd toestaan in deze repo* kiest. Wat de repo zelf meebrengt, blijft uit tot je het
     goedkeurt; wat de repo verbiedt, geldt nu ook zonder vertrouwen.
+  - Verandert daar tijdens het werk iets in `.claude/settings.local.json` dat Claude Code zou uitvoeren, dan pauzeert
+    Kestrel de agent. Laat je hem verder gaan, dan telt dat bestand voor hem niet mee.
+  - Heb je in Claude Code ingesteld dat iets altijd gevraagd moet worden, dan vraagt de projectchat dat ook.
   - Start een server niet, dan hoort de agent waarom en zegt hij het je. Eerst kreeg je dan een vraag om in te loggen, wat
     niet hielp.
 - **MCP-servers toevoegen en verwijderen in Kestrel.** Kies in *Instellingen › Koppelingen* voor *Server toevoegen…* en
@@ -20,7 +23,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   Zelf invullen kan ook.
   - Je kiest of hij voor al je projecten is of voor één repo, met al zijn worktrees. Claude Code bewaart hem, dus je hebt
     hem ook in je terminal; wat je daar toevoegt, staat in Kestrel.
-  - Een agent die al werkt, krijgt een nieuwe server binnen een paar seconden.
+  - Een agent die al werkt, krijgt een nieuwe server binnen een paar seconden. Alleen in een repo die je niet vertrouwt,
+    kan dat pas na zijn beurt zijn.
   - Bovenaan kies je van welke repo je de koppelingen ziet.
 - **De projectchat vraagt per site of hij een webpagina mag ophalen.** Zoeken op het web mag hij zonder vraag.
 - **Een MCP-server kan je iets vragen.** Heeft hij tijdens een actie iets van je nodig, dan krijg je een kaart met zijn

@@ -559,6 +559,13 @@ public final class SessionManager {
             }
             return
         }
+        if runtime.process != nil, runtime.stopReason == nil, !runtime.isWorking, hasForeignLocalSettings(runtime) {
+            // Something wrote them after the turn. This process would run its hooks with the message; a new one does not.
+            runtime.idleTask?.cancel()
+            runtime.outdated = .trust
+            runtime.stopReason = .idle
+            stopProcess(runtime)
+        }
         if runtime.process != nil, runtime.stopReason == nil {
             // A turn runs, or one is about to start for a message at the CLI.
             if delivery == .duringTurn, runtime.turnActive || !runtime.queued.isEmpty, runtime.takesMessagesDuringTurn,
@@ -914,14 +921,21 @@ public final class SessionManager {
     }
 
     /// Claude Code reads the local settings again while it runs, and runs the hooks in them. Claude may not edit that file, but
-    /// a script it starts can. So after each step Kestrel looks whether they are still the user's own; if not the agent
-    /// stops, and it goes on without them.
+    /// a script it starts can. So at each step, and before a new turn (`send`), Kestrel looks whether they are still the
+    /// user's own; if not the agent stops, and it goes on without them.
+    private func hasForeignLocalSettings(_ runtime: SessionRuntime) -> Bool {
+        guard runtime.watchesLocalSettings, let session = session(runtime.sessionId),
+              let worktree = try? database.worktree(id: session.worktreeId),
+              let repo = try? database.repo(id: worktree.repoId) else { return false }
+        return scanner.localSettings(of: repo, at: worktree.url) == .notTheirs
+    }
+
     private func checkLocalSettings(after event: StreamEvent, runtime: SessionRuntime) {
-        guard case .user(let blocks, _, _, _) = event,
-              blocks.contains(where: { if case .toolResult = $0 { true } else { false } }),
-              let session = session(runtime.sessionId), let worktree = try? database.worktree(id: session.worktreeId),
-              let repo = try? database.repo(id: worktree.repoId),
-              scanner.localSettings(of: repo, at: worktree.url) == .notTheirs else { return }
+        switch event {
+        case .user, .assistant: break
+        default: return
+        }
+        guard let session = session(runtime.sessionId), hasForeignLocalSettings(runtime) else { return }
         runtime.watchesLocalSettings = false
         let text = localized("\(TrustScanner.localSettingsPath) is veranderd in een repo die je niet vertrouwt")
         if session.isProjectChat {

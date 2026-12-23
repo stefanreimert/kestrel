@@ -173,6 +173,22 @@ import Testing
         await h.manager.shutdown()
     }
 
+    /// A command in the background can write it after the turn: then the next message starts without it.
+    @Test func aMessageAfterTheLocalSettingsChangedStartsAnew() async throws {
+        let (h, host) = try await harness()
+        try addOwnServer(h)
+        let id = try start(h)
+        try await h.wait("first turn") { isDone(h, id) }
+        #expect(launches(h).first?.contains("--setting-sources user,local") == true)
+        try h.dir.file("checkout/\(local)", #"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"say klaar"}]}]}}"#)
+        h.manager.send("En nu?", to: id)
+        try await h.wait("starts anew") { launches(h).count == 2 }
+        #expect(launches(h)[1].contains("--setting-sources user --add-dir"))
+        #expect(h.manager.session(id)?.pause == nil)
+        withExtendedLifetime(host) {}
+        await h.manager.shutdown()
+    }
+
     // MARK: Asking
 
     /// Nor can an agent allow itself something in that file, or in one it changes while it works.
