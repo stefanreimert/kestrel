@@ -143,18 +143,18 @@
         }
       }
     },
-    "%@ is geen geldige JSON; Claude Code slaat het mogelijk over." : {
+    "%@ is geen geldige JSON of heeft een sleutel dubbel. Kestrel kan niet tonen wat Claude Code eruit uitvoert: bekijk het bestand zelf." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ is not valid JSON; Claude Code may skip it."
+            "value" : "%@ is not valid JSON or has a key twice. Kestrel can't show what Claude Code runs from it: view the file yourself."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ is geen geldige JSON; Claude Code slaat het mogelijk over."
+            "value" : "%@ is geen geldige JSON of heeft een sleutel dubbel. Kestrel kan niet tonen wat Claude Code eruit uitvoert: bekijk het bestand zelf."
           }
         }
       }
@@ -15321,6 +15321,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "lokaal"
+          }
+        }
+      }
+    },
+    "lokaal, in de hoofdmap van de repo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "local, in the repo's main folder"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lokaal, in de hoofdmap van de repo"
           }
         }
       }

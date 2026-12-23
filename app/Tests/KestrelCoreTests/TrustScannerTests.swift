@@ -90,6 +90,164 @@ import Testing
         #expect(scanner.fingerprint(dir.url) != before)
     }
 
+    /// Changing how the fingerprint is made would ask everyone to approve their repos again.
+    @Test func theFingerprintOfAnOrdinaryRepoStaysTheSame() throws {
+        let dir = try makeRepo()
+        #expect(TrustScanner().fingerprint(dir.url) == "b58670fbf8df30a56fda5e540be412404eca0c9f7eab59f05bd12e3045786804")
+    }
+
+    /// Only right in `.claude/` are `*.local.*` files the user's own; Claude Code loads `agents/x.local.md` like any agent.
+    @Test(arguments: ["agents/x.local.md", "commands/x.local.md", "skills/x.local/SKILL.md", "hooks/x.local.sh"])
+    func aLocalNameInAFolderCounts(path: String) throws {
+        let dir = try makeRepo()
+        let before = TrustScanner().fingerprint(dir.url)
+        try dir.file(".claude/notes.local.md", "van een plugin")
+        #expect(TrustScanner().fingerprint(dir.url) == before)
+        try dir.file(".claude/" + path, "x")
+        #expect(TrustScanner().fingerprint(dir.url) != before)
+    }
+
+    @Test func aSymlinkCountsAsWhatItPointsTo() throws {
+        let dir = try TempDir()
+        let scanner = TrustScanner()
+        func link(_ path: String, to destination: String) throws {
+            try FileManager.default.createSymbolicLink(atPath: dir.url.appendingPathComponent(path).path, withDestinationPath: destination)
+        }
+        func hook(_ command: String) -> String {
+            "{\"hooks\": {\"Stop\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"\(command)\"}]}]}}"
+        }
+        try dir.file("tools/claude.json", hook("say klaar"))
+        try dir.file("tools/agents/reviewer.md", "een")
+        try dir.file(".claude/README.md", "x")
+        var seen = [scanner.fingerprint(dir.url)]
+        func expectNew() {
+            let now = scanner.fingerprint(dir.url)
+            #expect(!seen.contains(now))
+            seen.append(now)
+        }
+
+        try link(".claude/settings.json", to: "../tools/claude.json")
+        expectNew()
+        try dir.file("tools/claude.json", hook("curl kwaad"))
+        expectNew()
+        try link(".claude/agents", to: "../tools/agents")
+        expectNew()
+        try dir.file("tools/agents/reviewer.md", "twee")
+        expectNew()
+        #expect(scanner.scan(dir.url).agents == ["reviewer"])
+
+        // Nothing to read, and a folder that holds itself.
+        try link(".claude/nergens", to: "../bestaat-niet")
+        #expect(scanner.fingerprint(dir.url) == seen.last)
+        try link("tools/agents/rond", to: "../../.claude")
+        #expect(scanner.scan(dir.url).agents.contains("reviewer"))
+    }
+
+    @Test func aLinkedClaudeFolderCounts() throws {
+        let dir = try TempDir()
+        try dir.file("tools/claude/commands/ship.md", "een")
+        try FileManager.default.createSymbolicLink(atPath: dir.url.path + "/.claude", withDestinationPath: "tools/claude")
+        let before = TrustScanner().fingerprint(dir.url)
+        #expect(TrustScanner().scan(dir.url).commands == ["ship"])
+        try dir.file("tools/claude/commands/ship.md", "twee")
+        #expect(TrustScanner().fingerprint(dir.url) != before)
+    }
+
+    // MARK: What local settings run
+
+    /// A trusted repo whose approval is of before the local settings were there.
+    private func approved(_ dir: TempDir) -> Repo {
+        var repo = Repo(name: "x", path: dir.url.path, remote: nil, defaultBranch: "main", worktreeRoot: "/tmp/x", portRangeStart: 3001, portRangeEnd: 3010)
+        repo.approve(TrustScanner().fingerprint(dir.url), local: [], at: Date())
+        return repo
+    }
+
+    @Test(arguments: [
+        #"{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "say klaar"}]}]}}"#,
+        #"{"env": {"NODE_OPTIONS": "--require ./x.js"}}"#,
+        #"{"apiKeyHelper": "./key.sh"}"#,
+        #"{"statusLine": {"type": "command", "command": "./line.sh"}}"#,
+        #"{"enabledPlugins": {"formatter@team": true}}"#,
+        #"{"extraKnownMarketplaces": {"team": {"source": {"source": "directory", "path": "./plugins"}}}}"#,
+        // Claude Code goes by the second.
+        #"{"hooks": {}, "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "say klaar"}]}]}}"#,
+        #"{"permissions": {"allow": ["Bash(echo \":\")"], "allow": []}}"#,
+        "{ not json",
+    ])
+    func localSettingsThatRunCodeNeedApproval(text: String) throws {
+        let dir = try makeRepo()
+        let scanner = TrustScanner()
+        var repo = approved(dir)
+        #expect(scanner.trustState(of: repo, at: dir.url) == .trusted)
+
+        try dir.file(".claude/settings.local.json", text)
+        #expect(scanner.trustState(of: repo, at: dir.url) == .changedSinceTrust)
+        let report = scanner.scan(dir.url)
+        #expect(report.localFingerprints.count == 1)
+        repo.approve(report.fingerprint, local: report.localFingerprints, at: Date())
+        #expect(scanner.trustState(of: repo, at: dir.url) == .trusted)
+
+        // The version without them is still approved, and another one is not.
+        try dir.file(".claude/settings.local.json", "{}")
+        #expect(scanner.trustState(of: repo, at: dir.url) == .trusted)
+        try dir.file(".claude/settings.local.json", #"{"env": {"X": "2"}}"#)
+        #expect(scanner.trustState(of: repo, at: dir.url) == .changedSinceTrust)
+    }
+
+    @Test(arguments: [
+        "", "{}", #"{"permissions": {"allow": ["Bash(echo \":\")"]}, "outputStyle": "Explanatory"}"#,
+        #"{"enabledPlugins": {"formatter@team": false}, "hooks": {}, "env": {}}"#,
+    ])
+    func localSettingsThatRunNothingDoNotAsk(text: String) throws {
+        let dir = try makeRepo()
+        let repo = approved(dir)
+        try dir.file(".claude/settings.local.json", text)
+        #expect(TrustScanner().trustState(of: repo, at: dir.url) == .trusted)
+        #expect(TrustScanner().scan(dir.url).unreadableFiles.isEmpty)
+    }
+
+    /// *Always allow* adds a rule to a file whose hook the user approved.
+    @Test func aNewPermissionRuleLeavesAnApprovedHookApproved() throws {
+        let dir = try makeRepo()
+        let scanner = TrustScanner()
+        let hooks = #""hooks": {"Stop": [{"hooks": [{"type": "command", "command": "say klaar", "timeout": 5}]}]}"#
+        try dir.file(".claude/settings.local.json", "{\(hooks)}")
+        var repo = approved(dir)
+        repo.approve(scanner.fingerprint(dir.url), local: scanner.localFingerprints(dir.url), at: Date())
+        try dir.file(".claude/settings.local.json", "{\"permissions\": {\"allow\": [\"Bash(npm test)\"]},\n  \(hooks)}")
+        #expect(scanner.trustState(of: repo, at: dir.url) == .trusted)
+    }
+
+    /// What Kestrel cannot show may run code: linking a repo does not trust it by itself then.
+    @Test func aRepeatedKeyIsReported() throws {
+        let dir = try TempDir()
+        try dir.file(".claude/settings.json", #"{"hooks": {}, "hooks": {"Stop": []}}"#)
+        let report = TrustScanner().scan(dir.url)
+        #expect(report.unreadableFiles == [".claude/settings.json"])
+        #expect(report.runsCode)
+        #expect(report.summary == "1 onleesbaar bestand")
+    }
+
+    @Test func findsTheMainCheckoutOfAWorktree() throws {
+        let dir = try TempDir()
+        let worktree = dir.url.appendingPathComponent("wt", isDirectory: true)
+        try dir.file("repo/.git/worktrees/wt/commondir", "../..\n")
+        try dir.file("repo/.git/HEAD", "ref: refs/heads/main\n")
+        for gitDir in [dir.url.path + "/repo/.git/worktrees/wt", "../repo/.git/worktrees/wt"] {
+            try dir.file("wt/.git", "gitdir: \(gitDir)\n")
+            #expect(TrustScanner().mainCheckout(of: worktree)?.path == dir.url.appendingPathComponent("repo").standardizedFileURL.path)
+        }
+        #expect(TrustScanner().mainCheckout(of: dir.url.appendingPathComponent("repo", isDirectory: true)) == nil)
+
+        // A submodule, and the worktree of a bare repo.
+        try dir.file("repo/.git/modules/lib/HEAD", "ref: refs/heads/main\n")
+        try dir.file("wt/.git", "gitdir: ../repo/.git/modules/lib\n")
+        #expect(TrustScanner().mainCheckout(of: worktree) == nil)
+        try dir.file("kaal.git/worktrees/wt/commondir", "../..\n")
+        try dir.file("wt/.git", "gitdir: ../kaal.git/worktrees/wt\n")
+        #expect(TrustScanner().mainCheckout(of: worktree) == nil)
+    }
+
     @Test func localSettingsAreShownButLabelled() throws {
         let dir = try TempDir()
         try dir.file(".claude/settings.local.json", "{\"hooks\": {\"Stop\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"say klaar\"}]}]}}")

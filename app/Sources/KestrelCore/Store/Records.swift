@@ -122,7 +122,8 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
     /// The skills *Nalopen* shows, separated by commas; empty for `/code-review` (Besluiten, *Nalopen*).
     public var reviewSkills: String = ""
     /// The fingerprint of every version the user approved since trusting the repo, so approving what one worktree
-    /// changed leaves the others trusted (Besluiten, *Vertrouwen opnieuw vragen*).
+    /// changed leaves the others trusted (Besluiten, *Vertrouwen opnieuw vragen*). Those of what local settings run are
+    /// in it too, starting with `local:`.
     public private(set) var approvedFingerprints: [String] = []
 
     public static let databaseTableName = "repo"
@@ -156,11 +157,11 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
     public var isTrusted: Bool { trustedAt != nil }
 
     /// Trusts the repo with this version of what it brings along, next to the versions approved before. After trust
-    /// was withdrawn it starts from nothing.
-    public mutating func approve(_ fingerprint: String, at date: Date) {
+    /// was withdrawn it starts from nothing. `local`: what the user's local settings run there.
+    public mutating func approve(_ fingerprint: String, local: [String], at date: Date) {
         // `trustFingerprint` too: an older Kestrel approves without adding to the list.
         var approved = isTrusted ? approvedFingerprints + [trustFingerprint].compactMap { $0 } : []
-        approved.append(fingerprint)
+        approved += [fingerprint] + local
         var seen: Set<String> = []
         approvedFingerprints = approved.filter { seen.insert($0).inserted }
         trustFingerprint = fingerprint
@@ -174,9 +175,10 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
         approvedFingerprints = []
     }
 
-    /// Whether the user approved this version of what the repo brings along.
-    public func hasApproved(_ fingerprint: String) -> Bool {
+    /// Whether the user approved this version of what the repo brings along, and everything the local settings run.
+    public func hasApproved(_ fingerprint: String, local: [String]) -> Bool {
         isTrusted && (fingerprint == trustFingerprint || approvedFingerprints.contains(fingerprint))
+            && local.allSatisfy(approvedFingerprints.contains)
     }
 
     public var hasDevCommand: Bool { !devCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
