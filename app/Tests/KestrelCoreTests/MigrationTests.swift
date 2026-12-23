@@ -156,7 +156,7 @@ import Testing
         let repos = try db.repos()
         #expect(repos.map(\.approvedFingerprints) == [["one"], [], []])
         #expect(repos.map(\.trustFingerprint) == ["one", nil, nil])
-        #expect(repos.map { $0.hasApproved("one") } == [true, false, false])
+        #expect(repos.map { $0.hasApproved("one", local: []) } == [true, false, false])
         #expect(repos.map(\.isTrusted) == [true, false, true])
     }
 
@@ -165,7 +165,7 @@ import Testing
         let db = try AppDatabase.inMemory()
         var repo = Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main", worktreeRoot: "/tmp/w",
                         portRangeStart: 3001, portRangeEnd: 3010)
-        repo.approve("one", at: Date())
+        repo.approve("one", local: [], at: Date())
         repo = try db.insert(repo)
         let id = try #require(repo.id)
         func olderKestrel(_ trust: String) throws -> Repo {
@@ -174,8 +174,8 @@ import Testing
         }
 
         repo = try olderKestrel("trustedAt = '2026-12-23 08:00:00', trustFingerprint = 'two'")
-        #expect(repo.hasApproved("one") && repo.hasApproved("two"))
-        repo.approve("three", at: Date())
+        #expect(repo.hasApproved("one", local: []) && repo.hasApproved("two", local: []))
+        repo.approve("three", local: [], at: Date())
         #expect(repo.approvedFingerprints == ["one", "two", "three"])
         try db.update(repo)
 
@@ -183,7 +183,7 @@ import Testing
         repo = try olderKestrel("trustedAt = NULL, trustFingerprint = NULL")
         #expect(repo.approvedFingerprints.isEmpty)
         repo = try olderKestrel("trustedAt = '2026-12-23 09:00:00', trustFingerprint = 'four'")
-        #expect(repo.hasApproved("four") && !repo.hasApproved("one") && !repo.hasApproved("three"))
+        #expect(repo.hasApproved("four", local: []) && !repo.hasApproved("one", local: []) && !repo.hasApproved("three", local: []))
     }
 
     @Test func aDelegatedWorktreeKnowsItsMainAgent() throws {

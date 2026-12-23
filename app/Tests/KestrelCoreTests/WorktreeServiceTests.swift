@@ -376,4 +376,37 @@ import Testing
         try repos.approve(f.repo, shown: TrustScanner().scan(f.checkout), in: f.checkout)
         #expect(try states() == [.trusted, .trusted, .changedSinceTrust])
     }
+
+    /// Claude Code reads the main checkout's `settings.local.json` in every worktree too (NOTES, "Lokale instellingen").
+    @Test func localSettingsOfTheMainCheckoutCountInEveryWorktree() async throws {
+        let f = try await makeFixture(files: ["README.md": "# demo\n", "CLAUDE.md": "oud\n"])
+        let repos = RepoService(database: f.db, git: TestTools.gitService)
+        let first = try await f.service.create(repo: f.repo, branch: "feat/a").worktree
+        let second = try await f.service.create(repo: f.repo, branch: "feat/b").worktree
+        func states() throws -> [TrustState] {
+            let repo = try #require(try f.db.repo(id: f.repo.id!))
+            return [f.checkout, first.url, second.url].map { TrustScanner().trustState(of: repo, at: $0) }
+        }
+        func write(_ text: String, in folder: URL) throws {
+            let url = folder.appendingPathComponent(".claude/settings.local.json")
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try text.write(to: url, atomically: true, encoding: .utf8)
+        }
+
+        try write(#"{"permissions": {"allow": ["Bash(npm test)"]}}"#, in: f.checkout)
+        #expect(try states() == [.trusted, .trusted, .trusted])
+        try write(#"{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "say klaar"}]}]}}"#, in: f.checkout)
+        #expect(try states() == [.changedSinceTrust, .changedSinceTrust, .changedSinceTrust])
+
+        // The window of a worktree shows it, and approving it once is enough.
+        let shown = TrustScanner().scan(first.url)
+        #expect(shown.hooks.map(\.source) == [".claude/settings.local.json (lokaal, in de hoofdmap)"])
+        #expect(shown.settingsFiles.map(\.place) == [.mainCheckout])
+        try repos.approve(f.repo, shown: shown, in: first.url)
+        #expect(try states() == [.trusted, .trusted, .trusted])
+
+        // One of a worktree itself is only about that worktree.
+        try write(#"{"env": {"X": "1"}}"#, in: second.url)
+        #expect(try states() == [.trusted, .trusted, .changedSinceTrust])
+    }
 }

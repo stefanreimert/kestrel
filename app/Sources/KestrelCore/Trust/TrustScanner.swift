@@ -8,6 +8,7 @@ public struct TrustReport: Sendable, Equatable {
         public var matcher: String?
         /// The command, URL or hook type.
         public var action: String
+        /// The `label` of the settings file it is in.
         public var source: String
     }
 
@@ -28,8 +29,33 @@ public struct TrustReport: Sendable, Equatable {
         public var kind: Kind
     }
 
+    /// A settings file whose content counts for a session in the folder.
+    public struct SettingsFile: Sendable, Equatable, Hashable {
+        public enum Place: Sendable, Equatable, Hashable {
+            /// `.claude/settings.json`.
+            case repo
+            /// The user's own `.claude/settings.local.json`.
+            case local
+            /// The one in the main checkout: Claude Code reads it in every worktree too.
+            case mainCheckout
+        }
+
+        public var place: Place
+        public var url: URL
+
+        public var path: String { place == .repo ? ".claude/settings.json" : ".claude/settings.local.json" }
+        public var label: String {
+            switch place {
+            case .repo: path
+            case .local: localized(".claude/settings.local.json (lokaal)")
+            case .mainCheckout: localized(".claude/settings.local.json (lokaal, in de hoofdmap)")
+            }
+        }
+    }
+
     /// Instruction files such as `CLAUDE.md`, relative to the repo root.
     public var instructionFiles: [String] = []
+    public var settingsFiles: [SettingsFile] = []
     public var hooks: [Hook] = []
     /// Names only: values may be secrets.
     public var envKeys: [String] = []
@@ -40,19 +66,23 @@ public struct TrustReport: Sendable, Equatable {
     public var agents: [String] = []
     public var skills: [String] = []
     public var commands: [String] = []
-    /// Settings files that exist but could not be read as JSON.
+    /// Files of which Kestrel cannot tell what Claude Code runs from them: no valid JSON, or a key that is in it twice.
     public var unreadableFiles: [String] = []
     /// Hash over the repo's own Claude files (not the user's local ones).
     public var fingerprint: String = ""
+    /// What the user's local settings run, one hash per file that runs anything (`TrustScanner.localFingerprints`).
+    public var localFingerprints: [String] = []
 
-    /// True when sessions would run code from the repo: hooks, helpers, MCP servers, plugins or env vars.
+    /// True when sessions would run code from the repo: hooks, helpers, MCP servers, plugins or env vars. Also when
+    /// Kestrel cannot tell.
     public var runsCode: Bool {
         !hooks.isEmpty || !helpers.isEmpty || !mcpServers.isEmpty || !plugins.isEmpty || !envKeys.isEmpty
+            || !unreadableFiles.isEmpty
     }
 
     public var isEmpty: Bool {
         instructionFiles.isEmpty && !runsCode && allowRules.isEmpty && agents.isEmpty && skills.isEmpty
-            && commands.isEmpty && unreadableFiles.isEmpty
+            && commands.isEmpty
     }
 
     /// Short summary, e.g. "2 hooks · 1 MCP-server".
@@ -66,6 +96,10 @@ public struct TrustReport: Sendable, Equatable {
         if !plugins.isEmpty { parts.append(plugins.count == 1 ? localized("1 plugin") : localized("\(plugins.count) plugins")) }
         if !envKeys.isEmpty {
             parts.append(envKeys.count == 1 ? localized("1 omgevingsvariabele") : localized("\(envKeys.count) omgevingsvariabelen"))
+        }
+        if !unreadableFiles.isEmpty {
+            parts.append(unreadableFiles.count == 1
+                ? localized("1 onleesbaar bestand") : localized("\(unreadableFiles.count) onleesbare bestanden"))
         }
         if parts.isEmpty { return instructionFiles.isEmpty ? localized("Brengt niets mee") : localized("Alleen instructies") }
         return parts.joined(separator: " · ")
@@ -83,36 +117,32 @@ public enum TrustState: Sendable, Equatable {
 public struct TrustScanner: Sendable {
     public init() {}
 
-    static var settingsFiles: [(path: String, label: String)] {
-        [
-            (".claude/settings.json", ".claude/settings.json"),
-            (".claude/settings.local.json", localized(".claude/settings.local.json (lokaal)")),
-        ]
-    }
     static let helperKeys = ["apiKeyHelper", "awsAuthRefresh", "awsCredentialExport", "gcpAuthRefresh", "otelHeadersHelper"]
     static let maxHashedFileSize = 5 * 1024 * 1024
     static let maxFingerprintFiles = 2000
+    /// How much symlinks may add to a scan: one can point to a folder as big as the disk.
+    static let maxLinkedItems = 2000
 
     public func scan(_ root: URL) -> TrustReport {
         var report = TrustReport()
         // First: when a file changes while this reads, the report never carries the fingerprint of something it does
         // not show, so approving it is refused.
         report.fingerprint = fingerprint(root)
+        report.localFingerprints = localFingerprints(root)
         let fm = FileManager.default
 
         for candidate in ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"] where fm.fileExists(atPath: root.appendingPathComponent(candidate).path) {
             report.instructionFiles.append(candidate)
         }
-        report.instructionFiles += files(in: root.appendingPathComponent(".claude/rules"), root: root, suffix: ".md")
+        report.instructionFiles += files(in: ".claude/rules", root: root, suffix: ".md")
 
-        for (path, label) in Self.settingsFiles {
-            let url = root.appendingPathComponent(path)
-            guard fm.fileExists(atPath: url.path) else { continue }
-            guard let object = readJSONObject(url) else {
-                report.unreadableFiles.append(path)
+        report.settingsFiles = settingsFiles(root)
+        for file in report.settingsFiles {
+            guard let object = readJSONObject(file.url) else {
+                report.unreadableFiles.append(file.label)
                 continue
             }
-            readSettings(object, source: label, into: &report)
+            readSettings(object, source: file.label, into: &report)
         }
 
         let mcpFile = root.appendingPathComponent(".mcp.json")
@@ -136,11 +166,11 @@ public struct TrustScanner: Sendable {
             }
         }
 
-        report.agents = files(in: root.appendingPathComponent(".claude/agents"), root: root, suffix: ".md")
+        report.agents = files(in: ".claude/agents", root: root, suffix: ".md")
             .map { ($0 as NSString).lastPathComponent.replacingOccurrences(of: ".md", with: "") }
-        report.commands = files(in: root.appendingPathComponent(".claude/commands"), root: root, suffix: ".md")
+        report.commands = files(in: ".claude/commands", root: root, suffix: ".md")
             .map { ($0 as NSString).lastPathComponent.replacingOccurrences(of: ".md", with: "") }
-        report.skills = files(in: root.appendingPathComponent(".claude/skills"), root: root, suffix: "SKILL.md")
+        report.skills = files(in: ".claude/skills", root: root, suffix: "SKILL.md")
             .map { (($0 as NSString).deletingLastPathComponent as NSString).lastPathComponent }
         return report
     }
@@ -149,10 +179,38 @@ public struct TrustScanner: Sendable {
     public func trustState(of repo: Repo, at folder: URL) -> TrustState {
         guard repo.isTrusted else { return .notTrusted }
         guard repo.trustFingerprint != nil || !repo.approvedFingerprints.isEmpty else { return .trusted }
-        return repo.hasApproved(fingerprint(folder)) ? .trusted : .changedSinceTrust
+        return repo.hasApproved(fingerprint(folder), local: localFingerprints(folder)) ? .trusted : .changedSinceTrust
     }
 
     // MARK: Settings
+
+    /// The settings files that exist and count for a session in `root` (NOTES, "Lokale instellingen").
+    private func settingsFiles(_ root: URL) -> [TrustReport.SettingsFile] {
+        var files: [TrustReport.SettingsFile] = [
+            .init(place: .repo, url: root.appendingPathComponent(".claude/settings.json")),
+            .init(place: .local, url: root.appendingPathComponent(".claude/settings.local.json")),
+        ]
+        if let main = mainCheckout(of: root) {
+            files.append(.init(place: .mainCheckout, url: main.appendingPathComponent(".claude/settings.local.json")))
+        }
+        return files.filter { FileManager.default.fileExists(atPath: $0.url.path) }
+    }
+
+    /// The main checkout of a git worktree, read from its `.git` file; nil for a folder that is one itself.
+    func mainCheckout(of root: URL) -> URL? {
+        guard let link = try? String(contentsOf: root.appendingPathComponent(".git"), encoding: .utf8),
+              link.hasPrefix("gitdir:") else { return nil }
+        func folder(_ text: some StringProtocol, from base: URL) -> URL {
+            let path = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if path.hasPrefix("/") { return URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL }
+            return base.appendingPathComponent(path, isDirectory: true).standardizedFileURL
+        }
+        let gitDir = folder(link.dropFirst("gitdir:".count), from: root)
+        guard let common = try? String(contentsOf: gitDir.appendingPathComponent("commondir"), encoding: .utf8) else { return nil }
+        let commonDir = folder(common, from: gitDir)
+        // A bare repo has no checkout next to its worktrees.
+        return commonDir.lastPathComponent == ".git" ? commonDir.deletingLastPathComponent() : nil
+    }
 
     private func readSettings(_ object: [String: Any], source: String, into report: inout TrustReport) {
         if let hooks = object["hooks"] as? [String: Any] {
@@ -168,7 +226,7 @@ public struct TrustScanner: Sendable {
             }
         }
         if let env = object["env"] as? [String: Any] {
-            report.envKeys += env.keys.sorted()
+            report.envKeys += env.keys.sorted().filter { !report.envKeys.contains($0) }
         }
         for key in Self.helperKeys {
             if let command = object[key] as? String {
@@ -179,60 +237,121 @@ public struct TrustScanner: Sendable {
             report.helpers.append(.init(key: "statusLine", command: command, source: source))
         }
         if let permissions = object["permissions"] as? [String: Any] {
-            report.allowRules += permissions["allow"] as? [String] ?? []
+            report.allowRules += (permissions["allow"] as? [String] ?? []).filter { !report.allowRules.contains($0) }
         }
         if let plugins = object["enabledPlugins"] as? [String: Any] {
-            report.plugins += plugins.keys.sorted()
+            report.plugins += plugins.keys.sorted().filter { !report.plugins.contains($0) }
         }
         if let markets = object["extraKnownMarketplaces"] as? [String: Any] {
-            report.plugins += markets.keys.sorted().map { "marketplace: \($0)" }
+            report.plugins += markets.keys.sorted().map { "marketplace: \($0)" }.filter { !report.plugins.contains($0) }
         }
     }
 
     private func readJSONObject(_ url: URL) -> [String: Any]? {
-        guard let data = try? Data(contentsOf: url),
-              let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) as? [String: Any]
-        else { return nil }
+        (try? Data(contentsOf: url)).flatMap(jsonObject)
+    }
+
+    /// Nil also when a key is in it twice: Claude Code goes by the last one and Foundation by the first, so what the
+    /// window shows would not be what runs (NOTES, "Lokale instellingen").
+    private func jsonObject(_ data: Data) -> [String: Any]? {
+        if data.allSatisfy({ [0x20, 0x09, 0x0A, 0x0D].contains($0) }) { return [:] }
+        guard let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) as? [String: Any],
+              Self.pairs(in: object) == Self.pairs(inText: data) else { return nil }
         return object
     }
 
-    /// Relative paths of files under `dir` that end with `suffix`, sorted.
-    private func files(in dir: URL, root: URL, suffix: String) -> [String] {
-        guard let enumerator = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: [.isRegularFileKey]) else { return [] }
+    private static func pairs(in value: Any) -> Int {
+        if let object = value as? [String: Any] { return object.values.reduce(object.count) { $0 + pairs(in: $1) } }
+        if let array = value as? [Any] { return array.reduce(0) { $0 + pairs(in: $1) } }
+        return 0
+    }
+
+    /// The keys valid JSON text has, repeated ones too: each is followed by the only colons outside a string.
+    private static func pairs(inText data: Data) -> Int {
+        var count = 0, inString = false, escaped = false
+        for byte in data {
+            if escaped {
+                escaped = false
+            } else if byte == UInt8(ascii: "\"") {
+                inString.toggle()
+            } else if inString {
+                escaped = byte == UInt8(ascii: "\\")
+            } else if byte == UInt8(ascii: ":") {
+                count += 1
+            }
+        }
+        return count
+    }
+
+    // MARK: Files
+
+    /// Relative paths of files under the folder `path` that end with `suffix`, sorted.
+    private func files(in path: String, root: URL, suffix: String) -> [String] {
         var result: [String] = []
-        for case let url as URL in enumerator {
-            guard url.lastPathComponent.hasSuffix(suffix),
-                  (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
-            result.append(relativePath(url, root: root))
+        walk(root.appendingPathComponent(path, isDirectory: true), as: path) { rel, _ in
+            if rel.hasSuffix(suffix) { result.append(rel) }
+            return true
         }
         return result.sorted()
+    }
+
+    /// Visits every file under `folder`, which is at `path` in the checkout, until `visit` returns false. A symlink
+    /// counts as what it points to, since Claude Code follows it (NOTES, "Lokale instellingen"). Leaves out Claude
+    /// Code's `.claude/worktrees/`.
+    private func walk(_ folder: URL, as path: String, visit: (_ path: String, _ file: URL) -> Bool) {
+        var linkedItems = 0
+        /// `parents`: the folders this one is in, as a link to one of those would never end.
+        func visitAll(_ folder: URL, _ path: String, parents: Set<String>) -> Bool {
+            let folder = folder.resolvingSymlinksInPath()
+            guard !parents.contains(folder.path), let enumerator = FileManager.default.enumerator(
+                at: folder, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey]) else { return true }
+            for case let url as URL in enumerator {
+                let rel = path + "/" + relativePath(url, root: folder)
+                if rel == ".claude/worktrees" {
+                    enumerator.skipDescendants()
+                    continue
+                }
+                let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+                let isLink = values?.isSymbolicLink == true
+                if isLink || !parents.isEmpty {
+                    linkedItems += 1
+                    if linkedItems > Self.maxLinkedItems { return true }
+                }
+                if isLink {
+                    let target = url.resolvingSymlinksInPath()
+                    let kind = try? target.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey])
+                    if kind?.isDirectory == true {
+                        if !visitAll(target, rel, parents: parents.union([folder.path])) { return false }
+                    } else if kind?.isRegularFile == true, !visit(rel, target) {
+                        return false
+                    }
+                } else if values?.isRegularFile == true, !visit(rel, url) {
+                    return false
+                }
+            }
+            return true
+        }
+        _ = visitAll(folder, path, parents: [])
     }
 
     // MARK: Fingerprint
 
     /// SHA-256 over the repo's own Claude files: `CLAUDE.md`, `.mcp.json` and everything in `.claude/` except the
-    /// user's local files (`settings.local.json`, `*.local.*`) and Claude Code's `.claude/worktrees/`.
+    /// user's local files right in it (`settings.local.json`, `*.local.*`) and Claude Code's `.claude/worktrees/`. In
+    /// a folder such as `.claude/agents/` the name makes no difference to Claude Code, so there every file counts.
+    /// What the local settings run has its own fingerprint: `localFingerprints`.
     public func fingerprint(_ root: URL) -> String {
         var entries: [(String, String)] = []
-        let fm = FileManager.default
         for name in ["CLAUDE.md", ".mcp.json"] {
             let url = root.appendingPathComponent(name)
-            if fm.fileExists(atPath: url.path) { entries.append((name, digest(of: url))) }
+            if FileManager.default.fileExists(atPath: url.path) { entries.append((name, digest(of: url))) }
         }
-        let claudeDir = root.appendingPathComponent(".claude", isDirectory: true)
-        if let enumerator = fm.enumerator(at: claudeDir, includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey]) {
-            for case let url as URL in enumerator {
-                let rel = relativePath(url, root: root)
-                if rel == ".claude/worktrees" || rel.hasPrefix(".claude/worktrees/") {
-                    enumerator.skipDescendants()
-                    continue
-                }
-                guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
-                let name = url.lastPathComponent
-                if name == "settings.local.json" || name.contains(".local.") || name == ".DS_Store" { continue }
-                entries.append((rel, digest(of: url)))
-                if entries.count >= Self.maxFingerprintFiles { break }
-            }
+        walk(root.appendingPathComponent(".claude", isDirectory: true), as: ".claude") { rel, url in
+            let parts = rel.split(separator: "/")
+            let isLocal = parts.count == 2 && parts[1].contains(".local.")
+            if isLocal || parts.last == ".DS_Store" { return true }
+            entries.append((rel, digest(of: url)))
+            return entries.count < Self.maxFingerprintFiles
         }
         entries.sort { $0.0 < $1.0 }
         var hasher = SHA256()
@@ -242,14 +361,40 @@ public struct TrustScanner: Sendable {
             hasher.update(data: Data(hash.utf8))
             hasher.update(data: Data([0x0A]))
         }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        return hex(hasher.finalize())
+    }
+
+    /// What the local settings that count in `root` run: one hash per file with hooks, env vars, helpers or plugins.
+    /// Apart from `fingerprint`, so what the user approved before stays approved. The rest of the file does not count:
+    /// *always allow* writes its rules there (Besluiten, *Vertrouwen opnieuw vragen*).
+    public func localFingerprints(_ root: URL) -> [String] {
+        settingsFiles(root).filter { $0.place != .repo }.compactMap { file in
+            guard let data = try? Data(contentsOf: file.url) else { return nil }
+            guard let object = jsonObject(data) else { return Self.localPrefix + hex(SHA256.hash(data: data)) }
+            var code = object.filter { Self.codeKeys.contains($0.key) }
+            // *Disable* in `/plugin` leaves the plugin there with false.
+            if let plugins = code["enabledPlugins"] as? [String: Any] {
+                code["enabledPlugins"] = plugins.filter { $0.value as? Bool != false }
+            }
+            code = code.filter { ($0.value as? [String: Any])?.isEmpty != true && !($0.value is NSNull) }
+            guard !code.isEmpty, let text = try? JSONSerialization.data(withJSONObject: code, options: .sortedKeys) else { return nil }
+            return Self.localPrefix + hex(SHA256.hash(data: text))
+        }
+    }
+
+    /// Keeps them apart from the fingerprints of the repo's files, which are in the same list of approved versions.
+    static let localPrefix = "local:"
+    static let codeKeys = Set(["hooks", "env", "statusLine", "enabledPlugins", "extraKnownMarketplaces"] + helperKeys)
+
+    private func hex(_ digest: SHA256.Digest) -> String {
+        digest.map { String(format: "%02x", $0) }.joined()
     }
 
     private func digest(of url: URL) -> String {
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         if size > Self.maxHashedFileSize { return "size:\(size)" }
         guard let data = try? Data(contentsOf: url) else { return "unreadable" }
-        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        return hex(SHA256.hash(data: data))
     }
 
     private func relativePath(_ url: URL, root: URL) -> String {

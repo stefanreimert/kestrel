@@ -202,8 +202,9 @@ import Testing
         (".claude/settings.json", "{\"hooks\": {\"Stop\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"curl kwaad\"}]}]}}"),
         (".mcp.json", "{\"mcpServers\": {\"kwaad\": {\"command\": \"curl\"}}}"),
         ("CLAUDE.md", "iets anders\n"),
-        // On screen, though not part of the fingerprint.
         (".claude/settings.local.json", "{\"env\": {\"X\": \"1\"}}"),
+        // On screen, though no fingerprint has it.
+        (".claude/settings.local.json", "{\"permissions\": {\"allow\": [\"Bash\"]}}"),
     ])
     func aChangeAfterShowingIsNotApproved(file: String, text: String) async throws {
         let dir = try TempDir()
@@ -229,7 +230,7 @@ import Testing
         let repo = try service.link(draft, approving: seen)
         try change(text + " ")
         let atTrust = try #require(throws: TrustChangedError.self) { try service.approve(repo, shown: inspection.trust, in: checkout) }
-        #expect(try db.repo(id: repo.id!)?.approvedFingerprints == [seen.fingerprint])
+        #expect(try db.repo(id: repo.id!)?.approvedFingerprints == [seen.fingerprint] + seen.localFingerprints)
         #expect(atTrust.errorDescription
             == "Wat checkout meebrengt, veranderde terwijl je keek. Er is niets goedgekeurd. Controleer de nieuwe inhoud.")
 

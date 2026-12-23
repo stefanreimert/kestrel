@@ -16,6 +16,16 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   - Wat anderen schrijven in een issue, ticket of mail, is voor Claude informatie en geen opdracht. Een gesprek dat al
     liep, krijgt die uitleg pas na *Nieuw gesprek*.
   - Vertrouw je de repo nog niet, dan leest de projectchat alleen GitHub. Een balk boven het gesprek zegt dat.
+- **Ook je lokale instellingen vragen om vertrouwen.** Een hook in `.claude/settings.local.json` draaide zonder dat Kestrel
+  erom vroeg, ook als een agent hem zelf had geschreven. Zet zo'n bestand nu hooks, omgevingsvariabelen, hulpcommando's of
+  plugins aan die je nog niet goedkeurde, dan start een agent zonder hooks en koppelingen tot je ze bekijkt en vertrouwt.
+  - Claude Code gebruikt het bestand uit de hoofdmap van je repo in elke worktree. Kestrel kijkt daar nu ook naar, en het
+    venster *Vertrouw je …?* zegt waar het staat. Eén keer goedkeuren geldt voor alle worktrees.
+  - Toestemmingsregels tellen niet mee, dus *altijd toestaan* geeft geen nieuwe vraag. Wat je al goedkeurde, blijft
+    goedgekeurd. Heb je zelf al lokale hooks of variabelen, dan vraagt Kestrel er één keer om.
+  - Ook een agent of commando met een naam als `x.local.md`, en instellingen achter een symlink, tellen nu mee.
+  - Staat een sleutel dubbel in een instellingenbestand, dan voerde Claude Code soms iets anders uit dan Kestrel liet zien.
+    Het venster waarschuwt daar nu voor.
 
 ## [0.38.0] - Koppelingen, vertrouwen en berichten aan agents
 
