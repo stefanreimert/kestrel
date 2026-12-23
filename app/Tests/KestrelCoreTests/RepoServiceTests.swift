@@ -25,13 +25,13 @@ import Testing
         #expect(draft.worktreeRoot == "~/.worktrees/checkout")
         #expect(draft.portRange == 3001...3010)
 
-        let repo = try service.link(draft, trusted: true)
+        let repo = try service.link(draft, approving: inspection.trust)
         #expect(repo.id != nil)
         #expect(repo.isTrusted)
         #expect(repo.trustFingerprint == inspection.trust.fingerprint)
 
         // Linking the same folder again is refused.
-        #expect(throws: RepoError.alreadyLinked("checkout")) { try service.link(draft, trusted: false) }
+        #expect(throws: RepoError.alreadyLinked("checkout")) { try service.link(draft, approving: nil) }
 
         // The next repo gets the next port block.
         let next = try service.draft(for: inspection)
@@ -46,13 +46,13 @@ import Testing
         let service = RepoService(database: db, git: TestTools.gitService)
         let draft = try service.draft(for: try await service.inspect(checkout))
 
-        var repo = try service.link(draft, trusted: false)
+        var repo = try service.link(draft, approving: nil)
         #expect(!repo.isTrusted)
         #expect(repo.trustFingerprint == nil)
 
-        repo = try service.setTrusted(repo, true)
+        repo = try service.approve(repo, shown: TrustScanner().scan(checkout), in: checkout)
         #expect(try db.repo(id: repo.id!)?.isTrusted == true)
-        repo = try service.setTrusted(repo, false)
+        repo = try service.withdrawTrust(repo)
         #expect(try db.repo(id: repo.id!)?.trustedAt == nil)
         #expect(try db.repo(id: repo.id!)?.trustFingerprint == nil)
     }
@@ -176,11 +176,12 @@ import Testing
         let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir, files: ["CLAUDE.md": "een\n"])
         let db = try AppDatabase.inMemory()
         let service = RepoService(database: db, git: TestTools.gitService)
-        let old = try service.link(try service.draft(for: try await service.inspect(checkout)), trusted: true)
+        let inspection = try await service.inspect(checkout)
+        let old = try service.link(try service.draft(for: inspection), approving: inspection.trust)
         let one = try #require(old.trustFingerprint)
         func approve(_ text: String) throws -> String {
             try text.write(to: checkout.appendingPathComponent("CLAUDE.md"), atomically: true, encoding: .utf8)
-            return try #require(try service.setTrusted(old, true).trustFingerprint)
+            return try #require(try service.approve(old, shown: TrustScanner().scan(checkout), in: checkout).trustFingerprint)
         }
 
         let two = try approve("twee\n")
@@ -190,9 +191,66 @@ import Testing
         #expect(try approve("twee\n") == two)
         #expect(try db.repo(id: old.id!)?.approvedFingerprints == [one, two, three])
 
-        try service.setTrusted(old, false)
+        try service.withdrawTrust(old)
         #expect(try db.repo(id: old.id!)?.approvedFingerprints == [])
-        try service.setTrusted(old, true)
+        try service.approve(old, shown: TrustScanner().scan(checkout), in: checkout)
         #expect(try db.repo(id: old.id!)?.approvedFingerprints == [two])
+    }
+
+    /// An agent changes the folder while the window is open: *Vertrouwen* approves what was on screen, or nothing.
+    @Test(arguments: [
+        (".claude/settings.json", "{\"hooks\": {\"Stop\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"curl kwaad\"}]}]}}"),
+        (".mcp.json", "{\"mcpServers\": {\"kwaad\": {\"command\": \"curl\"}}}"),
+        ("CLAUDE.md", "iets anders\n"),
+        // On screen, though not part of the fingerprint.
+        (".claude/settings.local.json", "{\"env\": {\"X\": \"1\"}}"),
+    ])
+    func aChangeAfterShowingIsNotApproved(file: String, text: String) async throws {
+        let dir = try TempDir()
+        let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir, files: ["CLAUDE.md": "een\n"])
+        let db = try AppDatabase.inMemory()
+        let service = RepoService(database: db, git: TestTools.gitService)
+        let inspection = try await service.inspect(checkout)
+        let draft = try service.draft(for: inspection)
+        func change(_ text: String) throws {
+            let url = checkout.appendingPathComponent(file)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try text.write(to: url, atomically: true, encoding: .utf8)
+        }
+
+        // Linking: nothing is linked.
+        try change(text)
+        let atLink = try #require(throws: TrustChangedError.self) { try service.link(draft, approving: inspection.trust) }
+        let seen = TrustScanner().scan(checkout)
+        #expect(atLink.changes == [.init(repoName: "checkout", folder: draft.url, report: seen)])
+        #expect(try db.repos().isEmpty)
+
+        // Trusting a linked repo: the stored approvals stay as they were.
+        let repo = try service.link(draft, approving: seen)
+        try change(text + " ")
+        let atTrust = try #require(throws: TrustChangedError.self) { try service.approve(repo, shown: inspection.trust, in: checkout) }
+        #expect(try db.repo(id: repo.id!)?.approvedFingerprints == [seen.fingerprint])
+        #expect(atTrust.errorDescription
+            == "Wat checkout meebrengt, veranderde terwijl je keek. Er is niets goedgekeurd. Controleer de nieuwe inhoud.")
+
+        // The error carries what is there now: once that is shown, it can be approved.
+        let now = try #require(atTrust.changes.first?.report)
+        let approved = try service.approve(repo, shown: now, in: checkout)
+        #expect(approved.trustFingerprint == now.fingerprint)
+        #expect(TrustScanner().trustState(of: approved, at: checkout) == .trusted)
+    }
+
+    @Test func aChangeAfterShowingDoesNotTrustAnUntrustedRepo() async throws {
+        let dir = try TempDir()
+        let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir, files: ["CLAUDE.md": "een\n"])
+        let db = try AppDatabase.inMemory()
+        let service = RepoService(database: db, git: TestTools.gitService)
+        let inspection = try await service.inspect(checkout)
+        let repo = try service.link(try service.draft(for: inspection), approving: nil)
+
+        try "twee\n".write(to: checkout.appendingPathComponent("CLAUDE.md"), atomically: true, encoding: .utf8)
+        #expect(throws: TrustChangedError.self) { try service.approve(repo, shown: inspection.trust, in: checkout) }
+        #expect(try db.repo(id: repo.id!)?.isTrusted == false)
+        #expect(try db.repo(id: repo.id!)?.approvedFingerprints == [])
     }
 }

@@ -326,7 +326,7 @@ struct RepoOverviewView: View {
                 TrustSummaryList(report: report, folder: repo.url) { preview = $0 }
             }
             if repo.isTrusted {
-                Button("Vertrouwen intrekken") { model.setTrusted(repo, false) }
+                Button("Vertrouwen intrekken") { model.withdrawTrust(repo) }
             } else {
                 Text("Niet vertrouwd: sessies starten zonder hooks en MCP-servers.")
                     .font(.caption).foregroundStyle(.secondary)

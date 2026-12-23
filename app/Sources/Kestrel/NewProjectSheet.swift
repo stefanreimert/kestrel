@@ -28,6 +28,7 @@ struct NewProjectSheet: View {
     @State private var creating = false
     @State private var createError: String?
     @State private var preview: FilePreview?
+    @State private var settling = Settling()
 
     private var newRepos: [RepoEntry] { repos.filter { $0.linked == nil } }
     private var anyRunsCode: Bool { newRepos.contains { $0.inspection.trust.runsCode } }
@@ -248,7 +249,8 @@ struct NewProjectSheet: View {
         HStack(spacing: 10) {
             if let createError {
                 Label(createError, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout).foregroundStyle(.signalRed).lineLimit(2)
+                    .font(.callout).foregroundStyle(.signalRed).lineLimit(5)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if creating {
                 ProgressView().controlSize(.small)
             }
@@ -266,11 +268,11 @@ struct NewProjectSheet: View {
                 Button("Zonder vertrouwen") { create(trust: false) }.disabled(creating)
                 Button("Vertrouwen en toevoegen") { create(trust: true) }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(creating)
+                    .disabled(creating || settling.isActive)
             } else {
                 Button("Project maken") { create(trust: true) }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(creating)
+                    .disabled(creating || settling.isActive)
             }
         }
     }
@@ -294,7 +296,8 @@ struct NewProjectSheet: View {
                     var copy = draft
                     copy.worktreeRoot = draft.worktreeRoot.trimmingCharacters(in: .whitespacesAndNewlines)
                     // A repo that brings no hooks or MCP servers has nothing to trust: it is simply trusted.
-                    return .init(draft: copy, trusted: trust || !entry.inspection.trust.runsCode)
+                    let shown = entry.inspection.trust
+                    return .init(draft: copy, approved: trust || !shown.runsCode ? shown : nil)
                 }
             })
         creating = true
@@ -302,6 +305,13 @@ struct NewProjectSheet: View {
         do {
             try model.createProject(setup)
             dismiss()
+        } catch let change as TrustChangedError {
+            createError = change.localizedDescription
+            for change in change.changes {
+                guard let index = repos.firstIndex(where: { $0.id == change.folder.path }) else { continue }
+                repos[index].inspection.trust = change.report
+            }
+            settling.begin()
         } catch {
             createError = error.localizedDescription
         }

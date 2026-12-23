@@ -6515,6 +6515,16 @@
         }
       }
     },
+    "Wat %@ meebrengt, veranderde terwijl je keek. Er is niets goedgekeurd. Controleer de nieuwe inhoud." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What %@ brings along changed while you were looking. Nothing was approved. Check the new content."
+          }
+        }
+      }
+    },
     "Wat Kestrel weet" : {
       "localizations" : {
         "en" : {

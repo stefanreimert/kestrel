@@ -632,11 +632,12 @@ final class AppModel {
 
     // MARK: Repos
 
-    /// Links a repo: into the project *Repo toevoegen…* was chosen in, or into a new project of its own.
-    func link(_ draft: Repo, trusted: Bool) throws {
+    /// Links a repo: into the project *Repo toevoegen…* was chosen in, or into a new project of its own. `shown` is
+    /// what the user approved of it; nil when they do not trust it.
+    func link(_ draft: Repo, approving shown: TrustReport?) throws {
         guard let repoService else { return }
         let projectId = linkRepoProject.flatMap { project(id: $0)?.id }
-        let repo = try repoService.link(draft, trusted: trusted, projectId: projectId)
+        let repo = try repoService.link(draft, approving: shown, projectId: projectId)
         reload()
         if let id = repo.id { Task { await signalMonitor?.refresh(repoId: id) } }
         if let id = repo.id { selection = .repo(id) }
@@ -747,17 +748,36 @@ final class AppModel {
         show(String(localized: "\(repo.name) is uit Kestrel verwijderd. De map staat er nog."))
     }
 
-    /// Trusts the repo as it is in `folder` (main checkout by default), or revokes trust.
-    func setTrusted(_ repo: Repo, _ trusted: Bool, folder: URL? = nil) {
-        guard let repoService else { return }
+    /// Trusts what a window showed of `folder`. Returns the change when the folder is no longer as shown: then nothing
+    /// is approved, and the window shows what is there now.
+    func approve(_ repo: Repo, shown: TrustReport, in folder: URL) -> TrustChangedError? {
+        guard let repoService else { return nil }
         do {
-            try repoService.setTrusted(repo, trusted, folder: folder)
-            reload()
-            if let id = repo.id { sessions?.trustChanged(repoId: id) }
-            show(trusted ? String(localized: "\(repo.name) is vertrouwd.") : String(localized: "Vertrouwen ingetrokken: sessies draaien zonder hooks en MCP-servers."))
+            try repoService.approve(repo, shown: shown, in: folder)
+            trustChanged(repo)
+            show(String(localized: "\(repo.name) is vertrouwd."))
+        } catch let change as TrustChangedError {
+            return change
         } catch {
             errorMessage = error.localizedDescription
         }
+        return nil
+    }
+
+    func withdrawTrust(_ repo: Repo) {
+        guard let repoService else { return }
+        do {
+            try repoService.withdrawTrust(repo)
+            trustChanged(repo)
+            show(String(localized: "Vertrouwen ingetrokken: sessies draaien zonder hooks en MCP-servers."))
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func trustChanged(_ repo: Repo) {
+        reload()
+        if let id = repo.id { sessions?.trustChanged(repoId: id) }
     }
 
     /// Looks again whether what the repo brings along in a worktree is still what you trusted.
@@ -1344,9 +1364,17 @@ struct FetchFromGitHubRequest: Identifiable {
     let id = UUID()
 }
 
-/// Something that left *Voor jou*, for *Net afgehandeld*.
+/// A folder of a repo to look at before trusting it (`TrustReviewSheet`).
 struct TrustReviewRequest: Identifiable {
-    var repo: Repo
-    var folder: URL
+    let repo: Repo
+    let folder: URL
+    /// What the window shows, and the only version it can approve.
+    let report: TrustReport
     var id: String { folder.path }
+
+    init(repo: Repo, folder: URL) {
+        self.repo = repo
+        self.folder = folder
+        report = TrustScanner().scan(folder)
+    }
 }

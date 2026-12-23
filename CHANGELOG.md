@@ -29,6 +29,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   `.mcp.json` veranderde, dan werkten hooks en koppelingen daarna niet meer in de andere worktrees van die repo, tot je
   ook daar weer vertrouwde. Kestrel onthoudt nu elke versie die je goedkeurde. Alleen een versie die je nog niet
   goedkeurde, vraagt erom. *Vertrouwen intrekken* wist ze allemaal.
+- **Je keurt goed wat je zag.** Veranderde een agent bijvoorbeeld een hook terwijl het venster *Vertrouw je …?* open
+  stond, dan keurde *Vertrouwen* die wijziging ongezien mee goed. Nu keurt Kestrel dan niets goed: het venster toont de
+  nieuwe inhoud en meldt dat er iets veranderde. Dat geldt ook bij *Repo koppelen* en *Nieuw project*. *Vertrouwen…* in de
+  balk boven een project of agent opent nu eerst dat venster.
 
 ## [0.37.0] - Zoeken in een geopend bestand
 

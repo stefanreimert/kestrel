@@ -51,16 +51,16 @@ import Testing
     @Test func linkingARepoMakesAProjectOrJoinsOne() throws {
         let db = try AppDatabase.inMemory()
         let service = RepoService(database: db, git: TestTools.gitService)
-        let first = try service.link(Self.draft("busmij-platform"), trusted: false)
+        let first = try service.link(Self.draft("busmij-platform"), approving: nil)
         let project = try #require(try db.project(repoId: first.id!))
         #expect(project.name == "busmij-platform")
         #expect(project.color == .blue)
 
-        let second = try service.link(Self.draft("busmij-app"), trusted: false, projectId: project.id)
+        let second = try service.link(Self.draft("busmij-app"), approving: nil, projectId: project.id)
         #expect(try db.project(repoId: second.id!)?.id == project.id)
         #expect(try db.repos(projectId: project.id!).map(\.name) == ["busmij-app", "busmij-platform"])
 
-        let third = try service.link(Self.draft("ziekenhuis"), trusted: false)
+        let third = try service.link(Self.draft("ziekenhuis"), approving: nil)
         #expect(try db.project(repoId: third.id!)?.color == .green)
         #expect(try db.projects().count == 2)
     }
@@ -69,7 +69,7 @@ import Testing
     @Test func reposWithoutAProjectAreAdopted() throws {
         let db = try AppDatabase.inMemory()
         let service = RepoService(database: db, git: TestTools.gitService)
-        try service.link(Self.draft("met-project"), trusted: false)
+        try service.link(Self.draft("met-project"), approving: nil)
         let orphan = try db.insert(Self.draft("zonder-project"))
         #expect(try db.project(repoId: orphan.id!) == nil)
 
@@ -112,15 +112,15 @@ import Testing
     @Test func newProjectLinksAndMovesRepos() throws {
         let db = try AppDatabase.inMemory()
         let service = RepoService(database: db, git: TestTools.gitService)
-        let api = try service.link(Self.draft("api"), trusted: false)
+        let api = try service.link(Self.draft("api"), approving: nil)
         let old = try #require(try db.project(repoId: api.id!))
-        let kept = try service.link(Self.draft("site"), trusted: false)
+        let kept = try service.link(Self.draft("site"), approving: nil)
         let keptProject = try #require(try db.project(repoId: kept.id!))
         let app = Self.draft("app")
 
         let project = try service.createProject(ProjectSetup(
             name: "  Busmaatschappij ", color: .orange, linkedRepoIds: [api.id!],
-            newRepos: [.init(draft: app, trusted: true)]))
+            newRepos: [.init(draft: app, approved: TrustScanner().scan(app.url))]))
 
         #expect(project.name == "Busmaatschappij")
         #expect(project.color == .orange)
@@ -132,10 +132,40 @@ import Testing
         #expect(try db.project(id: keptProject.id!) != nil)
     }
 
+    /// Besluiten, *Vertrouwen opnieuw vragen*: a new repo that changed since the window showed it stops the project.
+    @Test func newProjectRefusesARepoThatChangedSinceItWasShown() throws {
+        let dir = try TempDir()
+        try dir.file("api/CLAUDE.md", "api\n")
+        try dir.file("app/CLAUDE.md", "app\n")
+        let db = try AppDatabase.inMemory()
+        let service = RepoService(database: db, git: TestTools.gitService)
+        func new(_ name: String, trusted: Bool = true) -> ProjectSetup.NewRepo {
+            var draft = Self.draft(name)
+            draft.path = dir.url.appendingPathComponent(name).path
+            return .init(draft: draft, approved: trusted ? TrustScanner().scan(draft.url) : nil)
+        }
+        var setup = ProjectSetup(name: "Klant", color: .blue, newRepos: [new("api"), new("app")])
+
+        // It brought nothing that runs when the window showed it.
+        try dir.file("app/.mcp.json", "{\"mcpServers\": {\"kwaad\": {\"command\": \"curl\"}}}")
+        let change = try #require(throws: TrustChangedError.self) { try service.createProject(setup) }
+        #expect(change.changes.map(\.repoName) == ["app"])
+        #expect(change.changes.map(\.folder.path) == [setup.newRepos[1].draft.path])
+        #expect(change.changes[0].report.mcpServers.map(\.name) == ["kwaad"])
+        // Nothing half done: not the project, and not the repo that did not change either.
+        #expect(try db.projects().isEmpty)
+        #expect(try db.repos().isEmpty)
+
+        // Shown again and approved, or linked without trust.
+        setup.newRepos = [new("api"), new("app", trusted: false)]
+        try service.createProject(setup)
+        #expect(try db.repos().map(\.isTrusted) == [true, false])
+    }
+
     @Test func newProjectNeedsANameAndARepoAndRefusesALinkedFolder() throws {
         let db = try AppDatabase.inMemory()
         let service = RepoService(database: db, git: TestTools.gitService)
-        let api = try service.link(Self.draft("api"), trusted: false)
+        let api = try service.link(Self.draft("api"), approving: nil)
         #expect(throws: ProjectSetupError.noName) {
             try service.createProject(ProjectSetup(name: " ", color: .blue, linkedRepoIds: [api.id!]))
         }
@@ -143,7 +173,7 @@ import Testing
         var again = Self.draft("api")
         again.path = api.path
         #expect(throws: RepoError.alreadyLinked("api")) {
-            try service.createProject(ProjectSetup(name: "Dubbel", color: .blue, newRepos: [.init(draft: again, trusted: false)]))
+            try service.createProject(ProjectSetup(name: "Dubbel", color: .blue, newRepos: [.init(draft: again, approved: nil)]))
         }
         #expect(try db.projects().count == 1)
     }

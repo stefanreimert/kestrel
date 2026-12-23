@@ -95,6 +95,9 @@ public struct TrustScanner: Sendable {
 
     public func scan(_ root: URL) -> TrustReport {
         var report = TrustReport()
+        // First: when a file changes while this reads, the report never carries the fingerprint of something it does
+        // not show, so approving it is refused.
+        report.fingerprint = fingerprint(root)
         let fm = FileManager.default
 
         for candidate in ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"] where fm.fileExists(atPath: root.appendingPathComponent(candidate).path) {
@@ -139,8 +142,6 @@ public struct TrustScanner: Sendable {
             .map { ($0 as NSString).lastPathComponent.replacingOccurrences(of: ".md", with: "") }
         report.skills = files(in: root.appendingPathComponent(".claude/skills"), root: root, suffix: "SKILL.md")
             .map { (($0 as NSString).deletingLastPathComponent as NSString).lastPathComponent }
-
-        report.fingerprint = fingerprint(root)
         return report
     }
 
