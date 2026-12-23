@@ -25,6 +25,11 @@ import Testing
             if english.isEmpty {
                 problems.append("\"\(key)\": no English translation")
             }
+            // The Dutch value wins from the key, so one left behind after a change in the code keeps the old text.
+            if let dutch = ((localizations["nl"] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String,
+               dutch.replacing(/%\d+\$/, with: "%") != key.replacing(/%\d+\$/, with: "%") {
+                problems.append("\"\(key)\": the Dutch text differs from the key: \"\(dutch)\"")
+            }
             // Dutch is the key itself unless the catalog says otherwise (for example with numbered arguments).
             for (language, units) in [("en", english), ("nl", Self.units(localizations["nl"]))] {
                 for unit in units {

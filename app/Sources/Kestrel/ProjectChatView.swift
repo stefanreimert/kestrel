@@ -3,7 +3,7 @@ import KestrelCore
 
 /// The project chat (Besluiten, *Projectchat*): what a click on a project shows.
 /// Questions about the code, answered by a Claude that only reads; a proposal for an agent as a card that starts
-/// nothing until you click *Starten*.
+/// nothing until you click *Starten*, and a message for an agent as a card that goes only with *Versturen*.
 struct ProjectChatView: View {
     var project: Project
 
@@ -32,7 +32,7 @@ struct ProjectChatView: View {
             Divider()
             if let session, let runtime {
                 ConversationView(runtime: runtime, session: session, worktreePath: repo?.path ?? "",
-                                 toolRow: proposalRow, onWithdrawn: { withdrawn = $0 })
+                                 toolRow: cardRow, onWithdrawn: { withdrawn = $0 })
             } else {
                 emptyState
             }
@@ -40,7 +40,7 @@ struct ProjectChatView: View {
                 ChatComposer(project: project, session: session, runtime: runtime,
                              model: session?.model ?? newModel ?? model.settings.preferences.featureModel,
                              effort: session == nil ? newEffort : session?.effort,
-                             holdsShortcut: latestOpenProposal == nil, withdrawn: $withdrawn,
+                             holdsShortcut: latestOpenCard == nil, withdrawn: $withdrawn,
                              setModel: { choice in
                                  if let id = session?.id { model.sessions?.setModel(choice, for: id) } else { newModel = choice }
                              },
@@ -75,7 +75,7 @@ struct ProjectChatView: View {
                 .padding(.vertical, 2)
                 .background(Color.signalGreen.opacity(0.14), in: RoundedRectangle(cornerRadius: 5))
                 .fixedSize()
-                .help("Claude leest de code en kijkt in git, maar verandert niets. Bouwen doet een agent.")
+                .help("Claude leest de code en kijkt in git, maar verandert niets. Bouwen doet een agent. Een agent start of krijgt een bericht pas als jij klikt.")
             Spacer(minLength: 8)
             if let cost {
                 Text("\(Money.format(cost)) geschat")
@@ -156,6 +156,7 @@ struct ProjectChatView: View {
                 step(1, "Een vraag kost geen worktree en geen branch. Claude leest de code, zoekt en kijkt in git, maar schrijft niets. Hij ziet ook hoe je agents ervoor staan.")
                 step(2, "Wil je iets bouwen, dan zet Claude een voorstel voor een agent in de chat: een naam en een opdracht, die je nog kunt aanpassen.")
                 step(3, "Klik op Starten: Kestrel maakt de worktree, branch en poort en start de agent met die opdracht. Je ziet hem links onder het project.")
+                step(4, "Wil je een agent iets laten weten, vraag het hier. Claude zet het bericht klaar op een kaart en de agent krijgt het als jij op Versturen klikt.")
             }
             .padding(14)
         }
@@ -198,21 +199,30 @@ struct ProjectChatView: View {
         Task { await model.sendToProjectChat(UserMessage(text: text), projectId: projectId, model: choice, effort: newEffort) }
     }
 
-    // MARK: Proposals
+    // MARK: Cards
 
-    /// The card in place of a `propose_agent` call that Kestrel kept.
-    private func proposalRow(_ call: ToolCall) -> AnyView? {
-        guard call.name == "mcp__\(AgentHost.serverName)__\(ProjectChat.proposeTool)",
-              let proposal = model.proposals[call.id] else { return nil }
-        return AnyView(ProposalCard(proposal: proposal, projectId: projectId,
-                                    isLatestOpen: proposal.toolUseId == latestOpenProposal))
+    /// The card in place of a `propose_agent` or `send_to_agent` call that Kestrel kept.
+    private func cardRow(_ call: ToolCall) -> AnyView? {
+        switch call.name {
+        case "mcp__\(AgentHost.serverName)__\(ProjectChat.proposeTool)":
+            guard let proposal = model.proposals[call.id] else { return nil }
+            return AnyView(ProposalCard(proposal: proposal, projectId: projectId, isLatestOpen: call.id == latestOpenCard))
+        case "mcp__\(AgentHost.serverName)__\(ProjectChat.sendTool)":
+            guard let message = model.agentMessages[call.id] else { return nil }
+            return AnyView(AgentMessageCard(message: message, isLatestOpen: call.id == latestOpenCard))
+        default:
+            return nil
+        }
     }
 
-    /// The newest open proposal of this chat: its *Starten* answers ⌘↩.
-    private var latestOpenProposal: String? {
+    /// The newest open card of this chat: its *Starten* or *Versturen* answers ⌘↩.
+    private var latestOpenCard: String? {
         guard let id = session?.id else { return nil }
-        return model.proposals.values.filter { $0.sessionId == id && $0.state == .open }
-            .max { $0.createdAt < $1.createdAt }?.toolUseId
+        let proposals = model.proposals.values.filter { $0.sessionId == id && $0.state == .open }
+            .map { (id: $0.toolUseId, at: $0.createdAt) }
+        let messages = model.agentMessages.values.filter { $0.sessionId == id && $0.state == .open }
+            .map { (id: $0.toolUseId, at: $0.createdAt) }
+        return (proposals + messages).max { $0.at < $1.at }?.id
     }
 }
 
@@ -225,7 +235,7 @@ private struct ChatComposer: View {
     var runtime: SessionRuntime?
     var model: ModelChoice
     var effort: EffortLevel?
-    /// ⌘↩ sends, unless a card waits for *Starten*.
+    /// ⌘↩ sends, unless a card waits for *Starten* or *Versturen*.
     var holdsShortcut: Bool
     /// A waiting message you took back (*Intrekken*): it comes back in the field.
     @Binding var withdrawn: UserMessage?

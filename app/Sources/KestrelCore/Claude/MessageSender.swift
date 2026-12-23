@@ -1,14 +1,16 @@
 import Foundation
 
 /// Who wrote a message in an agent's conversation. To Claude every message is a user message; in Kestrel they come
-/// from you, the agent's main agent (`send_to_agent`, and the assignment of `delegate`), Kestrel itself (what happened
-/// at a main agent's agents, the request for a handover) and the handover of an earlier session (*Fris verder met
-/// overdracht*). The sender is in the text, so the agent that gets the message can tell them apart too and it survives
+/// from you, the agent's main agent (`send_to_agent`, and the assignment of `delegate`), the project chat (a message you
+/// sent from its card), Kestrel itself (what happened at a main agent's agents, the request for a handover) and the
+/// handover of an earlier session (*Fris verder met overdracht*). The sender is in the text, so the agent that gets the message can tell them apart too and it survives
 /// a rebuild from the transcript.
 public enum MessageSender: Sendable, Equatable {
     case you
     /// The main agent, with its name when the message carries it.
     case mainAgent(String?)
+    /// The project chat wrote it and you sent it (Besluiten, *Projectchat stuurt berichten*).
+    case projectChat
     case kestrel
     /// The first message of a session that goes on from an earlier one in the same worktree (Besluiten, *Schone
     /// sessie*).
@@ -20,6 +22,7 @@ public enum MessageSender: Sendable, Equatable {
         case .you: localized("Jij")
         case .mainAgent(let name?): localized("Hoofdagent \(name)")
         case .mainAgent(nil): localized("Hoofdagent")
+        case .projectChat: localized("Projectchat")
         case .kestrel: "Kestrel"
         case .handoff: localized("Overdracht")
         }
@@ -34,6 +37,17 @@ public enum MessageSender: Sendable, Equatable {
     /// from.
     public static func fromMainAgent(_ text: String, name: String) -> String {
         mainAgentHeader(name) + "\n\n" + text
+    }
+
+    /// The line above a message from the project chat. It names the user, who read it and sent it: to the agent it
+    /// counts as much as a message typed at the agent itself.
+    static func projectChatHeader(language: String = Localization.language) -> String {
+        Localization.string("Bericht van de gebruiker, via de projectchat:", language: language)
+    }
+
+    /// What *Versturen* on a card in the project chat puts on the agent's stdin.
+    public static func fromProjectChat(_ text: String) -> String {
+        projectChatHeader() + "\n\n" + text
     }
 
     /// The first line of the message Kestrel sends a main agent about its agents (`AgentEvents`).
@@ -72,6 +86,7 @@ public enum MessageSender: Sendable, Equatable {
                 return (.kestrel, rest)
             }
             if first == handoffHeader(language: language) { return (.handoff, rest) }
+            if first == projectChatHeader(language: language) { return (.projectChat, rest) }
             // The header with a placeholder for the name tells what stands before and after it.
             let parts = mainAgentHeader("\u{1}", language: language).components(separatedBy: "\u{1}")
             guard parts.count == 2, first.hasPrefix(parts[0]), first.hasSuffix(parts[1]),
