@@ -12,8 +12,7 @@ struct MarkdownText: View {
 
     /// Inline markdown, with `code` in colour as the CLI shows it, and with `files` the names of files as links.
     static func inline(_ text: String, files: FileLinks? = nil) -> AttributedString {
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        var string = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+        var string = MarkdownBlock.inline(text)
         let code = string.runs.filter { $0.inlinePresentationIntent?.contains(.code) == true }.map(\.range)
         for range in code { string[range].foregroundColor = Color.signalPurple }
         files?.link(&string, prose: true)
@@ -23,50 +22,71 @@ struct MarkdownText: View {
 
 /// A markdown file, with a scroll view of its own. Lazy, because a file can be long.
 struct MarkdownDocument: View {
-    private let blocks: [MarkdownBlock]
+    var file: MarkdownFile
+    var search: TextSearch
 
-    init(text: String) {
-        blocks = MarkdownBlock.parse(text)
+    /// The blocks that are laid out: on screen, or close to it.
+    private final class LaidOut {
+        var blocks: Set<Int> = []
     }
 
+    @State private var laidOut = LaidOut()
+    @State private var target: TextSearch.Hit?
+
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 10) {
-                ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                    MarkdownBlocks(blocks: [block])
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(file.blocks.enumerated()), id: \.offset) { index, block in
+                        MarkdownBlocks(blocks: [block], firstText: file.firstTexts[index])
+                            .scrollsToHit($target, axis: .vertical, proxy: proxy)
+                            .onAppear { laidOut.blocks.insert(index) }
+                            .onDisappear { laidOut.blocks.remove(index) }
+                    }
+                }
+                .textSelection(.enabled)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .environment(\.textSearch, search)
+            .onChange(of: search.current) { _, hit in
+                target = hit
+                // Far away the block is not laid out, and the hit has no place yet: first the block.
+                if let hit, let block = file.block(ofText: hit.text), !laidOut.blocks.contains(block) {
+                    proxy.scrollTo(block)
                 }
             }
-            .textSelection(.enabled)
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
 
 private struct MarkdownBlocks: View {
     var blocks: [MarkdownBlock]
+    /// The number of the first text in here, for the hits of a search (`MarkdownBlock.shownTexts`).
+    var firstText = 0
 
     @Environment(\.fileLinks) private var files
 
     var body: some View {
+        let firstTexts = MarkdownBlock.firstTexts(of: blocks, from: firstText)
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+            ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
                 switch block {
                 case .paragraph(let paragraph):
-                    Text(MarkdownText.inline(paragraph, files: files))
+                    SearchedText(string: MarkdownText.inline(paragraph, files: files), number: firstTexts[index])
                         .fixedSize(horizontal: false, vertical: true)
                 case .heading(let level, let heading):
-                    Text(MarkdownText.inline(heading, files: files))
+                    SearchedText(string: MarkdownText.inline(heading, files: files), number: firstTexts[index])
                         .font(level <= 2 ? .title3.weight(.semibold) : .headline)
                         .padding(.top, 4)
                 case .code(_, let code):
-                    CodeBox(text: code)
+                    CodeBox(text: code, number: firstTexts[index])
                 case .list(let items):
-                    MarkdownList(items: items)
+                    MarkdownList(items: items, firstText: firstTexts[index])
                 case .table(let table):
-                    MarkdownTableView(table: table)
+                    MarkdownTableView(table: table, firstText: firstTexts[index])
                 case .quote(let quoted):
-                    MarkdownBlocks(blocks: quoted)
+                    MarkdownBlocks(blocks: quoted, firstText: firstTexts[index])
                         .foregroundStyle(.secondary)
                         .padding(.leading, 12)
                         .overlay(alignment: .leading) {
@@ -83,16 +103,17 @@ private struct MarkdownBlocks: View {
 /// A list: the text of an item that wraps stays beside its mark.
 private struct MarkdownList: View {
     var items: [MarkdownListItem]
+    var firstText: Int
 
     @Environment(\.fileLinks) private var files
 
     var body: some View {
         let digits = items.map { number($0).count }.max() ?? 0
         VStack(alignment: .leading, spacing: 4) {
-            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     mark(item, digits: digits)
-                    Text(MarkdownText.inline(item.text, files: files))
+                    SearchedText(string: MarkdownText.inline(item.text, files: files), number: firstText + index)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.leading, CGFloat(item.level) * 20)
@@ -127,13 +148,14 @@ private struct MarkdownList: View {
 /// scrolls sideways.
 private struct MarkdownTableView: View {
     var table: MarkdownTable
+    var firstText: Int
 
     @Environment(\.fileLinks) private var files
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
             grid(scrolls: false)
-            ScrollView(.horizontal) { grid(scrolls: true) }
+            HitScrollView { grid(scrolls: true) }
         }
     }
 
@@ -144,18 +166,18 @@ private struct MarkdownTableView: View {
             ForEach(table.rows.indices, id: \.self) { _ in
                 Rectangle().fill(Color(nsColor: .separatorColor))
             }
-            cells(table.header).fontWeight(.semibold)
-            ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
-                cells(row)
+            cells(table.header, firstText: firstText).fontWeight(.semibold)
+            ForEach(Array(table.rows.enumerated()), id: \.offset) { index, row in
+                cells(row, firstText: firstText + (index + 1) * table.header.count)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
     }
 
-    private func cells(_ row: [String]) -> some View {
+    private func cells(_ row: [String], firstText: Int) -> some View {
         ForEach(Array(row.enumerated()), id: \.offset) { column, cell in
-            Text(MarkdownText.inline(cell, files: files))
+            SearchedText(string: MarkdownText.inline(cell, files: files), number: firstText + column)
                 .multilineTextAlignment(textAlignment(column))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)

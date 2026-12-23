@@ -4,6 +4,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Zoeken in een geopend bestand.** Het leesvenster heeft rechtsboven een zoekveld (⌘F). De treffers zijn geel, ook in
+  opgemaakte markdown, en het venster springt naar de eerste; ↩ of ⌘G gaat naar de volgende, ⇧↩ of ⇧⌘G naar de vorige.
+  Hoofdletters en accenten maken niet uit. Esc wist eerst je zoekwoord en sluit daarna het venster.
+
 ## [0.36.0] - Een model dat bij het werk past
 
 - **Een model dat bij het werk past.** Tot nu toe liep bijna alles op je standaardmodel, ook klein werk.
