@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.39.0] - De projectchat leest GitHub en je koppelingen
+
 - **De projectchat leest GitHub en je koppelingen.** Vraag in de projectchat bijvoorbeeld "vat issue 12 en KAS-31 samen"
   of "is de CI van mijn open pull requests groen?". Schrijven doet hij nooit; dat blijft werk voor een agent.
   - Issues, pull requests, CI, releases en labels op GitHub leest hij meteen, met jouw `gh`.
