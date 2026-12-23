@@ -35,17 +35,27 @@ struct ServerQuestionCard: View {
                 ForEach($form.items) { $item in
                     ServerFieldView(item: $item) { if form.isComplete { send() } }
                 }
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    if !form.items.isEmpty {
+                        Caption("Je antwoord gaat naar \(name). Vul hier geen wachtwoorden in.")
+                    }
+                    Spacer(minLength: 0)
+                    refuse
+                    Button(action: send) {
+                        ShortcutLabel(title: form.items.isEmpty ? "Akkoord" : "Versturen")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(isPrimary ? .approve : nil)
+                    .disabled(!form.isComplete)
+                }
+                .padding(.top, 2)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Caption("Je antwoord gaat naar \(name). Vul hier geen wachtwoorden in.")
-                    .opacity(form.items.isEmpty ? 0 : 1)
-                Spacer(minLength: 0)
-                Button("Niet beantwoorden") { model.answer(record, .decline) }
-                    .help("\(name) krijgt te horen dat je niet antwoordt; Claude gaat daarna verder")
-                buttons
-            }
-            .padding(.top, 2)
         }
+    }
+
+    private var refuse: some View {
+        Button("Niet beantwoorden") { model.answer(record, .decline) }
+            .help("\(name) krijgt te horen dat je niet antwoordt; Claude gaat daarna verder")
     }
 
     @ViewBuilder private func page(_ address: String) -> some View {
@@ -58,28 +68,22 @@ struct ServerQuestionCard: View {
             Label("Kestrel opent dit adres niet: het is geen beveiligde webpagina (https).", systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.signalOrange)
         }
-    }
-
-    @ViewBuilder private var buttons: some View {
-        if question.address == nil {
-            Button(action: send) {
-                ShortcutLabel(title: form.items.isEmpty ? "Akkoord" : "Versturen")
+        FlowLayout(spacing: 8) {
+            // The same order once the page is open, so a second click does not land on another button.
+            if let page = question.page {
+                if isOpened {
+                    Button("Opnieuw openen") { open(page) }
+                    Button { model.answer(record, .accept(nil)) } label: { ShortcutLabel(title: "Klaar, ga verder") }
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(isPrimary ? .approve : nil)
+                } else {
+                    Button { open(page) } label: { ShortcutLabel(title: "Openen in browser") }
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(isPrimary ? .approve : nil)
+                    Button("Klaar, ga verder") { model.answer(record, .accept(nil)) }
+                }
             }
-            .buttonStyle(.borderedProminent)
-            .keyboardShortcut(isPrimary ? .approve : nil)
-            .disabled(!form.isComplete)
-        } else if let page = question.page {
-            if isOpened {
-                Button("Opnieuw openen") { open(page) }
-                Button { model.answer(record, .accept(nil)) } label: { ShortcutLabel(title: "Klaar, ga verder") }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(isPrimary ? .approve : nil)
-            } else {
-                Button("Klaar, ga verder") { model.answer(record, .accept(nil)) }
-                Button { open(page) } label: { ShortcutLabel(title: "Openen in browser") }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(isPrimary ? .approve : nil)
-            }
+            refuse
         }
     }
 
@@ -125,9 +129,10 @@ private struct ServerFieldView: View {
         case .yesNo:
             Toggle(isOn: $item.isOn) { Text(verbatim: field.title) }
         case .choice where field.options.count <= 5:
-            picker.pickerStyle(.radioGroup)
+            // Without *Geen keuze* when an answer is required: if that row left after a choice, all below it would move.
+            picker(hasNone: !field.isRequired).pickerStyle(.radioGroup)
         case .choice:
-            picker.pickerStyle(.menu).fixedSize()
+            picker(hasNone: !field.isRequired || item.chosen.isEmpty).pickerStyle(.menu).fixedSize()
         case .choices:
             ForEach(field.options) { option in
                 Toggle(isOn: Binding(
@@ -145,9 +150,9 @@ private struct ServerFieldView: View {
         }
     }
 
-    private var picker: some View {
+    private func picker(hasNone: Bool) -> some View {
         Picker(selection: Binding(get: { item.chosen.first }, set: { item.chosen = Set([$0].compactMap { $0 }) })) {
-            if !field.isRequired || item.chosen.isEmpty { Text("Geen keuze").tag(String?.none) }
+            if hasNone { Text("Geen keuze").tag(String?.none) }
             ForEach(field.options) { Text(verbatim: $0.label).tag(String?.some($0.value)) }
         } label: {
             Text(verbatim: field.title)

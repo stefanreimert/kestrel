@@ -26,7 +26,7 @@ import Testing
         try await h.wait("turn") { h.status(id) == .idle }
 
         #expect(h.launches[0].contains("--permission-prompt-tool stdio --forward-subagent-text"))
-        #expect(!h.launches[0].contains("--settings"))
+        #expect(!h.launches[0].contains(#""Agent"#), "no rule for `Agent` in --settings")
         let answers = controlResponses(h)
         #expect(answers.count == 2)
         #expect(answers.allSatisfy { $0.contains(#""behavior":"allow""#) })

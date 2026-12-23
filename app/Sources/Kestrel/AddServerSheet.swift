@@ -26,18 +26,18 @@ struct AddServerSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("MCP-server toevoegen").font(.headline)
+            audience
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     paste
                     Divider()
                     fields
-                    Divider()
-                    audience
                 }
                 .padding(.trailing, 12)
             }
-            .frame(maxHeight: 560)
+            // As low as the settings window it would hide most of the fields.
+            .frame(minHeight: 400, maxHeight: 560)
+            Caption("Voeg alleen een server toe die je vertrouwt: een programma draait met jouw rechten, en Claude leest wat een server teruggeeft.")
             if let error { Problem(error, color: .signalRed) }
             HStack {
                 if let lastAdded {
@@ -65,7 +65,8 @@ struct AddServerSheet: View {
     @ViewBuilder private var paste: some View {
         FieldLabel(title: "Plak wat de maker geeft",
                    caption: "Een regel met claude mcp add, JSON, een webadres of het commando dat de server start. Kestrel voert het niet uit, maar vult er de velden mee in.") {
-            TextField("claude mcp add …", text: $text, axis: .vertical)
+            TextField(text: $text, prompt: Text(verbatim: "claude mcp add …"), axis: .vertical) { Text("Plak wat de maker geeft") }
+                .labelsHidden()
                 .lineLimit(3...8)
                 .font(.system(.body, design: .monospaced))
                 .textFieldStyle(.roundedBorder)
@@ -82,7 +83,9 @@ struct AddServerSheet: View {
     @ViewBuilder private var fields: some View {
         HStack(alignment: .top, spacing: 16) {
             FieldLabel(title: "Naam") {
-                TextField("playwright", text: $draft.name).textFieldStyle(.roundedBorder)
+                TextField(text: $draft.name, prompt: Text(verbatim: "playwright")) { Text("Naam") }
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
             }
             FieldLabel(title: "Soort") {
                 Picker("Soort", selection: $draft.kind) {
@@ -98,7 +101,9 @@ struct AddServerSheet: View {
         switch draft.kind {
         case .web:
             FieldLabel(title: "Webadres") {
-                TextField("https://voorbeeld.nl/mcp", text: $draft.address).textFieldStyle(.roundedBorder)
+                TextField(text: $draft.address, prompt: Text(verbatim: "https://example.com/mcp")) { Text("Webadres") }
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
             }
             if !draft.address.isEmpty, let problem = draft.addressProblem { Problem(problem) }
             if draft.isUnprotected {
@@ -108,7 +113,8 @@ struct AddServerSheet: View {
                   caption: "Alleen als de maker erom vraagt, bijvoorbeeld Authorization met een sleutel. Vraagt de server een login, dan log je daarna in via je browser.")
         case .program:
             FieldLabel(title: "Commando", caption: "Zoals je het in een terminal zou typen. Claude Code start het zonder shell.") {
-                TextField("npx -y @playwright/mcp@latest", text: $draft.command, axis: .vertical)
+                TextField(text: $draft.command, prompt: Text(verbatim: "npx -y @playwright/mcp@latest"), axis: .vertical) { Text("Commando") }
+                    .labelsHidden()
                     .lineLimit(1...4)
                     .font(.system(.body, design: .monospaced))
                     .textFieldStyle(.roundedBorder)
@@ -152,16 +158,20 @@ struct AddServerSheet: View {
         if let problem = draft.pairsProblem { Problem(problem) }
     }
 
-    @ViewBuilder private var audience: some View {
-        FieldLabel(title: "Voor", caption: "Claude Code bewaart de server, dus je hebt hem ook in je terminal. Agents die nu werken, krijgen hem binnen een paar seconden.") {
-            Picker("Voor", selection: $scope) {
-                Text("Al je projecten").tag(ServerScope.everywhere)
-                ForEach(model.repos.filter { $0.id != nil }) { Text("Alleen \($0.name)").tag(ServerScope.repo($0.id!)) }
+    /// On top, so it is in sight however much there is to fill in.
+    private var audience: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("MCP-server toevoegen").font(.headline)
+                Spacer()
+                Picker("Voor", selection: $scope) {
+                    Text("Al je projecten").tag(ServerScope.everywhere)
+                    ForEach(model.repos.filter { $0.id != nil }) { Text("Alleen \($0.name)").tag(ServerScope.repo($0.id!)) }
+                }
+                .fixedSize()
             }
-            .labelsHidden()
-            .fixedSize()
+            Caption("Claude Code bewaart hem, dus je hebt hem ook in je terminal. Lopende agents krijgen hem meteen.")
         }
-        Caption("Voeg alleen een server toe die je vertrouwt: een programma draait met jouw rechten, en Claude leest wat een server teruggeeft.")
     }
 
     // MARK: Doing

@@ -3313,12 +3313,12 @@
         }
       }
     },
-    "Claude Code bewaart de server, dus je hebt hem ook in je terminal. Agents die nu werken, krijgen hem binnen een paar seconden." : {
+    "Claude Code bewaart hem, dus je hebt hem ook in je terminal. Lopende agents krijgen hem meteen." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude Code keeps the server, so you have it in your terminal too. Agents that are working now get it within a few seconds."
+            "value" : "Claude Code keeps it, so you have it in your terminal too. Running agents get it right away."
           }
         }
       }
@@ -3369,16 +3369,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude reads the code, git and GitHub. It can also do things with your connections; it asks you for each action. An agent does the building, and it only starts or gets a message when you click."
-          }
-        }
-      }
-    },
-    "claude mcp add …" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "claude mcp add …"
           }
         }
       }
@@ -6861,16 +6851,6 @@
         }
       }
     },
-    "https://voorbeeld.nl/mcp" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "https://example.com/mcp"
-          }
-        }
-      }
-    },
     "Hulpagents werken in de worktree van hun agent, die hun model kiest: Sonnet of Haiku voor zoekwerk en routinewerk. Kiest hij niets, dan krijgen ze meestal zijn eigen model. Elke agent draait in auto mode." : {
       "localizations" : {
         "en" : {
@@ -9785,16 +9765,6 @@
         }
       }
     },
-    "npx -y @playwright/mcp@latest" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "npx -y @playwright/mcp@latest"
-          }
-        }
-      }
-    },
     "Nu controleren" : {
       "localizations" : {
         "en" : {
@@ -10735,16 +10705,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paste what its maker gives"
-          }
-        }
-      }
-    },
-    "playwright" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "playwright"
           }
         }
       }

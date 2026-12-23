@@ -71,7 +71,15 @@ struct ProjectChatView: View {
 
     // MARK: Header
 
+    /// In a narrow window the badge goes, so the buttons keep their full titles.
     private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            header(showsBadge: true)
+            header(showsBadge: false)
+        }
+    }
+
+    private func header(showsBadge: Bool) -> some View {
         HStack(alignment: .center, spacing: 10) {
             RoundedRectangle(cornerRadius: 3).fill(project.color.tint).frame(width: 12, height: 12)
             Text(project.name)
@@ -80,14 +88,16 @@ struct ProjectChatView: View {
             Text("projectchat")
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            Text("verandert je code niet")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.signalGreen)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
-                .background(Color.signalGreen.opacity(0.14), in: RoundedRectangle(cornerRadius: 5))
-                .fixedSize()
-                .help("Claude leest de code, git en GitHub. Met je koppelingen kan hij ook iets doen; dat vraagt hij je per actie. Bouwen doet een agent, en die start of krijgt een bericht pas als jij klikt.")
+            if showsBadge {
+                Text("verandert je code niet")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.signalGreen)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Color.signalGreen.opacity(0.14), in: RoundedRectangle(cornerRadius: 5))
+                    .fixedSize()
+                    .help("Claude leest de code, git en GitHub. Met je koppelingen kan hij ook iets doen; dat vraagt hij je per actie. Bouwen doet een agent, en die start of krijgt een bericht pas als jij klikt.")
+            }
             Spacer(minLength: 8)
             if let cost {
                 Text("\(Money.format(cost)) geschat")
@@ -96,14 +106,17 @@ struct ProjectChatView: View {
                     .monospacedDigit()
                     .help("Geschatte API-kosten van dit gesprek; ze tellen mee bij het project in Gebruik")
             }
-            if runtime?.turnActive == true, let id = session?.id {
-                Button("Onderbreken") { model.sessions?.interrupt(id) }
-                    .help("Onderbreek het antwoord; je typt direct verder")
+            Group {
+                if runtime?.turnActive == true, let id = session?.id {
+                    Button("Onderbreken") { model.sessions?.interrupt(id) }
+                        .help("Onderbreek het antwoord; je typt direct verder")
+                }
+                Button("Nieuw gesprek") { model.startOverProjectChat(projectId: projectId) }
+                    .disabled(session == nil)
+                    .help("Begin opnieuw; dit gesprek gaat naar het archief")
+                Button("Project-overzicht") { model.showProjectOverview(projectId) }
             }
-            Button("Nieuw gesprek") { model.startOverProjectChat(projectId: projectId) }
-                .disabled(session == nil)
-                .help("Begin opnieuw; dit gesprek gaat naar het archief")
-            Button("Project-overzicht") { model.showProjectOverview(projectId) }
+            .fixedSize()
         }
     }
 

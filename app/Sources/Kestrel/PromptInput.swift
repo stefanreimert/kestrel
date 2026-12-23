@@ -125,16 +125,25 @@ private struct ImageBox: @unchecked Sendable {
 private struct LargeImage: View {
     var image: PromptImage
 
+    private static let most = CGSize(width: 1000, height: 720)
+
     var body: some View {
-        Group {
-            if let nsImage = NSImage(data: image.data) {
-                Image(nsImage: nsImage).resizable().scaledToFit()
-            } else {
-                Text("Deze afbeelding kan niet getoond worden.").foregroundStyle(.secondary).padding()
+        if let nsImage = NSImage(data: image.data) {
+            ScrollView(size.height > Self.most.height ? .vertical : []) {
+                Image(nsImage: nsImage).resizable().frame(width: size.width, height: size.height)
             }
+            .frame(width: size.width, height: min(size.height, Self.most.height))
+            .padding(8)
+        } else {
+            Text("Deze afbeelding kan niet getoond worden.").foregroundStyle(.secondary).padding()
         }
-        .frame(maxWidth: 1000, maxHeight: 720)
-        .padding(8)
+    }
+
+    /// Never larger than the image is. A very tall one, such as a whole web page, scrolls: shown whole it is a thin strip.
+    private var size: CGSize {
+        let width = CGFloat(max(image.pixelWidth, 1)), height = CGFloat(max(image.pixelHeight, 1))
+        let scale = min(1, Self.most.width / width, height > width * 3 ? 1 : Self.most.height / height)
+        return CGSize(width: width * scale, height: height * scale)
     }
 }
 
