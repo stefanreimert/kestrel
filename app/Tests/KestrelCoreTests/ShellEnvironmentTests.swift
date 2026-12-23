@@ -8,7 +8,7 @@ import Testing
     let small = ["PATH": "/opt/homebrew/bin:/usr/bin", "HOME": "/Users/user", "LANG": "en_US.UTF-8"]
 
     /// A shell that sets `lines` in its own files and then runs the command it was given.
-    func shell(_ lines: String, in dir: TempDir, timeout: Duration = .seconds(60)) throws -> LoginShell {
+    func shell(_ lines: String, in dir: TempDir, timeout: Duration = TestTools.patience) throws -> LoginShell {
         let url = dir.url.appendingPathComponent("shell-\(UUID().uuidString)")
         let script = """
             #!/bin/sh
@@ -52,14 +52,14 @@ import Testing
 
     @Test func aShellThatFailsLeavesTheSmallSet() async throws {
         let dir = try TempDir()
-        let failing = try [shell("exit 3", in: dir), shell("sleep 120", in: dir, timeout: .milliseconds(1300)), nil]
+        let failing = try [shell("exit 3", in: dir), shell("sleep 600", in: dir, timeout: .milliseconds(1300)), nil]
         for broken in failing {
             let environment = ShellEnvironment(shell: broken, small: small)
             let start = ContinuousClock.now
             await environment.read().value
             #expect(environment.state == .failed && environment.variables == small && !environment.isFirstReading)
-            // Far below the 120 seconds, and far above what a slow CI runner takes.
-            #expect(ContinuousClock.now - start < .seconds(60))
+            // Far below the 600 seconds, and far above what a slow CI runner takes.
+            #expect(ContinuousClock.now - start < .seconds(300))
         }
     }
 

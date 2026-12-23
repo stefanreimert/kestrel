@@ -47,7 +47,8 @@ import Testing
     /// The turn is over; a worktree with a new file is for review.
     func isDone(_ h: SessionHarness, _ id: Int64) -> Bool { [.idle, .review].contains(h.status(id)) }
 
-    /// Every start of the CLI with its arguments. The role among them has more than one line.
+    /// Every start of the CLI with its arguments. The role among them has more than one line and reaches the log in
+    /// pieces, so wait for what the last one should have and not only for how many there are.
     func launches(_ h: SessionHarness) -> [String] {
         ((try? String(contentsOf: h.log, encoding: .utf8)) ?? "").components(separatedBy: "ARGS ").dropFirst().map { String($0) }
     }
@@ -164,11 +165,12 @@ import Testing
         h.manager.answer(try #require(h.manager.openRequests.first?.id), .allow())
         try await h.wait("paused") { h.manager.session(id)?.pause != nil }
         #expect(h.manager.session(id)?.pause?.reason == .settings)
-        #expect(h.sentLines.contains { $0.contains(#""subtype":"interrupt""#) })
+        // Its second call waits for an answer, so the turn only ends because the CLI read the interrupt.
         try await h.wait("stopped") { h.manager.runtime(id)?.hasProcess == false }
+        #expect(h.sentLines.contains { $0.contains(#""subtype":"interrupt""#) })
         h.manager.resumeSession(id)
-        try await h.wait("goes on without them") { launches(h).count == 2 }
-        #expect(launches(h)[1].contains("--setting-sources user --add-dir"))
+        try await h.wait("goes on without them") { launches(h).last?.contains("--setting-sources user --add-dir") == true }
+        #expect(launches(h).count == 2)
         withExtendedLifetime(host) {}
         await h.manager.shutdown()
     }
@@ -182,8 +184,8 @@ import Testing
         #expect(launches(h).first?.contains("--setting-sources user,local") == true)
         try h.dir.file("checkout/\(local)", #"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"say klaar"}]}]}}"#)
         h.manager.send("En nu?", to: id)
-        try await h.wait("starts anew") { launches(h).count == 2 }
-        #expect(launches(h)[1].contains("--setting-sources user --add-dir"))
+        try await h.wait("starts anew") { launches(h).last?.contains("--setting-sources user --add-dir") == true }
+        #expect(launches(h).count == 2)
         #expect(h.manager.session(id)?.pause == nil)
         withExtendedLifetime(host) {}
         await h.manager.shutdown()

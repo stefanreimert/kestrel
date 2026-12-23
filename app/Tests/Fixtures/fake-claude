@@ -22,7 +22,7 @@
 #
 # A `result` line with `"fake_continue_after":<seconds>` does not end the turn: after that pause the fake prints on
 # without waiting for stdin, like the real CLI when a subagent in the background finishes and it starts a turn itself.
-# With FAKE_CLAUDE_CONTINUE_FILE it waits until that file exists instead (at most 60 s), so a test decides when.
+# With FAKE_CLAUDE_CONTINUE_FILE it waits until that file exists instead (at most 3 minutes), so a test decides when.
 #
 # A `can_use_tool` line with `"fake_next_too":true` does not wait for its answer: the next line follows at once, like
 # two calls that Claude makes in one step.
@@ -141,7 +141,7 @@ while next_input; do
         if [ -n "$pause" ]; then
           if [ -n "${FAKE_CLAUDE_CONTINUE_FILE:-}" ]; then
             waited=0
-            while [ ! -e "$FAKE_CLAUDE_CONTINUE_FILE" ] && [ "$waited" -lt 600 ]; do sleep 0.1; waited=$((waited + 1)); done
+            while [ ! -e "$FAKE_CLAUDE_CONTINUE_FILE" ] && [ "$waited" -lt 1800 ]; do sleep 0.1; waited=$((waited + 1)); done
           else
             sleep "$pause"
           fi

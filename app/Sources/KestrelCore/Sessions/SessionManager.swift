@@ -196,8 +196,9 @@ public final class SessionManager {
         public var shutdownTimeout: Duration = .seconds(12)
         /// How long what a session left running gets to stop before SIGKILL.
         public var leftoverGrace: Duration = .seconds(3)
-        /// How long to wait before asking a session again for a server it does not know yet.
+        /// How long to wait before asking a session again for a server it does not know yet, and when to give up.
         public var newServerRetry: Duration = .seconds(1)
+        public var newServerTimeout: Duration = .seconds(15)
         /// How long to wait for the turn the CLI starts itself after its background subagents finished.
         public var backgroundSettleDelay: Duration = .seconds(2)
         /// Added to every process environment (tests use it for the fake `claude`).
@@ -984,7 +985,7 @@ public final class SessionManager {
     /// zoals in de terminal*).
     private func connect(_ runtime: SessionRuntime, toNew name: String) async {
         let process = runtime.process
-        let deadline = ContinuousClock.now + .seconds(15)
+        let deadline = ContinuousClock.now + configuration.newServerTimeout
         while runtime.process === process, ContinuousClock.now < deadline {
             let problem = await tryToReconnect(runtime, to: name)
             guard problem?.hasPrefix("Server not found") == true else {
