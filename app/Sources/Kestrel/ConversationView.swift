@@ -646,14 +646,16 @@ struct CodeBox: View {
     var text: String
     var caption: String?
     var isError = false
+    /// In a markdown file: which text this is, for the hits of a search.
+    var number = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             if let caption {
                 Text(caption).font(.caption).foregroundStyle(isError ? .signalRed : .secondary)
             }
-            ScrollView(.horizontal) {
-                Text(text.isEmpty ? String(localized: "(leeg)") : text)
+            HitScrollView {
+                SearchedText(string: AttributedString(text.isEmpty ? String(localized: "(leeg)") : text), number: number)
                     .font(.system(.caption, design: .monospaced))
                     .textSelection(.enabled)
                     .fixedSize(horizontal: true, vertical: false)

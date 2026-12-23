@@ -1106,6 +1106,22 @@
         }
       }
     },
+    "%lld van %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld van %2$lld"
+          }
+        }
+      }
+    },
     "%lld van %lld beantwoord" : {
       "localizations" : {
         "en" : {
@@ -1150,6 +1166,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld van %2$lld taken klaar"
+          }
+        }
+      }
+    },
+    "%lld van %lld+" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld+"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld van %2$lld+"
           }
         }
       }
@@ -12955,6 +12987,16 @@
         }
       }
     },
+    "Volgende (⌘G)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next (⌘G)"
+          }
+        }
+      }
+    },
     "Volgende stap" : {
       "localizations" : {
         "en" : {
@@ -13053,6 +13095,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voorstel voor een agent"
+          }
+        }
+      }
+    },
+    "Vorige" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous"
+          }
+        }
+      }
+    },
+    "Vorige (⇧⌘G)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous (⇧⌘G)"
           }
         }
       }
@@ -14035,6 +14097,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search a project, agent, branch or PR"
+          }
+        }
+      }
+    },
+    "Zoek in bestand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search in file"
           }
         }
       }
