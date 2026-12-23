@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.40.0] - Je MCP-servers werken in elke chat
+
 - **Je MCP-servers werken zoals in de terminal, in elke chat.** Elke connector en MCP-server die je in Claude Code hebt,
   gebruiken je agents en de projectchat met jouw instellingen: lezen, kijken en iets veranderen.
   - Een server krijgt dezelfde omgeving als in je terminal, dus ook programma's en sleutels die je in je shell instelt.
