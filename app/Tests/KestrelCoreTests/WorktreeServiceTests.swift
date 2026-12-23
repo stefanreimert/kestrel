@@ -339,4 +339,40 @@ import Testing
         let second = try await f.service.create(repo: f.repo, branch: "feat/b").worktree
         #expect(f.service.trustState(of: second, repo: f.repo) == .changedSinceTrust)
     }
+
+    /// Besluiten, *Vertrouwen opnieuw vragen*: every version the user approved counts, in every folder of the repo.
+    @Test func approvingAChangedWorktreeLeavesTheOthersTrusted() async throws {
+        let f = try await makeFixture(files: ["README.md": "# demo\n", "CLAUDE.md": "oud\n"])
+        let repos = RepoService(database: f.db, git: TestTools.gitService)
+        let same = try await f.service.create(repo: f.repo, branch: "feat/a").worktree
+        let changed = try await f.service.create(repo: f.repo, branch: "feat/b").worktree
+        func states() throws -> [TrustState] {
+            let repo = try #require(try f.db.repo(id: f.repo.id!))
+            return [
+                TrustScanner().trustState(of: repo, at: f.checkout), f.service.trustState(of: same, repo: repo),
+                f.service.trustState(of: changed, repo: repo),
+            ]
+        }
+        func write(_ text: String) throws {
+            try text.write(to: changed.url.appendingPathComponent("CLAUDE.md"), atomically: true, encoding: .utf8)
+        }
+        #expect(try states() == [.trusted, .trusted, .trusted])
+
+        try write("nieuw\n")
+        #expect(try states() == [.trusted, .trusted, .changedSinceTrust])
+        try repos.setTrusted(f.repo, true, folder: changed.url)
+        #expect(try states() == [.trusted, .trusted, .trusted])
+
+        // A version nobody approved asks again; going back to an approved one does not.
+        try write("nog nieuwer\n")
+        #expect(try states() == [.trusted, .trusted, .changedSinceTrust])
+        try write("nieuw\n")
+        #expect(try states() == [.trusted, .trusted, .trusted])
+
+        // Withdrawing trust forgets them all: trusting the main checkout anew approves only what is there.
+        try repos.setTrusted(f.repo, false)
+        #expect(try states() == [.notTrusted, .notTrusted, .notTrusted])
+        try repos.setTrusted(f.repo, true)
+        #expect(try states() == [.trusted, .trusted, .changedSinceTrust])
+    }
 }

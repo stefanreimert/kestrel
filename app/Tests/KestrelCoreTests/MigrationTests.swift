@@ -135,6 +135,57 @@ import Testing
         #expect(try db.settings().maxParallel == 3)
     }
 
+    /// `v21` keeps the one version a repo was trusted with, so the update asks for nothing again.
+    @Test func theTrustedVersionBecomesTheFirstApprovedOne() throws {
+        let dir = try TempDir()
+        let paths = AppPaths(supportDirectory: dir.url)
+        let old = try DatabaseQueue(path: paths.databaseFile.path)
+        try AppDatabase.migrator.migrate(old, upTo: "v20")
+        try old.write { db in
+            try db.execute(sql: """
+                INSERT INTO repo (name, path, defaultBranch, worktreeRoot, portRangeStart, portRangeEnd, createdAt, trustedAt, trustFingerprint)
+                VALUES ('a', '/tmp/a', 'main', '/tmp/wt/a', 3001, 3010, '2026-12-01 08:00:00', '2026-12-02 08:00:00', 'one'),
+                       ('b', '/tmp/b', 'main', '/tmp/wt/b', 3011, 3020, '2026-12-01 08:00:00', NULL, NULL),
+                       ('c', '/tmp/c', 'main', '/tmp/wt/c', 3021, 3030, '2026-12-01 08:00:00', '2026-12-02 08:00:00', NULL);
+                """)
+        }
+        try old.close()
+
+        let db = try AppDatabase.open(paths: paths)
+        #expect(db.backupFile?.lastPathComponent.hasSuffix("-v20.sqlite") == true)
+        let repos = try db.repos()
+        #expect(repos.map(\.approvedFingerprints) == [["one"], [], []])
+        #expect(repos.map(\.trustFingerprint) == ["one", nil, nil])
+        #expect(repos.map { $0.hasApproved("one") } == [true, false, false])
+        #expect(repos.map(\.isTrusted) == [true, false, true])
+    }
+
+    /// An older Kestrel (*Vorige versie terugzetten*) writes only `trustedAt` and `trustFingerprint`.
+    @Test func anOlderKestrelCanApproveAndWithdrawTrust() throws {
+        let db = try AppDatabase.inMemory()
+        var repo = Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main", worktreeRoot: "/tmp/w",
+                        portRangeStart: 3001, portRangeEnd: 3010)
+        repo.approve("one", at: Date())
+        repo = try db.insert(repo)
+        let id = try #require(repo.id)
+        func olderKestrel(_ trust: String) throws -> Repo {
+            try db.writer.write { try $0.execute(sql: "UPDATE repo SET \(trust)") }
+            return try #require(try db.repo(id: id))
+        }
+
+        repo = try olderKestrel("trustedAt = '2026-12-23 08:00:00', trustFingerprint = 'two'")
+        #expect(repo.hasApproved("one") && repo.hasApproved("two"))
+        repo.approve("three", at: Date())
+        #expect(repo.approvedFingerprints == ["one", "two", "three"])
+        try db.update(repo)
+
+        // Withdrawn there: nothing of before counts once it is trusted anew.
+        repo = try olderKestrel("trustedAt = NULL, trustFingerprint = NULL")
+        #expect(repo.approvedFingerprints.isEmpty)
+        repo = try olderKestrel("trustedAt = '2026-12-23 09:00:00', trustFingerprint = 'four'")
+        #expect(repo.hasApproved("four") && !repo.hasApproved("one") && !repo.hasApproved("three"))
+    }
+
     @Test func aDelegatedWorktreeKnowsItsMainAgent() throws {
         let db = try AppDatabase.inMemory()
         let repo = try db.insert(Repo(name: "r", path: "/tmp/r", remote: nil, defaultBranch: "main", worktreeRoot: "/tmp/w",

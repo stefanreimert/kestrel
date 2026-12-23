@@ -110,7 +110,7 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
     public var allowRules: [String]
     /// Nil means not trusted: sessions run without the repo's hooks and MCP servers.
     public var trustedAt: Date?
-    /// Fingerprint of what the repo brings along at the moment it was trusted.
+    /// Fingerprint of what the repo brings along, as the user last approved it. An older Kestrel knows only this one.
     public var trustFingerprint: String?
     public var createdAt: Date
     /// Command for the dev server tab in the terminal, e.g. `npm run dev`; gets `PORT`. Empty: no such tab.
@@ -121,6 +121,9 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
     public var updateMethod: UpdateMethod = .merge
     /// The skills *Nalopen* shows, separated by commas; empty for `/code-review` (Besluiten, *Nalopen*).
     public var reviewSkills: String = ""
+    /// The fingerprint of every version the user approved since trusting the repo, so approving what one worktree
+    /// changed leaves the others trusted (Besluiten, *Vertrouwen opnieuw vragen*).
+    public private(set) var approvedFingerprints: [String] = []
 
     public static let databaseTableName = "repo"
 
@@ -151,6 +154,31 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
     }
 
     public var isTrusted: Bool { trustedAt != nil }
+
+    /// Trusts the repo with this version of what it brings along, next to the versions approved before. After trust
+    /// was withdrawn it starts from nothing.
+    public mutating func approve(_ fingerprint: String, at date: Date) {
+        // `trustFingerprint` too: an older Kestrel approves without adding to the list.
+        var approved = isTrusted ? approvedFingerprints + [trustFingerprint].compactMap { $0 } : []
+        approved.append(fingerprint)
+        var seen: Set<String> = []
+        approvedFingerprints = approved.filter { seen.insert($0).inserted }
+        trustFingerprint = fingerprint
+        trustedAt = date
+    }
+
+    /// Forgets every version the user approved.
+    public mutating func withdrawTrust() {
+        trustedAt = nil
+        trustFingerprint = nil
+        approvedFingerprints = []
+    }
+
+    /// Whether the user approved this version of what the repo brings along.
+    public func hasApproved(_ fingerprint: String) -> Bool {
+        isTrusted && (fingerprint == trustFingerprint || approvedFingerprints.contains(fingerprint))
+    }
+
     public var hasDevCommand: Bool { !devCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     public var url: URL { URL(fileURLWithPath: path, isDirectory: true) }
     public var worktreeRootURL: URL { PathFormatting.url(worktreeRoot) }

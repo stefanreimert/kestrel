@@ -75,7 +75,7 @@ public struct TrustReport: Sendable, Equatable {
 public enum TrustState: Sendable, Equatable {
     case trusted
     case notTrusted
-    /// The repo was trusted, but what it brings along has changed since.
+    /// The repo is trusted, but the user never approved this version of what it brings along.
     case changedSinceTrust
 }
 
@@ -144,11 +144,11 @@ public struct TrustScanner: Sendable {
         return report
     }
 
-    /// Whether `folder` still brings along what the repo had when it was trusted.
+    /// Whether the user approved what `folder` brings along, there or in another folder of the repo.
     public func trustState(of repo: Repo, at folder: URL) -> TrustState {
         guard repo.isTrusted else { return .notTrusted }
-        guard let trusted = repo.trustFingerprint else { return .trusted }
-        return fingerprint(folder) == trusted ? .trusted : .changedSinceTrust
+        guard repo.trustFingerprint != nil || !repo.approvedFingerprints.isEmpty else { return .trusted }
+        return repo.hasApproved(fingerprint(folder)) ? .trusted : .changedSinceTrust
     }
 
     // MARK: Settings
