@@ -17,6 +17,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   een hook veranderde sinds je hem vertrouwde, werken hooks en koppelingen niet. In dat laatste geval zag je daar in het
   gesprek niets van. Nu staat er een balk boven, met de knop om de repo te bekijken en te vertrouwen. Vanaf je volgende
   bericht werken ze dan, ook bij een agent die al draaide.
+- **Vertrouwen geldt per versie.** Keurde je goed wat een agent in zijn worktree aan bijvoorbeeld `CLAUDE.md` of
+  `.mcp.json` veranderde, dan werkten hooks en koppelingen daarna niet meer in de andere worktrees van die repo, tot je
+  ook daar weer vertrouwde. Kestrel onthoudt nu elke versie die je goedkeurde. Alleen een versie die je nog niet
+  goedkeurde, vraagt erom. *Vertrouwen intrekken* wist ze allemaal.
 
 ## [0.37.0] - Zoeken in een geopend bestand
 

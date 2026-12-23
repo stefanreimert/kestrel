@@ -157,13 +157,8 @@ public struct RepoService: Sendable {
         var repo = draft
         repo.id = nil
         repo.createdAt = now()
-        if trusted {
-            repo.trustedAt = now()
-            repo.trustFingerprint = scanner.fingerprint(repo.url)
-        } else {
-            repo.trustedAt = nil
-            repo.trustFingerprint = nil
-        }
+        repo.withdrawTrust()
+        if trusted { repo.approve(scanner.fingerprint(repo.url), at: now()) }
         let saved = try database.insert(repo)
         guard let repoId = saved.id else { return saved }
         if let projectId {
@@ -175,16 +170,16 @@ public struct RepoService: Sendable {
         return saved
     }
 
-    /// Trusts the repo as it is in `folder` (the main checkout by default), or revokes trust.
+    /// Trusts the repo as it is in `folder` (the main checkout by default), next to the versions approved before, or
+    /// revokes trust in all of them (Besluiten, *Vertrouwen opnieuw vragen*).
     @discardableResult
     public func setTrusted(_ repo: Repo, _ trusted: Bool, folder: URL? = nil) throws -> Repo {
-        var copy = repo
+        // As stored: `repo` may be older than the last approval or withdrawal.
+        var copy = try repo.id.flatMap { try database.repo(id: $0) } ?? repo
         if trusted {
-            copy.trustedAt = now()
-            copy.trustFingerprint = scanner.fingerprint(folder ?? repo.url)
+            copy.approve(scanner.fingerprint(folder ?? repo.url), at: now())
         } else {
-            copy.trustedAt = nil
-            copy.trustFingerprint = nil
+            copy.withdrawTrust()
         }
         try database.update(copy)
         return copy

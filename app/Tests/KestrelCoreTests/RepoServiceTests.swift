@@ -169,4 +169,30 @@ import Testing
         #expect(ProjectRemovalCheck(repoNames: ["a"], openWorktrees: 3, pastAgents: 0).blocker
             == "Kan pas als de 3 agents van dit project zijn opgeruimd of verwijderd.")
     }
+
+    /// A sheet may hold the repo as it was before the last approval or withdrawal.
+    @Test func trustBuildsOnWhatIsStored() async throws {
+        let dir = try TempDir()
+        let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir, files: ["CLAUDE.md": "een\n"])
+        let db = try AppDatabase.inMemory()
+        let service = RepoService(database: db, git: TestTools.gitService)
+        let old = try service.link(try service.draft(for: try await service.inspect(checkout)), trusted: true)
+        let one = try #require(old.trustFingerprint)
+        func approve(_ text: String) throws -> String {
+            try text.write(to: checkout.appendingPathComponent("CLAUDE.md"), atomically: true, encoding: .utf8)
+            return try #require(try service.setTrusted(old, true).trustFingerprint)
+        }
+
+        let two = try approve("twee\n")
+        let three = try approve("drie\n")
+        #expect(try db.repo(id: old.id!)?.approvedFingerprints == [one, two, three])
+        // Approving the same version again adds nothing.
+        #expect(try approve("twee\n") == two)
+        #expect(try db.repo(id: old.id!)?.approvedFingerprints == [one, two, three])
+
+        try service.setTrusted(old, false)
+        #expect(try db.repo(id: old.id!)?.approvedFingerprints == [])
+        try service.setTrusted(old, true)
+        #expect(try db.repo(id: old.id!)?.approvedFingerprints == [two])
+    }
 }
