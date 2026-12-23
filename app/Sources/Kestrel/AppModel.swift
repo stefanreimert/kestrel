@@ -54,6 +54,8 @@ final class AppModel {
     var agentMessages: [String: AgentMessage] = [:]
     /// What the project chats may read (Besluiten, *Projectchat leest GitHub en koppelingen*), by name.
     var projectConnections: [ProjectConnection] = []
+    /// What each project's chat may always do.
+    var projectRules: [ProjectRule] = []
 
     var selection: Selection? = .toezicht
     /// The tab of the agent on screen, when it is not *Claude*. It belongs to that agent: another agent, or the same
@@ -1233,9 +1235,13 @@ final class AppModel {
         notifier.updateBadge()
     }
 
-    /// *Altijd toestaan in deze repo*.
+    /// *Altijd toestaan in deze repo*, or *in dit project* on a card of the project chat.
     func allowAlways(_ record: PendingRequest) {
         guard let sessions, let id = record.id else { return }
+        if sessions.session(record.sessionId)?.isProjectChat == true {
+            allowAlwaysInChat(record)
+            return
+        }
         if sessions.allowAlways(id) {
             reload()
             let rules = record.request.suggestedRules.joined(separator: ", ")

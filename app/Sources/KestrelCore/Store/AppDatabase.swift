@@ -212,6 +212,20 @@ public final class AppDatabase: Sendable {
                 t.add(column: "connection", .text)
             }
         }
+        // What each project's chat may always do (Besluiten, *Projectchat werkt met koppelingen*).
+        migrator.registerMigration("v24") { db in
+            try db.create(table: "projectRule") { t in
+                t.primaryKey {
+                    t.belongsTo("project", onDelete: .cascade)
+                    t.column("rule", .text)
+                }
+                t.column("connection", .text)
+                t.column("allowedAt", .datetime).notNull()
+            }
+            try db.alter(table: "pendingRequest") { t in
+                t.add(column: "server", .text)
+            }
+        }
         return migrator
     }
 }

@@ -168,31 +168,48 @@ struct ProjectOverviewView: View {
 
     // MARK: Koppelingen in de projectchat
 
-    /// What this project's chat may read; nothing until you allowed the first one on its card.
+    /// What this project's chat may read and do without a question; nothing until you allowed the first one on its card.
     @ViewBuilder private var connectionSection: some View {
-        let allowed = model.projectConnections.filter { $0.projectId == projectId }
-        if !allowed.isEmpty {
+        let reads = model.projectConnections.filter { $0.projectId == projectId }
+        let rules = model.projectRules.filter { $0.projectId == projectId }
+        if !reads.isEmpty || !rules.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Koppelingen in de projectchat").font(.headline)
+                Text("Wat de projectchat zonder vragen mag").font(.headline)
                 Card {
                     VStack(alignment: .leading, spacing: 8) {
-                        ForEach(allowed) { connection in
-                            HStack(spacing: 8) {
-                                Text(verbatim: connection.displayName).fontWeight(.semibold).lineLimit(1)
-                                Text("lezen mag sinds \(connection.allowedAt.formatted(date: .abbreviated, time: .omitted))")
-                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                Spacer(minLength: 6)
-                                Button("Intrekken") { model.withdrawReading(connection) }
-                                    .controlSize(.small)
-                                    .help("De projectchat vraagt het opnieuw voordat hij \(connection.displayName) leest")
+                        ForEach(reads) { connection in
+                            allowedRow(connection.displayName, Text("lezen"), since: connection.allowedAt,
+                                       help: "De projectchat vraagt het opnieuw voordat hij \(connection.displayName) leest") {
+                                model.withdrawReading(connection)
+                            }
+                        }
+                        ForEach(rules) { rule in
+                            allowedRow(rule.place, rule.tool.map { Text(verbatim: $0) } ?? Text("webpagina's ophalen"), since: rule.allowedAt,
+                                       help: "De projectchat vraagt het weer bij elke keer") {
+                                model.withdraw(rule)
                             }
                         }
                     }
                     .padding(12)
                 }
-                Text("De projectchat leest hier alleen; schrijven doen je agents.")
+                Text("Voor al het andere met je koppelingen vraagt de projectchat het je per actie. De code verandert hij nooit; dat doen je agents.")
                     .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    private func allowedRow(_ place: String, _ what: Text, since: Date, help: LocalizedStringKey,
+                            withdraw: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: place).fontWeight(.semibold).lineLimit(1)
+            what.lineLimit(1).truncationMode(.middle)
+            Text("sinds \(since.formatted(date: .abbreviated, time: .omitted))")
+                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Spacer(minLength: 6)
+            Button("Intrekken", action: withdraw)
+                .controlSize(.small)
+                .help(help)
         }
     }
 

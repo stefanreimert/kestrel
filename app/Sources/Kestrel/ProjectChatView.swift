@@ -2,8 +2,9 @@ import SwiftUI
 import KestrelCore
 
 /// The project chat (Besluiten, *Projectchat*): what a click on a project shows.
-/// Questions about the code, answered by a Claude that only reads; a proposal for an agent as a card that starts
-/// nothing until you click *Starten*, and a message for an agent as a card that goes only with *Versturen*.
+/// Questions about the code, answered by a Claude that only reads it; a proposal for an agent as a card that starts
+/// nothing until you click *Starten*, a message for an agent as a card that goes only with *Versturen*, and a card for
+/// what it wants to do with a connection.
 struct ProjectChatView: View {
     var project: Project
 
@@ -79,14 +80,14 @@ struct ProjectChatView: View {
             Text("projectchat")
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            Text("leest mee, verandert niets")
+            Text("verandert je code niet")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color.signalGreen)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 2)
                 .background(Color.signalGreen.opacity(0.14), in: RoundedRectangle(cornerRadius: 5))
                 .fixedSize()
-                .help("Claude leest de code, git, GitHub en je koppelingen, maar verandert niets. Bouwen doet een agent. Een agent start of krijgt een bericht pas als jij klikt.")
+                .help("Claude leest de code, git en GitHub. Met je koppelingen kan hij ook iets doen; dat vraagt hij je per actie. Bouwen doet een agent, en die start of krijgt een bericht pas als jij klikt.")
             Spacer(minLength: 8)
             if let cost {
                 Text("\(Money.format(cost)) geschat")
@@ -121,7 +122,7 @@ struct ProjectChatView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Wat wil je weten over \(project.name)?")
                         .font(.title2.weight(.semibold))
-                    Text("Stel een vraag over de code, of vertel wat je wilt gaan doen. Claude leest mee in je repo en verandert zelf niets.")
+                    Text("Stel een vraag over de code, of vertel wat je wilt gaan doen. Claude leest mee in je repo en verandert je code niet.")
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -164,10 +165,11 @@ struct ProjectChatView: View {
                 if let repo {
                     Text(folderLine(repo)).font(.callout)
                 }
-                step(1, "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub, maar schrijft niets. Hij ziet ook hoe je agents ervoor staan. Een koppeling zoals Jira of Gmail leest hij pas als jij dat voor dit project goedvindt.")
-                step(2, "Wil je iets bouwen, dan zet Claude een voorstel voor een agent in de chat: een naam en een opdracht, die je nog kunt aanpassen.")
-                step(3, "Klik op Starten: Kestrel maakt de worktree, branch en poort en start de agent met die opdracht. Je ziet hem links onder het project.")
-                step(4, "Wil je een agent iets laten weten, vraag het hier. Claude zet het bericht klaar op een kaart en de agent krijgt het als jij op Versturen klikt.")
+                step(1, "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub, maar schrijft daar niets. Hij ziet ook hoe je agents ervoor staan.")
+                step(2, "Je koppelingen, zoals Jira, Gmail of een browser, gebruikt hij net als in de terminal. Lezen vraagt hij één keer per project. Wil hij iets veranderen of versturen, dan vraagt hij dat per actie, tot je Altijd toestaan kiest.")
+                step(3, "Wil je iets bouwen, dan zet Claude een voorstel voor een agent in de chat: een naam en een opdracht, die je nog kunt aanpassen.")
+                step(4, "Klik op Starten: Kestrel maakt de worktree, branch en poort en start de agent met die opdracht. Je ziet hem links onder het project.")
+                step(5, "Wil je een agent iets laten weten, vraag het hier. Claude zet het bericht klaar op een kaart en de agent krijgt het als jij op Versturen klikt.")
             }
             .padding(14)
         }

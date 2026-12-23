@@ -74,6 +74,8 @@ public final class SessionRuntime {
     @ObservationIgnored var loaded = false
     /// The process runs for a `SessionHost`.
     @ObservationIgnored var hosted = false
+    /// The repo's *Altijd toestaan* rules answer for the user; not in the project chat, which has its own.
+    @ObservationIgnored var usesRepoRules = true
     /// What the CLI said it can do in its latest `system/init`.
     @ObservationIgnored var capabilities: Set<String> = []
     /// Its repo was trusted when the process started; without that the CLI has no connections.
@@ -1170,6 +1172,7 @@ public final class SessionManager {
     @discardableResult
     public func allowAlways(_ requestId: Int64) -> Bool {
         guard let record = request(requestId), let session = session(record.sessionId),
+              runtimes[record.sessionId]?.usesRepoRules == true,
               let worktree = try? database.worktree(id: session.worktreeId),
               var repo = try? database.repo(id: worktree.repoId) else { return false }
         let rules = record.request.suggestedRules
@@ -1182,14 +1185,15 @@ public final class SessionManager {
             return false
         }
         guard answer(requestId, .allow(updates: [.addRules(rules)]), summary: localized("Altijd toegestaan in deze repo")) else { return false }
-        for other in openRequests where covered(other.request, by: repo) && repoId(of: other.sessionId) == repo.id {
+        for other in openRequests where covered(other.request, by: repo) && usesRules(of: repo, sessionId: other.sessionId) {
             answer(other.id!, .allow(), summary: localized("Altijd toegestaan in deze repo"))
         }
         return true
     }
 
-    private func receive(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
+    private func receive(_ request: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
         let id = runtime.sessionId
+        let permission = request.withRuleForAlways()
         if runtime.hosted, let host {
             let decision = host.decide(permission, sessionId: id)
             if decision == .lookUp {
@@ -1227,7 +1231,7 @@ public final class SessionManager {
         let id = runtime.sessionId
         // What auto mode blocked 3 times in a row goes to the user, whatever the rules say (spec, *Blokkades van de
         // classifier*).
-        if !permission.isClassifierBlock, let repo = repo(of: id), covered(permission, by: repo) {
+        if !permission.isClassifierBlock, runtime.usesRepoRules, let repo = repo(of: id), covered(permission, by: repo) {
             // The CLI still asks for some commands it was given with --allowedTools, e.g. with `>` (NOTES).
             let line = StdinMessage.permission(permission.requestId, .allow())
             try? process.write(line)
@@ -1284,9 +1288,9 @@ public final class SessionManager {
         return try? database.repo(id: worktree.repoId)
     }
 
-    private func repoId(of sessionId: Int64) -> Int64? {
-        guard let session = session(sessionId) else { return nil }
-        return (try? database.worktree(id: session.worktreeId))?.repoId
+    private func usesRules(of repo: Repo, sessionId: Int64) -> Bool {
+        guard let session = session(sessionId), runtimes[sessionId]?.usesRepoRules == true else { return false }
+        return (try? database.worktree(id: session.worktreeId))?.repoId == repo.id
     }
 
     private func close(_ record: PendingRequest, runtime: SessionRuntime, state: PendingRequest.State, answer: String) {
@@ -1461,6 +1465,7 @@ public final class SessionManager {
         runtime.ledger = costLedger(for: session)
         runtime.stderrTail = []
         runtime.hosted = hosted != nil
+        runtime.usesRepoRules = hosted?.usesRepoRules ?? true
         runtime.trusted = trusted
         runtime.trustChanged = false
         runtime.servers = []

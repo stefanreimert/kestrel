@@ -40,6 +40,8 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
     /// The connection that the project chat asks to read from, by its name in the CLI (Besluiten, *Projectchat leest
     /// GitHub en koppelingen*); nil for any other request.
     public var connection: String?
+    /// The connection a tool belongs to, by its name in the CLI; nil for a built-in tool.
+    public var server: String?
 
     public static let databaseTableName = "pendingRequest"
 
@@ -62,6 +64,7 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
         reason = request.isClassifierBlock ? request.decisionReason ?? "" : nil
         suggestions = JSONValue.array(request.suggestions).compactText
         self.connection = connection
+        server = request.server
         self.createdAt = createdAt
         state = .open
     }
@@ -77,6 +80,6 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
         PermissionRequest(requestId: requestId, toolName: tool, input: JSONValue.parse(input) ?? .object([:]),
                           description: details, toolUseId: toolUseId,
                           suggestions: JSONValue.parse(suggestions)?.array ?? [], agentId: agentId,
-                          decisionReasonType: reason == nil ? nil : "classifier", decisionReason: reason)
+                          decisionReasonType: reason == nil ? nil : "classifier", decisionReason: reason, server: server)
     }
 }

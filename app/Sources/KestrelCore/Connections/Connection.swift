@@ -108,7 +108,7 @@ public struct Connection: Identifiable, Hashable, Sendable {
 
     /// `mcp__claude_ai_Example_Mail__search` for the tool `search` of `claude.ai Example Mail`; without double `_`, as
     /// the CLI leaves those out for some servers only (NOTES, "Koppelingen: stand en inloggen").
-    private static func callName(_ name: String) -> String {
+    static func callName(_ name: String) -> String {
         let plain = String(name.map { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") ? $0 : "_" })
         return plain.split(separator: "_").joined(separator: "_")
     }

@@ -79,7 +79,8 @@ extension EnvironmentValues {
 // MARK: - Reading from a connection
 
 /// The project chat wants to read from a connection for the first time (Besluiten, *Projectchat leest GitHub en
-/// koppelingen*): one answer for the project, for every tool there that only reads.
+/// koppelingen*): one answer for the project, for every tool there that only reads. What changes something has its own
+/// card, per action.
 private struct ReadConnectionCard: View {
     var record: PendingRequest
     var name: String
@@ -89,7 +90,7 @@ private struct ReadConnectionCard: View {
 
     var body: some View {
         RequestFrame(title: "Mag de projectchat \(name) lezen?") {
-            Text("Je kiest één keer voor dit project. Hij krijgt alleen de tools die \(name) zelf als lezen aanmerkt; iets veranderen of versturen kan hij niet. Intrekken doe je in het project-overzicht.")
+            Text("Je kiest één keer voor dit project. Het geldt voor wat \(name) zelf als lezen aanmerkt; wil hij iets veranderen of versturen, dan vraagt hij dat apart. Intrekken doe je in het project-overzicht.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             CodeBox(text: call)
@@ -106,7 +107,7 @@ private struct ReadConnectionCard: View {
     /// What it wants to look up now: the tool and what it asks.
     private var call: String {
         let request = record.request
-        let tool = request.toolName.components(separatedBy: "__").last ?? request.toolName
+        let tool = request.connectionTool ?? request.toolName
         return request.input.object?.isEmpty == false ? tool + "\n" + request.input.prettyText : tool
     }
 }
@@ -153,8 +154,13 @@ private struct ApprovalCard: View {
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(isPrimary ? .approve : nil)
                 if !rules.isEmpty {
-                    Button("Altijd toestaan in deze repo") { model.allowAlways(record) }
-                        .help("Bewaart \(rules.joined(separator: ", ")) voor deze repo; nieuwe sessies krijgen dit mee.")
+                    if session.isProjectChat {
+                        Button("Altijd toestaan in dit project") { model.allowAlways(record) }
+                            .help("De projectchat vraagt dit niet meer: \(rules.joined(separator: ", ")). Intrekken doe je in het project-overzicht.")
+                    } else {
+                        Button("Altijd toestaan in deze repo") { model.allowAlways(record) }
+                            .help("Bewaart \(rules.joined(separator: ", ")) voor deze repo; nieuwe sessies krijgen dit mee.")
+                    }
                 }
                 Button("Weigeren…") { denying = true }
                     .popover(isPresented: $denying, arrowEdge: .bottom) { denyForm }

@@ -84,7 +84,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             }
             let request = record.request
             identifier = "request-\(requestId)"
-            content.title = "\(session.title) \(request.wantsTo)"
+            content.title = session.isProjectChat ? String(localized: "Projectchat \(projectName(session)) \(request.wantsTo)")
+                : "\(session.title) \(request.wantsTo)"
             content.threadIdentifier = "session-\(sessionId)"
             content.userInfo = ["sessionId": sessionId, "requestId": requestId]
             switch record.kind {

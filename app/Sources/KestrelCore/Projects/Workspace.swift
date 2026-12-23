@@ -483,12 +483,19 @@ private struct Builder {
                 items.append(WaitingItem(kind: kind, reference: reference, title: title, detail: detail, since: since,
                                          projectId: projectId, nodeId: WaitingItem.projectNodeId(projectId), sessionId: id, worktreeId: nil))
             }
-            // One question per connection, however many calls wait for it.
+            // One question to read per connection, however many calls wait for it.
             var asked: Set<String> = []
             for record in snapshot.requests where record.isOpen && record.sessionId == id {
-                guard let requestId = record.id, let connection = record.connection, asked.insert(connection).inserted else { continue }
-                let name = Connection.displayName(connection)
-                inChat(.approval, .request(requestId), localized("voor \(name)"), localized("De projectchat wil \(name) lezen"), record.createdAt)
+                guard let requestId = record.id else { continue }
+                if let connection = record.connection {
+                    guard asked.insert(connection).inserted else { continue }
+                    let name = Connection.displayName(connection)
+                    inChat(.approval, .request(requestId), localized("voor \(name)"), localized("De projectchat wil \(name) lezen"), record.createdAt)
+                } else {
+                    let request = record.request
+                    inChat(WaitingItem.ask(record).kind, .request(requestId), localized("voor \(request.place)"),
+                           localized("De projectchat \(request.wantsTo)"), record.createdAt)
+                }
             }
             if chat.waitsForLogin, let login = chat.loginRequest {
                 inChat(.login, .session(id), localized("bij \(login.displayName)"),

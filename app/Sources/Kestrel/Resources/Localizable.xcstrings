@@ -2351,6 +2351,16 @@
         }
       }
     },
+    "Altijd toestaan in dit project" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always allow in this project"
+          }
+        }
+      }
+    },
     "Ander account? Log in Terminal opnieuw in met claude; Kestrel neemt het daarna over." : {
       "localizations" : {
         "en" : {
@@ -3233,12 +3243,12 @@
         }
       }
     },
-    "Claude leest de code, git, GitHub en je koppelingen, maar verandert niets. Bouwen doet een agent. Een agent start of krijgt een bericht pas als jij klikt." : {
+    "Claude leest de code, git en GitHub. Met je koppelingen kan hij ook iets doen; dat vraagt hij je per actie. Bouwen doet een agent, en die start of krijgt een bericht pas als jij klikt." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude reads the code, git, GitHub and your connections, but changes nothing. An agent does the building. An agent only starts or gets a message when you click."
+            "value" : "Claude reads the code, git and GitHub. It can also do things with your connections; it asks you for each action. An agent does the building, and it only starts or gets a message when you click."
           }
         }
       }
@@ -4377,12 +4387,12 @@
         }
       }
     },
-    "De projectchat leest hier alleen; schrijven doen je agents." : {
+    "De projectchat vraagt dit niet meer: %@. Intrekken doe je in het project-overzicht." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The project chat only reads here; your agents do the writing."
+            "value" : "The project chat no longer asks for this: %@. You withdraw it in the project overview."
           }
         }
       }
@@ -4393,6 +4403,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The project chat asks again before it reads %@"
+          }
+        }
+      }
+    },
+    "De projectchat vraagt het weer bij elke keer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project chat asks each time again"
           }
         }
       }
@@ -5135,12 +5155,12 @@
         }
       }
     },
-    "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub, maar schrijft niets. Hij ziet ook hoe je agents ervoor staan. Een koppeling zoals Jira of Gmail leest hij pas als jij dat voor dit project goedvindt." : {
+    "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub, maar schrijft daar niets. Hij ziet ook hoe je agents ervoor staan." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A question costs no worktree and no branch. Claude reads the code, looks in git and reads issues and pull requests on GitHub, but writes nothing. It also sees how your agents are doing. It only reads a connection such as Jira or Gmail once you allow that for this project."
+            "value" : "A question costs no worktree and no branch. Claude reads the code, looks in git and reads issues and pull requests on GitHub, but writes nothing there. It also sees how your agents are doing."
           }
         }
       }
@@ -6977,12 +6997,22 @@
         }
       }
     },
-    "Je kiest één keer voor dit project. Hij krijgt alleen de tools die %@ zelf als lezen aanmerkt; iets veranderen of versturen kan hij niet. Intrekken doe je in het project-overzicht." : {
+    "Je kiest één keer voor dit project. Het geldt voor wat %@ zelf als lezen aanmerkt; wil hij iets veranderen of versturen, dan vraagt hij dat apart. Intrekken doe je in het project-overzicht." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You choose once for this project. It only gets the tools that %@ itself marks as reading; it cannot change or send anything. You withdraw this in the project overview."
+            "value" : "You choose once for this project. It covers what %@ itself marks as reading; if it wants to change or send something, it asks separately. You withdraw this in the project overview."
+          }
+        }
+      }
+    },
+    "Je koppelingen, zoals Jira, Gmail of een browser, gebruikt hij net als in de terminal. Lezen vraagt hij één keer per project. Wil hij iets veranderen of versturen, dan vraagt hij dat per actie, tot je Altijd toestaan kiest." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It uses your connections, such as Jira, Gmail or a browser, just like in the terminal. It asks once per project to read. If it wants to change or send something, it asks for each action, until you choose Always allow."
           }
         }
       }
@@ -7803,16 +7833,6 @@
         }
       }
     },
-    "Koppelingen in de projectchat" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connections in the project chat"
-          }
-        }
-      }
-    },
     "Korte opdracht in een tijdelijke map" : {
       "localizations" : {
         "en" : {
@@ -8037,12 +8057,12 @@
         }
       }
     },
-    "lezen mag sinds %@" : {
+    "lezen" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "may be read since %@"
+            "value" : "read"
           }
         }
       }
@@ -10859,6 +10879,16 @@
         }
       }
     },
+    "Projectchat %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project chat %1$@ %2$@"
+          }
+        }
+      }
+    },
     "Projectchat %@ wacht tot je inlogt" : {
       "localizations" : {
         "en" : {
@@ -11567,6 +11597,16 @@
         }
       }
     },
+    "sinds %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "since %@"
+          }
+        }
+      }
+    },
     "Skills" : {
       "localizations" : {
         "en" : {
@@ -11877,18 +11917,12 @@
         }
       }
     },
-    "Stel een vraag over de code, of vertel wat je wilt gaan doen. Claude leest mee in je repo en verandert zelf niets." : {
+    "Stel een vraag over de code, of vertel wat je wilt gaan doen. Claude leest mee in je repo en verandert je code niet." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ask a question about the code, or say what you want to do. Claude reads along in your repo and changes nothing itself."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stel een vraag over de code, of vertel wat je wilt gaan doen. Claude leest mee in je repo en verandert zelf niets."
+            "value" : "Ask a question about the code, or say what you want to do. Claude reads along in your repo and does not change your code."
           }
         }
       }
@@ -12935,6 +12969,16 @@
         }
       }
     },
+    "verandert je code niet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "does not change your code"
+          }
+        }
+      }
+    },
     "Verder" : {
       "localizations" : {
         "en" : {
@@ -13295,6 +13339,16 @@
         }
       }
     },
+    "Voor al het andere met je koppelingen vraagt de projectchat het je per actie. De code verandert hij nooit; dat doen je agents." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For everything else with your connections the project chat asks you for each action. It never changes the code; your agents do that."
+          }
+        }
+      }
+    },
     "Voor de terminal van een worktree, met $PORT. Leeg laten mag: Claude zoekt het bij de eerste start." : {
       "localizations" : {
         "en" : {
@@ -13595,6 +13649,16 @@
         }
       }
     },
+    "Wat de projectchat zonder vragen mag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What the project chat may do without asking"
+          }
+        }
+      }
+    },
     "Wat de repo meebrengt" : {
       "localizations" : {
         "en" : {
@@ -13823,6 +13887,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "First we check that everything is ready."
+          }
+        }
+      }
+    },
+    "webpagina's ophalen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fetch web pages"
           }
         }
       }
@@ -15421,22 +15495,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "last %lld days"
-          }
-        }
-      }
-    },
-    "leest mee, verandert niets" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "reads along, changes nothing"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "leest mee, verandert niets"
           }
         }
       }
