@@ -186,6 +186,19 @@ public final class AppDatabase: Sendable {
                 END
                 """)
         }
+        // The messages the project chat writes for agents (Besluiten, *Projectchat stuurt berichten*).
+        migrator.registerMigration("v22") { db in
+            try db.create(table: "agentMessage") { t in
+                t.primaryKey("toolUseId", .text)
+                t.belongsTo("session", onDelete: .cascade).notNull()
+                t.column("worktreeId", .integer).references("worktree", onDelete: .setNull)
+                t.column("agentName", .text).notNull()
+                t.column("text", .text).notNull()
+                t.column("state", .text).notNull()
+                t.column("createdAt", .datetime).notNull()
+                t.column("decidedAt", .datetime)
+            }
+        }
         return migrator
     }
 }

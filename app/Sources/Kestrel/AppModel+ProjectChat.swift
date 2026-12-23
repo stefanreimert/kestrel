@@ -2,7 +2,7 @@ import Foundation
 import KestrelCore
 
 /// The project chat (Besluiten, *Projectchat*): a conversation per project that only reads, and the agents it
-/// proposes, which start only with *Starten* on their card.
+/// proposes, which start only with *Starten* on their card. Its messages for agents go only with *Versturen*.
 extension AppModel {
     var projectChat: ProjectChat? { agentHost?.projectChat }
 
@@ -30,10 +30,34 @@ extension AppModel {
         projectChat?.startOver(projectId: projectId)
     }
 
-    /// Reads the proposals again, after a new one came in or one changed.
+    /// Reads the proposals and messages again, after a new one came in or one changed.
     func reloadProposals() {
-        guard let all = try? database?.proposals() else { return }
-        proposals = Dictionary(all.map { ($0.toolUseId, $0) }) { _, new in new }
+        if let all = try? database?.proposals() {
+            proposals = Dictionary(all.map { ($0.toolUseId, $0) }) { _, new in new }
+        }
+        if let all = try? database?.agentMessages() {
+            agentMessages = Dictionary(all.map { ($0.toolUseId, $0) }) { _, new in new }
+        }
+    }
+
+    /// *Versturen*: the message as the user left it on the card. The chat stays in view.
+    func sendAgentMessage(_ toolUseId: String, text: String) {
+        guard let projectChat else { return }
+        guard projectChat.send(toolUseId: toolUseId, text: text) else {
+            show(String(localized: "Het bericht is niet verstuurd: het gesprek van deze agent is gesloten."))
+            return
+        }
+        updateKeepAwake()
+    }
+
+    /// *Niet versturen*.
+    func dismissAgentMessage(_ toolUseId: String) {
+        projectChat?.dismissMessage(toolUseId: toolUseId)
+    }
+
+    /// *Toch bekijken*.
+    func reopenAgentMessage(_ toolUseId: String) {
+        projectChat?.reopenMessage(toolUseId: toolUseId)
     }
 
     /// *Niet nu* on a card.

@@ -94,6 +94,9 @@ extension MenuBarSummary {
 
     /// Under a waiting item: "kasboek › Valuta › Bedrag in euro tonen".
     public static func crumb(_ item: WaitingItem, in workspace: Workspace) -> String {
+        if item.kind == .message, let project = workspace.project(item.projectId) {
+            return [project.project.name, localized("Projectchat"), item.title].joined(separator: " › ")
+        }
         guard let node = workspace.node(id: item.nodeId) else { return item.title }
         var parts: [String] = []
         if let project = workspace.project(node.projectId) { parts.append(project.project.name) }

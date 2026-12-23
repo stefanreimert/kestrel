@@ -244,7 +244,9 @@ private struct TreeBuilder {
     func project(_ branch: ProjectBranch) -> ProjectTree? {
         let projectMatches = !query.isEmpty && SearchIndex.normalize(branch.project.name).contains(query)
         let roots = agentBranches(branch.nodes)
-        let counts = roots.reduce(TreeCounts()) { $0 + own($1.row) + $1.row.below }
+        var counts = roots.reduce(TreeCounts()) { $0 + own($1.row) + $1.row.below }
+        // A message in the project chat has no row of its own: the project's row, which opens the chat, counts it.
+        counts.waiting += workspace.waiting.filter { $0.kind == .message && $0.projectId == branch.id }.count
         let repos = workspace.repos(of: branch)
         var groups = repos.count > 1 ? repos.map { RepoGroup(repo: $0, rows: []) } : [RepoGroup(repo: nil, rows: [])]
         for root in roots {
@@ -300,7 +302,8 @@ private struct TreeBuilder {
             case .plan: return localized("legt een plan voor: \(waiting.detail)")
             case .paused: return localized("gepauzeerd: \(waiting.detail)")
             case .login: return localized("wacht tot je inlogt bij \(waiting.detail)")
-            case .review: break
+            // A message waits at the project, not at an agent.
+            case .review, .message: break
             case .failed: return waiting.detail
             }
         }

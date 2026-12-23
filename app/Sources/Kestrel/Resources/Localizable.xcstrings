@@ -2621,6 +2621,36 @@
         }
       }
     },
+    "Bericht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message"
+          }
+        }
+      }
+    },
+    "Bericht aan %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message to %@"
+          }
+        }
+      }
+    },
+    "Bericht aan %@: niet verstuurd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message to %@: not sent"
+          }
+        }
+      }
+    },
     "Bericht aan de hoofdagent van %@…" : {
       "localizations" : {
         "en" : {
@@ -3173,6 +3203,22 @@
         }
       }
     },
+    "Claude leest de code en kijkt in git, maar verandert niets. Bouwen doet een agent. Een agent start of krijgt een bericht pas als jij klikt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude reads the code and looks in git, but changes nothing. Building is for an agent. An agent starts or gets a message only when you click."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude leest de code en kijkt in git, maar verandert niets. Bouwen doet een agent. Een agent start of krijgt een bericht pas als jij klikt."
+          }
+        }
+      }
+    },
     "Claude stelt %@ voor: %@" : {
       "localizations" : {
         "en" : {
@@ -3469,22 +3515,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude is nog bezig; vul de teksten zelf in of wacht tot de beurt klaar is."
-          }
-        }
-      }
-    },
-    "Claude leest de code en kijkt in git, maar verandert niets. Bouwen doet een agent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude reads the code and looks in git, but changes nothing. Building is for an agent."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude leest de code en kijkt in git, maar verandert niets. Bouwen doet een agent."
           }
         }
       }
@@ -3969,6 +3999,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dat lukte niet"
+          }
+        }
+      }
+    },
+    "De agent begint hiermee een nieuwe beurt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent starts a new turn with this."
+          }
+        }
+      }
+    },
+    "De agent is bezig en leest dit als zijn beurt klaar is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent is busy and reads this when its turn is done."
+          }
+        }
+      }
+    },
+    "De agent is bezig en leest dit bij zijn volgende stap." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent is busy and reads this at its next step."
+          }
+        }
+      }
+    },
+    "De agent is gepauzeerd en leest dit pas als je hem laat verdergaan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent is paused and only reads this once you let it go on."
+          }
+        }
+      }
+    },
+    "De agent staat in de wachtrij en leest dit als hij begint." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent is in the queue and reads this when it starts."
+          }
+        }
+      }
+    },
+    "De agent vroeg je in te loggen bij %@. Verstuur je dit, dan wacht hij daar niet meer op." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent asked you to sign in to %@. If you send this, it no longer waits for that."
           }
         }
       }
@@ -5449,6 +5539,16 @@
         }
       }
     },
+    "gaat pas weg als jij op Versturen klikt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "goes only when you click Send"
+          }
+        }
+      }
+    },
     "Gaat verder zonder iets te veranderen; wat intussen binnenkwam gaat mee" : {
       "localizations" : {
         "en" : {
@@ -6243,6 +6343,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het bericht gaat naar de sessie zodra deze beurt klaar is"
+          }
+        }
+      }
+    },
+    "Het bericht is niet verstuurd: het gesprek van deze agent is gesloten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The message was not sent: this agent's conversation is closed."
+          }
+        }
+      }
+    },
+    "Het gesprek van deze agent is gesloten; het bericht kan niet meer weg." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This agent's conversation is closed; the message can no longer go."
           }
         }
       }
@@ -8613,6 +8733,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Niet nu"
+          }
+        }
+      }
+    },
+    "Niet versturen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't send"
           }
         }
       }
@@ -12787,6 +12917,16 @@
         }
       }
     },
+    "verstuurd door jou om %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sent by you at %@"
+          }
+        }
+      }
+    },
     "Vertrouw je %@?" : {
       "localizations" : {
         "en" : {
@@ -13711,6 +13851,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wijzig…"
+          }
+        }
+      }
+    },
+    "Wil je een agent iets laten weten, vraag het hier. Claude zet het bericht klaar op een kaart en de agent krijgt het als jij op Versturen klikt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To tell an agent something, ask here. Claude prepares the message on a card and the agent gets it when you click Send."
           }
         }
       }
@@ -16262,6 +16412,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "⌘↩ starten"
+          }
+        }
+      }
+    },
+    "⌘↩ versturen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘↩ send"
           }
         }
       }
