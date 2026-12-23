@@ -16,6 +16,8 @@
 #   FAKE_CLAUDE_CONTINUE_FILE  see below (optional)
 #   FAKE_CLAUDE_DETACH    program to start at launch and let go, like `nohup … &` in a Bash call (optional)
 #   FAKE_CLAUDE_CONNECTIONS  file with the answer to `mcp_status`, as one line of JSON (optional)
+#   FAKE_CLAUDE_NEW_SERVERS  folder with a file for each server the user added since the start; `mcp_reconnect` of a
+#                         name without one gets the error of the CLI for a server it does not know (optional)
 #   FAKE_CLAUDE_CHILD     program to start at launch and keep as a child, like an MCP server (optional)
 #
 # A `result` line with `"fake_continue_after":<seconds>` does not end the turn: after that pause the fake prints on
@@ -63,6 +65,18 @@ status() {
   printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s","response":%s}}\n' "$(field request_id "$1")" "$connections"
 }
 
+# Refuses an `mcp_reconnect` in $1 to a server without a file in $FAKE_CLAUDE_NEW_SERVERS; what the file has is the error
+# of a server that does not connect. False when that is not what it asks, or when it connects.
+unknown_server() {
+  [ -n "${FAKE_CLAUDE_NEW_SERVERS:-}" ] || return 1
+  case "$1" in *'"subtype":"mcp_reconnect"'*) ;; *) return 1 ;; esac
+  local file error
+  file="$FAKE_CLAUDE_NEW_SERVERS/$(field serverName "$1")"
+  if [ -e "$file" ]; then error=$(cat "$file"); else error="Server not found: ${file##*/}"; fi
+  [ -n "$error" ] || return 1
+  printf '{"type":"control_response","response":{"subtype":"error","request_id":"%s","error":"%s"}}\n' "$(field request_id "$1")" "$error"
+}
+
 # The value of a string field in one line of JSON (the last one with that name).
 field() { printf '%s' "$2" | sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p"; }
 
@@ -86,6 +100,7 @@ next_input() {
 exec 3< "$fixture"
 while next_input; do
   status "$input" && continue
+  unknown_server "$input" && continue
   case "$input" in
     *'"subtype":"get_context_usage"'*)
       id=$(printf '%s' "$input" | sed -n 's/.*"request_id":"\([^"]*\)".*/\1/p')
@@ -138,6 +153,7 @@ while next_input; do
         while IFS= read -r answer; do
           [ -n "$log" ] && printf 'IN %s\n' "$answer" >> "$log"
           status "$answer" && continue
+          unknown_server "$answer" && continue
           case "$answer" in
             *'"type":"control_response"'*) break ;;
             *'"type":"control_request"'*)

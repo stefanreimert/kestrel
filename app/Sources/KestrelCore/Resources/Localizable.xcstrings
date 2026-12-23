@@ -2001,6 +2001,16 @@
         }
       }
     },
+    "Bij ‘%@’ staat nog geen naam." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’ has no name yet."
+          }
+        }
+      }
+    },
     "Bijna vol. Kies in het menu ⋯ van de agent Samenvatten of Fris verder met overdracht; anders vat Claude Code het zelf samen." : {
       "localizations" : {
         "en" : {
@@ -2137,6 +2147,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude Code did not answer."
+          }
+        }
+      }
+    },
+    "Claude Code heeft %@ bewaard, maar gebruikt hem in deze repo nog niet. Vertrouw de repo, dan doet hij mee." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code saved %@, but does not use it in this repo yet. Trust the repo, and it will."
+          }
+        }
+      }
+    },
+    "Claude Code heeft %@ bewaard, maar noemt hem nog niet. Controleer het straks opnieuw." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code saved %@, but does not list it yet. Check again in a moment."
           }
         }
       }
@@ -2385,6 +2415,16 @@
         }
       }
     },
+    "Dat lukte niet. Claude Code meldt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That did not work. Claude Code says: %@"
+          }
+        }
+      }
+    },
     "De CI van je pull request #%lld is rood (%@)." : {
       "localizations" : {
         "en" : {
@@ -2583,12 +2623,42 @@
         }
       }
     },
+    "De gegevens van de server kloppen nog niet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The details of the server are not right yet."
+          }
+        }
+      }
+    },
     "De gesprekken en kosten van %lld eerdere agents verdwijnen ook uit Gebruik." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The conversations and costs of %lld earlier agents also disappear from Usage."
+          }
+        }
+      }
+    },
+    "De JSON in deze regel klopt niet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The JSON in this line is not valid."
+          }
+        }
+      }
+    },
+    "De JSON klopt niet. Kopieer het hele stuk, van de eerste { tot en met de laatste }." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The JSON is not valid. Copy the whole piece, from the first { up to and including the last }."
           }
         }
       }
@@ -2903,6 +2973,16 @@
         }
       }
     },
+    "Deze regel voegt een connector toe aan je claude.ai-account. Doe dat op claude.ai; Kestrel toont hem dan vanzelf." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This line adds a connector to your claude.ai account. Do that on claude.ai; Kestrel then shows it by itself."
+          }
+        }
+      }
+    },
     "Deze repo is al gekoppeld als %@." : {
       "localizations" : {
         "en" : {
@@ -2915,6 +2995,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze repo is al gekoppeld als %@."
+          }
+        }
+      }
+    },
+    "Deze server vraagt om een ‘client secret’. Dat kan alleen in een terminal: voer de regel daar uit, dan staat de server hier ook." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server asks for a ‘client secret’. That only works in a terminal: run the line there, and the server shows up here too."
           }
         }
       }
@@ -2957,6 +3047,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deze worktree bestaat niet meer."
+          }
+        }
+      }
+    },
+    "Die naam is bezet. Kies een andere." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That name is taken. Choose another one."
           }
         }
       }
@@ -3071,6 +3171,16 @@
         }
       }
     },
+    "Een naam heeft alleen letters, cijfers, - en _." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A name only has letters, digits, - and _."
+          }
+        }
+      }
+    },
     "Een nieuwe sessie gaat verder met hetzelfde werk; de wijzigingen staan nog in de worktree." : {
       "localizations" : {
         "en" : {
@@ -3143,6 +3253,16 @@
         }
       }
     },
+    "Er is al een server %@. Kies een andere naam, of verwijder die eerst." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There already is a server %@. Choose another name, or remove that one first."
+          }
+        }
+      }
+    },
     "Er is geen koppeling %@. De koppelingen van deze sessie: %@." : {
       "localizations" : {
         "en" : {
@@ -3181,6 +3301,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Er loopt een beurt in deze worktree. Bijwerken kan als Claude klaar is."
+          }
+        }
+      }
+    },
+    "Er staat een aanhalingsteken te veel of te weinig in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is one quotation mark too many or too few."
+          }
+        }
+      }
+    },
+    "Er staat een commando in tussen $( ) of ` `. Dat voert Kestrel niet uit: vul zelf in wat er moet staan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is a command between $( ) or ` `. Kestrel does not run it: fill in yourself what should be there."
           }
         }
       }
@@ -4161,6 +4301,26 @@
         }
       }
     },
+    "In deze JSON staat geen MCP-server." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no MCP server in this JSON."
+          }
+        }
+      }
+    },
+    "In deze regel staat geen server." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no server in this line."
+          }
+        }
+      }
+    },
     "In rust" : {
       "localizations" : {
         "en" : {
@@ -4631,6 +4791,16 @@
         }
       }
     },
+    "Kestrel herkent hier geen server in. Plak een regel met claude mcp add, JSON of een webadres, of vul het hieronder zelf in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel does not recognize a server in this. Paste a line with claude mcp add, JSON or a web address, or fill it in yourself below."
+          }
+        }
+      }
+    },
     "Kestrel is onverwacht gestopt. Zoek de oorzaak in deze repo en los die op." : {
       "localizations" : {
         "en" : {
@@ -4695,6 +4865,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kestrel kan niet schrijven in %@; er is niets gewisseld."
+          }
+        }
+      }
+    },
+    "Kestrel kent deze repo niet meer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel no longer knows this repo."
           }
         }
       }
@@ -4975,6 +5155,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kloon maken in %@"
+          }
+        }
+      }
+    },
+    "koppeling toegevoegd: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "connection added: %@"
+          }
+        }
+      }
+    },
+    "koppeling verwijderd: proces gestopt; het volgende bericht hervat de sessie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "connection removed: process stopped; the next message resumes the session"
           }
         }
       }
@@ -6349,6 +6549,16 @@
         }
       }
     },
+    "Toegevoegd. In je terminal heeft Claude Code hem nu ook." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added. Claude Code has it in your terminal now too."
+          }
+        }
+      }
+    },
     "Toestemming" : {
       "localizations" : {
         "en" : {
@@ -6865,6 +7075,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enter a full web address, starting with https://."
+          }
+        }
+      }
+    },
+    "Vul het commando in dat de server start." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill in the command that starts the server."
           }
         }
       }
@@ -8935,6 +9155,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "‘%1$@’ is te groot (%2$lld MB); het maximum is %3$lld MB."
+          }
+        }
+      }
+    },
+    "‘%@’ kan geen naam zijn." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’ cannot be a name."
+          }
+        }
+      }
+    },
+    "‘%@’ mag maar één regel zijn." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’ can only be one line."
           }
         }
       }

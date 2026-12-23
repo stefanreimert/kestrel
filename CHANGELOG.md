@@ -15,6 +15,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
     goedkeurt; wat de repo verbiedt, geldt nu ook zonder vertrouwen.
   - Start een server niet, dan hoort de agent waarom en zegt hij het je. Eerst kreeg je dan een vraag om in te loggen, wat
     niet hielp.
+- **MCP-servers toevoegen en verwijderen in Kestrel.** Kies in *Instellingen › Koppelingen* voor *Server toevoegen…* en
+  plak wat de maker geeft: een regel met `claude mcp add`, JSON, een webadres of het commando dat de server start.
+  Zelf invullen kan ook.
+  - Je kiest of hij voor al je projecten is of voor één repo, met al zijn worktrees. Claude Code bewaart hem, dus je hebt
+    hem ook in je terminal; wat je daar toevoegt, staat in Kestrel.
+  - Een agent die al werkt, krijgt een nieuwe server binnen een paar seconden.
+  - Bovenaan kies je van welke repo je de koppelingen ziet.
 - **De projectchat vraagt per site of hij een webpagina mag ophalen.** Zoeken op het web mag hij zonder vraag.
 - **Een MCP-server kan je iets vragen.** Heeft hij tijdens een actie iets van je nodig, dan krijg je een kaart met zijn
   vragen, of een webpagina om te openen. Je ziet wie het vraagt, ook in *Voor jou* en in de melding. Kestrel bewaart je

@@ -64,7 +64,7 @@ import Testing
         }
     }
 
-    func setup(page: String? = nil) async throws -> Setup {
+    func setup(page: String? = nil, refusal: String? = nil) async throws -> Setup {
         let h = try await SessionHarness(fixture: basic)
         let folder = h.dir.url.appendingPathComponent("connections", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -72,6 +72,7 @@ import Testing
         configuration.pollInterval = .milliseconds(50)
         configuration.extraEnvironment = ["FAKE_CONNECTIONS": folder.path]
         if let page { configuration.extraEnvironment["FAKE_LOGIN_PAGE"] = page }
+        if let refusal { configuration.extraEnvironment["FAKE_REFUSAL"] = refusal }
         let connections = Connections(sessions: h.manager, folder: folder.appendingPathComponent("own"), configuration: configuration) {
             Fixtures.directory.appendingPathComponent("fake-claude-connections")
         }

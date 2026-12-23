@@ -289,6 +289,16 @@
         }
       }
     },
+    "%@ is toegevoegd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was added"
+          }
+        }
+      }
+    },
     "%@ is uit Kestrel verwijderd. De map staat er nog." : {
       "localizations" : {
         "en" : {
@@ -2125,6 +2135,16 @@
         }
       }
     },
+    "Al je projecten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All your projects"
+          }
+        }
+      }
+    },
     "Algemeen" : {
       "localizations" : {
         "en" : {
@@ -2225,6 +2245,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All repos of this project are linked already; their settings and trust stay as they are."
+          }
+        }
+      }
+    },
+    "Alleen %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only %@"
+          }
+        }
+      }
+    },
+    "Alleen als de maker erom vraagt, bijvoorbeeld Authorization met een sleutel. Vraagt de server een login, dan log je daarna in via je browser." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only when its maker asks for it, for example Authorization with a key. If the server wants a login, you log in through your browser afterwards."
+          }
+        }
+      }
+    },
+    "Alleen als de maker erom vraagt, bijvoorbeeld een sleutel. Met ${NAAM} als waarde neemt Claude Code hem uit je shell." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only when its maker asks for it, for example a key. With ${NAME} as the value, Claude Code takes it from your shell."
           }
         }
       }
@@ -2963,6 +3013,16 @@
         }
       }
     },
+    "Bij headersHelper staat een commando: dat voert Claude Code uit zodra het met de server verbindt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "headersHelper has a command: Claude Code runs it whenever it connects to the server."
+          }
+        }
+      }
+    },
     "Bij het limiet" : {
       "localizations" : {
         "en" : {
@@ -3253,6 +3313,36 @@
         }
       }
     },
+    "Claude Code bewaart de server, dus je hebt hem ook in je terminal. Agents die nu werken, krijgen hem binnen een paar seconden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code keeps the server, so you have it in your terminal too. Agents that are working now get it within a few seconds."
+          }
+        }
+      }
+    },
+    "Claude Code vergeet deze server met zijn sleutels en login: in deze repo, en daar ook in je terminal. Een agent die nu werkt, heeft hem nog tot zijn beurt klaar is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code forgets this server with its keys and login: in this repo, and there in your terminal too. An agent that is working now has it until its turn is over."
+          }
+        }
+      }
+    },
+    "Claude Code vergeet deze server met zijn sleutels en login: voor al je projecten, en ook in je terminal. Een agent die nu werkt, heeft hem nog tot zijn beurt klaar is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code forgets this server with its keys and login: for all your projects, and in your terminal too. An agent that is working now has it until its turn is over."
+          }
+        }
+      }
+    },
     "Claude gaat verder zonder %@; de volgende keer vraagt hij het opnieuw" : {
       "localizations" : {
         "en" : {
@@ -3279,6 +3369,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude reads the code, git and GitHub. It can also do things with your connections; it asks you for each action. An agent does the building, and it only starts or gets a message when you click."
+          }
+        }
+      }
+    },
+    "claude mcp add …" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "claude mcp add …"
           }
         }
       }
@@ -4755,6 +4855,16 @@
         }
       }
     },
+    "Dit adres is niet beveiligd (http): anderen op het netwerk kunnen meelezen, ook je sleutel." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This address is not secure (http): others on the network can read along, your key included."
+          }
+        }
+      }
+    },
     "Dit bestand is geen tekst." : {
       "localizations" : {
         "en" : {
@@ -5153,6 +5263,16 @@
         }
       }
     },
+    "Een regel met claude mcp add, JSON, een webadres of het commando dat de server start. Kestrel voert het niet uit, maar vult er de velden mee in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A line with claude mcp add, JSON, a web address or the command that starts the server. Kestrel does not run it, but fills in the fields with it."
+          }
+        }
+      }
+    },
     "Een uitbestede agent maakt geen PR: zijn werk gaat terug in de branch van zijn hoofdagent." : {
       "localizations" : {
         "en" : {
@@ -5325,6 +5445,16 @@
         }
       }
     },
+    "Elke agent en de projectchat hebben deze koppelingen. De projectchat vraagt je voor elke actie of het mag, tenzij je die al toestond; een agent doet dat in een repo die je niet vertrouwt. Claude Code bewaart de servers en de logins, dus in je terminal heb je ze ook. Servers uit een repo zelf (.mcp.json) staan erbij als je die repo kiest en vertrouwt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every agent and the project chat have these connections. The project chat asks you before every action whether it may, unless you allowed it before; an agent does that in a repo you do not trust. Claude Code keeps the servers and the logins, so you have them in your terminal too. Servers of a repo itself (.mcp.json) are listed when you choose that repo and trust it."
+          }
+        }
+      }
+    },
     "Elke agent heeft een eigen worktree en poort, dus servers draaien naast elkaar." : {
       "localizations" : {
         "en" : {
@@ -5337,16 +5467,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elke agent heeft een eigen worktree en poort, dus servers draaien naast elkaar."
-          }
-        }
-      }
-    },
-    "Elke agent kan deze koppelingen gebruiken, behalve in een repo die je niet vertrouwt. Claude Code bewaart de logins; Kestrel ziet ze niet. Een nieuwe koppeling voeg je toe op claude.ai. Servers uit een repo zelf (.mcp.json) staan hier niet bij. De projectchat leest er alleen, en vraagt je eerst per project of dat mag." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every agent can use these connections, except in a repo you do not trust. Claude Code keeps the logins; Kestrel does not see them. You add a new connection on claude.ai. Servers from a repo itself (.mcp.json) are not listed here. The project chat only reads there, and first asks you per project whether it may."
           }
         }
       }
@@ -6721,6 +6841,16 @@
         }
       }
     },
+    "https://voorbeeld.nl/mcp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://example.com/mcp"
+          }
+        }
+      }
+    },
     "Hulpagents werken in de worktree van hun agent, die hun model kiest: Sonnet of Haiku voor zoekwerk en routinewerk. Kiest hij niets, dan krijgen ze meestal zijn eigen model. Elke agent draait in auto mode." : {
       "localizations" : {
         "en" : {
@@ -6855,6 +6985,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In de wachtrij: het weeklimiet staat op %lld%% of hoger, dus Toezicht start niets."
+          }
+        }
+      }
+    },
+    "In deze tekst staan %lld servers. Eerst:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This text has %lld servers. First:"
           }
         }
       }
@@ -7923,6 +8063,36 @@
         }
       }
     },
+    "Koppelingen voor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connections for"
+          }
+        }
+      }
+    },
+    "Kopregel toevoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add header"
+          }
+        }
+      }
+    },
+    "Kopregels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Headers"
+          }
+        }
+      }
+    },
     "Korte opdracht in een tijdelijke map" : {
       "localizations" : {
         "en" : {
@@ -8257,6 +8427,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "May the project chat read %@?"
+          }
+        }
+      }
+    },
+    "MCP-server toevoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add MCP server"
+          }
+        }
+      }
+    },
+    "MCP-server uit de repo zelf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP server of the repo itself"
+          }
+        }
+      }
+    },
+    "MCP-server voor alleen deze repo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP server for this repo only"
           }
         }
       }
@@ -9545,6 +9745,16 @@
         }
       }
     },
+    "npx -y @playwright/mcp@latest" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "npx -y @playwright/mcp@latest"
+          }
+        }
+      }
+    },
     "Nu controleren" : {
       "localizations" : {
         "en" : {
@@ -9811,6 +10021,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Onderbroken"
+          }
+        }
+      }
+    },
+    "Ook uit de tekst" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also from the text"
           }
         }
       }
@@ -10469,6 +10689,26 @@
         }
       }
     },
+    "Plak wat de maker geeft" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste what its maker gives"
+          }
+        }
+      }
+    },
+    "playwright" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "playwright"
+          }
+        }
+      }
+    },
     "PR" : {
       "localizations" : {
         "en" : {
@@ -10841,6 +11081,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Program"
+          }
+        }
+      }
+    },
+    "Programma op deze Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Program on this Mac"
           }
         }
       }
@@ -11405,6 +11655,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schoon, geen open wijzigingen"
+          }
+        }
+      }
+    },
+    "Server toevoegen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add server…"
           }
         }
       }
@@ -13031,6 +13291,16 @@
         }
       }
     },
+    "Variabele toevoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add variable"
+          }
+        }
+      }
+    },
     "Vastloper" : {
       "localizations" : {
         "en" : {
@@ -13365,6 +13635,16 @@
         }
       }
     },
+    "Voeg alleen een server toe die je vertrouwt: een programma draait met jouw rechten, en Claude leest wat een server teruggeeft." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only add a server you trust: a program runs with your rights, and Claude reads what a server returns."
+          }
+        }
+      }
+    },
     "Volgende" : {
       "localizations" : {
         "en" : {
@@ -13391,6 +13671,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next step"
+          }
+        }
+      }
+    },
+    "Voor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For"
           }
         }
       }
@@ -13611,6 +13901,16 @@
         }
       }
     },
+    "Vul bij %@ je eigen waarde in; dit is het voorbeeld van de maker." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill in your own value for %@; this is the example of its maker."
+          }
+        }
+      }
+    },
     "Waar de branch van de agent begint" : {
       "localizations" : {
         "en" : {
@@ -13639,6 +13939,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waar staan de tests?"
+          }
+        }
+      }
+    },
+    "Waarde" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Value"
           }
         }
       }
@@ -13953,6 +14263,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "First we check that everything is ready."
+          }
+        }
+      }
+    },
+    "Webadres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web address"
           }
         }
       }
@@ -14509,6 +14829,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This many times the same error, without the code changing."
+          }
+        }
+      }
+    },
+    "Zoals je het in een terminal zou typen. Claude Code start het zonder shell." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As you would type it in a terminal. Claude Code starts it without a shell."
           }
         }
       }

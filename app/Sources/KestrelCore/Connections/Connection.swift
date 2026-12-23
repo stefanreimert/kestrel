@@ -85,6 +85,10 @@ public struct Connection: Identifiable, Hashable, Sendable {
     /// and the login of a claude.ai connector belongs to that account.
     public var canLogOut: Bool { status == .connected && !isClaudeAI && ["http", "sse"].contains(transport ?? "") }
 
+    /// Whether Kestrel can take it out of Claude Code: a server the user added, for all projects or for one. A connector
+    /// belongs to the claude.ai account, and a server of the repo itself to its `.mcp.json`.
+    public var canRemove: Bool { !isClaudeAI && ["user", "local"].contains(scope ?? "") }
+
     /// The connections in the `response` of `mcp_status`, without Kestrel's own server; unknown fields are skipped.
     static func list(_ response: JSONValue?) -> [Connection] {
         (response?["mcpServers"]?.array ?? []).compactMap { server in

@@ -134,6 +134,9 @@ A few defaults worth knowing:
 - Agents and project chats can use your **claude.ai connectors and MCP servers**, as in the terminal. Sign in to them
   in Settings › Connections, or on the card an agent shows when it needs one. A project chat asks you before it
   changes something with one; choose **Always allow** to stop it asking.
+- **Add an MCP server** in Settings › Connections › *Add server…*: paste what its maker gives, such as a line with
+  `claude mcp add` or JSON, for all your projects or for one repository. Claude Code keeps it, so your terminal has it
+  too, and the other way around.
 - A repository's own **hooks and MCP servers** are only used after you trust that repository (**Trust…** on the
   repository's page, or when you add it). Your own connections do work there, but Kestrel asks you about each action.
 - At most **6 agents** run at once; more wait in a queue. Subagents don't count. Change this in Settings › Agents.
