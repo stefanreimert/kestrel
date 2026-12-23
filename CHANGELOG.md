@@ -4,6 +4,15 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **De projectchat schrijft je agents.** Zeg in de projectchat wat een agent moet weten, bijvoorbeeld "zeg tegen Valuta
+  dat hij de helper in `rates.ts` gebruikt". Claude zet het bericht klaar op een kaart. Je past de tekst aan als je wilt en
+  klikt op *Versturen*; zonder die klik gaat er niets weg.
+  - De kaart zegt wanneer de agent het leest: bij zijn volgende stap als hij bezig is, meteen in een nieuwe beurt als hij
+    in rust is, en pas na *Hervatten* als hij gepauzeerd is.
+  - In het gesprek van de agent staat *Projectchat* boven het bericht.
+  - Een bericht dat op je klik wacht, staat ook in *Voor jou*. Met *Niet versturen* leg je het weg; *Toch bekijken* haalt
+    het terug.
+
 ## [0.37.0] - Zoeken in een geopend bestand
 
 - **Zoeken in een geopend bestand.** Het leesvenster heeft rechtsboven een zoekveld (⌘F). De treffers zijn geel, ook in
