@@ -39,16 +39,29 @@ public struct Connection: Identifiable, Hashable, Sendable {
     public var scope: String?
     /// `http`, `sse`, `stdio`; nil when the CLI does not say.
     public var transport: String?
-    public var toolCount: Int
+    public var tools: [Tool]
 
+    /// A tool of the connection, as the CLI names it.
+    public struct Tool: Hashable, Sendable {
+        public var name: String
+        /// The server says that it only reads (`readOnlyHint`). Without that it may change something.
+        public var isReading: Bool
+
+        public init(name: String, isReading: Bool) {
+            self.name = name
+            self.isReading = isReading
+        }
+    }
+
+    public var toolCount: Int { tools.count }
     public var id: String { name }
 
-    public init(name: String, status: Status, scope: String? = nil, transport: String? = nil, toolCount: Int = 0) {
+    public init(name: String, status: Status, scope: String? = nil, transport: String? = nil, tools: [Tool] = []) {
         self.name = name
         self.status = status
         self.scope = scope
         self.transport = transport
-        self.toolCount = toolCount
+        self.tools = tools
     }
 
     static let claudeAIPrefix = "claude.ai "
@@ -74,8 +87,30 @@ public struct Connection: Identifiable, Hashable, Sendable {
             return Connection(
                 name: name, status: Status(cli: server["status"]?.string ?? "", error: server["error"]?.string),
                 scope: server["scope"]?.string, transport: server["transport"]?.string ?? server["config"]?["type"]?.string,
-                toolCount: server["tools"]?.array?.count ?? 0)
+                tools: (server["tools"]?.array ?? []).map { tool in
+                    Tool(name: tool["name"]?.string ?? "", isReading: tool["annotations"]?["readOnly"]?.bool == true)
+                })
         }
+    }
+
+    /// The connection a tool call goes to, and whether that tool only reads; nil when no connection in `list` has it, or more
+    /// than one could.
+    /// `server`: the connection's name in the permission request. A call has the names with `_` for most signs, so two
+    /// tools can look the same there; then it only counts as reading when all of them are.
+    static func owner(of toolName: String, server: String?, in list: [Connection]) -> (connection: Connection, isReading: Bool)? {
+        let wanted = callName(toolName)
+        let owners = list.filter { server == nil || $0.name == server }.compactMap { connection in
+            let found = connection.tools.filter { !$0.name.isEmpty && callName("mcp__\(connection.name)__\($0.name)") == wanted }
+            return found.isEmpty ? nil : (connection: connection, isReading: found.allSatisfy(\.isReading))
+        }
+        return owners.count == 1 ? owners[0] : nil
+    }
+
+    /// `mcp__claude_ai_Example_Mail__search` for the tool `search` of `claude.ai Example Mail`; without double `_`, as
+    /// the CLI leaves those out for some servers only (NOTES, "Koppelingen: stand en inloggen").
+    private static func callName(_ name: String) -> String {
+        let plain = String(name.map { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") ? $0 : "_" })
+        return plain.split(separator: "_").joined(separator: "_")
     }
 
     /// The name in `names` that Claude means with `wanted`: exact, or without `claude.ai`, in any case.

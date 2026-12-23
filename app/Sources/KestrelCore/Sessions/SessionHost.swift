@@ -8,6 +8,8 @@ public struct HostedLaunch: Sendable, Equatable {
     public var tools: [String]?
     /// Rules that need no permission request (`--allowedTools`), e.g. `mcp__kestrel`; added to the repo's rules.
     public var allowedTools: [String]
+    /// Rules for which the CLI asks Kestrel first, whatever other settings allow; `decide` answers.
+    public var askRules: [String]
     /// Folders the session may read besides its worktree (`--add-dir`).
     public var additionalDirectories: [URL]
     /// Kestrel's MCP servers, announced with `initialize` (NOTES, "Tools van Kestrel in een sessie").
@@ -15,11 +17,12 @@ public struct HostedLaunch: Sendable, Equatable {
     /// Whether the repo's *altijd toestaan* rules apply too; not in the project chat, which only reads.
     public var usesRepoRules: Bool
 
-    public init(systemPrompt: String, tools: [String]?, allowedTools: [String], additionalDirectories: [URL],
-                mcpServers: [String], usesRepoRules: Bool = true) {
+    public init(systemPrompt: String, tools: [String]?, allowedTools: [String], askRules: [String] = [],
+                additionalDirectories: [URL], mcpServers: [String], usesRepoRules: Bool = true) {
         self.systemPrompt = systemPrompt
         self.tools = tools
         self.allowedTools = allowedTools
+        self.askRules = askRules
         self.additionalDirectories = additionalDirectories
         self.mcpServers = mcpServers
         self.usesRepoRules = usesRepoRules
@@ -32,6 +35,10 @@ public enum HostDecision: Sendable, Equatable {
     case ask
     /// Answer it right away; `summary` goes into the log.
     case answer(Decision, summary: String)
+    /// Kestrel first has to ask the CLI something: `resolve` gives the decision.
+    case lookUp
+    /// Ask the user whether this project's chat may read from a connection.
+    case askToRead(connection: String)
 }
 
 /// Drives the sessions it hosts: their launch, their tools and their permission requests. Everything else about the
@@ -44,6 +51,8 @@ public protocol SessionHost: AnyObject {
     func handleMCP(server: String, message: JSONValue, sessionId: Int64) async -> JSONValue?
     /// A permission request of a hosted session.
     func decide(_ request: PermissionRequest, sessionId: Int64) -> HostDecision
+    /// The decision on a request for which `decide` said `lookUp`.
+    func resolve(_ request: PermissionRequest, sessionId: Int64) async -> HostDecision
 }
 
 /// A minimal MCP server over `mcp_message` requests: the handshake and `tools/list`, with `tools/call` left to a

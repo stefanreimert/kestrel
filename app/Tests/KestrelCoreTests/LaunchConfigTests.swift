@@ -95,6 +95,15 @@ import Testing
         #expect(Array(config.arguments[(index + 1)...]) == ["Bash(npm test)", "Bash(git status:*)"])
     }
 
+    /// For the project chat: the CLI asks for these also when a setting allows them.
+    @Test func askRulesGoAlongAsSettings() {
+        let config = make(.init(sessionId: "abc", resume: true, model: .opus, mode: .default, trusted: false,
+                                allowRules: ["mcp__kestrel"], askRules: ["mcp__*", "Bash(gh *)"]))
+        let index = config.arguments.firstIndex(of: "--settings")!
+        #expect(config.arguments[index + 1] == #"{"permissions":{"ask":["mcp__*","Bash(gh *)"]}}"#)
+        #expect(!make(.init(sessionId: "abc", resume: false, model: .opus, mode: .default, trusted: true)).arguments.contains("--settings"))
+    }
+
     @Test func approvalsComeOverStdio() {
         for trusted in [true, false] {
             let config = make(.init(sessionId: "abc", resume: false, model: .opus, mode: .default, trusted: trusted))

@@ -245,8 +245,8 @@ private struct TreeBuilder {
         let projectMatches = !query.isEmpty && SearchIndex.normalize(branch.project.name).contains(query)
         let roots = agentBranches(branch.nodes)
         var counts = roots.reduce(TreeCounts()) { $0 + own($1.row) + $1.row.below }
-        // A message in the project chat has no row of its own: the project's row, which opens the chat, counts it.
-        counts.waiting += workspace.waiting.filter { $0.kind == .message && $0.projectId == branch.id }.count
+        // What waits in the project chat has no row of its own: the project's row, which opens the chat, counts it.
+        counts.waiting += workspace.waiting.filter { $0.isInProjectChat && $0.projectId == branch.id }.count
         let repos = workspace.repos(of: branch)
         var groups = repos.count > 1 ? repos.map { RepoGroup(repo: $0, rows: []) } : [RepoGroup(repo: nil, rows: [])]
         for root in roots {

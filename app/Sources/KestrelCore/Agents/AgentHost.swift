@@ -48,7 +48,11 @@ public final class AgentHost: SessionHost {
     }
 
     public func decide(_ request: PermissionRequest, sessionId: Int64) -> HostDecision {
-        isProjectChat(sessionId) ? projectChat.decide(request) : .ask
+        isProjectChat(sessionId) ? projectChat.decide(request, sessionId: sessionId) : .ask
+    }
+
+    public func resolve(_ request: PermissionRequest, sessionId: Int64) async -> HostDecision {
+        isProjectChat(sessionId) ? await projectChat.resolve(request, sessionId: sessionId) : .ask
     }
 
     public func handleMCP(server: String, message: JSONValue, sessionId: Int64) async -> JSONValue? {
@@ -247,7 +251,7 @@ public final class AgentHost: SessionHost {
               let repo = try? database.repo(id: main.repoId) else {
             return .error(localized("Kestrel kent deze sessie niet meer."))
         }
-        if name == Self.connectTool.name { return connect(arguments, sessionId: sessionId) }
+        if name == Self.connectTool.name { return Self.connect(arguments, sessionId: sessionId, in: sessions) }
         guard main.parentWorktreeId == nil else {
             return .error(localized("Alleen een hoofdagent kan uitbesteden."))
         }
@@ -315,7 +319,8 @@ public final class AgentHost: SessionHost {
 
     // MARK: connect
 
-    /// Every agent has this tool, also a delegated one (Besluiten, *Koppelingen en inloggen*).
+    /// Every agent has this tool, also a delegated one, and so has the project chat (Besluiten, *Koppelingen en
+    /// inloggen*).
     static let connectTool = MCPToolServer.Tool(name: "connect", description: localized("""
         Vraag de gebruiker in te loggen bij een koppeling (een claude.ai-connector of MCP-server, zoals Jira, GitLab of \
         Gmail) die je nodig hebt maar waarvan je de tools niet hebt. Kestrel toont hem dan een knop Inloggen. Weet je de \
@@ -329,7 +334,7 @@ public final class AgentHost: SessionHost {
     /// What a delegated agent has: only `connect`.
     static let delegatedServer = MCPToolServer(name: serverName, version: "1", tools: [connectTool])
 
-    func connect(_ arguments: JSONValue, sessionId: Int64) -> MCPToolServer.ToolResult {
+    static func connect(_ arguments: JSONValue, sessionId: Int64, in sessions: SessionManager?) -> MCPToolServer.ToolResult {
         guard let sessions, let (trusted, servers) = sessions.connectionServers(of: sessionId) else {
             return .error(localized("Kestrel kent deze sessie niet meer."))
         }

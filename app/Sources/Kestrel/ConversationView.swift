@@ -39,7 +39,7 @@ struct ConversationView: View {
                         let assignment = assignedBy != nil && item.id == runtime.conversation.firstUserItemId
                         return assignment ? assignedBy ?? sender : sender
                     }, toolRow: toolRow)
-                    ForEach(Array(runtime.pending.enumerated()), id: \.element.requestId) { index, record in
+                    ForEach(Array(runtime.shownRequests.enumerated()), id: \.element.requestId) { index, record in
                         RequestCard(record: record, session: session, worktreePath: worktreePath)
                             .environment(\.isPrimaryRequest, index == 0)
                     }

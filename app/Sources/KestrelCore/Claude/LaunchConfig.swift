@@ -50,6 +50,8 @@ public struct LaunchConfig: Sendable, Equatable {
         public var trusted: Bool
         /// "Always allow in this repo" rules.
         public var allowRules: [String]
+        /// Rules for which the CLI asks Kestrel first, whatever the settings of the user or the repo allow.
+        public var askRules: [String]
         public var port: Int?
         /// Main checkout of the repo, as `REPO_ROOT`.
         public var repoRoot: URL?
@@ -62,7 +64,7 @@ public struct LaunchConfig: Sendable, Equatable {
         public var additionalDirectories: [URL]
 
         public init(sessionId: String, resume: Bool, model: ModelChoice, effort: EffortLevel? = nil, mode: PermissionMode, trusted: Bool,
-                    allowRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil, appendSystemPrompt: String? = nil,
+                    allowRules: [String] = [], askRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil, appendSystemPrompt: String? = nil,
                     tools: [String]? = nil, additionalDirectories: [URL] = []) {
             self.sessionId = sessionId
             self.resume = resume
@@ -71,6 +73,7 @@ public struct LaunchConfig: Sendable, Equatable {
             self.mode = mode
             self.trusted = trusted
             self.allowRules = allowRules
+            self.askRules = askRules
             self.port = port
             self.repoRoot = repoRoot
             self.appendSystemPrompt = appendSystemPrompt
@@ -97,6 +100,11 @@ public struct LaunchConfig: Sendable, Equatable {
         args += ["--permission-prompt-tool", "stdio"]
         // Messages of deeper subagents come along for the agent tree (NOTES, "Agentboom op 2.1.311").
         args += ["--forward-subagent-text"]
+        // An `ask` rule goes before every `allow` rule, wherever that one is (NOTES, "Lezen via `gh` en koppelingen").
+        if !options.askRules.isEmpty {
+            let rules = JSONValue.array(options.askRules.map { .string($0) })
+            args += ["--settings", JSONValue.object(["permissions": ["ask": rules]]).compactText]
+        }
         if !options.allowRules.isEmpty {
             args += ["--allowedTools"] + options.allowRules
         }

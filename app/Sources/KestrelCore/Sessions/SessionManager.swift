@@ -83,6 +83,14 @@ public final class SessionRuntime {
     @ObservationIgnored var trustChanged = false
     /// The connections the CLI named at its last `init`, as they were then.
     @ObservationIgnored var servers: [MCPServerStatus] = []
+    /// Permission requests for which the host still looks something up (`HostDecision.lookUp`), by request id.
+    @ObservationIgnored var lookingUp: Set<String> = []
+
+    /// The requests that get a card. Of those to read from the same connection only the first: one answer is for all.
+    public var shownRequests: [PendingRequest] {
+        var asked: Set<String> = []
+        return pending.filter { record in record.connection.map { asked.insert($0).inserted } ?? true }
+    }
     /// The skills and slash commands the CLI named at its last `init`; empty before the process started.
     public internal(set) var skills: [String] = []
     public internal(set) var slashCommands: [String] = []
@@ -232,6 +240,8 @@ public final class SessionManager {
     @ObservationIgnored private var withdrawals: [String: Withdrawal] = [:]
     /// `mcp_reconnect` requests that wait for their answer.
     @ObservationIgnored private var reconnects: [String: (_ isConnected: Bool) -> Void] = [:]
+    /// `mcp_status` requests that wait for their answer.
+    @ObservationIgnored private var statusRequests: [String: (JSONValue?) -> Void] = [:]
 
     private enum Withdrawal {
         /// *Intrekken*: the message goes back to the input field.
@@ -808,6 +818,30 @@ public final class SessionManager {
         return (runtime.trusted, runtime.servers.filter { $0.name != AgentHost.serverName })
     }
 
+    /// The connections of a session as the CLI knows them now, with their tools; nil when it gives no answer.
+    func connections(of id: Int64) async -> [Connection]? {
+        guard let process = runtimes[id]?.process else { return nil }
+        let requestId = Self.statusPrefix + UUID().uuidString.prefix(8)
+        let answer = await withCheckedContinuation { (continuation: CheckedContinuation<JSONValue?, Never>) in
+            statusRequests[requestId] = { continuation.resume(returning: $0) }
+            do {
+                try process.write(StdinMessage.connectionStatus(requestId))
+            } catch {
+                answered(requestId, with: nil)
+                return
+            }
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(10))
+                self?.answered(requestId, with: nil)
+            }
+        }
+        return answer.map(Connection.list)
+    }
+
+    private func answered(_ statusRequest: String, with response: JSONValue?) {
+        statusRequests.removeValue(forKey: statusRequest)?(response)
+    }
+
     /// The worktree of a session, when its repo is trusted: only then may something start in it that loads the repo's
     /// servers and hooks.
     func trustedFolder(of id: Int64) -> URL? {
@@ -1137,12 +1171,41 @@ public final class SessionManager {
 
     private func receive(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
         let id = runtime.sessionId
-        if runtime.hosted, let host, case .answer(let decision, let summary) = host.decide(permission, sessionId: id) {
+        if runtime.hosted, let host {
+            let decision = host.decide(permission, sessionId: id)
+            if decision == .lookUp {
+                runtime.lookingUp.insert(permission.requestId)
+                Task { [weak self] in
+                    let decision = await host.resolve(permission, sessionId: id)
+                    // Withdrawn by the CLI or gone with its process in the meantime.
+                    guard runtime.lookingUp.remove(permission.requestId) != nil, runtime.process === process else { return }
+                    self?.settle(permission, decision, runtime: runtime, process: process)
+                }
+            } else {
+                settle(permission, decision, runtime: runtime, process: process)
+            }
+        } else {
+            ask(permission, runtime: runtime, process: process)
+        }
+    }
+
+    /// Does what the host decided on a request.
+    private func settle(_ permission: PermissionRequest, _ decision: HostDecision, runtime: SessionRuntime, process: ClaudeProcess) {
+        switch decision {
+        case .answer(let decision, let summary):
             let line = StdinMessage.permission(permission.requestId, decision)
             try? process.write(line)
             runtime.log.add(.permission, "\(permission.toolName) · \(summary)", json: JSONValue.parse(line))
-            return
+        case .askToRead(let connection):
+            store(permission, connection: connection, runtime: runtime, process: process)
+        case .ask, .lookUp:
+            ask(permission, runtime: runtime, process: process)
         }
+    }
+
+    /// A request of an agent: what the rules cover is answered at once, the rest goes to the user.
+    private func ask(_ permission: PermissionRequest, runtime: SessionRuntime, process: ClaudeProcess) {
+        let id = runtime.sessionId
         // What auto mode blocked 3 times in a row goes to the user, whatever the rules say (spec, *Blokkades van de
         // classifier*).
         if !permission.isClassifierBlock, let repo = repo(of: id), covered(permission, by: repo) {
@@ -1161,14 +1224,21 @@ public final class SessionManager {
                             json: JSONValue.parse(line), isSubagent: permission.agentId != nil)
             return
         }
+        store(permission, connection: nil, runtime: runtime, process: process)
+    }
+
+    /// Keeps a request until the user answers it. `connection`: what the project chat asks to read from.
+    private func store(_ permission: PermissionRequest, connection: String?, runtime: SessionRuntime, process: ClaudeProcess) {
+        let id = runtime.sessionId
         do {
-            let record = try database.insert(PendingRequest(sessionId: id, request: permission))
+            let record = try database.insert(PendingRequest(sessionId: id, request: permission, connection: connection))
+            let isShown = connection == nil || !runtime.pending.contains { $0.connection == connection }
             runtime.pending.append(record)
             update(id) { s in
                 s.status = .waiting
                 s.lastActivityAt = Date()
             }
-            onAttention?(.request(sessionId: id, requestId: record.id!))
+            if isShown { onAttention?(.request(sessionId: id, requestId: record.id!)) }
         } catch {
             report(error)
             try? process.write(StdinMessage.permission(permission.requestId, .deny(message: localized("Kestrel kon de vraag niet bewaren."))))
@@ -1345,6 +1415,7 @@ public final class SessionManager {
         if let hosted {
             let rules = hosted.usesRepoRules ? repo.allowRules : []
             options.allowRules = rules + hosted.allowedTools.filter { !rules.contains($0) }
+            options.askRules = hosted.askRules
             options.appendSystemPrompt = hosted.systemPrompt
             options.tools = hosted.tools
             options.additionalDirectories = hosted.additionalDirectories
@@ -1369,6 +1440,7 @@ public final class SessionManager {
         runtime.trusted = trusted
         runtime.trustChanged = false
         runtime.servers = []
+        runtime.lookingUp = []
         runtime.log.add(.system, [
             localized("proces gestart"), session.cliStarted ? localized("hervat") : localized("nieuw"), session.model.rawValue,
             session.permissionMode.rawValue, trusted ? localized("vertrouwd") : localized("beperkt (repo niet vertrouwd)"),
@@ -1466,6 +1538,12 @@ public final class SessionManager {
             // The answer to `initialize` names the account (e-mail, organisation): keep it out of the logs (NOTES).
             if case .controlResponse(let requestId?, let success, let error) = event, requestId.hasPrefix(Self.initializePrefix) {
                 runtime.log.add(.control, success ? "initialize · ok" : "initialize · \(error ?? "error")", isError: !success)
+                return
+            }
+            // The answer to `mcp_status` has the settings of the servers, which can hold a secret: not in the logs either.
+            if case .controlResponse(let requestId?, let success, _) = event, requestId.hasPrefix(Self.statusPrefix) {
+                runtime.log.add(.control, success ? "mcp_status · ok" : "mcp_status · error", isError: !success)
+                answered(requestId, with: success ? json?["response"]?["response"] : nil)
                 return
             }
             // The CLI no longer had the message: a turn took it in (NOTES, "Berichten tijdens een beurt").
@@ -1578,6 +1656,7 @@ public final class SessionManager {
                 try? process.write(StdinMessage.controlError(requestId, localized("Kestrel ondersteunt '\(subtype)' niet.")))
             }
         case .controlCancel(let requestId):
+            runtime.lookingUp.remove(requestId)
             if let record = runtime.pending.first(where: { $0.requestId == requestId }) {
                 close(record, runtime: runtime, state: .expired, answer: localized("Vervallen"))
             }
@@ -1911,6 +1990,8 @@ public final class SessionManager {
     static let withdrawPrefix = "kestrel-withdraw-"
     /// Request ids of `mcp_reconnect`.
     static let reconnectPrefix = "kestrel-reconnect-"
+    /// Request ids of `mcp_status`.
+    static let statusPrefix = "kestrel-status-"
     /// Request ids of *Nu sturen*'s `background_tasks`.
     static let moveAsidePrefix = "kestrel-background-"
 

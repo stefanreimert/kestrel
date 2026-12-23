@@ -37,6 +37,9 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
     public var state: State
     /// What the user answered, in words (for the conversation and the logs).
     public var answer: String?
+    /// The connection that the project chat asks to read from, by its name in the CLI (Besluiten, *Projectchat leest
+    /// GitHub en koppelingen*); nil for any other request.
+    public var connection: String?
 
     public static let databaseTableName = "pendingRequest"
 
@@ -47,7 +50,7 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
         kind == .question && agentId == nil && QuestionForm(request.questions).answersOnClick
     }
 
-    public init(sessionId: Int64, request: PermissionRequest, createdAt: Date = Date()) {
+    public init(sessionId: Int64, request: PermissionRequest, connection: String? = nil, createdAt: Date = Date()) {
         self.sessionId = sessionId
         requestId = request.requestId
         toolUseId = request.toolUseId
@@ -58,6 +61,7 @@ public struct PendingRequest: Codable, Hashable, Sendable, Identifiable, Fetchab
         details = request.description
         reason = request.isClassifierBlock ? request.decisionReason ?? "" : nil
         suggestions = JSONValue.array(request.suggestions).compactText
+        self.connection = connection
         self.createdAt = createdAt
         state = .open
     }

@@ -72,6 +72,16 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         switch attention {
         case .request(let sessionId, let requestId):
             guard let record = model.sessions?.request(requestId), let session = model.session(id: sessionId) else { return }
+            if let connection = record.connection {
+                let name = Connection.displayName(connection)
+                content.title = String(localized: "Projectchat \(projectName(session)) wil \(name) lezen")
+                content.body = String(localized: "Je beslist in Kestrel, één keer voor dit project.")
+                content.threadIdentifier = "session-\(sessionId)"
+                content.userInfo = ["sessionId": sessionId, "requestId": requestId]
+                content.categoryIdentifier = Category.question
+                identifier = "request-\(requestId)"
+                break
+            }
             let request = record.request
             identifier = "request-\(requestId)"
             content.title = "\(session.title) \(request.wantsTo)"
@@ -119,8 +129,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         case .login(let sessionId):
             guard let session = model.session(id: sessionId), let login = session.loginRequest else { return }
             identifier = "login-\(sessionId)"
-            content.title = String(localized: "\(session.title) wacht tot je inlogt")
-            content.body = String(localized: "De agent heeft de koppeling \(login.displayName) nodig. Inloggen doe je in Kestrel.")
+            if session.isProjectChat {
+                content.title = String(localized: "Projectchat \(projectName(session)) wacht tot je inlogt")
+                content.body = String(localized: "Hij heeft de koppeling \(login.displayName) nodig. Inloggen doe je in Kestrel.")
+            } else {
+                content.title = String(localized: "\(session.title) wacht tot je inlogt")
+                content.body = String(localized: "De agent heeft de koppeling \(login.displayName) nodig. Inloggen doe je in Kestrel.")
+            }
             content.threadIdentifier = "session-\(sessionId)"
             content.userInfo = ["sessionId": sessionId]
         case .requestClosed, .loginClosed:
@@ -318,11 +333,25 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     /// The user already sees this session: no banner.
     private func isLookingAt(_ sessionId: Int64?) -> Bool {
         guard let sessionId, NSApp.isActive, NSApp.keyWindow != nil else { return false }
+        if let projectId = projectOfChat(sessionId) { return model?.selection == .project(projectId) }
         return model?.selectedSessionId == sessionId
     }
 
+    /// The project whose chat this session is; nil for an agent.
+    private func projectOfChat(_ sessionId: Int64) -> Int64? {
+        model?.session(id: sessionId)?.projectId
+    }
+
+    private func projectName(_ session: Session) -> String {
+        session.projectId.flatMap { model?.project(id: $0)?.name } ?? ""
+    }
+
     private func open(_ sessionId: Int64?) {
-        if let sessionId { model?.selection = .session(sessionId) }
+        if let sessionId, let projectId = projectOfChat(sessionId) {
+            model?.showProject(projectId)
+        } else if let sessionId {
+            model?.selection = .session(sessionId)
+        }
         // Also when the window was closed and Kestrel stayed in the menu bar.
         model?.bringMainWindowForward()
     }

@@ -541,6 +541,12 @@ public enum StdinMessage {
         control(requestId, ["subtype": "mcp_reconnect", "serverName": .string(server)])
     }
 
+    /// Asks a running session for its connections with their tools; also during a turn (NOTES, "Lezen via `gh` en
+    /// koppelingen").
+    public static func connectionStatus(_ requestId: String) -> String {
+        control(requestId, ["subtype": "mcp_status"])
+    }
+
     /// Answers an `mcp_message` request with the server's JSON-RPC reply.
     public static func mcpResponse(_ requestId: String, _ reply: JSONValue) -> String {
         line(["type": "control_response",

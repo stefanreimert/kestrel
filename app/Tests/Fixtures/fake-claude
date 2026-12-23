@@ -14,11 +14,15 @@
 #   FAKE_CLAUDE_STDERR    text to print on stderr at start (optional)
 #   FAKE_CLAUDE_CONTINUE_FILE  see below (optional)
 #   FAKE_CLAUDE_DETACH    program to start at launch and let go, like `nohup … &` in a Bash call (optional)
+#   FAKE_CLAUDE_CONNECTIONS  file with the answer to `mcp_status`, as one line of JSON (optional)
 #   FAKE_CLAUDE_CHILD     program to start at launch and keep as a child, like an MCP server (optional)
 #
 # A `result` line with `"fake_continue_after":<seconds>` does not end the turn: after that pause the fake prints on
 # without waiting for stdin, like the real CLI when a subagent in the background finishes and it starts a turn itself.
 # With FAKE_CLAUDE_CONTINUE_FILE it waits until that file exists instead (at most 60 s), so a test decides when.
+#
+# A `can_use_tool` line with `"fake_next_too":true` does not wait for its answer: the next line follows at once, like
+# two calls that Claude makes in one step.
 #
 # Messages during a turn (NOTES, "Berichten tijdens een beurt"): a fixture line {"type":"fake_wait_stdin", "uuid":…,
 # "request_id":…} is not printed; the fake reads one line from stdin there, and from then on prints the uuid and
@@ -50,6 +54,14 @@ fi
 
 trap 'exit 0' INT
 
+# Answers `mcp_status` in $1; false when that is not what it asks.
+status() {
+  case "$1" in *'"subtype":"mcp_status"'*) ;; *) return 1 ;; esac
+  local connections='{"mcpServers":[]}'
+  [ -n "${FAKE_CLAUDE_CONNECTIONS:-}" ] && connections=$(cat "$FAKE_CLAUDE_CONNECTIONS")
+  printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s","response":%s}}\n' "$(field request_id "$1")" "$connections"
+}
+
 # The value of a string field in one line of JSON (the last one with that name).
 field() { printf '%s' "$2" | sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p"; }
 
@@ -72,6 +84,7 @@ next_input() {
 
 exec 3< "$fixture"
 while next_input; do
+  status "$input" && continue
   case "$input" in
     *'"subtype":"get_context_usage"'*)
       id=$(printf '%s' "$input" | sed -n 's/.*"request_id":"\([^"]*\)".*/\1/p')
@@ -119,9 +132,11 @@ while next_input; do
           continue
         fi
         ended=1; break ;;
+      *'"fake_next_too":true'*) ;;
       *'"subtype":"can_use_tool"'*|*'"subtype":"mcp_message"'*)
         while IFS= read -r answer; do
           [ -n "$log" ] && printf 'IN %s\n' "$answer" >> "$log"
+          status "$answer" && continue
           case "$answer" in
             *'"type":"control_response"'*) break ;;
             *'"type":"control_request"'*)
