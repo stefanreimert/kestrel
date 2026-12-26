@@ -4,6 +4,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **De projectchat schrijft op GitHub.** Vraag hem een issue aan te maken, te wijzigen, te sluiten of erop te reageren, of
+  een pull request te beoordelen; ook labels en CI opnieuw starten kan. Hij gebruikt je eigen `gh`-login, dus je hebt er
+  geen aparte koppeling voor nodig, en op GitHub staat het onder jouw naam.
+  - Je krijgt per actie een kaart met precies wat er verstuurd wordt. Met *Altijd toestaan in dit project* vraagt hij die
+    ene actie in die repo niet meer; een beoordeling van een pull request vraagt hij altijd.
+  - Mergen, verwijderen, releases en workflows starten doet hij niet. Een bestand van je Mac meesturen ook niet.
+
 ## [0.40.1] - De projectchat vraagt het voor hij een bestand overschrijft
 
 - **De projectchat overschrijft geen bestand meer zonder het te vragen.** Mocht hij uit een koppeling lezen, zoals een

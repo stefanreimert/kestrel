@@ -24,7 +24,7 @@ enum GitHubReading {
     ]
 
     /// What may be set for one `gh`, as Claude often does so that the output does not go to a pager.
-    private static let harmlessSettings: Set<String> = [
+    static let harmlessSettings: Set<String> = [
         "GH_PAGER=cat", "GH_PAGER=", "PAGER=cat", "PAGER=", "NO_COLOR=1", "CLICOLOR=0", "GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1",
     ]
 

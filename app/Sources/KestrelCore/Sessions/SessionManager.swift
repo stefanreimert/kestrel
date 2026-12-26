@@ -1367,6 +1367,7 @@ public final class SessionManager {
         case nil: permission = request.withRuleForAlways()
         }
         if runtime.hosted, let host {
+            permission = permission.withGitHubRule()
             let decision = host.decide(permission, sessionId: id)
             if decision == .lookUp {
                 runtime.lookingUp.insert(permission.requestId)
