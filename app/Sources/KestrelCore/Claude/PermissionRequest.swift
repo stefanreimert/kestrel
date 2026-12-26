@@ -98,6 +98,9 @@ public struct PermissionRequest: Sendable, Equatable {
         toolName == "Bash" ? input["command"]?.string : nil
     }
 
+    /// What it changes on GitHub, if it is a `gh` command that Kestrel knows as such.
+    public var gitHubWriting: GitHubWriting? { command.flatMap { GitHubWriting($0) } }
+
     /// File a file tool wants to change.
     public var filePath: String? {
         input["file_path"]?.string ?? input["notebook_path"]?.string
@@ -117,7 +120,7 @@ public struct PermissionRequest: Sendable, Equatable {
     /// What Claude wants, after the session title: "wil een commando uitvoeren".
     public var wantsTo: String {
         switch toolName {
-        case "Bash": return localized("wil een commando uitvoeren")
+        case "Bash": return gitHubWriting?.action.wantsTo ?? localized("wil een commando uitvoeren")
         case "Write": return localized("wil een bestand schrijven")
         case "Edit", "MultiEdit", "NotebookEdit": return localized("wil een bestand bewerken")
         case "WebFetch": return localized("wil een webpagina ophalen")
@@ -175,6 +178,7 @@ public struct PermissionRequest: Sendable, Equatable {
     /// Where it goes, in a word or two: the connection ("Jira"), the site, or what it wants to use.
     public var place: String {
         if let connectionName { return Connection.displayName(connectionName) }
+        if let gitHubWriting { return gitHubWriting.repo }
         let sites = suggestedRules.compactMap(ProjectRule.site)
         return sites.first ?? input["url"]?.string.flatMap { URLComponents(string: $0)?.host } ?? displayName ?? toolName
     }
@@ -190,6 +194,16 @@ public struct PermissionRequest: Sendable, Equatable {
               let rule = toolName.hasPrefix("mcp__") ? toolName : connectionName.map({ "\(toolName)(server:\($0))" }) else { return self }
         var copy = self
         copy.suggestions.append(PermissionUpdate.addRules([rule]).json)
+        return copy
+    }
+
+    /// As the project chat asks for a command: *Altijd toestaan* keeps the rule Kestrel has for it, not what the CLI
+    /// suggests, and there is none when the user's own rule is to always ask.
+    func withGitHubRule() -> PermissionRequest {
+        guard toolName == "Bash" else { return self }
+        var copy = self
+        let rule = isAlwaysAsked ? nil : gitHubWriting?.rule
+        copy.suggestions = rule.map { [PermissionUpdate.addRules([$0]).json] } ?? []
         return copy
     }
 

@@ -192,7 +192,7 @@ struct ProjectOverviewView: View {
                     }
                     .padding(12)
                 }
-                Text("Voor al het andere met je koppelingen vraagt de projectchat het je per actie. De code verandert hij nooit; dat doen je agents.")
+                Text("Voor al het andere op GitHub en met je koppelingen vraagt de projectchat het je per actie. De code verandert hij nooit; dat doen je agents.")
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

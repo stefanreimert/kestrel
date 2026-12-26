@@ -3411,12 +3411,18 @@
         }
       }
     },
-    "Claude leest de code, git en GitHub. Met je koppelingen kan hij ook iets doen; dat vraagt hij je per actie. Bouwen doet een agent, en die start of krijgt een bericht pas als jij klikt." : {
+    "Claude leest de code, git en GitHub. Op GitHub en met je koppelingen kan hij ook iets doen; dat vraagt hij je per actie. Bouwen doet een agent, en die start of krijgt een bericht pas als jij klikt." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Claude reads the code, git and GitHub. It can also do things with your connections; it asks you for each action. An agent does the building, and it only starts or gets a message when you click."
+            "value" : "Claude reads the code, git and GitHub. It can also do things on GitHub and with your connections; it asks you for each action. An agent does the building, and it only starts or gets a message when you click."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude leest de code, git en GitHub. Op GitHub en met je koppelingen kan hij ook iets doen; dat vraagt hij je per actie. Bouwen doet een agent, en die start of krijgt een bericht pas als jij klikt."
           }
         }
       }
@@ -5379,12 +5385,18 @@
         }
       }
     },
-    "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub, maar schrijft daar niets. Hij ziet ook hoe je agents ervoor staan." : {
+    "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub. Hij ziet ook hoe je agents ervoor staan." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A question costs no worktree and no branch. Claude reads the code, looks in git and reads issues and pull requests on GitHub, but writes nothing there. It also sees how your agents are doing."
+            "value" : "A question costs no worktree and no branch. Claude reads the code, looks in git and reads issues and pull requests on GitHub. It also sees how your agents are doing."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub. Hij ziet ook hoe je agents ervoor staan."
           }
         }
       }
@@ -7313,12 +7325,18 @@
         }
       }
     },
-    "Je koppelingen, zoals Jira, Gmail of een browser, gebruikt hij net als in de terminal. Lezen vraagt hij één keer per project. Wil hij iets veranderen, versturen of in een bestand opslaan, dan vraagt hij dat per actie, tot je Altijd toestaan kiest." : {
+    "Op GitHub en met je koppelingen, zoals Jira, Gmail of een browser, werkt hij net als in de terminal. Uit een koppeling lezen vraagt hij één keer per project. Wil hij iets veranderen, versturen of in een bestand opslaan, dan vraagt hij dat per actie, tot je Altijd toestaan kiest." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It uses your connections, such as Jira, Gmail or a browser, just like in the terminal. It asks once per project to read. If it wants to change, send or save something to a file, it asks for each action, until you choose Always allow."
+            "value" : "On GitHub and with your connections, such as Jira, Gmail or a browser, it works just like in the terminal. It asks once per project to read from a connection. If it wants to change, send or save something to a file, it asks for each action, until you choose Always allow."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op GitHub en met je koppelingen, zoals Jira, Gmail of een browser, werkt hij net als in de terminal. Uit een koppeling lezen vraagt hij één keer per project. Wil hij iets veranderen, versturen of in een bestand opslaan, dan vraagt hij dat per actie, tot je Altijd toestaan kiest."
           }
         }
       }
@@ -13801,12 +13819,18 @@
         }
       }
     },
-    "Voor al het andere met je koppelingen vraagt de projectchat het je per actie. De code verandert hij nooit; dat doen je agents." : {
+    "Voor al het andere op GitHub en met je koppelingen vraagt de projectchat het je per actie. De code verandert hij nooit; dat doen je agents." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For everything else with your connections the project chat asks you for each action. It never changes the code; your agents do that."
+            "value" : "For everything else on GitHub and with your connections the project chat asks you for each action. It never changes the code; your agents do that."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor al het andere op GitHub en met je koppelingen vraagt de projectchat het je per actie. De code verandert hij nooit; dat doen je agents."
           }
         }
       }

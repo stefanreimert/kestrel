@@ -98,7 +98,7 @@ private struct ReadConnectionCard: View {
             Text("Je kiest één keer voor dit project. Het geldt voor wat \(name) zelf als lezen aanmerkt; wil hij iets veranderen, versturen of in een bestand opslaan, dan vraagt hij dat apart. Intrekken doe je in het project-overzicht.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            CodeBox(text: call)
+            CodeBox(text: call, wraps: true)
             FlowLayout(spacing: 8) {
                 Button { model.allowReading(record) } label: { ShortcutLabel(title: "Toestaan voor dit project") }
                     .buttonStyle(.borderedProminent)
@@ -149,7 +149,7 @@ private struct ApprovalCard: View {
                !(request.filePath.map { description.hasSuffix(($0 as NSString).lastPathComponent) } ?? false) {
                 Text(description).foregroundStyle(.secondary)
             }
-            CodeBox(text: detail)
+            CodeBox(text: detail, wraps: true)
             if session.isProjectChat, let file = request.savedFile {
                 Label("Dit kan een bestand op je Mac maken of overschrijven: \(file)", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
