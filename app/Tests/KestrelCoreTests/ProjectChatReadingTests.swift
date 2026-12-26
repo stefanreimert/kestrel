@@ -101,7 +101,10 @@ import Testing
             }
             return line
         }
-        return lines[..<asks] + requests + lines[(asks + 1)...]
+        // The fake goes on after one answer. With calls at once it reads the other answers here first: otherwise it
+        // can end its turn and stop while the app still answers, and a card that is answered late expires.
+        let waits = Array(repeating: #"{"type":"fake_wait_stdin"}"#, count: atOnce ? count - 1 : 0)
+        return lines[..<asks] + requests + waits + lines[(asks + 1)...]
     }
 
     /// The answers to the requests that a test added, by their id (`request-…`).
