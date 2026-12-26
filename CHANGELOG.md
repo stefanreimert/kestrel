@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.40.1] - De projectchat vraagt het voor hij een bestand overschrijft
+
 - **De projectchat overschrijft geen bestand meer zonder het te vragen.** Mocht hij uit een koppeling lezen, zoals een
   browser, dan kon zo'n actie haar resultaat ook opslaan over een bestand in je repo, bijvoorbeeld bij een screenshot met
   een bestandsnaam. Noemt een actie een bestand om in op te slaan, dan krijg je nu altijd een kaart, met de naam van dat
