@@ -17,6 +17,7 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   - *Opruimen* toont gemerged werk nu ook na een squash-merge, archiveert de sessies van de agent en haalt de branch
     weg als die precies de gemergde commit is.
   - In een repo met submodules kon een schone worktree nooit weg; nu wel.
+  - Is de map van een agent al weg of half verwijderd, dan merkt Kestrel nu toch dat zijn PR gemerged is.
 
 ## [0.40.1] - De projectchat vraagt het voor hij een bestand overschrijft
 
