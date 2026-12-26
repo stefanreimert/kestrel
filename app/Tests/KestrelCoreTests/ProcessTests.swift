@@ -39,6 +39,34 @@ import Testing
         #expect(Date().timeIntervalSince(start) < 60)
     }
 
+    /// On a busy Mac the reading can lag behind. What the program wrote before it ended has to come along all the same:
+    /// Kestrel stopped half a second after the end, and gave back a part as if it were everything.
+    @Test func allOutputComesAlongWhenReadingLagsBehind() async throws {
+        let lines = LineCollector()
+        let result = try await ProcessRunner().run(sh, ["-c", "echo een; sleep 0.2; echo twee"], environment: ProcessEnvironment.base()) { _, line in
+            // Longer than the program and the half second after it.
+            if line == "een" { Thread.sleep(forTimeInterval: 1.5) }
+            lines.add(line)
+        }
+        #expect(result.succeeded && result.stdout == "een\ntwee\n" && lines.all == ["een", "twee"])
+    }
+
+    /// What is in a pipe is read to the end, also when a program still holds it.
+    @Test func aPipeIsReadUntilItIsEmpty() throws {
+        let pipe = Pipe()
+        let lines = LineCollector()
+        let reader = PipeReader(pipe) { lines.add(String(decoding: $0, as: UTF8.self)) } onEnd: { lines.add("end") }
+        let text = String(repeating: "regel\n", count: 2_000)
+        try pipe.fileHandleForWriting.write(contentsOf: Data(text.utf8))
+        reader.finish()
+        #expect(lines.all.joined() == text)
+        try pipe.fileHandleForWriting.write(contentsOf: Data("meer".utf8))
+        try pipe.fileHandleForWriting.close()
+        reader.finish()
+        reader.finish()
+        #expect(lines.all.joined() == text + "meerend")
+    }
+
     @Test func backgroundChildHoldingThePipeDoesNotBlock() async throws {
         let start = Date()
         let result = try await ProcessRunner().run(

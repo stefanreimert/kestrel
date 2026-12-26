@@ -14,6 +14,9 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   toestemming, zoals `cd <map> && git log`, `git -C` in een andere repo, `awk` of een regel met een commentaar erboven. De
   projectchat weigerde die allemaal; nu kijkt Kestrel of een commando alleen leest, en dan gaat het door. Ook in de mappen
   van je agents. Wat iets verandert of buiten het project leest, blijft geweigerd.
+- Een lang commando op een toestemmingskaart loopt niet meer uit beeld, maar gaat op de volgende regel verder.
+- Op een drukke Mac kon het laatste stuk van de uitvoer van `git`, `gh` of Claude wegvallen, zonder melding. Kestrel leest
+  nu altijd alles wat er nog klaarstaat.
 
 ## [0.40.1] - De projectchat vraagt het voor hij een bestand overschrijft
 
