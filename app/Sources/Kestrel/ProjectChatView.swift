@@ -96,7 +96,7 @@ struct ProjectChatView: View {
                     .padding(.vertical, 2)
                     .background(Color.signalGreen.opacity(0.14), in: RoundedRectangle(cornerRadius: 5))
                     .fixedSize()
-                    .help("Claude leest de code, git en GitHub. Met je koppelingen kan hij ook iets doen; dat vraagt hij je per actie. Bouwen doet een agent, en die start of krijgt een bericht pas als jij klikt.")
+                    .help("Claude leest de code, git en GitHub. Op GitHub en met je koppelingen kan hij ook iets doen; dat vraagt hij je per actie. Bouwen doet een agent, en die start of krijgt een bericht pas als jij klikt.")
             }
             Spacer(minLength: 8)
             if let cost {
@@ -178,8 +178,8 @@ struct ProjectChatView: View {
                 if let repo {
                     Text(folderLine(repo)).font(.callout)
                 }
-                step(1, "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub, maar schrijft daar niets. Hij ziet ook hoe je agents ervoor staan.")
-                step(2, "Je koppelingen, zoals Jira, Gmail of een browser, gebruikt hij net als in de terminal. Lezen vraagt hij één keer per project. Wil hij iets veranderen, versturen of in een bestand opslaan, dan vraagt hij dat per actie, tot je Altijd toestaan kiest.")
+                step(1, "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub. Hij ziet ook hoe je agents ervoor staan.")
+                step(2, "Op GitHub en met je koppelingen, zoals Jira, Gmail of een browser, werkt hij net als in de terminal. Uit een koppeling lezen vraagt hij één keer per project. Wil hij iets veranderen, versturen of in een bestand opslaan, dan vraagt hij dat per actie, tot je Altijd toestaan kiest.")
                 step(3, "Wil je iets bouwen, dan zet Claude een voorstel voor een agent in de chat: een naam en een opdracht, die je nog kunt aanpassen.")
                 step(4, "Klik op Starten: Kestrel maakt de worktree, branch en poort en start de agent met die opdracht. Je ziet hem links onder het project.")
                 step(5, "Wil je een agent iets laten weten, vraag het hier. Claude zet het bericht klaar op een kaart en de agent krijgt het als jij op Versturen klikt.")

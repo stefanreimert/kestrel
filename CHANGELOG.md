@@ -4,6 +4,20 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **De projectchat schrijft op GitHub.** Vraag hem een issue aan te maken, te wijzigen, te sluiten of erop te reageren, of
+  een pull request te beoordelen; ook labels en CI opnieuw starten kan. Hij gebruikt je eigen `gh`-login, dus je hebt er
+  geen aparte koppeling voor nodig, en op GitHub staat het onder jouw naam.
+  - Je krijgt per actie een kaart met precies wat er verstuurd wordt. Met *Altijd toestaan in dit project* vraagt hij die
+    ene actie in die repo niet meer; een beoordeling van een pull request vraagt hij altijd.
+  - Mergen, verwijderen, releases en workflows starten doet hij niet. Een bestand van je Mac meesturen ook niet.
+- **De projectchat weigert geen gewone leescommando's meer.** Voor veel onschuldige commando's vraagt Claude Code
+  toestemming, zoals `cd <map> && git log`, `git -C` in een andere repo, `awk` of een regel met een commentaar erboven. De
+  projectchat weigerde die allemaal; nu kijkt Kestrel of een commando alleen leest, en dan gaat het door. Ook in de mappen
+  van je agents. Wat iets verandert of buiten het project leest, blijft geweigerd.
+- Een lang commando op een toestemmingskaart loopt niet meer uit beeld, maar gaat op de volgende regel verder.
+- Op een drukke Mac kon het laatste stuk van de uitvoer van `git`, `gh` of Claude wegvallen, zonder melding. Kestrel leest
+  nu altijd alles wat er nog klaarstaat.
+
 ## [0.40.1] - De projectchat vraagt het voor hij een bestand overschrijft
 
 - **De projectchat overschrijft geen bestand meer zonder het te vragen.** Mocht hij uit een koppeling lezen, zoals een

@@ -34,6 +34,20 @@ import Testing
     }
 
     /// `--effort` at every start and resume: `--resume` does not remember it (NOTES, "Effort").
+    /// The git commands of the project chat take no lock, and a folder that looks like a repo cannot say what git runs.
+    @Test func theProjectChatOnlyReadsWithGit() {
+        var options = LaunchConfig.Options(sessionId: "abc", resume: false, model: .haiku, mode: .default, trusted: true)
+        func environment(_ base: [String: String] = [:]) -> [String: String] {
+            LaunchConfig.make(claude: URL(filePath: "/usr/bin/true"), worktree: URL(filePath: "/tmp"), options: options, baseEnvironment: base).environment
+        }
+        #expect(environment()["GIT_OPTIONAL_LOCKS"] == nil && environment()["GIT_CONFIG_COUNT"] == nil)
+        options.readsOnly = true
+        #expect(environment()["GIT_OPTIONAL_LOCKS"] == "0" && environment()["GIT_CONFIG_KEY_0"] == "safe.bareRepository")
+        // Next to what the user's shell sets.
+        let more = environment(["GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.pager", "GIT_CONFIG_VALUE_0": "cat"])
+        #expect(more["GIT_CONFIG_COUNT"] == "2" && more["GIT_CONFIG_KEY_0"] == "core.pager" && more["GIT_CONFIG_VALUE_1"] == "explicit")
+    }
+
     @Test func effortGoesAlongAtStartAndResume() {
         for resume in [false, true] {
             let config = make(.init(sessionId: "abc", resume: resume, model: .haiku, effort: .xhigh, mode: .auto, trusted: true))

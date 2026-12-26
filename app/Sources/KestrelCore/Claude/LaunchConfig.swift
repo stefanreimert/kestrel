@@ -67,6 +67,8 @@ public struct LaunchConfig: Sendable, Equatable {
         public var tools: [String]?
         /// More folders the session may read and edit in (`--add-dir`).
         public var additionalDirectories: [URL]
+        /// The project chat: its git commands leave everything as it is.
+        public var readsOnly = false
 
         public init(sessionId: String, resume: Bool, model: ModelChoice, effort: EffortLevel? = nil, mode: PermissionMode, trusted: Bool,
                     localSettings: Bool = false, allowRules: [String] = [], askRules: [String] = [], denyRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil, appendSystemPrompt: String? = nil,
@@ -145,6 +147,16 @@ public struct LaunchConfig: Sendable, Equatable {
         env["WORKTREE"] = worktree.path
         if let port = options.port { env["PORT"] = String(port) }
         if let root = options.repoRoot { env["REPO_ROOT"] = root.path }
+
+        if options.readsOnly {
+            // `git status` takes no lock that a commit of an agent would run into, and a folder in a repo that looks like
+            // a repo itself does not get to say what git runs.
+            env["GIT_OPTIONAL_LOCKS"] = "0"
+            let count = Int(env["GIT_CONFIG_COUNT"] ?? "") ?? 0
+            env["GIT_CONFIG_COUNT"] = String(count + 1)
+            env["GIT_CONFIG_KEY_\(count)"] = "safe.bareRepository"
+            env["GIT_CONFIG_VALUE_\(count)"] = "explicit"
+        }
 
         if !options.trusted {
             // Nothing of the repo: no hooks, MCP servers, env block, helpers, agents or skills. Its CLAUDE.md still
