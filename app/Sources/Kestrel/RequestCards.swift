@@ -150,6 +150,10 @@ private struct ApprovalCard: View {
                 Text(description).foregroundStyle(.secondary)
             }
             CodeBox(text: detail)
+            if session.isProjectChat, let file = request.savedFile {
+                Label("Dit kan een bestand op je Mac maken of overschrijven: \(file)", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+            }
             FlowLayout(spacing: 8) {
                 Button {
                     model.answer(record, .allow(), summary: String(localized: "Toegestaan"))

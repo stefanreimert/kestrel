@@ -4923,6 +4923,22 @@
         }
       }
     },
+    "Dit kan een bestand op je Mac maken of overschrijven: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This can create or overwrite a file on your Mac: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit kan een bestand op je Mac maken of overschrijven: %@"
+          }
+        }
+      }
+    },
     "Dit project heeft geen repo meer." : {
       "localizations" : {
         "en" : {
