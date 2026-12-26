@@ -11,6 +11,9 @@ public struct MergeCleanup {
     public let git: GitService
     /// How long to wait for Claude processes, and what they left running, to stop before removing the folder.
     public var stopTimeout: Duration = .seconds(20)
+    /// Called with a worktree's id right before its folder goes: the moment to close what else runs in it (its
+    /// terminal tabs), so nothing writes into it while git deletes it.
+    public var onRemoving: (@MainActor (Int64) -> Void)?
 
     public init(database: AppDatabase, sessions: SessionManager, worktrees: WorktreeService, git: GitService) {
         self.database = database
@@ -39,6 +42,7 @@ public struct MergeCleanup {
         guard !agents.isEmpty else { return nil }
         var cleanup = AgentCleanup(database: database, sessions: sessions, worktrees: worktrees, git: git)
         cleanup.stopTimeout = stopTimeout
+        cleanup.onRemoving = onRemoving
         var removed: [String] = []
         var kept: [String] = []
         for agent in agents {
@@ -64,15 +68,27 @@ public struct MergeCleanup {
     private func cleanUp(_ worktree: Worktree, mergedHead: String?) async -> String? {
         guard let id = worktree.id, worktree.archiveAfterMerge || worktree.cleanupAfterMerge else { return nil }
 
-        // Uncommitted work keeps the worktree, and then its sessions too unless the user asked to archive them.
+        // Uncommitted work keeps the worktree, and then its sessions too unless the user asked to archive them. So do
+        // files in a folder that is no worktree any more: git cannot say what they are.
+        let repo = try? database.repo(id: worktree.repoId)
         var dirty: Int?
-        if worktree.cleanupAfterMerge, FileManager.default.fileExists(atPath: worktree.path),
-           let status = try? await git.status(worktree.url, compareRef: nil), !status.isClean {
-            dirty = status.changedFiles
+        var leftover: String?
+        if worktree.cleanupAfterMerge, let repo {
+            do {
+                try await worktrees.requireNothingToLose(worktree, repo: repo)
+            } catch WorktreeError.uncommittedChanges(let count) {
+                dirty = count
+            } catch let error as WorktreeError {
+                leftover = error.errorDescription
+            } catch {
+                // Git cannot read the folder; the removal below says why.
+            }
         }
-        let archive = worktree.archiveAfterMerge || (worktree.cleanupAfterMerge && dirty == nil)
+        let keeps = dirty != nil || leftover != nil
+        let archive = worktree.archiveAfterMerge || (worktree.cleanupAfterMerge && !keeps)
         let active = sessions.sessions(worktreeId: id).filter { $0.status != .done }.compactMap(\.id)
         if archive {
+            if worktree.cleanupAfterMerge, !keeps { onRemoving?(id) }
             for session in active { sessions.archive(session) }
             let deadline = ContinuousClock.now + stopTimeout
             while active.contains(where: sessions.isStopping), ContinuousClock.now < deadline {
@@ -89,7 +105,8 @@ public struct MergeCleanup {
                 ? localized("Worktree niet opgeruimd: er is 1 niet-gecommitte wijziging. Kestrel gooit geen werk weg.")
                 : localized("Worktree niet opgeruimd: er zijn \(dirty) niet-gecommitte wijzigingen. Kestrel gooit geen werk weg."))
         }
-        guard let repo = try? database.repo(id: worktree.repoId), let current = try? database.worktree(id: id) else {
+        if let leftover { return note(localized("Worktree niet opgeruimd: \(leftover)")) }
+        guard let repo, let current = try? database.worktree(id: id) else {
             return note(localized("Opruimen mislukt: de repo is niet gevonden."))
         }
         do {

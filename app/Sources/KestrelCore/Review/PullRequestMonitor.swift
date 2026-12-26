@@ -86,6 +86,17 @@ public final class PullRequestMonitor {
         onBranchRenamed?(record)
     }
 
+    /// The head commit of the pull request GitHub merged for `worktree`, so *Opruimen* can also delete its branch
+    /// after a squash merge (Besluiten, *Opruimen na merge*). Nil when GitHub does not say it is merged.
+    public func mergedHead(of worktree: Worktree) async -> String? {
+        guard worktree.status == .merged, let id = worktree.id, let number = worktree.prNumber else { return nil }
+        if let info = statuses[id]?.info, info.state == .merged, let head = info.headRefOid { return head }
+        // Asked in the repo's own folder: the worktree's may be gone or broken.
+        guard let repo = try? database.repo(id: worktree.repoId),
+              let info = try? await service.view(number, in: repo.url), info.state == .merged else { return nil }
+        return info.headRefOid
+    }
+
     /// All worktrees with an open PR.
     public func refreshAll() async {
         let open = ((try? database.repos()) ?? []).flatMap { repo in

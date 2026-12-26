@@ -737,6 +737,22 @@ final class StepLog: @unchecked Sendable {
         await h.manager.shutdown()
     }
 
+    /// A folder git no longer knows (a removal that failed halfway) stays with its files, and the note says why.
+    @Test func keepsAFolderGitNoLongerKnows() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let repo = try #require(try h.database.repo(id: h.worktrees[0].repoId))
+        let log = h.worktrees[0].url.appendingPathComponent("dev.log")
+        try await TestTools.git(["worktree", "remove", h.worktrees[0].path], in: repo.url)
+        try FileManager.default.createDirectory(at: h.worktrees[0].url, withIntermediateDirectories: true)
+        try "x".write(to: log, atomically: true, encoding: .utf8)
+
+        let note = try #require(await cleanup(h).run(h.worktrees[0], mergedHead: nil))
+        #expect(note.hasPrefix("Worktree niet opgeruimd: In "))
+        #expect(note.contains("staat nog 1 bestand"))
+        #expect(FileManager.default.fileExists(atPath: log.path))
+        #expect(try h.database.worktree(id: h.worktreeId)?.status != .removed)
+    }
+
     @Test func squashMergedBranchGoesOnlyAtTheMergedCommit() async throws {
         let h = try await SessionHarness(fixture: basic, worktreeCount: 2)
         for worktree in h.worktrees {
