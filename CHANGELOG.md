@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.43.0] - Skills kiezen met een / in het berichtveld
+
 - **Skills in het berichtveld.** Typ `/` in het berichtveld van een agent en je krijgt een lijst met skills en
   commando's, zoals in Claude Code zelf: die van de repo, die van jezelf en uit plugins, en de skills van Claude Code.
   Typen filtert, ↑↓ kiest, ⇥ of ↩ vult de naam in. Daarna staat in grijs wat je erachter kunt typen.
