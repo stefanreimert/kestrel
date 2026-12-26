@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.42.1] - Verwijderen en opruimen blijven niet meer hangen
+
 - **Een agent verwijderen of opruimen blijft niet meer hangen.** Soms bleef een agent in de zijbalk staan, of kon je hem
   niet meer verwijderen, ook niet als zijn werk klaar en gemerged was.
   - Kan git de map niet in één keer weghalen (een dev-server schrijft er nog in, of er staat een map in die alleen
