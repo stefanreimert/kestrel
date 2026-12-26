@@ -311,6 +311,139 @@ import Testing
         #expect(entries.count == 1)
     }
 
+    // MARK: Removals that used to get stuck
+
+    /// After a squash merge the commits never reach the base. Merged work without changes can be cleaned up all the same.
+    @Test func squashMergedWorktreeCanBeCleanedUp() async throws {
+        let f = try await makeFixture()
+        var wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try await commit("werk", in: wt.url)
+        #expect(try await f.service.rows(for: f.repo)[1].canCleanUp == false)
+
+        wt.status = .merged
+        try f.db.update(wt)
+        #expect(try await f.service.rows(for: f.repo)[1].canCleanUp)
+
+        try "los".write(to: wt.url.appendingPathComponent("los.txt"), atomically: true, encoding: .utf8)
+        #expect(try await f.service.rows(for: f.repo)[1].canCleanUp == false)
+    }
+
+    /// Git lets go of a worktree before it deletes the folder, and stops at a file that will not go: here a read-only
+    /// folder, as a Go module cache has. Kestrel deletes the rest, so no folder stays behind that git no longer knows.
+    @Test func removeFinishesWhatGitCouldNotDelete() async throws {
+        let f = try await makeFixture(files: ["README.md": "# demo\n", ".gitignore": "cache/\n"])
+        func worktreeWithReadOnlyFolder(_ branch: String) async throws -> Worktree {
+            let wt = try await f.service.create(repo: f.repo, branch: branch).worktree
+            let locked = wt.url.appendingPathComponent("cache/mod", isDirectory: true)
+            try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+            try "x".write(to: locked.appendingPathComponent("f.txt"), atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked.path)
+            return wt
+        }
+
+        let wt = try await worktreeWithReadOnlyFolder("feat/x")
+        let result = try await f.service.remove(wt, repo: f.repo, evenIfUnmerged: true)
+        #expect(result.branchDeleted)
+        #expect(!FileManager.default.fileExists(atPath: wt.path))
+        #expect(try f.db.worktree(id: wt.id!)?.status == .removed)
+        #expect(try await TestTools.gitService.listWorktrees(f.checkout).count == 1)
+
+        // What git alone does with it, as a version before this one left it: the folder stays and git has let go.
+        let old = try await worktreeWithReadOnlyFolder("feat/y")
+        await #expect(throws: GitError.self) { try await TestTools.gitService.removeWorktree(repo: f.checkout, path: old.url) }
+        guard case .leftover(let files) = try await f.service.folder(of: old, repo: f.repo), files > 0 else {
+            Issue.record("expected a folder git no longer knows, with files in it")
+            return
+        }
+        await #expect(throws: WorktreeError.leftoverFiles(files, path: old.path)) { try await f.service.remove(old, repo: f.repo) }
+        try await f.service.removeDiscardingChanges(old, repo: f.repo, evenIfUnmerged: true)
+        #expect(!FileManager.default.fileExists(atPath: old.path))
+        #expect(try f.db.worktree(id: old.id!)?.status == .removed)
+    }
+
+    /// A folder git no longer knows, left by a removal that failed halfway: git cannot say what its files are, so they
+    /// go only when the user confirmed that.
+    @Test func aFolderGitNoLongerKnowsGoesOnlyWhenDiscarded() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try await TestTools.git(["worktree", "remove", wt.path], in: f.checkout)
+        let log = wt.url.appendingPathComponent("logs/dev.log")
+        try FileManager.default.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "x".write(to: log, atomically: true, encoding: .utf8)
+        try "gitdir: weg".write(to: wt.url.appendingPathComponent(".git"), atomically: true, encoding: .utf8)
+
+        #expect(try await f.service.folder(of: wt, repo: f.repo) == .leftover(files: 1))
+        await #expect(throws: WorktreeError.leftoverFiles(1, path: wt.path)) { try await f.service.remove(wt, repo: f.repo) }
+        #expect(FileManager.default.fileExists(atPath: log.path))
+        #expect(try f.db.worktree(id: wt.id!)?.status == .active)
+
+        let result = try await f.service.removeDiscardingChanges(wt, repo: f.repo, evenIfUnmerged: true)
+        #expect(result.branchDeleted)
+        #expect(!FileManager.default.fileExists(atPath: wt.path))
+        #expect(try f.db.worktree(id: wt.id!)?.status == .removed)
+    }
+
+    /// With only empty folders and the old `.git` file in it, such a folder goes without a second question.
+    @Test func anEmptyFolderGitNoLongerKnowsJustGoes() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try await TestTools.git(["worktree", "remove", wt.path], in: f.checkout)
+        try FileManager.default.createDirectory(at: wt.url.appendingPathComponent("node_modules/.cache"), withIntermediateDirectories: true)
+        try "gitdir: weg".write(to: wt.url.appendingPathComponent(".git"), atomically: true, encoding: .utf8)
+        try "".write(to: wt.url.appendingPathComponent(".DS_Store"), atomically: true, encoding: .utf8)
+
+        #expect(try await f.service.folder(of: wt, repo: f.repo) == .leftover(files: 0))
+        let result = try await f.service.remove(wt, repo: f.repo)
+        #expect(result.branchDeleted)
+        #expect(!FileManager.default.fileExists(atPath: wt.path))
+        #expect(try f.db.worktree(id: wt.id!)?.status == .removed)
+    }
+
+    /// A branch git will not delete, here because the repo's own folder has it checked out, does not keep the worktree
+    /// around once its folder is gone.
+    @Test func aBranchThatCannotGoDoesNotKeepTheWorktree() async throws {
+        let f = try await makeFixture()
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree
+        try FileManager.default.removeItem(at: wt.url)
+        try await TestTools.git(["worktree", "prune"], in: f.checkout)
+        try await TestTools.git(["checkout", "-q", "feat/x"], in: f.checkout)
+
+        let result = try await f.service.remove(wt, repo: f.repo, evenIfUnmerged: true)
+        #expect(!result.branchDeleted)
+        #expect(result.branchError?.contains("feat/x") == true)
+        #expect(try await TestTools.gitService.branchExists("feat/x", in: f.checkout))
+        #expect(try f.db.worktree(id: wt.id!)?.status == .removed)
+    }
+
+    /// Git never removes a worktree with submodules without --force, however clean it is. A clean one goes; a new file
+    /// inside the submodule keeps it.
+    @Test func removesACleanWorktreeWithSubmodules() async throws {
+        let f = try await makeFixture()
+        let sub = f.dir.url.appendingPathComponent("sub", isDirectory: true)
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        try await TestTools.git(["init", "-q", "-b", "main"], in: sub)
+        try await commit("sub", in: sub)
+        let localClones = ["-c", "protocol.file.allow=always"]
+        try await TestTools.git(localClones + ["submodule", "add", "-q", sub.path, "sub"], in: f.checkout)
+        try await TestTools.git(["-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "sub"], in: f.checkout)
+        let wt = try await f.service.create(repo: f.repo, branch: "feat/x", startPoint: "main", fetch: false).worktree
+        try await TestTools.git(localClones + ["submodule", "update", "-q", "--init"], in: wt.url)
+        await #expect(throws: GitError.self, "git alone refuses") {
+            try await TestTools.gitService.removeWorktree(repo: f.checkout, path: wt.url)
+        }
+
+        let new = wt.url.appendingPathComponent("sub/nieuw.txt")
+        try "nieuw".write(to: new, atomically: true, encoding: .utf8)
+        await #expect(throws: WorktreeError.uncommittedChanges(1)) { try await f.service.remove(wt, repo: f.repo) }
+        #expect(FileManager.default.fileExists(atPath: new.path))
+
+        try FileManager.default.removeItem(at: new)
+        let result = try await f.service.remove(wt, repo: f.repo, evenIfUnmerged: true)
+        #expect(result.branchDeleted)
+        #expect(!FileManager.default.fileExists(atPath: wt.path))
+        #expect(try f.db.worktree(id: wt.id!)?.status == .removed)
+    }
+
     @Test func interruptedSetupIsMarkedFailed() async throws {
         let f = try await makeFixture(setupScript: "true")
         var wt = try await f.service.create(repo: f.repo, branch: "feat/x").worktree

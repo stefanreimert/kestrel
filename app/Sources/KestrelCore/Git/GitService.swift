@@ -256,6 +256,18 @@ public struct GitService: Sendable {
         try await checked(["worktree", "remove", path.path], in: repo)
     }
 
+    /// Whether git still has `path` as a worktree of `repo`. Git lets go of a worktree as soon as it starts deleting
+    /// the folder, also when it cannot finish that: then the folder stays and git no longer knows it.
+    public func isWorktree(_ path: URL, of repo: URL) async throws -> Bool {
+        let wanted = path.resolvingSymlinksInPath().path
+        return try await listWorktrees(repo).contains { URL(fileURLWithPath: $0.path).resolvingSymlinksInPath().path == wanted }
+    }
+
+    /// Git's own check before it removes a worktree: nothing modified or untracked, submodules included.
+    public func hasNothingUncommitted(_ path: URL) async throws -> Bool {
+        try await checked(["status", "--porcelain", "--ignore-submodules=none"], in: path).isEmpty
+    }
+
     /// Deletes a local branch only when it is fully merged (`git branch -d`).
     /// Returns false (and keeps the branch) when git refuses.
     @discardableResult

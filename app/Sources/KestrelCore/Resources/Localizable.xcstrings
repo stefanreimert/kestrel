@@ -3361,6 +3361,54 @@
         }
       }
     },
+    "In %@ staat nog 1 bestand, maar git kent die map niet meer als worktree. Kestrel gooit het niet vanzelf weg: dat doet Verwijderen… na een tweede bevestiging." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ still holds 1 file, but git no longer knows that folder as a worktree. Kestrel does not throw it away by itself: Remove… does, after a second confirmation."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@ staat nog 1 bestand, maar git kent die map niet meer als worktree. Kestrel gooit het niet vanzelf weg: dat doet Verwijderen… na een tweede bevestiging."
+          }
+        }
+      }
+    },
+    "In %@ staan nog %lld bestanden, maar git kent die map niet meer als worktree. Kestrel gooit ze niet vanzelf weg: dat doet Verwijderen… na een tweede bevestiging." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ still holds %2$lld files, but git no longer knows that folder as a worktree. Kestrel does not throw them away by itself: Remove… does, after a second confirmation."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@ staan nog %2$lld bestanden, maar git kent die map niet meer als worktree. Kestrel gooit ze niet vanzelf weg: dat doet Verwijderen… na een tweede bevestiging."
+          }
+        }
+      }
+    },
+    "%@ kon niet helemaal worden verwijderd: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ could not be removed completely: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kon niet helemaal worden verwijderd: %2$@"
+          }
+        }
+      }
+    },
     "Er zijn meer agents met de naam %@. Noem de branch: %@." : {
       "localizations" : {
         "en" : {
@@ -5885,6 +5933,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opruimen mislukt: %@"
+          }
+        }
+      }
+    },
+    "Worktree niet opgeruimd: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree not cleaned up: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree niet opgeruimd: %@"
           }
         }
       }
