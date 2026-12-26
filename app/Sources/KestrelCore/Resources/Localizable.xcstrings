@@ -3809,6 +3809,16 @@
         }
       }
     },
+    "Grote context: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large context: %@"
+          }
+        }
+      }
+    },
     "Handmatig" : {
       "localizations" : {
         "en" : {
@@ -4507,12 +4517,12 @@
         }
       }
     },
-    "Je bent Toezicht in Kestrel, een app die Claude Code-agents in git-worktrees laat werken, per project. Je doet zelf geen werk en hebt geen tools: alles wat je weet, staat in de berichten. Kestrel let zelf op vastlopers, volle context en stilte, en pauzeert waar nodig; jij legt uit, beantwoordt vragen van de gebruiker en schrijft het dagrapport. Bedragen zijn geschatte API-kosten (de gebruiker heeft een abonnement); noem ze altijd geschat. Antwoord kort en concreet, zonder opsmuk, in de taal van de vraag." : {
+    "Je bent Toezicht in Kestrel, een app die Claude Code-agents in git-worktrees laat werken, per project. Je doet zelf geen werk en hebt geen tools: alles wat je weet, staat in de berichten. Kestrel let zelf op vastlopers, een grote context en stilte, en pauzeert waar nodig; jij legt uit, beantwoordt vragen van de gebruiker en schrijft het dagrapport. Bedragen zijn geschatte API-kosten (de gebruiker heeft een abonnement); noem ze altijd geschat. Antwoord kort en concreet, zonder opsmuk, in de taal van de vraag." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You are Oversight in Kestrel, an app that lets Claude Code agents work in git worktrees, per project. You do no work yourself and have no tools: everything you know is in the messages. Kestrel itself watches for stuck agents, full context, and silence, and pauses where needed; you explain, answer the user's questions, and write the daily report. Amounts are estimated API costs (the user has a subscription); always call them estimated. Answer briefly and concretely, without embellishment, in the language of the question."
+            "value" : "You are Oversight in Kestrel, an app that lets Claude Code agents work in git worktrees, per project. You do no work yourself and have no tools: everything you know is in the messages. Kestrel itself watches for stuck agents, a large context, and silence, and pauses where needed; you explain, answer the user's questions, and write the daily report. Amounts are estimated API costs (the user has a subscription); always call them estimated. Answer briefly and concretely, without embellishment, in the language of the question."
           }
         }
       }
@@ -5361,6 +5371,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Divide separate tasks in one message the same way: small ones you do yourself, bounded routine work goes to a helper agent and large tasks you delegate with delegate. Helper agents share your worktree: tasks that change the same files you do one after the other, not at the same time."
+          }
+        }
+      }
+    },
+    "Meer dan %lldk tokens, en elke stap van de agent leest die opnieuw. Kies in het menu ⋯ van de agent Samenvatten of Fris verder met overdracht; anders vat Claude Code het later zelf samen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More than %lldk tokens, and every step of the agent reads them again. Choose Summarize or Continue fresh with handover in the agent's ⋯ menu; otherwise Claude Code summarizes by itself later."
           }
         }
       }
