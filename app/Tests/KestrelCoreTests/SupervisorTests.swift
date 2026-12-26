@@ -257,6 +257,118 @@ actor FakeSupervisorRunner: SupervisorRunning {
         await h.manager.shutdown()
     }
 
+    /// A window of 1M never gets near 90%, so a context counts as large from 200k tokens on, whatever the window.
+    @Test func contextSizeCountsTokensAndTheShareOfTheLimit() {
+        #expect(ContextSize(tokens: 199_999, limit: 1_000_000) == .normal)
+        #expect(ContextSize(tokens: 200_000, limit: 1_000_000) == .large)
+        #expect(ContextSize(tokens: 340_000, limit: nil) == .large)
+        #expect(ContextSize(tokens: 340_000, limit: 0) == .large)
+        #expect(ContextSize(tokens: 178_000, limit: 200_000) == .normal)   // 89%
+        #expect(ContextSize(tokens: 180_000, limit: 200_000) == .nearlyFull(percent: 90))
+        // Nearly full says more than large.
+        #expect(ContextSize(tokens: 950_000, limit: 1_000_000) == .nearlyFull(percent: 95))
+        #expect(ContextSize(tokens: 110_000, limit: 120_000) == .nearlyFull(percent: 92))
+    }
+
+    private func idleSession(_ h: SessionHarness, title: String, contextTokens: Int? = nil) throws -> Int64 {
+        let session = try h.database.insert(Session(worktreeId: h.worktreeId, title: title, model: .haiku,
+                                                    permissionMode: .default, status: .idle, cliStarted: true,
+                                                    contextTokens: contextTokens))
+        h.manager.reload()
+        return try #require(session.id)
+    }
+
+    private func message(_ contextTokens: Int, agent: String? = nil) -> StreamEvent {
+        .assistant(blocks: [.text("ok")], usage: TokenUsage(input: 10, output: 5, cacheRead: contextTokens - 10),
+                   parentToolUseId: agent, model: "claude-haiku-5-5", messageId: "m-\(contextTokens)")
+    }
+
+    @Test func aLargeContextIsReportedDuringATurnAndOnceUntilItShrinks() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        let id = try idleSession(h, title: "Export")
+        let supervisor = Supervisor(database: h.database, sessions: h.manager)
+
+        supervisor.observe(message(199_000), sessionId: id)
+        // An agent it delegated to has a context of its own.
+        supervisor.observe(message(250_000, agent: "toolu_1"), sessionId: id)
+        #expect(supervisor.openSignals.isEmpty)
+        supervisor.observe(message(200_000), sessionId: id)
+        let signal = try #require(supervisor.openSignals.first)
+        #expect(signal.kind == .contextFull && signal.tone == .info)
+        #expect(signal.title == "Grote context: Export")
+        #expect(signal.text.hasPrefix("Meer dan 200k tokens"))
+        // It informs: nothing is paused.
+        #expect(h.manager.session(id)?.pause == nil)
+
+        // Seen: it stays away while the context stays large, also after the turn.
+        supervisor.dismiss(signal)
+        supervisor.observe(message(240_000), sessionId: id)
+        supervisor.observe(ContextUsage(totalTokens: 241_000, maxTokens: 1_000_000), sessionId: id)
+        #expect(supervisor.openSignals.isEmpty)
+
+        // Compacted, by Claude Code itself or with *Samenvatten*, and large again later: a new signal, gone at the next compaction.
+        supervisor.observe(.compacted(Compaction(trigger: "auto", before: 367_000, after: 21_000)), sessionId: id)
+        supervisor.observe(message(205_000), sessionId: id)
+        #expect(supervisor.openSignals.map(\.title) == ["Grote context: Export"])
+        supervisor.observe(.compacted(Compaction(trigger: "manual", before: 205_000, after: 20_000)), sessionId: id)
+        #expect(supervisor.openSignals.isEmpty)
+    }
+
+    @Test func aLargeContextAfterATurnAndSwitchedOff() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        let id = try idleSession(h, title: "Export")
+        let supervisor = Supervisor(database: h.database, sessions: h.manager)
+        supervisor.observe(ContextUsage(totalTokens: 230_000, maxTokens: 1_000_000), sessionId: id)
+        #expect(supervisor.openSignals.map(\.title) == ["Grote context: Export"])
+
+        // *Grote context* off in Instellingen › Toezicht: the open one goes, and none comes.
+        var settings = try h.database.settings()
+        settings.supervision.reportContext = false
+        try h.database.save(settings)
+        supervisor.observe(message(231_000), sessionId: id)
+        #expect(supervisor.openSignals.isEmpty)
+        supervisor.observe(ContextUsage(totalTokens: 232_000, maxTokens: 1_000_000), sessionId: id)
+        #expect(supervisor.openSignals.isEmpty)
+    }
+
+    /// The latest message counts 201k and Claude Code, after the turn, 199k: the signal stays.
+    @Test func aLargeContextDoesNotGoAwayAroundTheThreshold() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        let id = try idleSession(h, title: "Export", contextTokens: 201_000)
+        h.manager.prepare(id)
+        let supervisor = Supervisor(database: h.database, sessions: h.manager)
+        supervisor.observe(message(201_000), sessionId: id)
+        supervisor.observe(ContextUsage(totalTokens: 199_000, maxTokens: 1_000_000), sessionId: id)
+        #expect(supervisor.openSignals.map(\.kind) == [.contextFull])
+    }
+
+    /// After *Fris verder met overdracht* the old session is in the archive: its signal must not stay on the agent.
+    @Test func theContextSignalGoesWithTheSessionIntoTheArchive() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        let id = try idleSession(h, title: "Export")
+        let supervisor = Supervisor(database: h.database, sessions: h.manager)
+        supervisor.start(every: .seconds(3600))
+        defer { supervisor.stop() }
+        supervisor.observe(message(210_000), sessionId: id)
+        #expect(supervisor.openSignals.map(\.kind) == [.contextFull])
+        h.manager.archive(id)
+        #expect(supervisor.openSignals.isEmpty)
+    }
+
+    /// Session 1 and session 10: what goes for the one leaves the other alone.
+    @Test func aSignalThatGoesLeavesASessionWithAnIdThatStartsAlikeAlone() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        let supervisor = Supervisor(database: h.database, sessions: h.manager)
+        let ids = try (1...12).map { try idleSession(h, title: "Agent \($0)") }
+        let short = try #require(ids.first { id in ids.contains { $0 != id && "\($0)".hasPrefix("\(id)") } })
+        let long = try #require(ids.first { $0 != short && "\($0)".hasPrefix("\(short)") })
+        supervisor.observe(message(210_000), sessionId: short)
+        supervisor.observe(message(220_000), sessionId: long)
+        #expect(supervisor.openSignals.count == 2)
+        supervisor.observe(.compacted(Compaction(trigger: "auto", before: 210_000, after: 20_000)), sessionId: short)
+        #expect(supervisor.openSignals.map(\.sessionId) == [long])
+    }
+
     @Test func nearTheLimitNewAgentsWaitAndAboveTheWeeklyLimitNothingStarts() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
         let supervisor = Supervisor(database: h.database, sessions: h.manager)

@@ -4,6 +4,18 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Grote context.** Het signaal *Context bijna vol* kwam pas op 90% van het venster. Met een venster van 1M tokens
+  gebeurt dat nooit, want Claude Code vat dan zelf al veel eerder samen. Het signaal heet nu *Grote context* en komt
+  vanaf 200k tokens, of vanaf 90% van het venster als dat eerder is. Vanaf die grootte leest elke stap van de agent
+  al die tokens opnieuw. Het komt zodra de context zo groot is, ook midden in een beurt, en pauzeert niets: de agent
+  werkt door. Kies dan *Samenvatten* of *Fris verder met overdracht* in het menu ⋯.
+- De regel onder het invoerveld toont eerst de grootte (`Context 340k / 1,0M · 34%`) en is oranje zolang de context
+  groot is.
+- Klik je bij dit signaal *Gezien*, dan komt het niet bij de volgende beurt terug, maar pas als de context na het
+  samenvatten opnieuw groot wordt.
+- Na *Fris verder met overdracht* of *Leeg beginnen* bleef het signaal van de oude sessie bij de agent staan. Het
+  gaat nu met die sessie mee naar het archief.
+- Verdween een signaal bij de ene agent, dan kon dat van een andere agent meegaan.
 - **Een agent verwijderen of opruimen blijft niet meer hangen.** Soms bleef een agent in de zijbalk staan, of kon je hem
   niet meer verwijderen, ook niet als zijn werk klaar en gemerged was.
   - Kan git de map niet in één keer weghalen (een dev-server schrijft er nog in, of er staat een map in die alleen
