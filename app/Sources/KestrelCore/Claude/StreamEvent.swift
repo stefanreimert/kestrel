@@ -531,10 +531,12 @@ public enum StdinMessage {
                             "settings": ["effortLevel": effort.map { .string($0.rawValue) } ?? .null]])
     }
 
-    /// Announces Kestrel's own MCP servers before the first message; the CLI then reaches them with
-    /// `mcp_message` requests (NOTES, "Tools van Kestrel in een sessie").
-    public static func initialize(_ requestId: String, sdkMcpServers: [String]) -> String {
-        control(requestId, ["subtype": "initialize", "sdkMcpServers": .array(sdkMcpServers.map { .string($0) })])
+    /// Goes before the first message. It announces Kestrel's own MCP servers, if any; the CLI then reaches them with
+    /// `mcp_message` requests (NOTES, "Tools van Kestrel in een sessie"). Its answer names the slash commands (NOTES,
+    /// "Slash-commando's opvragen met `initialize`").
+    public static func initialize(_ requestId: String, sdkMcpServers: [String] = []) -> String {
+        guard !sdkMcpServers.isEmpty else { return control(requestId, ["subtype": "initialize"]) }
+        return control(requestId, ["subtype": "initialize", "sdkMcpServers": .array(sdkMcpServers.map { .string($0) })])
     }
 
     /// Lets a running session connect to an MCP server again, e.g. after a login (NOTES, "Koppelingen: stand en

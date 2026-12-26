@@ -182,6 +182,8 @@ struct PromptTextView: NSViewRepresentable {
     var focusOnAppear = false
     var onImages: ([PromptImageInput]) -> Void = { _ in }
     var onSubmit: () -> Void = {}
+    /// A list above the field (the `/` list) gets these keys first; true when it used the key, so the field does not.
+    var onListKey: ((PromptListKey) -> Bool)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -225,6 +227,8 @@ struct PromptTextView: NSViewRepresentable {
         guard let textView = scrollView.documentView as? PromptNSTextView else { return }
         if textView.string != text, !textView.hasMarkedText() {
             textView.string = text
+            // Text that did not come from typing (a chosen command, a message you took back): go on after it.
+            textView.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
         }
         configure(textView, context: context)
     }
@@ -269,15 +273,38 @@ struct PromptTextView: NSViewRepresentable {
         }
 
         func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-            guard parent.submitsOnReturn, selector == #selector(NSResponder.insertNewline(_:)), !textView.hasMarkedText() else {
-                return false
-            }
-            if NSApp.currentEvent?.modifierFlags.contains(.shift) == true {
+            guard !textView.hasMarkedText() else { return false }
+            let shift = NSApp.currentEvent?.modifierFlags.contains(.shift) == true
+            if !shift, let key = PromptListKey(selector), parent.onListKey?(key) == true { return true }
+            guard parent.submitsOnReturn, selector == #selector(NSResponder.insertNewline(_:)) else { return false }
+            if shift {
                 textView.insertNewlineIgnoringFieldEditor(nil)
             } else {
                 parent.onSubmit()
             }
             return true
+        }
+    }
+}
+
+/// A key that a list above a prompt field can take over from the field.
+enum PromptListKey {
+    case up, down
+    /// ↩: choose, unless the field should send.
+    case accept
+    /// ⇥: fill in the chosen row.
+    case complete
+    /// esc.
+    case cancel
+
+    init?(_ selector: Selector) {
+        switch selector {
+        case #selector(NSResponder.moveUp(_:)): self = .up
+        case #selector(NSResponder.moveDown(_:)): self = .down
+        case #selector(NSResponder.insertNewline(_:)): self = .accept
+        case #selector(NSResponder.insertTab(_:)): self = .complete
+        case #selector(NSResponder.cancelOperation(_:)): self = .cancel
+        default: return nil
         }
     }
 }

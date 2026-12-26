@@ -80,6 +80,8 @@ public final class SessionRuntime {
     @ObservationIgnored var capabilities: Set<String> = []
     /// Its repo was trusted when the process started; without that nothing of the repo runs.
     @ObservationIgnored var trusted = false
+    /// The repo the process runs in.
+    @ObservationIgnored var repoId: Int64?
     /// What the user set in Claude Code about connections, with what the repo wants asked when it is not trusted. As it was
     /// when the process started: what an agent writes in those files afterwards allows it nothing.
     @ObservationIgnored var connectionRules = ConnectionRules()
@@ -208,6 +210,8 @@ public final class SessionManager {
         /// A Bash command SafeCommandClassifier calls safe needs no card. Not a setting (Besluiten, *Geen keuzes
         /// voor toestemming*); tests switch it off for recordings that ask for safe commands.
         public var allowSafeCommands = true
+        /// Where the slash commands of each repo are kept between starts of Kestrel; nil keeps them in memory only.
+        public var commandsFile: URL?
 
         public init() {}
     }
@@ -277,6 +281,8 @@ public final class SessionManager {
     @ObservationIgnored public let configuration: Configuration
     /// The environment of the user's shell: every process starts with it (Besluiten, *Omgeving van sessies*).
     public let shell: ShellEnvironment
+    /// The slash commands the CLI named, by repo (Besluiten, *Skills in het berichtveld*).
+    public let slashCommands: SlashCommandStore
     /// Kestrel quits: nothing starts any more, whatever still waited for git or the shell.
     @ObservationIgnored private var isShuttingDown = false
     /// What had to start at once while Kestrel still read the shell.
@@ -295,6 +301,7 @@ public final class SessionManager {
         self.git = git
         self.configuration = configuration
         self.shell = shell
+        slashCommands = SlashCommandStore(file: configuration.commandsFile)
     }
 
     // MARK: Reading
@@ -1666,6 +1673,7 @@ public final class SessionManager {
         runtime.hosted = hosted != nil
         runtime.usesRepoRules = hosted?.usesRepoRules ?? true
         runtime.trusted = trusted
+        runtime.repoId = repo.id
         runtime.connectionRules = ConnectionRules(
             files: scanner.ruleFiles(home: configuration.home, folder: worktree.url, trusted: trusted), ask: limits.ask)
         runtime.watchesLocalSettings = !trusted && localSettings
@@ -1677,15 +1685,15 @@ public final class SessionManager {
             session.permissionMode.rawValue, trusted ? localized("vertrouwd") : localized("beperkt (repo niet vertrouwd)"),
         ].joined(separator: " · "), json: .object(["arguments": .array(config.arguments.map { .string($0) })]))
         consume(process, id)
-        // Kestrel's own tools: announced before the first message, at every start and resume (NOTES).
-        if let servers = hosted?.mcpServers, !servers.isEmpty {
-            let line = StdinMessage.initialize(Self.initializePrefix + UUID().uuidString.prefix(8), sdkMcpServers: servers)
-            do {
-                try process.write(line)
-                runtime.log.add(.control, "initialize · " + servers.joined(separator: ", "), json: JSONValue.parse(line))
-            } catch {
-                runtime.log.add(.error, localized("initialize versturen mislukt: \(error.localizedDescription)"), isError: true)
-            }
+        // Before the first message, at every start and resume: it announces Kestrel's own tools, and its answer names
+        // the slash commands (NOTES).
+        let servers = hosted?.mcpServers ?? []
+        let line = StdinMessage.initialize(Self.initializePrefix + UUID().uuidString.prefix(8), sdkMcpServers: servers)
+        do {
+            try process.write(line)
+            runtime.log.add(.control, (["initialize"] + servers).joined(separator: " · "), json: JSONValue.parse(line))
+        } catch {
+            runtime.log.add(.error, localized("initialize versturen mislukt: \(error.localizedDescription)"), isError: true)
         }
 
         var first: [UserMessage] = []
@@ -1780,8 +1788,12 @@ public final class SessionManager {
             let (event, json) = StreamEvent.decode(line)
             runtime.lastEventAt = Date()
             // The answer to `initialize` names the account (e-mail, organisation): keep it out of the logs (NOTES).
+            // Kestrel takes the slash commands from it and nothing else.
             if case .controlResponse(let requestId?, let success, let error) = event, requestId.hasPrefix(Self.initializePrefix) {
                 runtime.log.add(.control, success ? "initialize · ok" : "initialize · \(error ?? "error")", isError: !success)
+                if success, let repoId = runtime.repoId, let commands = SlashCommand.list(from: json?["response"]?["response"]) {
+                    slashCommands.setCommands(commands, repoId: repoId, trusted: runtime.trusted)
+                }
                 return
             }
             // The answer to `mcp_status` has the settings of the servers, which can hold a secret: not in the logs either.
@@ -1832,6 +1844,7 @@ public final class SessionManager {
             runtime.servers = info.mcpServers
             if runtime.skills != info.skills { runtime.skills = info.skills }
             if runtime.slashCommands != info.slashCommands { runtime.slashCommands = info.slashCommands }
+            if let repoId = runtime.repoId { slashCommands.setSkills(info.skills, repoId: repoId, trusted: runtime.trusted) }
             if session(id)?.cliStarted == false {
                 discardPendingImages(id)
                 update(id) { s in

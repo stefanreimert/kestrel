@@ -926,10 +926,16 @@ private struct Composer: View {
     @State private var draft = ""
     @State private var images: [PromptImage] = []
     @State private var problem: String?
+    /// The row of the `/` list that ↩ and ⇥ choose.
+    @State private var chosenRow = 0
+    /// Esc closed the `/` list; it stays closed until the field holds no command that is being typed any more.
+    @State private var listClosed = false
 
     private var id: Int64 { session.id ?? -1 }
 
     var body: some View {
+        let suggestion = suggestion
+        let showsList = !listClosed && suggestion.isOpen
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .bottom, spacing: 8) {
                 Text(verbatim: ">")
@@ -941,7 +947,7 @@ private struct Composer: View {
                         AttachmentStrip(images: $images)
                     }
                     PromptTextView(text: $draft, acceptsImages: true, submitsOnReturn: true, maxLines: 8,
-                                   focusOnAppear: true, onImages: attach, onSubmit: send)
+                                   focusOnAppear: true, onImages: attach, onSubmit: send, onListKey: listKey)
                         .padding(.horizontal, -5)
                         .overlay(alignment: .topLeading) {
                             if draft.isEmpty {
@@ -949,6 +955,12 @@ private struct Composer: View {
                                     .foregroundStyle(.tertiary)
                                     .lineLimit(1)
                                     .allowsHitTesting(false)
+                            } else if let argumentHint = SlashCommands.argumentHint(for: draft, in: suggestion.commands) {
+                                // Behind what stands there: the text itself is drawn unseen, so the hint starts after it.
+                                (Text(verbatim: draft).foregroundStyle(.clear) + Text(verbatim: argumentHint).foregroundStyle(.tertiary))
+                                    .lineLimit(1)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
                             }
                         }
                 }
@@ -971,11 +983,25 @@ private struct Composer: View {
             .padding(.vertical, 7)
             .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: .separatorColor)))
+            // The `/` list floats above the field, over the conversation: nothing moves when it opens.
+            .overlay(alignment: .top) {
+                if showsList {
+                    SlashCommandList(suggestion: suggestion, selection: chosenRow, onChoose: choose)
+                        .offset(y: -(SlashCommandList.height(of: suggestion) + 6))
+                }
+            }
             if let problem {
                 AttachmentProblem(text: problem)
             }
             HStack(spacing: 12) {
-                if let hint {
+                if showsList, !suggestion.matches.isEmpty {
+                    HStack(spacing: 14) {
+                        Text("↑↓ kiezen")
+                        Text("⇥ invullen")
+                        Text("esc sluiten")
+                    }
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                } else if let hint {
                     Text(hint).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
@@ -991,13 +1017,59 @@ private struct Composer: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
-        .onChange(of: draft) { problem = nil }
+        .onChange(of: draft) {
+            problem = nil
+            chosenRow = 0
+            if SlashCommands.query(in: draft) == nil { listClosed = false }
+        }
         .onChange(of: images) { problem = nil }
         .onChange(of: withdrawn, initial: true) {
             guard let message = withdrawn else { return }
             withdrawn = nil
             restore(message, into: $draft, images: $images)
         }
+    }
+
+    /// What a `/` offers now: the commands of the agent's repo, and what is typed of one. Nothing while the field
+    /// answers a question or a plan: there a `/` is just text.
+    private var suggestion: SlashSuggestion {
+        guard draft.hasPrefix("/"), !worktreeGone, waitingQuestion == nil, waitingPlan == nil,
+              let store = model.sessions?.slashCommands, let worktree = model.worktree(id: session.worktreeId)
+        else { return SlashSuggestion() }
+        // An untrusted repo has its own list: the CLI leaves the repo's skills out there.
+        let trusted = model.worktreeTrust[session.worktreeId].map { $0 == .trusted }
+            ?? (model.repo(id: worktree.repoId)?.isTrusted ?? false)
+        let commands = store.offered(repoId: worktree.repoId, trusted: trusted)
+        // With its arguments a command is chosen already: the list is closed, the hint still needs the commands.
+        guard let query = SlashCommands.query(in: draft) else { return SlashSuggestion(commands: commands) }
+        return SlashSuggestion(commands: commands, query: query,
+                               isTypedInFull: store.isCommand(query, repoId: worktree.repoId, trusted: trusted))
+    }
+
+    /// The keys of the `/` list while it is open. ↩ fills the chosen command in, unless a whole command stands there
+    /// already: then it sends, as always.
+    private func listKey(_ key: PromptListKey) -> Bool {
+        let suggestion = suggestion
+        guard !listClosed, suggestion.isOpen else { return false }
+        let matches = suggestion.matches
+        switch key {
+        case .cancel:
+            listClosed = true
+            return true
+        case .up, .down:
+            guard !matches.isEmpty else { return false }
+            chosenRow = (min(chosenRow, matches.count - 1) + (key == .up ? matches.count - 1 : 1)) % matches.count
+            return true
+        case .complete, .accept:
+            guard matches.indices.contains(chosenRow) else { return false }
+            if key == .accept, suggestion.isTypedInFull { return false }
+            choose(matches[chosenRow])
+            return true
+        }
+    }
+
+    private func choose(_ command: SlashCommand) {
+        draft = SlashCommands.completion(command)
     }
 
     /// Under the field: what typing does now.

@@ -4,6 +4,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Skills in het berichtveld.** Typ `/` in het berichtveld van een agent en je krijgt een lijst met skills en
+  commando's, zoals in Claude Code zelf: die van de repo, die van jezelf en uit plugins, en de skills van Claude Code.
+  Typen filtert, ↑↓ kiest, ⇥ of ↩ vult de naam in. Daarna staat in grijs wat je erachter kunt typen.
+  - De lijst is er meteen, ook na een herstart: Kestrel onthoudt per repo wat Claude Code het laatst noemde.
+  - Commando's voor de terminal, zoals `/model` en `/color`, staan er niet in. Ze werken nog wel als je ze uittypt.
+  - In een repo die je niet vertrouwt, staan de skills van die repo er niet bij.
+
 ## [0.42.1] - Verwijderen en opruimen blijven niet meer hangen
 
 - **Een agent verwijderen of opruimen blijft niet meer hangen.** Soms bleef een agent in de zijbalk staan, of kon je hem

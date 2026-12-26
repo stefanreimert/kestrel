@@ -69,7 +69,7 @@ import Testing
         let args = try #require(s.h.launches.first)
         #expect(args.contains("--allowedTools mcp__kestrel"))
         #expect(args.contains("--append-system-prompt Je bent een hoofdagent in Kestrel"))
-        #expect(s.h.sentLines.contains { $0.contains(#""subtype":"initialize""#) && $0.contains(#""sdkMcpServers":["kestrel"]"#) })
+        #expect(s.h.initializeLines.contains { $0.contains(#""sdkMcpServers":["kestrel"]"#) })
 
         let result = await call(s, "delegate", ["name": "tests", "prompt": "Schrijf de tests", "model": "haiku"])
         #expect(!result.isError, "\(result.text)")
@@ -86,7 +86,7 @@ import Testing
         // Its task is already bounded, on a model chosen for it: no line about handing work on.
         #expect(!childRole.contains(AgentHost.helpersLine) && !childRole.contains(ModelAdvice.guide))
         #expect(childRole.contains(AgentHost.askLine))
-        #expect(s.h.sentLines.filter { $0.contains(#""subtype":"initialize""#) }.count == 2)
+        #expect(s.h.initializeLines.count == 2)
 
         // A delegated agent cannot use the other tools.
         let refused = await call(s, "agents", as: childSession.id!)
