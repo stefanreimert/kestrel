@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.42.0] - Toezicht meldt een grote context
+
 - **Grote context.** Het signaal *Context bijna vol* kwam pas op 90% van het venster. Met een venster van 1M tokens
   gebeurt dat nooit, want Claude Code vat dan zelf al veel eerder samen. Het signaal heet nu *Grote context* en komt
   vanaf 200k tokens, of vanaf 90% van het venster als dat eerder is. Vanaf die grootte leest elke stap van de agent
