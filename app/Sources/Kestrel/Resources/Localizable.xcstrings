@@ -13307,18 +13307,18 @@
         }
       }
     },
-    "Vanaf %lldk tokens of %lld%% van het venster. Laat de agent dan samenvatten of begin fris." : {
+    "Vanaf %lldk tokens of %lld%% van het venster. Laat de agent samenvatten of begin fris." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "From %1$lldk tokens or %2$lld%% of the window on. Have the agent summarize then, or start fresh."
+            "value" : "From %1$lldk tokens or %2$lld%% of the window on. Have the agent summarize, or start fresh."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vanaf %1$lldk tokens of %2$lld%% van het venster. Laat de agent dan samenvatten of begin fris."
+            "value" : "Vanaf %1$lldk tokens of %2$lld%% van het venster. Laat de agent samenvatten of begin fris."
           }
         }
       }
