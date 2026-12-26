@@ -10,6 +10,10 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   - Je krijgt per actie een kaart met precies wat er verstuurd wordt. Met *Altijd toestaan in dit project* vraagt hij die
     ene actie in die repo niet meer; een beoordeling van een pull request vraagt hij altijd.
   - Mergen, verwijderen, releases en workflows starten doet hij niet. Een bestand van je Mac meesturen ook niet.
+- **De projectchat weigert geen gewone leescommando's meer.** Voor veel onschuldige commando's vraagt Claude Code
+  toestemming, zoals `cd <map> && git log`, `git -C` in een andere repo, `awk` of een regel met een commentaar erboven. De
+  projectchat weigerde die allemaal; nu kijkt Kestrel of een commando alleen leest, en dan gaat het door. Ook in de mappen
+  van je agents. Wat iets verandert of buiten het project leest, blijft geweigerd.
 
 ## [0.40.1] - De projectchat vraagt het voor hij een bestand overschrijft
 

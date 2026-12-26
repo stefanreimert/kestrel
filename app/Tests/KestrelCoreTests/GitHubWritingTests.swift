@@ -44,7 +44,7 @@ import Testing
         let writing = try #require(GitHubWriting(command))
         #expect(writing.action == action && writing.repo == repo)
         // Never at the same time something that goes on without a question, here or for an agent.
-        #expect(!GitHubReading.reads(command, worktree: "/Users/user/code/demo"))
+        #expect(!GitHubReading.reads(command, folders: ["/Users/user/code/demo"]))
         #expect(!SafeCommandClassifier.classify(command: command, worktree: "/Users/user/code/demo").isSafe)
     }
 

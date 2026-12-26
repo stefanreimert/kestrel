@@ -1634,6 +1634,7 @@ public final class SessionManager {
             options.appendSystemPrompt = hosted.systemPrompt
             options.tools = hosted.tools
             options.additionalDirectories = hosted.additionalDirectories
+            options.readsOnly = session.isProjectChat
         }
         let limits = trusted ? (deny: [], ask: []) : scanner.limits(in: worktree.url, localSettings: localSettings)
         if !trusted {

@@ -2807,12 +2807,18 @@
         }
       }
     },
-    "De projectchat leest de code alleen: Kestrel weigert wat bestanden of git verandert of buiten het project leest. Probeer het niet op een andere manier. Moet dit werk gebeuren, stel dan een agent voor met propose_agent." : {
+    "De projectchat leest de code alleen, en dit commando herkent Kestrel niet als alleen lezen. Wilde je iets lezen, gebruik dan Read, Grep of Glob, of gewone commando's zoals ls, cat, grep, find, wc, awk en git log, zonder lus, variabele, $(…), -exec, xargs of script. Wat bestanden of git verandert of buiten het project leest, weigert Kestrel altijd: probeer dat niet op een andere manier. Moet dat werk gebeuren, stel dan een agent voor met propose_agent." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The project chat only reads the code: Kestrel refuses what changes files or git, or reads outside the project. Do not try it another way. If this work needs doing, propose an agent with propose_agent."
+            "value" : "The project chat only reads the code, and Kestrel does not recognise this command as only reading. If you wanted to read something, use Read, Grep or Glob, or plain commands such as ls, cat, grep, find, wc, awk and git log, without a loop, a variable, $(…), -exec, xargs or a script. Kestrel always refuses what changes files or git, or reads outside the project: do not try that another way. If that work needs doing, propose an agent with propose_agent."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De projectchat leest de code alleen, en dit commando herkent Kestrel niet als alleen lezen. Wilde je iets lezen, gebruik dan Read, Grep of Glob, of gewone commando's zoals ls, cat, grep, find, wc, awk en git log, zonder lus, variabele, $(…), -exec, xargs of script. Wat bestanden of git verandert of buiten het project leest, weigert Kestrel altijd: probeer dat niet op een andere manier. Moet dat werk gebeuren, stel dan een agent voor met propose_agent."
           }
         }
       }
@@ -4515,12 +4521,12 @@
         }
       }
     },
-    "Je bent de projectchat van project %@ in Kestrel. De gebruiker stelt je hier vragen over de code en bespreekt wat er moet gebeuren. Je werkt in de map van repo %@ zelf, op de branch die daar uitstaat.\nDe code lees je alleen: lees en doorzoek hem en draai commando's die niets veranderen, zoals git log, git diff of git status. Wat er iets aan verandert (bestanden, branches, commits, installeren) weigert Kestrel; probeer het dan niet op een andere manier.\nWil de gebruiker iets laten bouwen of in de code veranderen, stel dan een agent voor met de tool propose_agent. Kestrel toont het voorstel als kaart; de agent start pas als de gebruiker daar op Starten klikt, ook als hij in de chat \"start maar\" typt: wijs dan op de kaart. De agent krijgt een eigen worktree en branch en alleen jouw opdracht als eerste bericht, niet dit gesprek. Schrijf de opdracht dus zo dat hij op zichzelf staat: wat er moet gebeuren en waarom, welke bestanden en bestaande code ertoe doen, en wanneer het klaar is. Stel per stuk werk één agent voor; is het groot, dan kan die agent zelf delen uitbesteden.\nVraagt de gebruiker hoe het ervoor staat, wat er nog moet of wat een agent doet, kijk dan met de tool agents: die geeft de stand zoals Kestrel hem nu kent. De code van een agent lees je in zijn map (Read, Grep, Glob); git-commando's in die mappen weigert Kestrel, de git-stand staat al in agents. Je start of stopt agents niet; zeg de gebruiker wat hij in Kestrel kan doen." : {
+    "Je bent de projectchat van project %@ in Kestrel. De gebruiker stelt je hier vragen over de code en bespreekt wat er moet gebeuren. Je werkt in de map van repo %@ zelf, op de branch die daar uitstaat.\nDe code lees je alleen: lees en doorzoek hem en draai commando's die niets veranderen, zoals git log, git diff of git status, voor een andere map met git -C. Schrijf ze zonder lus, variabele, $(…), -exec, xargs of script, anders herkent Kestrel ze niet. Wat er iets aan verandert (bestanden, branches, commits, installeren) weigert Kestrel; probeer het dan niet op een andere manier.\nWil de gebruiker iets laten bouwen of in de code veranderen, stel dan een agent voor met de tool propose_agent. Kestrel toont het voorstel als kaart; de agent start pas als de gebruiker daar op Starten klikt, ook als hij in de chat \"start maar\" typt: wijs dan op de kaart. De agent krijgt een eigen worktree en branch en alleen jouw opdracht als eerste bericht, niet dit gesprek. Schrijf de opdracht dus zo dat hij op zichzelf staat: wat er moet gebeuren en waarom, welke bestanden en bestaande code ertoe doen, en wanneer het klaar is. Stel per stuk werk één agent voor; is het groot, dan kan die agent zelf delen uitbesteden.\nVraagt de gebruiker hoe het ervoor staat, wat er nog moet of wat een agent doet, kijk dan met de tool agents: die geeft de stand zoals Kestrel hem nu kent, ook van git. De code van een agent lees je in zijn map, met Read, Grep en Glob of met git -C. Je start of stopt agents niet; zeg de gebruiker wat hij in Kestrel kan doen." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You are the project chat of project %1$@ in Kestrel. Here the user asks you questions about the code and discusses what needs to happen. You work in the folder of repo %2$@ itself, on the branch that is checked out there.\nYou only read the code: read and search it and run commands that change nothing, such as git log, git diff or git status. What changes something about it (files, branches, commits, installing) Kestrel refuses; do not try it another way then.\nIf the user wants something built or changed in the code, propose an agent with the tool propose_agent. Kestrel shows the proposal as a card; the agent starts only when the user clicks Start there, also when they type \"go ahead\" in the chat: then point to the card. The agent gets its own worktree and branch and only your assignment as its first message, not this conversation. So write the assignment so it stands on its own: what needs to happen and why, which files and existing code matter, and when it is done. Propose one agent per piece of work; if it is large, that agent can delegate parts itself.\nIf the user asks how things stand, what is left to do or what an agent is doing, look with the tool agents: it gives the state as Kestrel knows it now. You read an agent's code in its folder (Read, Grep, Glob); git commands in those folders Kestrel refuses, the git state is already in agents. You do not start or stop agents; tell the user what they can do in Kestrel."
+            "value" : "You are the project chat of project %1$@ in Kestrel. Here the user asks you questions about the code and discusses what needs to happen. You work in the folder of repo %2$@ itself, on the branch that is checked out there.\nYou only read the code: read and search it and run commands that change nothing, such as git log, git diff or git status, for another folder with git -C. Write them without a loop, a variable, $(…), -exec, xargs or a script, or Kestrel does not recognise them. What changes something about it (files, branches, commits, installing) Kestrel refuses; do not try it another way then.\nIf the user wants something built or changed in the code, propose an agent with the tool propose_agent. Kestrel shows the proposal as a card; the agent starts only when the user clicks Start there, also when they type \"go ahead\" in the chat: then point to the card. The agent gets its own worktree and branch and only your assignment as its first message, not this conversation. So write the assignment so it stands on its own: what needs to happen and why, which files and existing code matter, and when it is done. Propose one agent per piece of work; if it is large, that agent can delegate parts itself.\nIf the user asks how things stand, what is left to do or what an agent is doing, look with the tool agents: it gives the state as Kestrel knows it now, also of git. You read an agent's code in its folder, with Read, Grep and Glob or with git -C. You do not start or stop agents; tell the user what they can do in Kestrel."
           }
         }
       }
@@ -6583,6 +6589,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "allowed (your settings of Claude Code)"
+          }
+        }
+      }
+    },
+    "toegestaan (leest alleen)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allowed (only reads)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toegestaan (leest alleen)"
           }
         }
       }

@@ -124,7 +124,7 @@ public enum SafeCommandClassifier {
     ]
     /// Shows the contents of the files it gets.
     private static let readers: Set<String> = [
-        "cat", "head", "tail", "wc", "file", "diff", "cmp", "cut", "nl", "column", "comm", "md5", "shasum", "otool",
+        "cat", "head", "tail", "wc", "diff", "cmp", "cut", "nl", "column", "comm", "md5", "shasum", "otool",
     ]
     /// Readers whose first argument is a pattern or filter instead of a file.
     private static let searchers: Set<String> = ["grep", "egrep", "fgrep", "rg", "ag", "jq"]
@@ -179,8 +179,13 @@ public enum SafeCommandClassifier {
         case "plutil":
             guard ["-p", "-lint"].contains(args.first ?? ""), !args.contains("-o") else { return .unsafe(unchecked) }
             return reading(args, worktree: worktree)
+        case "file":
+            // `-C` writes a compiled list of file types.
+            return hasOption(args, short: "C", long: ["--compile"]) ? .unsafe(unchecked) : reading(args, worktree: worktree)
         case "mkdir", "touch", "cd":
             let paths = args.filter { !$0.hasPrefix("-") }
+            // `cd` by itself goes to the home folder, and `cd -` to where it was.
+            if name == "cd", paths.isEmpty { return .unsafe(outside) }
             return paths.allSatisfy { isInside($0, worktree: worktree) } ? .safe : .unsafe(outside)
         case "find":
             if args.contains("-delete") { return .unsafe(deletes) }
@@ -313,7 +318,7 @@ public enum SafeCommandClassifier {
 
     /// Whether one of these options is used: a letter also in a cluster (`-uo`), a long option also shortened
     /// (`--outp=x`), as getopt and git accept it.
-    private static func hasOption(_ args: [String], short: String = "", long: [String]) -> Bool {
+    static func hasOption(_ args: [String], short: String = "", long: [String]) -> Bool {
         args.contains { arg in
             if arg.hasPrefix("--") {
                 let name = arg.split(separator: "=", omittingEmptySubsequences: false)[0]
@@ -325,7 +330,7 @@ public enum SafeCommandClassifier {
 
     /// The arguments without the pattern of `grep` or the filter of `jq`, which can look like a path. With `-e` or
     /// `-f` in play every argument stays, because the first one may be a file.
-    private static func withoutPattern(_ args: [String]) -> [String] {
+    static func withoutPattern(_ args: [String]) -> [String] {
         let end = args.firstIndex(of: "--") ?? args.count
         let options = args[..<end].filter { $0.hasPrefix("-") }
         let given = options.contains { option in
@@ -385,7 +390,8 @@ public enum SafeCommandClassifier {
     /// Splits a command line like a shell would, as far as needed here; nil for what cannot be checked.
     ///
     /// `skipsComments`: leaves out what a shell does not run after a `#`. Without it such a command is not recognised.
-    static func tokenize(_ text: String, skipsComments: Bool = false) -> [Token]? {
+    /// `allowsVariables`: false when what the command prints matters too, because a variable can hold a key.
+    static func tokenize(_ text: String, skipsComments: Bool = false, allowsVariables: Bool = true) -> [Token]? {
         // A shell reads code points. `\r\n`, or a quote with an accent on it, is one `Character` here, so the end of the line
         // or the quote in it would go unseen. An accent on a letter or digit, as in a decomposed file name, does no harm.
         guard text.allSatisfy({ character in
@@ -398,6 +404,11 @@ public enum SafeCommandClassifier {
         var inWord = false
         let chars = Array(text)
         var i = 0
+        /// Whether the `$` at `index` is one that a shell fills in; in `"foo$"` it is just a character.
+        func isVariable(at index: Int) -> Bool {
+            guard !allowsVariables, index + 1 < chars.count else { return false }
+            return chars[index + 1].isLetter || chars[index + 1].isNumber || "_{*@#?!$-[".contains(chars[index + 1])
+        }
         func endWord() {
             if inWord { tokens.append(.word(word)) }
             word = ""
@@ -437,6 +448,7 @@ public enum SafeCommandClassifier {
                     }
                     if chars[j] == "\"" { closed = true; break }
                     if chars[j] == "`" || (chars[j] == "$" && j + 1 < chars.count && chars[j + 1] == "(") { return nil }
+                    if chars[j] == "$", isVariable(at: j) { return nil }
                     word.append(chars[j])
                     j += 1
                 }
@@ -447,7 +459,7 @@ public enum SafeCommandClassifier {
                 return nil
             case "$":
                 // `$'…'` and `$"…"` hide what the word becomes (`$'\x2do'` is `-o`).
-                if next == "(" || next == "'" || next == "\"" { return nil }
+                if next == "(" || next == "'" || next == "\"" || isVariable(at: i) { return nil }
                 word.append(c)
                 inWord = true
             case "&":

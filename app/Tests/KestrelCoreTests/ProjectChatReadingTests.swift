@@ -350,6 +350,33 @@ import Testing
         await s.h.manager.shutdown()
     }
 
+    /// The CLI also asks about commands that only read; those go on, in every folder of the project.
+    @Test func aCommandThatOnlyReadsGoesOn() async throws {
+        let s = try await base.setup()
+        let checkout = try await s.host.worktrees.checkout(for: s.repo)
+        let id = try s.h.manager.startSession(worktreeId: checkout.id!, prompt: "Vraag", model: .haiku, held: true, projectId: s.projectId).id!
+        func decide(_ command: String, blockedPath: String? = nil, ruleSource: String? = nil) -> HostDecision {
+            s.host.decide(PermissionRequest(requestId: "r", toolName: "Bash", input: ["command": .string(command)], blockedPath: blockedPath, ruleSource: ruleSource),
+                          sessionId: id)
+        }
+        func isAllowed(_ decision: HostDecision) -> Bool {
+            if case .answer(.allow, _) = decision { true } else { false }
+        }
+        let agent = s.repo.worktreeRootURL.appending(path: "filter").path
+        for command in ["cd \(checkout.path) && git log --oneline -3", "git -C \(agent) diff main", "ls; echo ===; cat README.md", "# kijk\nawk 'NR<=5' a.ts"] {
+            #expect(isAllowed(decide(command)), "\(command)")
+        }
+        for command in ["cd /Users && git log", "git -C /tmp/x log", "for f in *; do cat $f; done", "git checkout -b x", "npm test"] {
+            guard case .answer(.deny(let message), _) = decide(command) else { Issue.record("\(command)"); continue }
+            #expect(message.contains("Read, Grep of Glob"))
+        }
+        // A link out of the project: the CLI names where it goes.
+        #expect(!isAllowed(decide("cat link.txt; echo ===", blockedPath: "/Users/user/.ssh/id_rsa")))
+        // A rule to always ask, of the user or of the repo.
+        #expect(decide("git blame a.ts", ruleSource: "userSettings") == .ask && decide("git blame a.ts", ruleSource: "flagSettings") == .ask)
+        await s.h.manager.shutdown()
+    }
+
     /// A change on GitHub is a card each time, until *Altijd toestaan* for that action in that repo.
     @Test func aChangeOnGitHubAsksPerAction() async throws {
         let s = try await base.setup()

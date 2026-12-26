@@ -5,7 +5,7 @@ import Testing
 @Suite struct GitHubReadingTests {
     let worktree = "/Users/user/code/demo"
 
-    func reads(_ command: String) -> Bool { GitHubReading.reads(command, worktree: worktree) }
+    func reads(_ command: String) -> Bool { GitHubReading.reads(command, folders: [worktree]) }
 
     @Test(arguments: [
         "gh issue list", "gh issue ls", "gh issue view 12 --comments", "gh issue list --state all --limit 20 --json number,title",
