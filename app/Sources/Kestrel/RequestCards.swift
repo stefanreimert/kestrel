@@ -95,7 +95,7 @@ private struct ReadConnectionCard: View {
 
     var body: some View {
         RequestFrame(title: "Mag de projectchat \(name) lezen?") {
-            Text("Je kiest één keer voor dit project. Het geldt voor wat \(name) zelf als lezen aanmerkt; wil hij iets veranderen of versturen, dan vraagt hij dat apart. Intrekken doe je in het project-overzicht.")
+            Text("Je kiest één keer voor dit project. Het geldt voor wat \(name) zelf als lezen aanmerkt; wil hij iets veranderen, versturen of in een bestand opslaan, dan vraagt hij dat apart. Intrekken doe je in het project-overzicht.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             CodeBox(text: call)
@@ -150,6 +150,10 @@ private struct ApprovalCard: View {
                 Text(description).foregroundStyle(.secondary)
             }
             CodeBox(text: detail)
+            if session.isProjectChat, let file = request.savedFile {
+                Label("Dit kan een bestand op je Mac maken of overschrijven: \(file)", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+            }
             FlowLayout(spacing: 8) {
                 Button {
                     model.answer(record, .allow(), summary: String(localized: "Toegestaan"))

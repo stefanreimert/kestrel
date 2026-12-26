@@ -4,6 +4,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **De projectchat overschrijft geen bestand meer zonder het te vragen.** Mocht hij uit een koppeling lezen, zoals een
+  browser, dan kon zo'n actie haar resultaat ook opslaan over een bestand in je repo, bijvoorbeeld bij een screenshot met
+  een bestandsnaam. Noemt een actie een bestand om in op te slaan, dan krijg je nu altijd een kaart, met de naam van dat
+  bestand erop. Lezen zonder bestand gaat door zoals je gewend bent.
+
 ## [0.40.0] - Je MCP-servers werken in elke chat
 
 - **Je MCP-servers werken zoals in de terminal, in elke chat.** Elke connector en MCP-server die je in Claude Code hebt,

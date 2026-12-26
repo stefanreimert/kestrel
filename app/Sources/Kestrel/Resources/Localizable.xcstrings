@@ -4923,6 +4923,22 @@
         }
       }
     },
+    "Dit kan een bestand op je Mac maken of overschrijven: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This can create or overwrite a file on your Mac: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit kan een bestand op je Mac maken of overschrijven: %@"
+          }
+        }
+      }
+    },
     "Dit project heeft geen repo meer." : {
       "localizations" : {
         "en" : {
@@ -7207,22 +7223,22 @@
         }
       }
     },
-    "Je kiest één keer voor dit project. Het geldt voor wat %@ zelf als lezen aanmerkt; wil hij iets veranderen of versturen, dan vraagt hij dat apart. Intrekken doe je in het project-overzicht." : {
+    "Je kiest één keer voor dit project. Het geldt voor wat %@ zelf als lezen aanmerkt; wil hij iets veranderen, versturen of in een bestand opslaan, dan vraagt hij dat apart. Intrekken doe je in het project-overzicht." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You choose once for this project. It covers what %@ itself marks as reading; if it wants to change or send something, it asks separately. You withdraw this in the project overview."
+            "value" : "You choose once for this project. It covers what %@ itself marks as reading; if it wants to change, send or save something to a file, it asks separately. You withdraw this in the project overview."
           }
         }
       }
     },
-    "Je koppelingen, zoals Jira, Gmail of een browser, gebruikt hij net als in de terminal. Lezen vraagt hij één keer per project. Wil hij iets veranderen of versturen, dan vraagt hij dat per actie, tot je Altijd toestaan kiest." : {
+    "Je koppelingen, zoals Jira, Gmail of een browser, gebruikt hij net als in de terminal. Lezen vraagt hij één keer per project. Wil hij iets veranderen, versturen of in een bestand opslaan, dan vraagt hij dat per actie, tot je Altijd toestaan kiest." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It uses your connections, such as Jira, Gmail or a browser, just like in the terminal. It asks once per project to read. If it wants to change or send something, it asks for each action, until you choose Always allow."
+            "value" : "It uses your connections, such as Jira, Gmail or a browser, just like in the terminal. It asks once per project to read. If it wants to change, send or save something to a file, it asks for each action, until you choose Always allow."
           }
         }
       }

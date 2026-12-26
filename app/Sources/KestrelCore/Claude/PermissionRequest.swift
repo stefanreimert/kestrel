@@ -169,6 +169,9 @@ public struct PermissionRequest: Sendable, Equatable {
         return end.map { (String(toolName[..<$0.lowerBound]), String(call[$0.upperBound...])) }
     }
 
+    /// The file on this Mac that a call of a connection names to save to, over what is in it; nil when it names none.
+    public var savedFile: String? { connectionTool == nil ? nil : SavedFile.name(in: input) }
+
     /// Where it goes, in a word or two: the connection ("Jira"), the site, or what it wants to use.
     public var place: String {
         if let connectionName { return Connection.displayName(connectionName) }
