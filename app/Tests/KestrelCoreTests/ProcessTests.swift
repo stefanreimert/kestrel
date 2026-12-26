@@ -62,7 +62,13 @@ import Testing
         #expect(lines.all.joined() == text)
         try pipe.fileHandleForWriting.write(contentsOf: Data("meer".utf8))
         try pipe.fileHandleForWriting.close()
-        reader.finish()
+        // A program that another test starts at this moment holds a copy of the pipe until it runs, so the end can
+        // come a moment after the closing. Far above what that takes, also on a slow CI runner.
+        let deadline = Date().addingTimeInterval(30)
+        repeat {
+            reader.finish()
+            if lines.all.last != "end" { usleep(1_000) }
+        } while lines.all.last != "end" && Date() < deadline
         reader.finish()
         #expect(lines.all.joined() == text + "meerend")
     }
