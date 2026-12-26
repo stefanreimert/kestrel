@@ -10,6 +10,9 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   - De lijst is er meteen, ook na een herstart: Kestrel onthoudt per repo wat Claude Code het laatst noemde.
   - Commando's voor de terminal, zoals `/model` en `/color`, staan er niet in. Ze werken nog wel als je ze uittypt.
   - In een repo die je niet vertrouwt, staan de skills van die repo er niet bij.
+
+## [0.42.1] - Verwijderen en opruimen blijven niet meer hangen
+
 - **Een agent verwijderen of opruimen blijft niet meer hangen.** Soms bleef een agent in de zijbalk staan, of kon je hem
   niet meer verwijderen, ook niet als zijn werk klaar en gemerged was.
   - Kan git de map niet in één keer weghalen (een dev-server schrijft er nog in, of er staat een map in die alleen
