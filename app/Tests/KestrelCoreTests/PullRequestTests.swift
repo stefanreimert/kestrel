@@ -516,6 +516,27 @@ final class StepLog: @unchecked Sendable {
         return (db, gh, monitor, worktree)
     }
 
+    /// A worktree whose folder is gone, or is no worktree any more after a removal that failed halfway, still hears
+    /// that its pull request was merged: `gh` then runs in the repo's own folder.
+    @Test func noticesAMergeWhenTheFolderIsGone() async throws {
+        let dir = try TempDir()
+        let s = try await setup(dir)
+        var gone = s.worktree
+        gone.path = dir.url.appendingPathComponent("weg").path
+        try s.db.update(gone)
+        var merged: [Worktree] = []
+        s.monitor.onMerged = { worktree, _ in
+            merged.append(worktree)
+            return nil
+        }
+        try s.gh.view(state: "MERGED")
+
+        await s.monitor.refresh(gone.id!)
+        #expect(merged.map(\.id) == [gone.id])
+        #expect(s.monitor.statuses[gone.id!]?.error == nil)
+        #expect(try s.db.worktree(id: gone.id!)?.status == .merged)
+    }
+
     @Test func followsChecksAndMerge() async throws {
         let dir = try TempDir()
         let s = try await setup(dir)
@@ -735,6 +756,22 @@ final class StepLog: @unchecked Sendable {
         #expect(h.status(id) == .done)
         #expect(FileManager.default.fileExists(atPath: worktree.path))
         await h.manager.shutdown()
+    }
+
+    /// A folder git no longer knows (a removal that failed halfway) stays with its files, and the note says why.
+    @Test func keepsAFolderGitNoLongerKnows() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let repo = try #require(try h.database.repo(id: h.worktrees[0].repoId))
+        let log = h.worktrees[0].url.appendingPathComponent("dev.log")
+        try await TestTools.git(["worktree", "remove", h.worktrees[0].path], in: repo.url)
+        try FileManager.default.createDirectory(at: h.worktrees[0].url, withIntermediateDirectories: true)
+        try "x".write(to: log, atomically: true, encoding: .utf8)
+
+        let note = try #require(await cleanup(h).run(h.worktrees[0], mergedHead: nil))
+        #expect(note.hasPrefix("Worktree niet opgeruimd: In "))
+        #expect(note.contains("staat nog 1 bestand"))
+        #expect(FileManager.default.fileExists(atPath: log.path))
+        #expect(try h.database.worktree(id: h.worktreeId)?.status != .removed)
     }
 
     @Test func squashMergedBranchGoesOnlyAtTheMergedCommit() async throws {

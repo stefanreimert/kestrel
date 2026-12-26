@@ -4,6 +4,21 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Een agent verwijderen of opruimen blijft niet meer hangen.** Soms bleef een agent in de zijbalk staan, of kon je hem
+  niet meer verwijderen, ook niet als zijn werk klaar en gemerged was.
+  - Kan git de map niet in één keer weghalen (een dev-server schrijft er nog in, of er staat een map in die alleen
+    leesbaar is), dan maakt Kestrel dat zelf af. Voorheen bleef er een halve map achter die git niet meer kende, en
+    daarna mislukte elke poging.
+  - Staat zo'n halve map er nog van eerder, dan haalt *Verwijderen…* hem alsnog weg. Staan er nog bestanden in, dan
+    vraagt Kestrel het eerst nog een keer, want git kan niet meer zeggen wat het zijn.
+  - De terminal-tabs van de agent, met bijvoorbeeld de dev-server, sluiten nu vóór de map weggaat in plaats van erna.
+  - Kan git de branch niet verwijderen, bijvoorbeeld omdat je hem ergens anders hebt uitgecheckt, dan verdwijnt de
+    agent toch. De melding zegt dat de branch blijft staan en waarom.
+  - *Opruimen* toont gemerged werk nu ook na een squash-merge, archiveert de sessies van de agent en haalt de branch
+    weg als die precies de gemergde commit is.
+  - In een repo met submodules kon een schone worktree nooit weg; nu wel.
+  - Is de map van een agent al weg of half verwijderd, dan merkt Kestrel nu toch dat zijn PR gemerged is.
+
 ## [0.42.0] - Toezicht meldt een grote context
 
 - **Grote context.** Het signaal *Context bijna vol* kwam pas op 90% van het venster. Met een venster van 1M tokens

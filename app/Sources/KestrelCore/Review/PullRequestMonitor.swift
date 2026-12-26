@@ -86,6 +86,17 @@ public final class PullRequestMonitor {
         onBranchRenamed?(record)
     }
 
+    /// The head commit of the pull request GitHub merged for `worktree`, so *Opruimen* can also delete its branch
+    /// after a squash merge (Besluiten, *Opruimen na merge*). Nil when GitHub does not say it is merged.
+    public func mergedHead(of worktree: Worktree) async -> String? {
+        guard worktree.status == .merged, let id = worktree.id, let number = worktree.prNumber else { return nil }
+        if let info = statuses[id]?.info, info.state == .merged, let head = info.headRefOid { return head }
+        // Asked in the repo's own folder: the worktree's may be gone or broken.
+        guard let repo = try? database.repo(id: worktree.repoId),
+              let info = try? await service.view(number, in: repo.url), info.state == .merged else { return nil }
+        return info.headRefOid
+    }
+
     /// All worktrees with an open PR.
     public func refreshAll() async {
         let open = ((try? database.repos()) ?? []).flatMap { repo in
@@ -102,8 +113,9 @@ public final class PullRequestMonitor {
         refreshing.insert(worktreeId)
         defer { refreshing.remove(worktreeId) }
         do {
-            let info = try await service.view(number, in: worktree.url)
-            let checks = try await service.checks(number, in: worktree.url)
+            let folder = await ghFolder(for: worktree)
+            let info = try await service.view(number, in: folder)
+            let checks = try await service.checks(number, in: folder)
             let before = statuses[worktreeId]
             statuses[worktreeId] = Status(info: info, checks: checks, checkedAt: Date())
             if case .failed = ChecksSummary(checks), before.map({ ChecksSummary($0.checks) }) != ChecksSummary(checks) {
@@ -121,6 +133,16 @@ public final class PullRequestMonitor {
                     checkedAt: Date(), error: message)
             }
         }
+    }
+
+    /// Where `gh` runs for a worktree: its own folder, or the repo's when that folder is gone or no longer a worktree
+    /// (a removal that failed halfway). `gh` only asks git which repository this is, and both give the same answer;
+    /// in a folder that is no checkout it fails, and the merge of such a worktree would never be noticed.
+    private func ghFolder(for worktree: Worktree) async -> URL {
+        guard let repo = try? database.repo(id: worktree.repoId) else { return worktree.url }
+        guard FileManager.default.fileExists(atPath: worktree.path),
+              (try? await service.git.isWorktree(worktree.url, of: repo.url)) == true else { return repo.url }
+        return worktree.url
     }
 
     private func apply(_ info: PullRequestInfo, to worktree: Worktree) async throws {

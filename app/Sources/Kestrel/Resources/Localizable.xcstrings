@@ -357,6 +357,22 @@
         }
       }
     },
+    "%@ is verwijderd. Branch %@ blijft staan, want git kon hem niet verwijderen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ was removed. Branch %2$@ stays, because git could not delete it: %3$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is verwijderd. Branch %2$@ blijft staan, want git kon hem niet verwijderen: %3$@"
+          }
+        }
+      }
+    },
     "%@ is weggegooid, met zijn wijzigingen, worktree en branch %@." : {
       "localizations" : {
         "en" : {
@@ -980,6 +996,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld niet-gecommitte wijzigingen gaan verloren, met de worktree en de branch."
+          }
+        }
+      }
+    },
+    "1 bestand in de map gaat verloren, met de map en de branch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 file in the folder will be lost, with the folder and the branch."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 bestand in de map gaat verloren, met de map en de branch."
+          }
+        }
+      }
+    },
+    "%lld bestanden in de map gaan verloren, met de map en de branch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld files in the folder will be lost, with the folder and the branch."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bestanden in de map gaan verloren, met de map en de branch."
           }
         }
       }
@@ -5651,6 +5699,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Er zijn ook %lld niet-gecommitte wijzigingen. Die gooit Kestrel pas weg na nog een bevestiging."
+          }
+        }
+      }
+    },
+    "Git kent de map niet meer als worktree, maar er staat nog 1 bestand in. Dat gooit Kestrel pas weg na nog een bevestiging." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git no longer knows the folder as a worktree, but it still holds 1 file. Kestrel only throws it away after another confirmation."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git kent de map niet meer als worktree, maar er staat nog 1 bestand in. Dat gooit Kestrel pas weg na nog een bevestiging."
+          }
+        }
+      }
+    },
+    "Git kent de map niet meer als worktree, maar er staan nog %lld bestanden in. Die gooit Kestrel pas weg na nog een bevestiging." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git no longer knows the folder as a worktree, but it still holds %lld files. Kestrel only throws them away after another confirmation."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git kent de map niet meer als worktree, maar er staan nog %lld bestanden in. Die gooit Kestrel pas weg na nog een bevestiging."
           }
         }
       }
