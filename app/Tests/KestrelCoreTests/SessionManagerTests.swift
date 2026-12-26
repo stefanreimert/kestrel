@@ -71,7 +71,12 @@ final class SessionHarness {
     }
 
     var launches: [String] { logLines().filter { $0.hasPrefix("ARGS ") } }
-    var sentLines: [String] { logLines().filter { $0.hasPrefix("IN ") } }
+    /// What Kestrel wrote to the CLI after the start: without the `initialize` every process begins with.
+    var sentLines: [String] { logLines().filter { $0.hasPrefix("IN ") && !Self.isInitialize($0) } }
+    /// The `initialize` of each process that started.
+    var initializeLines: [String] { logLines().filter { $0.hasPrefix("IN ") && Self.isInitialize($0) } }
+
+    private static func isInitialize(_ line: String) -> Bool { line.contains(#""subtype":"initialize""#) }
 
     /// Writes a fixture of its own (one JSON object per line) and returns its URL.
     func fixture(_ name: String, _ lines: [String]) throws -> URL {

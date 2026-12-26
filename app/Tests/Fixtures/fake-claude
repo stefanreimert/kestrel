@@ -19,6 +19,7 @@
 #   FAKE_CLAUDE_NEW_SERVERS  folder with a file for each server the user added since the start; `mcp_reconnect` of a
 #                         name without one gets the error of the CLI for a server it does not know (optional)
 #   FAKE_CLAUDE_CHILD     program to start at launch and keep as a child, like an MCP server (optional)
+#   FAKE_CLAUDE_COMMANDS  file with the answer to `initialize`, as one line of JSON (optional)
 #
 # A `result` line with `"fake_continue_after":<seconds>` does not end the turn: after that pause the fake prints on
 # without waiting for stdin, like the real CLI when a subagent in the background finishes and it starts a turn itself.
@@ -65,6 +66,13 @@ status() {
   printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s","response":%s}}\n' "$(field request_id "$1")" "$connections"
 }
 
+# Answers `initialize` in $1 with what $FAKE_CLAUDE_COMMANDS has; false when that is not what it asks or there is no file.
+commands() {
+  [ -n "${FAKE_CLAUDE_COMMANDS:-}" ] || return 1
+  case "$1" in *'"subtype":"initialize"'*) ;; *) return 1 ;; esac
+  printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s","response":%s}}\n' "$(field request_id "$1")" "$(cat "$FAKE_CLAUDE_COMMANDS")"
+}
+
 # Refuses an `mcp_reconnect` in $1 to a server without a file in $FAKE_CLAUDE_NEW_SERVERS; what the file has is the error
 # of a server that does not connect. False when that is not what it asks, or when it connects.
 unknown_server() {
@@ -101,6 +109,7 @@ exec 3< "$fixture"
 while next_input; do
   status "$input" && continue
   unknown_server "$input" && continue
+  commands "$input" && continue
   case "$input" in
     *'"subtype":"get_context_usage"'*)
       id=$(printf '%s' "$input" | sed -n 's/.*"request_id":"\([^"]*\)".*/\1/p')
