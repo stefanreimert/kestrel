@@ -95,7 +95,7 @@ private struct ReadConnectionCard: View {
 
     var body: some View {
         RequestFrame(title: "Mag de projectchat \(name) lezen?") {
-            Text("Je kiest één keer voor dit project. Het geldt voor wat \(name) zelf als lezen aanmerkt; wil hij iets veranderen of versturen, dan vraagt hij dat apart. Intrekken doe je in het project-overzicht.")
+            Text("Je kiest één keer voor dit project. Het geldt voor wat \(name) zelf als lezen aanmerkt; wil hij iets veranderen, versturen of in een bestand opslaan, dan vraagt hij dat apart. Intrekken doe je in het project-overzicht.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             CodeBox(text: call)

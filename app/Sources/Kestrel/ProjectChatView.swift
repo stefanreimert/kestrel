@@ -179,7 +179,7 @@ struct ProjectChatView: View {
                     Text(folderLine(repo)).font(.callout)
                 }
                 step(1, "Een vraag kost geen worktree en geen branch. Claude leest de code, kijkt in git en leest issues en pull requests op GitHub, maar schrijft daar niets. Hij ziet ook hoe je agents ervoor staan.")
-                step(2, "Je koppelingen, zoals Jira, Gmail of een browser, gebruikt hij net als in de terminal. Lezen vraagt hij één keer per project. Wil hij iets veranderen of versturen, dan vraagt hij dat per actie, tot je Altijd toestaan kiest.")
+                step(2, "Je koppelingen, zoals Jira, Gmail of een browser, gebruikt hij net als in de terminal. Lezen vraagt hij één keer per project. Wil hij iets veranderen, versturen of in een bestand opslaan, dan vraagt hij dat per actie, tot je Altijd toestaan kiest.")
                 step(3, "Wil je iets bouwen, dan zet Claude een voorstel voor een agent in de chat: een naam en een opdracht, die je nog kunt aanpassen.")
                 step(4, "Klik op Starten: Kestrel maakt de worktree, branch en poort en start de agent met die opdracht. Je ziet hem links onder het project.")
                 step(5, "Wil je een agent iets laten weten, vraag het hier. Claude zet het bericht klaar op een kaart en de agent krijgt het als jij op Versturen klikt.")
