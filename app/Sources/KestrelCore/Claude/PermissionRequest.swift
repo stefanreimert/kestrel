@@ -178,7 +178,7 @@ public struct PermissionRequest: Sendable, Equatable {
     /// Where it goes, in a word or two: the connection ("Jira"), the site, or what it wants to use.
     public var place: String {
         if let connectionName { return Connection.displayName(connectionName) }
-        if let gitHubWriting { return gitHubWriting.repo ?? "GitHub" }
+        if let gitHubWriting { return gitHubWriting.repo }
         let sites = suggestedRules.compactMap(ProjectRule.site)
         return sites.first ?? input["url"]?.string.flatMap { URLComponents(string: $0)?.host } ?? displayName ?? toolName
     }

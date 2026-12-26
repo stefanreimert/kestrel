@@ -28,8 +28,9 @@ public struct GitHubWriting: Sendable, Equatable {
     }
 
     public var action: Action
-    /// The repo the command names, as `owner/name` in lower case; nil for the one of the checkout.
-    public var repo: String?
+    /// The repo the command names, as `owner/name` in lower case. It has to name one: a project can have more repos, and in
+    /// a fork `gh` picks the original by itself.
+    public var repo: String
 
     /// "gh issue close|comment|create, …", for Claude.
     static var list: String {
@@ -38,21 +39,18 @@ public struct GitHubWriting: Sendable, Equatable {
         }.joined(separator: ", ")
     }
 
-    /// The rule for *Altijd toestaan*: this action, in the repo of the checkout or in the one the command names. Nil for a
-    /// review, which can approve a pull request.
+    /// The rule for *Altijd toestaan*: this action in this repo. Nil for a review, which can approve a pull request.
     var rule: String? {
-        guard action != .reviewPull else { return nil }
-        return "Bash(gh \(action.rawValue)\(repo.map { " --repo \($0)" } ?? "") *)"
+        action == .reviewPull ? nil : "Bash(gh \(action.rawValue) --repo \(repo) *)"
     }
 
     /// Reads such a rule back.
     init?(rule: String) {
         guard rule.hasPrefix("Bash(gh "), rule.hasSuffix(" *)") else { return nil }
         let words = rule.dropFirst(8).dropLast(3).split(separator: " ").map(String.init)
-        guard words.count == 2 || (words.count == 4 && words[2] == "--repo"),
-              let action = Action(rawValue: words.prefix(2).joined(separator: " ")) else { return nil }
+        guard words.count == 4, words[2] == "--repo", let action = Action(rawValue: "\(words[0]) \(words[1])") else { return nil }
         self.action = action
-        repo = words.count == 4 ? words[3] : nil
+        repo = words[3]
     }
 
     /// Nil when it is not one `gh` command that writes, or when Kestrel does not know every part of it.
@@ -80,8 +78,8 @@ public struct GitHubWriting: Sendable, Equatable {
             guard let repo = Self.repo(ofAddress: argument) else { return nil }
             repos.insert(repo)
         }
-        guard repos.count <= 1 else { return nil }
-        repo = repos.first
+        guard repos.count == 1, let repo = repos.first else { return nil }
+        self.repo = repo
     }
 
     // MARK: Options
@@ -128,12 +126,12 @@ public struct GitHubWriting: Sendable, Equatable {
     /// `owner/name` on github.com, however it is written.
     private static func repo(_ text: String) -> String? {
         let name = text.lowercased().replacing(/^github\.com\//, with: "")
-        return name.wholeMatch(of: /[a-z0-9._-]+\/[a-z0-9._-]+/) == nil ? nil : name
+        return name.wholeMatch(of: /[a-z0-9][a-z0-9_-]*\/(?!\.\.?$)[a-z0-9._-]+/) == nil ? nil : name
     }
 
     private static func repo(ofAddress address: String) -> String? {
-        address.lowercased().wholeMatch(of: /https:\/\/github\.com\/([a-z0-9._-]+\/[a-z0-9._-]+)\/(issues|pull|actions\/runs)\/[0-9]+/)
-            .map { String($0.1) }
+        address.lowercased().wholeMatch(of: /https:\/\/github\.com\/([^\/]+\/[^\/]+)\/(issues|pull|actions\/runs)\/[0-9]+/)
+            .flatMap { repo(String($0.1)) }
     }
 
     struct Option: Sendable {
@@ -190,7 +188,6 @@ extension GitHubWriting.Action {
         switch self {
         case .createIssue: 0...0
         case .editIssue: 1...50
-        case .commentOnPull, .editPull, .reviewPull, .readyPull, .rerun: 0...1
         default: 1...1
         }
     }

@@ -248,8 +248,9 @@ public final class ProjectChat {
     /// How a command that changes something on GitHub has to look, for `GitHubWriting` to know all of it.
     static var writingForm: String {
         localized("""
-            Zet zo'n commando alleen: één per keer, zonder &&, pipe, lus, variabele of $(…). Een tekst met meer regels of \
-            met tekens als $ en ` geef je met --body-file - en daarachter <<'EOF', met de tekst en EOF op de regels eronder.
+            Zet zo'n commando alleen: één per keer, zonder &&, pipe, lus, variabele of $(…). Noem altijd het nummer en de \
+            repo, met --repo eigenaar/naam. Een tekst met meer regels of met tekens als $ en ` geef je met \
+            --body-file - en daarachter <<'EOF', met de tekst en EOF op de regels eronder.
             """)
     }
 

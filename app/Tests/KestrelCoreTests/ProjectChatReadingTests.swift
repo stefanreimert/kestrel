@@ -366,18 +366,21 @@ import Testing
         func isAllowed(_ command: String) -> Bool {
             if case .answer(.allow, _) = decide(command) { true } else { false }
         }
-        let comment = "gh issue comment 12 --body 'Klaar'"
-        #expect(decide(comment) == .ask && request(comment).suggestedRules == ["Bash(gh issue comment *)"])
-        #expect(decide("gh pr review 7 --approve") == .ask && request("gh pr review 7 --approve").suggestedRules.isEmpty)
+        let comment = "gh issue comment 12 --repo atlas/hier --body 'Klaar'"
+        #expect(decide(comment) == .ask && request(comment).suggestedRules == ["Bash(gh issue comment --repo atlas/hier *)"])
+        #expect(decide("gh pr review 7 --approve -R atlas/hier") == .ask && request("gh pr review 7 --approve -R atlas/hier").suggestedRules.isEmpty)
 
-        let rule = ProjectRule(projectId: s.projectId, rule: "Bash(gh issue comment *)")
+        let rule = ProjectRule(projectId: s.projectId, rule: "Bash(gh issue comment --repo atlas/hier *)")
         try s.h.database.save(rule)
-        #expect(isAllowed(comment) && isAllowed("gh issue comment 13 --body-file - <<'EOF'\nOok klaar\nEOF"))
+        #expect(isAllowed(comment) && isAllowed("gh issue comment 13 -R Atlas/Hier --body-file - <<'EOF'\nOok klaar\nEOF"))
         // Not another action, not another repo, and nothing next to it.
-        for other in ["gh issue close 12", "gh pr comment 12 -b x", "\(comment) -R atlas/dagboek", "gh issue comment https://github.com/atlas/dagboek/issues/1 -b x"] {
+        for other in ["gh issue close 12 -R atlas/hier", "gh pr comment 12 -b x -R atlas/hier", "gh issue comment 12 -b x -R atlas/dagboek", "gh issue comment https://github.com/atlas/dagboek/issues/1 -b x"] {
             #expect(decide(other) == .ask, "\(other)")
         }
-        for other in ["\(comment); touch x", "gh issue comment 12 --body \"$GH_TOKEN\"", "gh issue comment 12 --body-file .env", "gh pr merge 7"] {
+        for other in [
+            "\(comment); touch x", "gh issue comment 12 -b x", "\(comment) --repo atlas/dagboek", "gh issue comment 12 -R atlas/hier --body \"$GH_TOKEN\"",
+            "gh issue comment 12 -R atlas/hier --body-file .env", "gh pr merge 7 -R atlas/hier",
+        ] {
             guard case .answer(.deny, _) = decide(other) else { Issue.record("\(other)"); continue }
         }
         // Your own rule to always ask goes first, and has no *Altijd toestaan*.
@@ -395,7 +398,7 @@ import Testing
         let (s, id) = try await start(lines: { lines in
             let asks = lines.firstIndex { $0.contains("can_use_tool") && $0.contains("create_issue") }!
             let comments = (0..<3).map { number in
-                #"{"type":"control_request","request_id":"request-\#(number)","request":{"subtype":"can_use_tool","tool_name":"Bash","display_name":"Bash","input":{"command":"gh issue comment \#(number) --body 'Klaar'"},"decision_reason_type":"rule","decision_reason_rule_source":"flagSettings","tool_use_id":"toolu_comment\#(number)"}}"#
+                #"{"type":"control_request","request_id":"request-\#(number)","request":{"subtype":"can_use_tool","tool_name":"Bash","display_name":"Bash","input":{"command":"gh issue comment \#(number) --repo atlas/hier --body 'Klaar'"},"decision_reason_type":"rule","decision_reason_rule_source":"flagSettings","tool_use_id":"toolu_comment\#(number)"}}"#
             }
             return lines[..<asks] + comments + lines[asks...]
         })
@@ -403,14 +406,14 @@ import Testing
         try s.chat.allowReading(s.h.manager.openRequests[0].id!)
         try await s.h.wait("asks to comment") { s.h.manager.openRequests.first?.requestId == "request-0" }
         let card = try #require(s.h.manager.openRequests.first)
-        #expect(card.request.wantsTo == "wil een reactie plaatsen bij een issue op GitHub" && card.request.place == "GitHub")
-        #expect(card.request.suggestedRules == ["Bash(gh issue comment *)"] && s.h.status(id) == .waiting)
+        #expect(card.request.wantsTo == "wil een reactie plaatsen bij een issue op GitHub" && card.request.place == "atlas/hier")
+        #expect(card.request.suggestedRules == ["Bash(gh issue comment --repo atlas/hier *)"] && s.h.status(id) == .waiting)
         #expect(try s.chat.allowAlways(card.id!))
         try await refuseTheAction(s.h)
         try await s.h.wait("answered") { s.h.status(id) == .idle }
         #expect(issueAnswers(s.h) == ["request-0": "allow", "request-1": "allow", "request-2": "allow"])
         let rule = try #require(try s.h.database.projectRules(projectId: s.projectId).first)
-        #expect(rule.place == "GitHub" && rule.tool == "issue comment" && rule.connection == nil)
+        #expect(rule.place == "atlas/hier" && rule.tool == "issue comment" && rule.connection == nil)
         await s.h.manager.shutdown()
     }
 

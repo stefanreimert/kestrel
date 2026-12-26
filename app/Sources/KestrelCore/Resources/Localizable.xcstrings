@@ -7653,18 +7653,18 @@
         }
       }
     },
-    "Zet zo'n commando alleen: één per keer, zonder &&, pipe, lus, variabele of $(…). Een tekst met meer regels of met tekens als $ en ` geef je met --body-file - en daarachter <<'EOF', met de tekst en EOF op de regels eronder." : {
+    "Zet zo'n commando alleen: één per keer, zonder &&, pipe, lus, variabele of $(…). Noem altijd het nummer en de repo, met --repo eigenaar/naam. Een tekst met meer regels of met tekens als $ en ` geef je met --body-file - en daarachter <<'EOF', met de tekst en EOF op de regels eronder." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Give such a command by itself: one at a time, without &&, a pipe, a loop, a variable or $(…). Text with more lines, or with characters such as $ and `, you give with --body-file - followed by <<'EOF', with the text and EOF on the lines below."
+            "value" : "Give such a command by itself: one at a time, without &&, a pipe, a loop, a variable or $(…). Always name the number and the repo, with --repo owner/name. Text with more lines, or with characters such as $ and `, you give with --body-file - followed by <<'EOF', with the text and EOF on the lines below."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zet zo'n commando alleen: één per keer, zonder &&, pipe, lus, variabele of $(…). Een tekst met meer regels of met tekens als $ en ` geef je met --body-file - en daarachter <<'EOF', met de tekst en EOF op de regels eronder."
+            "value" : "Zet zo'n commando alleen: één per keer, zonder &&, pipe, lus, variabele of $(…). Noem altijd het nummer en de repo, met --repo eigenaar/naam. Een tekst met meer regels of met tekens als $ en ` geef je met --body-file - en daarachter <<'EOF', met de tekst en EOF op de regels eronder."
           }
         }
       }

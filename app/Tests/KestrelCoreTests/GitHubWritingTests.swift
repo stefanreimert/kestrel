@@ -6,6 +6,11 @@ import Testing
 @Suite struct GitHubWritingTests {
     typealias Action = GitHubWriting.Action
 
+    /// `gh issue close 1` as `gh issue close --repo atlas/hier 1`.
+    private static func here(_ command: String) -> String {
+        command.replacing(/gh (issue|pr|label|run) [a-z]+/, maxReplacements: 1) { "\($0.0) --repo atlas/hier" }
+    }
+
     @Test(arguments: [
         ("gh issue create --title 'Filter op datum' --body \"Zie de tweede pagina.\"", .createIssue, nil),
         ("gh issue new -t x -b y -l bug,ui -a @me", .createIssue, nil),
@@ -19,7 +24,7 @@ import Testing
         ("gh issue comment 12 --body ok -Ratlas/dagboek", .commentOnIssue, "atlas/dagboek"),
         ("gh issue close 12 --reason 'not planned' -c \"Dubbel met #3\"", .closeIssue, nil),
         ("gh issue reopen 12", .reopenIssue, nil), ("gh issue pin 12", .pinIssue, nil), ("gh issue unpin 12", .unpinIssue, nil),
-        ("gh pr comment --body 'Ziet er goed uit'", .commentOnPull, nil), ("gh pr comment feat/filter -b ok", .commentOnPull, nil),
+        ("gh pr comment 7 --body 'Ziet er goed uit'", .commentOnPull, nil), ("gh pr comment feat/filter -b ok", .commentOnPull, nil),
         ("gh pr edit 7 --add-reviewer sam --base main", .editPull, nil),
         ("gh pr review 7 --approve", .reviewPull, nil), ("gh pr review 7 -r -b 'Nog een test'", .reviewPull, nil),
         ("gh pr close 7 -c later", .closePull, nil), ("gh pr reopen 7", .reopenPull, nil), ("gh pr ready 7 --undo", .readyPull, nil),
@@ -31,7 +36,11 @@ import Testing
         ("gh issue comment 12 --body-file - <<'EOF'\nPrijs: $5 en `code` && $(date)\n\nEinde\nEOF", .commentOnIssue, nil),
         ("gh issue create --title \"Een \\\"test\\\"\" -F - << \"TEKST\"\nEOF\n  TEKST\nTEKST\n\n", .createIssue, nil),
     ] as [(String, Action, String?)])
-    func oneChangeOnGitHubIsRecognised(_ command: String, _ action: Action, _ repo: String?) throws {
+    func oneChangeOnGitHubIsRecognised(_ command: String, _ action: Action, _ named: String?) throws {
+        // Without a repo of its own, a command gets one in front of its options, as `gh` allows; without it, it is nothing.
+        if named == nil { #expect(GitHubWriting(command) == nil) }
+        let command = named == nil ? Self.here(command) : command
+        let repo = named ?? "atlas/hier"
         let writing = try #require(GitHubWriting(command))
         #expect(writing.action == action && writing.repo == repo)
         // Never at the same time something that goes on without a question, here or for an agent.
@@ -57,7 +66,8 @@ import Testing
         // Another repo than it seems.
         "gh issue comment https://github.com/a/b/issues/1 --repo c/d --body x", "gh issue edit https://github.com/a/b/issues/1 https://github.com/c/d/issues/1 -t x",
         "gh issue comment https://example.com/a/b/issues/1 --body x", "gh issue comment http://github.com/a/b/issues/1 --body x",
-        "gh issue comment 1 --repo example.com/a/b --body x", "gh issue comment 1 --repo 'a/b *) x' --body x", "gh issue comment 1 --repo a --body x",
+        "gh issue comment 1 --repo example.com/a/b --body x", "gh issue comment 1 --repo 'a/b *) x' --body x", "gh issue comment 1 --repo a --body x", "gh issue comment 1 --repo a/.. --body x", "gh issue comment 1 --repo ../a --body x",
+        "gh issue comment https://github.com/a/../issues/1 --body x", "gh issue comment 1 --body x --repo", "gh pr comment --body x", "gh run rerun --failed",
         "gh issue edit 1 --parent https://github.com/a/b/issues/2", "gh issue close 1 --duplicate-of a/b#2",
         "GH_REPO=a/b gh issue close 1", "GH_HOST=example.com gh issue close 1", "GH_TOKEN=x gh issue close 1",
         // Something a shell fills in.
@@ -79,7 +89,7 @@ import Testing
         "gh issue close 1 #x\r\ntouch x", "gh issue close 1\u{2028}touch x", "gh issue close 1\u{0}; touch x",
     ])
     func everythingElseIsNot(_ command: String) {
-        #expect(GitHubWriting(command) == nil)
+        #expect(GitHubWriting(command) == nil && GitHubWriting(Self.here(command)) == nil)
     }
 
     /// The words are what a real shell makes of them, for both shells of a Mac.
@@ -115,31 +125,26 @@ import Testing
 
     @Test func alwaysAllowingIsForOneActionInOneRepo() throws {
         func rule(_ command: String) -> String? { GitHubWriting(command)?.rule }
-        #expect(rule("gh issue comment 1 --body x") == "Bash(gh issue comment *)")
         #expect(rule("gh issue comment 1 --body x -R Atlas/Dagboek") == "Bash(gh issue comment --repo atlas/dagboek *)")
         // Approving is a decision each time.
-        #expect(GitHubWriting("gh pr review 7 --approve") != nil && rule("gh pr review 7 --approve") == nil)
+        #expect(GitHubWriting("gh pr review 7 --approve -R a/b") != nil && rule("gh pr review 7 --approve -R a/b") == nil)
 
         for action in Action.allCases where action != .reviewPull {
-            for repo in [nil, "atlas/dagboek"] {
-                var writing = try #require(GitHubWriting(rule: "Bash(gh issue comment *)"))
-                writing.action = action
-                writing.repo = repo
-                #expect(GitHubWriting(rule: try #require(writing.rule)) == writing)
-            }
+            var writing = try #require(GitHubWriting("gh issue pin 1 --repo atlas/dagboek"))
+            writing.action = action
+            #expect(GitHubWriting(rule: try #require(writing.rule)) == writing)
         }
-        for other in ["Bash(gh *)", "Bash(gh issue *)", "Bash(gh pr merge *)", "Bash(gh issue comment --repo *)", "mcp__github__issue comment", "Bash(touch *)"] {
+        for other in ["Bash(gh *)", "Bash(gh issue comment *)", "Bash(gh issue *)", "Bash(gh pr merge *)", "Bash(gh issue comment --repo *)", "mcp__github__issue comment", "Bash(touch *)"] {
             #expect(GitHubWriting(rule: other) == nil, "\(other)")
         }
-        let here = ProjectRule(projectId: 1, rule: "Bash(gh issue comment *)")
-        #expect(here.place == "GitHub" && here.tool == "issue comment")
-        #expect(ProjectRule(projectId: 1, rule: "Bash(gh pr edit --repo atlas/dagboek *)").place == "atlas/dagboek")
+        let kept = ProjectRule(projectId: 1, rule: "Bash(gh issue comment --repo atlas/dagboek *)")
+        #expect(kept.place == "atlas/dagboek" && kept.tool == "issue comment")
     }
 
     @Test func theCardSaysWhatItDoes() {
         func request(_ command: String) -> PermissionRequest { PermissionRequest(requestId: "r", toolName: "Bash", input: ["command": .string(command)]) }
-        #expect(request("gh issue create -t x -b y").wantsTo == "wil een issue aanmaken op GitHub" && request("gh issue close 1").place == "GitHub")
-        #expect(request("gh issue close 1 -R a/b").place == "a/b" && request("gh pr merge 1").wantsTo == "wil een commando uitvoeren")
+        #expect(request("gh issue create -t x -b y -R a/b").wantsTo == "wil een issue aanmaken op GitHub")
+        #expect(request("gh issue close 1 -R a/b").place == "a/b" && request("gh issue close 1").place != "GitHub" && request("gh pr merge 1").wantsTo == "wil een commando uitvoeren")
         #expect(Set(Action.allCases.map(\.wantsTo)).count == Action.allCases.count)
         #expect(GitHubWriting.list.hasPrefix("gh issue close|comment|create|edit|pin|reopen|unpin, gh label create|edit, gh pr close|"))
     }
