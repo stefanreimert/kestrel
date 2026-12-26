@@ -5665,6 +5665,16 @@
         }
       }
     },
+    "esc sluiten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "esc close"
+          }
+        }
+      }
+    },
     "Exporteer…" : {
       "localizations" : {
         "en" : {
@@ -11999,6 +12009,16 @@
         }
       }
     },
+    "Skills en commando's" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skills and commands"
+          }
+        }
+      }
+    },
     "Skills kiezen voor deze repo…" : {
       "localizations" : {
         "en" : {
@@ -17061,6 +17081,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "↩ start"
+          }
+        }
+      }
+    },
+    "⇥ invullen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⇥ fill in"
           }
         }
       }

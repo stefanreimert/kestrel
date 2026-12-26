@@ -173,7 +173,9 @@ final class AppModel {
                 let worktreeService = WorktreeService(database: database, git: git)
                 try worktreeService.recoverInterruptedSetups()
                 self.worktreeService = worktreeService
-                let sessions = SessionManager(database: database, git: git)
+                var configuration = SessionManager.Configuration()
+                configuration.commandsFile = paths.cacheDirectory.appendingPathComponent("slash-commands.json")
+                let sessions = SessionManager(database: database, git: git, configuration: configuration)
                 self.sessions = sessions
                 let agentHost = AgentHost(database: database, git: git, worktrees: worktreeService, sessions: sessions)
                 sessions.host = agentHost
