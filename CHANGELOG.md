@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.41.0] - De projectchat schrijft op GitHub
+
 - **De projectchat schrijft op GitHub.** Vraag hem een issue aan te maken, te wijzigen, te sluiten of erop te reageren, of
   een pull request te beoordelen; ook labels en CI opnieuw starten kan. Hij gebruikt je eigen `gh`-login, dus je hebt er
   geen aparte koppeling voor nodig, en op GitHub staat het onder jouw naam.
