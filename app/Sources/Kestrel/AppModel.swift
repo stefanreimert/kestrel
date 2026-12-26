@@ -627,8 +627,9 @@ final class AppModel {
         agentEvents?.merged(worktree, info: info)
         // His delegated agents may go too.
         let agents = ((try? database.worktrees(repoId: worktree.repoId)) ?? []).filter { $0.parentWorktreeId == id }.compactMap(\.id)
-        let note = await MergeCleanup(database: database, sessions: sessions, worktrees: worktreeService, git: git)
-            .run(worktree, mergedHead: info.headRefOid)
+        var cleanup = MergeCleanup(database: database, sessions: sessions, worktrees: worktreeService, git: git)
+        cleanup.onRemoving = { [terminals] in terminals.closeAll(worktreeId: $0) }
+        let note = await cleanup.run(worktree, mergedHead: info.headRefOid)
         for removed in [id] + agents where (try? database.worktree(id: removed))?.status == .removed {
             terminals.closeAll(worktreeId: removed)
             reviewStores[removed] = nil
@@ -833,10 +834,10 @@ final class AppModel {
         reload()
     }
 
-    /// *Opruimen*: removes a worktree with its branch when that is merged; refuses (with a message) when it has
-    /// uncommitted changes or a session that is still open.
+    /// *Opruimen*: archives the sessions of a worktree and removes it with its branch when that is merged; refuses
+    /// (with a message) when it has uncommitted changes or a session that is still at work.
     func remove(_ worktree: Worktree) async {
-        guard let worktreeService, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
+        guard let agentCleanup, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
         if openSessions(worktreeId: id).contains(where: { $0.status.isActive || $0.status == .queued }) {
             errorMessage = String(localized: "Er loopt nog een sessie in deze worktree. Stop of archiveer die eerst.")
             return
@@ -844,7 +845,8 @@ final class AppModel {
         busyWorktrees.insert(id)
         defer { busyWorktrees.remove(id) }
         do {
-            let result = try await worktreeService.remove(worktree, repo: repo)
+            let mergedHead = await pullRequests?.mergedHead(of: worktree)
+            let result = try await agentCleanup.cleanUp(worktree, repo: repo, mergedHead: mergedHead)
             signalMonitor?.scheduleScan(repoId: worktree.repoId)
             terminals.closeAll(worktreeId: id)
             reviewStores[id] = nil
@@ -863,7 +865,10 @@ final class AppModel {
 
     private var agentCleanup: AgentCleanup? {
         guard let database, let sessions, let worktreeService, let git else { return nil }
-        return AgentCleanup(database: database, sessions: sessions, worktrees: worktreeService, git: git)
+        var cleanup = AgentCleanup(database: database, sessions: sessions, worktrees: worktreeService, git: git)
+        // A dev server in a terminal tab would write into the folder while git deletes it.
+        cleanup.onRemoving = { [terminals] in terminals.closeAll(worktreeId: $0) }
+        return cleanup
     }
 
     /// Whether *Verwijderen…* can be chosen for the agent of a worktree: not while it is in a turn or waits for you.
@@ -896,7 +901,9 @@ final class AppModel {
                 selection = projectOfRepo[worktree.repoId].map(Selection.projectOverview) ?? .repo(worktree.repoId)
             }
             reload()
-            if !result.branchDeleted {
+            if let reason = result.branchError {
+                show(String(localized: "\(title) is verwijderd. Branch \(worktree.branch) blijft staan, want git kon hem niet verwijderen: \(reason)"))
+            } else if !result.branchDeleted {
                 show(String(localized: "\(title) is verwijderd. Branch \(worktree.branch) is de standaardbranch en blijft staan."))
             } else if discardingChanges {
                 show(String(localized: "\(title) is weggegooid, met zijn wijzigingen, worktree en branch \(worktree.branch)."))
@@ -926,7 +933,7 @@ final class AppModel {
 
     /// *Toch weggooien* in Opruimen, after the user confirmed: the uncommitted changes go with the worktree.
     func removeDiscardingChanges(_ worktree: Worktree) async {
-        guard let worktreeService, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
+        guard let agentCleanup, let id = worktree.id, let repo = repo(id: worktree.repoId) else { return }
         if openSessions(worktreeId: id).contains(where: { $0.status.isActive || $0.status == .queued }) {
             errorMessage = String(localized: "Er loopt nog een sessie in deze worktree. Stop of archiveer die eerst.")
             return
@@ -934,7 +941,8 @@ final class AppModel {
         busyWorktrees.insert(id)
         defer { busyWorktrees.remove(id) }
         do {
-            try await worktreeService.removeDiscardingChanges(worktree, repo: repo)
+            let mergedHead = await pullRequests?.mergedHead(of: worktree)
+            try await agentCleanup.cleanUp(worktree, repo: repo, mergedHead: mergedHead, discardingChanges: true)
             signalMonitor?.scheduleScan(repoId: worktree.repoId)
             terminals.closeAll(worktreeId: id)
             reviewStores[id] = nil

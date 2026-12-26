@@ -6,6 +6,10 @@ public enum WorktreeError: Error, LocalizedError, Equatable {
     case folderExists(String)
     case uncommittedChanges(Int)
     case unknownBase(String)
+    /// The folder is no worktree any more (a removal that failed halfway) and still holds this many files.
+    case leftoverFiles(Int, path: String)
+    /// What is left of the folder could not be deleted.
+    case folderNotDeleted(String, reason: String)
 
     public var errorDescription: String? {
         switch self {
@@ -21,6 +25,12 @@ public enum WorktreeError: Error, LocalizedError, Equatable {
                 : localized("Er zijn \(count) niet-gecommitte wijzigingen. Commit of verwijder die eerst; Kestrel gooit geen werk weg.")
         case .unknownBase(let ref):
             localized("\(ref) bestaat niet in deze repo. Kies een andere basis.")
+        case .leftoverFiles(let count, let path):
+            count == 1
+                ? localized("In \(PathFormatting.abbreviate(path)) staat nog 1 bestand, maar git kent die map niet meer als worktree. Kestrel gooit het niet vanzelf weg: dat doet Verwijderen… na een tweede bevestiging.")
+                : localized("In \(PathFormatting.abbreviate(path)) staan nog \(count) bestanden, maar git kent die map niet meer als worktree. Kestrel gooit ze niet vanzelf weg: dat doet Verwijderen… na een tweede bevestiging.")
+        case .folderNotDeleted(let path, let reason):
+            localized("\(PathFormatting.abbreviate(path)) kon niet helemaal worden verwijderd: \(reason)")
         }
     }
 }
@@ -63,7 +73,7 @@ public struct WorktreeRow: Sendable, Identifiable, Equatable {
     public var status: GitStatus?
     /// The folder is gone from disk.
     public var isMissing: Bool
-    /// Clean, and its commits are in the default branch: removing it loses nothing.
+    /// Clean, and its pull request is merged or its commits are in the default branch: *Opruimen* loses nothing.
     public var canCleanUp: Bool
 
     public var id: String { path.path }
@@ -80,8 +90,26 @@ public struct WorktreeRow: Sendable, Identifiable, Equatable {
 }
 
 public struct RemovalResult: Sendable, Equatable {
-    /// False when git kept the branch because it is not merged.
+    /// False when git kept the branch: it is not merged, it is the default branch, or git could not delete it.
     public var branchDeleted: Bool
+    /// What git said when it could not delete a branch that had to go, e.g. one that is checked out elsewhere.
+    public var branchError: String?
+
+    public init(branchDeleted: Bool, branchError: String? = nil) {
+        self.branchDeleted = branchDeleted
+        self.branchError = branchError
+    }
+}
+
+/// What is at the path of a worktree.
+public enum WorktreeFolder: Sendable, Equatable {
+    /// Nothing: the folder is gone.
+    case missing
+    /// A worktree git knows.
+    case worktree
+    /// A folder git no longer has as a worktree, with this many files in it: what a removal left that failed halfway
+    /// (a process still wrote into it, or a file would not go).
+    case leftover(files: Int)
 }
 
 /// Creating, listing and removing worktrees.
@@ -282,10 +310,12 @@ public struct WorktreeService: Sendable {
             let exists = FileManager.default.fileExists(atPath: worktree.path)
             let status = exists ? try? await git.status(worktree.url, compareRef: worktree.baseBranch) : nil
             var canCleanUp = false
-            if let status, status.isClean, status.ahead == 0 {
+            if let status, status.isClean {
                 if worktree.status == .merged {
+                    // GitHub merged its pull request. After a squash merge its commits never reach the base, and
+                    // they stay ahead: the folder can go all the same, and the branch only as far as it is merged.
                     canCleanUp = true
-                } else if let base = worktree.baseCommit, let head = try? await git.headCommit(worktree.url) {
+                } else if status.ahead == 0, let base = worktree.baseCommit, let head = try? await git.headCommit(worktree.url) {
                     // HEAD moved on and is now part of the default branch.
                     canCleanUp = head != base
                 }
@@ -297,6 +327,27 @@ public struct WorktreeService: Sendable {
         return rows
     }
 
+    /// What is at the path of `worktree`: its worktree, nothing, or a folder git no longer knows.
+    public func folder(of worktree: Worktree, repo: Repo) async throws -> WorktreeFolder {
+        guard FileManager.default.fileExists(atPath: worktree.path) else { return .missing }
+        if try await git.isWorktree(worktree.url, of: repo.url) { return .worktree }
+        return .leftover(files: Self.leftoverFiles(in: worktree.url))
+    }
+
+    /// Throws when removing `worktree` would throw work away that nobody confirmed: uncommitted changes, or files in
+    /// a folder git no longer knows, where it cannot tell what they are.
+    public func requireNothingToLose(_ worktree: Worktree, repo: Repo) async throws {
+        switch try await folder(of: worktree, repo: repo) {
+        case .missing:
+            break
+        case .worktree:
+            let status = try await git.status(worktree.url, compareRef: nil)
+            guard status.isClean else { throw WorktreeError.uncommittedChanges(status.changedFiles) }
+        case .leftover(let files):
+            guard files == 0 else { throw WorktreeError.leftoverFiles(files, path: worktree.path) }
+        }
+    }
+
     /// Removes the worktree folder (never with uncommitted changes) and deletes its branch when it is merged.
     /// `mergedHead`: the head commit of the pull request GitHub merged; with it a squash-merged branch can go too.
     /// `evenIfUnmerged`: *Verwijderen*, after the user confirmed; the branch goes as well, merged or not, except the
@@ -305,13 +356,8 @@ public struct WorktreeService: Sendable {
     public func remove(
         _ worktree: Worktree, repo: Repo, mergedHead: String? = nil, evenIfUnmerged: Bool = false
     ) async throws -> RemovalResult {
-        if FileManager.default.fileExists(atPath: worktree.path) {
-            let status = try await git.status(worktree.url, compareRef: nil)
-            guard status.isClean else { throw WorktreeError.uncommittedChanges(status.changedFiles) }
-            try await git.removeWorktree(repo: repo.url, path: worktree.url)
-        } else {
-            try await git.pruneWorktrees(repo.url)
-        }
+        guard !isRepoFolder(worktree, of: repo) else { return RemovalResult(branchDeleted: false) }
+        try await removeFolder(of: worktree, repo: repo, discardingChanges: false)
         return try await finishRemoval(worktree, repo: repo, mergedHead: mergedHead, evenIfUnmerged: evenIfUnmerged)
     }
 
@@ -322,30 +368,141 @@ public struct WorktreeService: Sendable {
     public func removeDiscardingChanges(
         _ worktree: Worktree, repo: Repo, mergedHead: String? = nil, evenIfUnmerged: Bool = false
     ) async throws -> RemovalResult {
-        if FileManager.default.fileExists(atPath: worktree.path) {
-            try await git.forceRemoveWorktree(repo: repo.url, path: worktree.url)
-        } else {
-            try await git.pruneWorktrees(repo.url)
-        }
+        guard !isRepoFolder(worktree, of: repo) else { return RemovalResult(branchDeleted: false) }
+        try await removeFolder(of: worktree, repo: repo, discardingChanges: true)
         return try await finishRemoval(worktree, repo: repo, mergedHead: mergedHead, evenIfUnmerged: evenIfUnmerged)
     }
 
-    /// Once the folder is gone: deletes the branch as asked and marks the worktree removed.
+    /// The repo's own folder is the project chat's place (status `checkout`), never a worktree to remove.
+    private func isRepoFolder(_ worktree: Worktree, of repo: Repo) -> Bool {
+        worktree.isCheckout || worktree.url.resolvingSymlinksInPath().path == repo.url.resolvingSymlinksInPath().path
+    }
+
+    /// Takes the folder away, whatever state an earlier attempt left it in. Without `discardingChanges` nothing goes
+    /// that is not committed: not from a worktree, and not from a folder git no longer knows.
+    private func removeFolder(of worktree: Worktree, repo: Repo, discardingChanges: Bool) async throws {
+        switch try await folder(of: worktree, repo: repo) {
+        case .missing:
+            try await git.pruneWorktrees(repo.url)
+        case .worktree:
+            if !discardingChanges {
+                let status = try await git.status(worktree.url, compareRef: nil)
+                guard status.isClean else { throw WorktreeError.uncommittedChanges(status.changedFiles) }
+            }
+            do {
+                try await gitRemove(worktree, repo: repo, force: discardingChanges)
+            } catch {
+                guard !discardingChanges, (try? await git.isWorktree(worktree.url, of: repo.url)) == true else { throw error }
+                // Something was written since the check above.
+                if let status = try? await git.status(worktree.url, compareRef: nil), !status.isClean {
+                    throw WorktreeError.uncommittedChanges(status.changedFiles)
+                }
+                // Git refuses a worktree with submodules without --force, however clean it is. With nothing modified
+                // or untracked, submodules included, forcing loses nothing.
+                guard (try? await git.hasNothingUncommitted(worktree.url)) == true else { throw error }
+                try await gitRemove(worktree, repo: repo, force: true)
+            }
+        case .leftover(let files):
+            guard discardingChanges || files == 0 else { throw WorktreeError.leftoverFiles(files, path: worktree.path) }
+            try await deleteLeftover(worktree.url)
+        }
+    }
+
+    /// `git worktree remove`, and the rest of the folder when git could not finish. Git checks that the worktree is
+    /// clean, lets go of it and only then deletes the folder; it stops at the first file that will not go (one a
+    /// process is still writing, a read-only folder). What is left then is what git meant to delete.
+    private func gitRemove(_ worktree: Worktree, repo: Repo, force: Bool) async throws {
+        do {
+            if force {
+                try await git.forceRemoveWorktree(repo: repo.url, path: worktree.url)
+            } else {
+                try await git.removeWorktree(repo: repo.url, path: worktree.url)
+            }
+        } catch {
+            guard FileManager.default.fileExists(atPath: worktree.path),
+                  (try? await git.isWorktree(worktree.url, of: repo.url)) == false else { throw error }
+            try await deleteLeftover(worktree.url)
+        }
+    }
+
+    /// Deletes what is left of a worktree's folder once git has let go of it. A few tries: a process that is still
+    /// stopping may write into it, and a folder that is read-only (a Go module cache) is made writable first.
+    func deleteLeftover(_ folder: URL) async throws {
+        let files = FileManager.default
+        var failure: Error?
+        for attempt in 0..<5 {
+            guard files.fileExists(atPath: folder.path) else { return }
+            if attempt > 0 {
+                try? await Task.sleep(for: .milliseconds(250))
+                Self.makeWritable(folder)
+            }
+            do {
+                try files.removeItem(at: folder)
+                return
+            } catch {
+                failure = error
+            }
+        }
+        guard files.fileExists(atPath: folder.path) else { return }
+        throw WorktreeError.folderNotDeleted(folder.path, reason: failure?.localizedDescription ?? "")
+    }
+
+    /// The files in a folder that is no worktree any more: everything but the `.git` file that pointed to the
+    /// repo, and `.DS_Store`. A folder that cannot be read counts as one, so it is never taken for empty.
+    static func leftoverFiles(in folder: URL) -> Int {
+        var count = 0
+        let walker = FileManager.default.enumerator(
+            at: folder, includingPropertiesForKeys: [.isDirectoryKey], options: [],
+            errorHandler: { _, _ in
+                count += 1
+                return true
+            })
+        while let url = walker?.nextObject() as? URL {
+            if (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true { continue }
+            let name = url.lastPathComponent
+            if name == ".DS_Store" || (name == ".git" && walker?.level == 1) { continue }
+            count += 1
+        }
+        return count
+    }
+
+    /// Gives the owner write access to every folder under `folder`, so its contents can be deleted. Follows no links.
+    private static func makeWritable(_ folder: URL) {
+        let files = FileManager.default
+        guard let values = try? folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+              values.isDirectory == true, values.isSymbolicLink != true else { return }
+        if let mode = (try? files.attributesOfItem(atPath: folder.path))?[.posixPermissions] as? NSNumber,
+           mode.intValue & 0o700 != 0o700 {
+            try? files.setAttributes([.posixPermissions: mode.intValue | 0o700], ofItemAtPath: folder.path)
+        }
+        for child in (try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey])) ?? [] {
+            makeWritable(child)
+        }
+    }
+
+    /// Once the folder is gone: deletes the branch as asked and marks the worktree removed. That mark does not wait
+    /// for the branch: with its folder gone the worktree is gone, also when git keeps the branch (it is checked out
+    /// somewhere else, say). The result says so.
     private func finishRemoval(_ worktree: Worktree, repo: Repo, mergedHead: String?, evenIfUnmerged: Bool) async throws -> RemovalResult {
-        var deleted: Bool
+        var deleted = false
+        var failure: String?
         if evenIfUnmerged, worktree.branch != repo.defaultBranch {
-            try await git.deleteBranchEvenIfUnmerged(worktree.branch, in: repo.url)
-            deleted = true
+            do {
+                try await git.deleteBranchEvenIfUnmerged(worktree.branch, in: repo.url)
+                deleted = true
+            } catch {
+                failure = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
+            }
         } else {
-            deleted = try await git.deleteMergedBranch(worktree.branch, in: repo.url)
+            deleted = (try? await git.deleteMergedBranch(worktree.branch, in: repo.url)) ?? false
         }
-        if !deleted, let mergedHead {
-            deleted = try await git.deleteBranch(worktree.branch, ifAt: mergedHead, in: repo.url)
+        if !deleted, failure == nil, let mergedHead {
+            deleted = (try? await git.deleteBranch(worktree.branch, ifAt: mergedHead, in: repo.url)) ?? false
         }
-        var record = worktree
+        var record = (worktree.id.flatMap { try? database.worktree(id: $0) }) ?? worktree
         record.status = .removed
         try database.update(record)
-        return RemovalResult(branchDeleted: deleted)
+        return RemovalResult(branchDeleted: deleted, branchError: failure)
     }
 
     /// Whether `worktree` still brings along what the repo had when it was trusted.

@@ -177,6 +177,8 @@ import Testing
         for tool in ["mcp__jira__getJiraIssue", "mcp__jira__search-issues"] {
             try await s.h.wait("asks for \(tool)") { s.h.manager.openRequests.first?.tool == tool }
             s.chat.refuseReading(try #require(s.h.manager.openRequests.first?.id))
+            // The fake logs the answer once it has read it, a moment after the app sent it.
+            try await s.h.wait("the answer to \(tool)") { (try? answers(s.h, tool: tool))?.isEmpty == false }
             let answer = try #require(try answers(s.h, tool: tool).first)
             #expect(answer["behavior"]?.string == "deny" && answer["message"]?.string?.contains("jira nu niet lezen") == true)
         }

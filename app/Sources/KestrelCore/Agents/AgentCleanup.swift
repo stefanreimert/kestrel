@@ -20,10 +20,13 @@ public struct AgentCleanup {
         public var lostCommits: Int?
         /// Uncommitted changes in its worktree. With any, they go only after a second confirmation.
         public var uncommitted: Int
+        /// Its folder is no worktree any more (a removal that failed halfway): `uncommitted` counts the files in it.
+        public var isLeftover: Bool
 
-        public init(lostCommits: Int?, uncommitted: Int) {
+        public init(lostCommits: Int?, uncommitted: Int, isLeftover: Bool = false) {
             self.lostCommits = lostCommits
             self.uncommitted = uncommitted
+            self.isLeftover = isLeftover
         }
     }
 
@@ -44,6 +47,10 @@ public struct AgentCleanup {
     public let git: GitService
     /// How long to wait for Claude processes, and what they left running, to stop before removing the folder.
     public var stopTimeout: Duration = .seconds(20)
+    /// Called with the worktree's id right before its sessions stop and its folder goes, once nothing holds the
+    /// removal back: the moment to close what else runs in the folder (its terminal tabs), so nothing writes into it
+    /// while git deletes it.
+    public var onRemoving: (@MainActor (Int64) -> Void)?
 
     public init(database: AppDatabase, sessions: SessionManager, worktrees: WorktreeService, git: GitService) {
         self.database = database
@@ -59,9 +66,12 @@ public struct AgentCleanup {
         // after this check is never lost.
         guard let id = agent.id, let head = try await git.commit(agent.branch, in: repo.url),
               try await git.isAncestor(head, of: target, in: repo.url) else { return .notMerged }
-        if FileManager.default.fileExists(atPath: agent.path) {
-            let status = try await git.status(agent.url, compareRef: nil)
-            guard status.isClean else { return .uncommitted(status.changedFiles) }
+        do {
+            try await worktrees.requireNothingToLose(agent, repo: repo)
+        } catch WorktreeError.uncommittedChanges(let count) {
+            return .uncommitted(count)
+        } catch WorktreeError.leftoverFiles(let count, _) {
+            return .uncommitted(count)
         }
         await archiveSessions(worktreeId: id)
         var finished = (try? database.worktree(id: id)) ?? agent
@@ -75,11 +85,15 @@ public struct AgentCleanup {
     /// For the confirmation of *Verwijderen…*: the commits only `agent`'s branch has, and its uncommitted changes.
     public func removal(of agent: Worktree, repo: Repo) async -> Removal {
         let lost = try? await git.commitsOnlyOn(agent.branch, in: repo.url)
-        var uncommitted = 0
-        if FileManager.default.fileExists(atPath: agent.path), let status = try? await git.status(agent.url, compareRef: nil) {
-            uncommitted = status.changedFiles
+        switch try? await worktrees.folder(of: agent, repo: repo) {
+        case .worktree:
+            let status = try? await git.status(agent.url, compareRef: nil)
+            return Removal(lostCommits: lost, uncommitted: status?.changedFiles ?? 0)
+        case .leftover(let files):
+            return Removal(lostCommits: lost, uncommitted: files, isLeftover: true)
+        case .missing, nil:
+            return Removal(lostCommits: lost, uncommitted: 0)
         }
-        return Removal(lostCommits: lost, uncommitted: uncommitted)
     }
 
     /// *Verwijderen…* of an agent, after the user confirmed (Besluiten, *Agent verwijderen*): archives its sessions,
@@ -88,22 +102,40 @@ public struct AgentCleanup {
     /// too. Refuses while a session of the agent is in a turn or waits for you.
     @discardableResult
     public func remove(_ agent: Worktree, repo: Repo, discardingChanges: Bool = false) async throws -> RemovalResult {
+        try await take(agent, repo: repo, discardingChanges: discardingChanges, mergedHead: nil, evenIfUnmerged: true)
+    }
+
+    /// *Opruimen* of merged work (and its *Toch weggooien*, with `discardingChanges`): as `remove`, but the branch
+    /// only goes when it is merged, or when its tip is `mergedHead`, the head of the pull request GitHub merged.
+    @discardableResult
+    public func cleanUp(
+        _ worktree: Worktree, repo: Repo, mergedHead: String? = nil, discardingChanges: Bool = false
+    ) async throws -> RemovalResult {
+        try await take(worktree, repo: repo, discardingChanges: discardingChanges, mergedHead: mergedHead, evenIfUnmerged: false)
+    }
+
+    private func take(
+        _ agent: Worktree, repo: Repo, discardingChanges: Bool, mergedHead: String?, evenIfUnmerged: Bool
+    ) async throws -> RemovalResult {
         guard let id = agent.id else { return RemovalResult(branchDeleted: false) }
-        if sessions.sessions(worktreeId: id).contains(where: { $0.status.isActive }) { throw RemovalError.busy }
-        if !discardingChanges, FileManager.default.fileExists(atPath: agent.path) {
-            let status = try await git.status(agent.url, compareRef: nil)
-            guard status.isClean else { throw WorktreeError.uncommittedChanges(status.changedFiles) }
+        // Already gone, by a click before this one: its path may by now be another agent's.
+        if let record = try? database.worktree(id: id), record.status == .removed {
+            let branchStays = (try? await git.branchExists(record.branch, in: repo.url)) ?? true
+            return RemovalResult(branchDeleted: !branchStays)
         }
+        if sessions.sessions(worktreeId: id).contains(where: { $0.status.isActive }) { throw RemovalError.busy }
+        if !discardingChanges { try await worktrees.requireNothingToLose(agent, repo: repo) }
         await archiveSessions(worktreeId: id)
         let current = (try? database.worktree(id: id)) ?? agent
         return discardingChanges
-            ? try await worktrees.removeDiscardingChanges(current, repo: repo, evenIfUnmerged: true)
-            : try await worktrees.remove(current, repo: repo, evenIfUnmerged: true)
+            ? try await worktrees.removeDiscardingChanges(current, repo: repo, mergedHead: mergedHead, evenIfUnmerged: evenIfUnmerged)
+            : try await worktrees.remove(current, repo: repo, mergedHead: mergedHead, evenIfUnmerged: evenIfUnmerged)
     }
 
     /// Archives the sessions of a worktree that are not done, and waits up to `stopTimeout` for their processes
     /// and what those left running.
     private func archiveSessions(worktreeId: Int64) async {
+        onRemoving?(worktreeId)
         let open = sessions.sessions(worktreeId: worktreeId).filter { $0.status != .done }.compactMap(\.id)
         for session in open { sessions.archive(session) }
         let deadline = ContinuousClock.now + stopTimeout

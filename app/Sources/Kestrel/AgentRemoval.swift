@@ -72,10 +72,13 @@ private struct AgentRemovalConfirmation: ViewModifier {
         }
         parts.append(String(localized: "De map \(Format.path(worktree.path)) en de branch \(worktree.branch) worden verwijderd."))
         parts.append(Format.lostCommits(request.removal.lostCommits))
-        switch request.removal.uncommitted {
-        case 0: break
-        case 1: parts.append(String(localized: "Er is ook 1 niet-gecommitte wijziging. Die gooit Kestrel pas weg na nog een bevestiging."))
-        case let count: parts.append(String(localized: "Er zijn ook \(count) niet-gecommitte wijzigingen. Die gooit Kestrel pas weg na nog een bevestiging."))
+        switch (request.removal.uncommitted, request.removal.isLeftover) {
+        case (0, _): break
+        case (1, false): parts.append(String(localized: "Er is ook 1 niet-gecommitte wijziging. Die gooit Kestrel pas weg na nog een bevestiging."))
+        case (let count, false): parts.append(String(localized: "Er zijn ook \(count) niet-gecommitte wijzigingen. Die gooit Kestrel pas weg na nog een bevestiging."))
+        // A removal that failed halfway: git no longer knows the folder, so it cannot say what the files are.
+        case (1, true): parts.append(String(localized: "Git kent de map niet meer als worktree, maar er staat nog 1 bestand in. Dat gooit Kestrel pas weg na nog een bevestiging."))
+        case (let count, true): parts.append(String(localized: "Git kent de map niet meer als worktree, maar er staan nog \(count) bestanden in. Die gooit Kestrel pas weg na nog een bevestiging."))
         }
         return parts.joined(separator: " ")
     }
@@ -83,8 +86,14 @@ private struct AgentRemovalConfirmation: ViewModifier {
     /// The second confirmation: the uncommitted changes go as well, for good.
     static func discardMessage(_ request: AgentRemovalRequest) -> String {
         let count = request.removal.uncommitted
-        let changes = count == 1 ? String(localized: "1 niet-gecommitte wijziging gaat verloren, met de worktree en de branch.")
-            : String(localized: "\(count) niet-gecommitte wijzigingen gaan verloren, met de worktree en de branch.")
+        let changes: String
+        if request.removal.isLeftover {
+            changes = count == 1 ? String(localized: "1 bestand in de map gaat verloren, met de map en de branch.")
+                : String(localized: "\(count) bestanden in de map gaan verloren, met de map en de branch.")
+        } else {
+            changes = count == 1 ? String(localized: "1 niet-gecommitte wijziging gaat verloren, met de worktree en de branch.")
+                : String(localized: "\(count) niet-gecommitte wijzigingen gaan verloren, met de worktree en de branch.")
+        }
         return [changes, Format.lostCommits(request.removal.lostCommits), String(localized: "Dit kun je niet ongedaan maken.")]
             .joined(separator: " ")
     }

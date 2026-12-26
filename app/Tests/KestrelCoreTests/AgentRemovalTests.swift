@@ -81,6 +81,59 @@ import Testing
         await h.manager.shutdown()
     }
 
+    /// A removal that failed halfway left a folder git no longer knows. The confirmation counts its files, and they go
+    /// only with the second confirmation.
+    @Test func aHalfRemovedFolderAsksBeforeItsFilesGo() async throws {
+        let h = try await SessionHarness(fixture: basic)
+        let repo = try repo(h)
+        let folder = h.worktrees[0].url
+        try await TestTools.git(["worktree", "remove", folder.path], in: repo.url)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "x".write(to: folder.appendingPathComponent("dev.log"), atomically: true, encoding: .utf8)
+
+        #expect(await cleanup(h).removal(of: h.worktrees[0], repo: repo) == .init(lostCommits: 0, uncommitted: 1, isLeftover: true))
+        await #expect(throws: WorktreeError.leftoverFiles(1, path: folder.path)) {
+            try await cleanup(h).remove(h.worktrees[0], repo: repo)
+        }
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("dev.log").path))
+
+        try await cleanup(h).remove(h.worktrees[0], repo: repo, discardingChanges: true)
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+        #expect(try await !TestTools.gitService.branchExists("feat-0", in: repo.url))
+        #expect(try h.database.worktree(id: h.worktreeId)?.status == .removed)
+    }
+
+    /// *Opruimen*: the sessions are archived and what else runs in the folder is closed before the folder goes. A
+    /// branch that is not merged stays; one whose tip GitHub merged (a squash merge) goes.
+    @Test func cleaningUpArchivesTheSessionsFirst() async throws {
+        final class Closed { var ids: [Int64] = [] }
+        let h = try await SessionHarness(fixture: basic, worktreeCount: 2)
+        let id = try h.manager.startSession(worktreeId: h.worktreeId, prompt: "hoi", model: .haiku).id!
+        try await h.wait("idle") { h.status(id) == .idle && h.manager.runtime(id)?.hasProcess == true }
+        for worktree in h.worktrees { try await commit("werk", in: worktree.url) }
+        let repo = try repo(h)
+        let closed = Closed()
+        var subject = cleanup(h)
+        subject.onRemoving = { closed.ids.append($0) }
+
+        let result = try await subject.cleanUp(h.worktrees[0], repo: repo)
+        #expect(result == RemovalResult(branchDeleted: false))
+        #expect(closed.ids == [h.worktreeId])
+        #expect(h.status(id) == .done)
+        #expect(h.manager.runtime(id)?.hasProcess != true)
+        #expect(!FileManager.default.fileExists(atPath: h.worktrees[0].path))
+        #expect(try await TestTools.gitService.branchExists("feat-0", in: repo.url))
+        #expect(try h.database.worktree(id: h.worktreeId)?.status == .removed)
+
+        let tip = try await TestTools.gitService.headCommit(h.worktrees[1].url)
+        #expect(try await subject.cleanUp(h.worktrees[1], repo: repo, mergedHead: tip).branchDeleted)
+        #expect(try await !TestTools.gitService.branchExists("feat-1", in: repo.url))
+
+        // A second click on the first one finds it gone and touches nothing.
+        #expect(try await subject.cleanUp(h.worktrees[0], repo: repo) == RemovalResult(branchDeleted: false))
+        await h.manager.shutdown()
+    }
+
     /// A worktree whose folder is gone, without sessions, still loses its branch and its record.
     @Test func removesAWorktreeWhoseFolderIsGone() async throws {
         let h = try await SessionHarness(fixture: basic)
