@@ -980,7 +980,12 @@ private struct Composer: View {
                 }
                 Spacer()
                 if let context = contextText {
-                    Text(context).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    // Orange from where Toezicht calls it large (Besluiten, *Toezicht*); the number itself is live.
+                    Text(context).font(.caption).monospacedDigit()
+                        .foregroundStyle(contextIsLarge ? Color.signalOrange : Color.secondary)
+                        .help(contextIsLarge
+                              ? String(localized: "Grote context: elke stap van de agent leest die opnieuw. Samenvatten en Fris verder met overdracht staan in het menu ⋯.")
+                              : "")
                 }
             }
         }
@@ -1031,11 +1036,17 @@ private struct Composer: View {
         !worktreeGone && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty)
     }
 
+    /// The size first: with a window of 1M the share stays small while the context is already large.
     private var contextText: String? {
         guard let tokens = runtime.contextTokens ?? session.contextTokens, tokens > 0 else { return nil }
         guard let window = session.contextWindow, window > 0 else { return "Context \(Format.tokens(tokens))" }
         let percent = Int((Double(tokens) / Double(window) * 100).rounded())
-        return "Context \(percent)% · \(Format.tokens(tokens)) / \(Format.tokens(window))"
+        return "Context \(Format.tokens(tokens)) / \(Format.tokens(window)) · \(percent)%"
+    }
+
+    private var contextIsLarge: Bool {
+        guard let tokens = runtime.contextTokens ?? session.contextTokens else { return false }
+        return ContextSize(tokens: tokens, limit: runtime.contextUsage?.maxTokens) != .normal
     }
 
     private func send() {

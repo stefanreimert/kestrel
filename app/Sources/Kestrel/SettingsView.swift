@@ -76,8 +76,8 @@ private struct SupervisionSettingsView: View {
                 }
                 .disabled(!settings.reportStuck)
                 Toggle(isOn: binding(\.reportContext)) {
-                    Text("Context bijna vol")
-                    Text("Vanaf \(SupervisionSettings.contextPercent)%. Laat de agent dan samenvatten of begin fris.")
+                    Text("Grote context")
+                    Text("Vanaf \(SupervisionSettings.contextTokens / 1000)k tokens of \(SupervisionSettings.contextPercent)% van het venster. Laat de agent dan samenvatten of begin fris.")
                 }
                 Toggle(isOn: binding(\.reportQuiet)) {
                     Text("Lang stil")
