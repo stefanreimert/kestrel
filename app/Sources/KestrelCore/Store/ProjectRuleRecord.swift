@@ -5,9 +5,10 @@ import GRDB
 /// (Besluiten, *Projectchat werkt met koppelingen*).
 public struct ProjectRule: Codable, Hashable, Sendable, Identifiable, FetchableRecord, PersistableRecord {
     public var projectId: Int64
-    /// As in Claude Code: `mcp__jira__create_issue`, or `WebFetch(domain:example.com)`.
+    /// As in Claude Code: `mcp__jira__create_issue`, `WebFetch(domain:example.com)` or
+    /// `Bash(gh issue comment --repo atlas/dagboek *)`.
     public var rule: String
-    /// The connection of the tool, by its name in the CLI; nil for a web page.
+    /// The connection of the tool, by its name in the CLI; nil for a web page and for GitHub.
     public var connection: String?
     public var allowedAt: Date
 
@@ -22,14 +23,15 @@ public struct ProjectRule: Codable, Hashable, Sendable, Identifiable, FetchableR
         self.allowedAt = allowedAt
     }
 
-    /// The connection or the site it is about: "jira", "example.com".
+    /// The connection, the site or the repo it is about: "jira", "example.com", "atlas/dagboek".
     public var place: String {
-        connection.map(Connection.displayName) ?? Self.site(of: rule) ?? rule
+        connection.map(Connection.displayName) ?? Self.site(of: rule) ?? GitHubWriting(rule: rule)?.repo ?? rule
     }
 
-    /// The tool of the connection, e.g. `create_issue`; nil for a web page.
+    /// The tool of the connection, e.g. `create_issue`, or what `gh` does, e.g. `issue comment`; nil for a web page.
     public var tool: String? {
-        PermissionRequest(requestId: "", toolName: rule, input: [:], server: connection).connectionTool
+        GitHubWriting(rule: rule)?.action.rawValue
+            ?? PermissionRequest(requestId: "", toolName: rule, input: [:], server: connection).connectionTool
     }
 
     /// "example.com" for `WebFetch(domain:example.com)`.

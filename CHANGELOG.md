@@ -9,13 +9,29 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
   vanaf 200k tokens, of vanaf 90% van het venster als dat eerder is. Vanaf die grootte leest elke stap van de agent
   al die tokens opnieuw. Het komt zodra de context zo groot is, ook midden in een beurt, en pauzeert niets: de agent
   werkt door. Kies dan *Samenvatten* of *Fris verder met overdracht* in het menu ⋯.
-- De regel onder het invoerveld toont eerst de grootte (`Context 340k / 1M · 34%`) en is oranje zolang de context
+- De regel onder het invoerveld toont eerst de grootte (`Context 340k / 1,0M · 34%`) en is oranje zolang de context
   groot is.
 - Klik je bij dit signaal *Gezien*, dan komt het niet bij de volgende beurt terug, maar pas als de context na het
   samenvatten opnieuw groot wordt.
 - Na *Fris verder met overdracht* of *Leeg beginnen* bleef het signaal van de oude sessie bij de agent staan. Het
   gaat nu met die sessie mee naar het archief.
 - Verdween een signaal bij de ene agent, dan kon dat van een andere agent meegaan.
+
+## [0.41.0] - De projectchat schrijft op GitHub
+
+- **De projectchat schrijft op GitHub.** Vraag hem een issue aan te maken, te wijzigen, te sluiten of erop te reageren, of
+  een pull request te beoordelen; ook labels en CI opnieuw starten kan. Hij gebruikt je eigen `gh`-login, dus je hebt er
+  geen aparte koppeling voor nodig, en op GitHub staat het onder jouw naam.
+  - Je krijgt per actie een kaart met precies wat er verstuurd wordt. Met *Altijd toestaan in dit project* vraagt hij die
+    ene actie in die repo niet meer; een beoordeling van een pull request vraagt hij altijd.
+  - Mergen, verwijderen, releases en workflows starten doet hij niet. Een bestand van je Mac meesturen ook niet.
+- **De projectchat weigert geen gewone leescommando's meer.** Voor veel onschuldige commando's vraagt Claude Code
+  toestemming, zoals `cd <map> && git log`, `git -C` in een andere repo, `awk` of een regel met een commentaar erboven. De
+  projectchat weigerde die allemaal; nu kijkt Kestrel of een commando alleen leest, en dan gaat het door. Ook in de mappen
+  van je agents. Wat iets verandert of buiten het project leest, blijft geweigerd.
+- Een lang commando op een toestemmingskaart loopt niet meer uit beeld, maar gaat op de volgende regel verder.
+- Op een drukke Mac kon het laatste stuk van de uitvoer van `git`, `gh` of Claude wegvallen, zonder melding. Kestrel leest
+  nu altijd alles wat er nog klaarstaat.
 
 ## [0.40.1] - De projectchat vraagt het voor hij een bestand overschrijft
 

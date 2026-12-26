@@ -95,7 +95,7 @@ import Testing
         ("echo hi > ../other/x", C.outside),
         ("touch ~/x", C.outside),
         ("mkdir /tmp/x", C.outside),
-        ("cd .. && ls", C.outside),
+        ("cd .. && ls", C.outside), ("cd && ls", C.outside), ("cd - && ls", C.outside), ("file -C -m a", C.unchecked),
         ("touch $HOME/x", C.outside),
         ("echo $(whoami)", C.unchecked),
         ("echo `date`", C.unchecked),

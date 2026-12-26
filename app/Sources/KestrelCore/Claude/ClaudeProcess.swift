@@ -22,6 +22,7 @@ public final class ClaudeProcess: @unchecked Sendable {
     private let stderrPipe = Pipe()
     private let continuation: AsyncStream<Output>.Continuation
     private let lock = NSLock()
+    private var readers: [PipeReader] = []
     private var pendingOut = Data()
     private var pendingErr = Data()
     private var stdoutClosed = false
@@ -57,25 +58,11 @@ public final class ClaudeProcess: @unchecked Sendable {
         process.standardOutput = stdoutPipe
         process.standardError = stderrPipe
 
-        stdoutPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            guard let self else { return }
-            if data.isEmpty {
-                handle.readabilityHandler = nil
-                self.stdoutEnded()
-            } else {
-                self.received(data, stderr: false)
-            }
-        }
-        stderrPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            guard let self else { return }
-            if data.isEmpty {
-                handle.readabilityHandler = nil
-            } else {
-                self.received(data, stderr: true)
-            }
-        }
+        let out = PipeReader(stdoutPipe) { [weak self] in self?.received($0, stderr: false) } onEnd: { [weak self] in self?.stdoutEnded() }
+        let err = PipeReader(stderrPipe) { [weak self] in self?.received($0, stderr: true) }
+        lock.withLock { readers = [out, err] }
+        out.start()
+        err.start()
         process.terminationHandler = { [weak self] finished in
             guard let self else { return }
             self.terminated(finished.terminationStatus)
@@ -83,8 +70,8 @@ public final class ClaudeProcess: @unchecked Sendable {
         do {
             try process.run()
         } catch {
-            stdoutPipe.fileHandleForReading.readabilityHandler = nil
-            stderrPipe.fileHandleForReading.readabilityHandler = nil
+            out.cancel()
+            err.cancel()
             continuation.finish()
             throw error
         }
@@ -161,6 +148,8 @@ public final class ClaudeProcess: @unchecked Sendable {
     }
 
     private func finish() {
+        // First what it still said: its last lines, also when reading lags behind on a busy Mac.
+        for reader in lock.withLock({ readers }) { reader.finish() }
         let result = lock.withLock { () -> (Int32, [String], [String])? in
             guard !finished, let status = exitStatus else { return nil }
             finished = true
@@ -171,8 +160,6 @@ public final class ClaudeProcess: @unchecked Sendable {
             return (status, out, err)
         }
         guard let (status, out, err) = result else { return }
-        stdoutPipe.fileHandleForReading.readabilityHandler = nil
-        stderrPipe.fileHandleForReading.readabilityHandler = nil
         for line in out where !line.isEmpty { continuation.yield(.stdout(line)) }
         for line in err where !line.isEmpty { continuation.yield(.stderr(line)) }
         continuation.yield(.exited(status))

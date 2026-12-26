@@ -78,40 +78,26 @@ public struct ProcessRunner: Sendable {
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<CommandResult, Error>) in
                 state.setContinuation(continuation)
-                outPipe.fileHandleForReading.readabilityHandler = { handle in
-                    let data = handle.availableData
-                    if data.isEmpty {
-                        handle.readabilityHandler = nil
-                        state.endOfFile(.stdout)
-                    } else {
-                        state.append(data, .stdout)
-                    }
-                }
-                errPipe.fileHandleForReading.readabilityHandler = { handle in
-                    let data = handle.availableData
-                    if data.isEmpty {
-                        handle.readabilityHandler = nil
-                        state.endOfFile(.stderr)
-                    } else {
-                        state.append(data, .stderr)
-                    }
-                }
+                let out = PipeReader(outPipe) { state.append($0, .stdout) } onEnd: { state.endOfFile(.stdout) }
+                let err = PipeReader(errPipe) { state.append($0, .stderr) } onEnd: { state.endOfFile(.stderr) }
+                out.start()
+                err.start()
                 process.terminationHandler = { finished in
                     state.terminated(finished.terminationStatus)
                     // A child that keeps the pipes open (a server started in the background) must not
-                    // block us: finish after a short grace period even without end-of-file.
+                    // block us: finish after a short grace period even without end-of-file, with all that is there.
                     state.cancelWhenComplete(Task {
                         try? await Task.sleep(for: .milliseconds(500))
-                        outPipe.fileHandleForReading.readabilityHandler = nil
-                        errPipe.fileHandleForReading.readabilityHandler = nil
+                        out.finish()
+                        err.finish()
                         state.finishNow()
                     })
                 }
                 do {
                     try process.run()
                 } catch {
-                    outPipe.fileHandleForReading.readabilityHandler = nil
-                    errPipe.fileHandleForReading.readabilityHandler = nil
+                    out.cancel()
+                    err.cancel()
                     state.fail(error)
                     return
                 }
