@@ -145,6 +145,7 @@ import Testing
         func request(_ command: String) -> PermissionRequest { PermissionRequest(requestId: "r", toolName: "Bash", input: ["command": .string(command)]) }
         #expect(request("gh issue create -t x -b y -R a/b").wantsTo == "wil een issue aanmaken op GitHub")
         #expect(request("gh issue close 1 -R a/b").place == "a/b" && request("gh issue close 1").place != "GitHub" && request("gh pr merge 1").wantsTo == "wil een commando uitvoeren")
+        #expect(SafeCommandClassifier.classify(request("gh issue close 1 -R a/b"), worktree: "/x") == .unsafe("Verandert iets op GitHub"))
         #expect(Set(Action.allCases.map(\.wantsTo)).count == Action.allCases.count)
         #expect(GitHubWriting.list.hasPrefix("gh issue close|comment|create|edit|pin|reopen|unpin, gh label create|edit, gh pr close|"))
     }

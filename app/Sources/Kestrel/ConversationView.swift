@@ -657,24 +657,30 @@ struct CodeBox: View {
     var isError = false
     /// In a markdown file: which text this is, for the hits of a search.
     var number = 0
+    /// Long lines go on below instead of out of sight, for what the user has to read before saying yes.
+    var wraps = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             if let caption {
                 Text(caption).font(.caption).foregroundStyle(isError ? .signalRed : .secondary)
             }
-            HitScrollView {
-                SearchedText(string: AttributedString(text.isEmpty ? String(localized: "(leeg)") : text), number: number)
-                    .font(.system(.caption, design: .monospaced))
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .padding(8)
+            Group {
+                if wraps { content } else { HitScrollView { content } }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
             // In the conversation the background is the same.
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
         }
+    }
+
+    private var content: some View {
+        SearchedText(string: AttributedString(text.isEmpty ? String(localized: "(leeg)") : text), number: number)
+            .font(.system(.caption, design: .monospaced))
+            .textSelection(.enabled)
+            .fixedSize(horizontal: !wraps, vertical: wraps)
+            .padding(8)
     }
 }
 

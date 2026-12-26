@@ -25,6 +25,7 @@ public enum SafeCommandClassifier {
     public static var deletes: String { localized("Verwijdert bestanden") }
     public static var installs: String { localized("Installeert software") }
     public static var network: String { localized("Gebruikt het netwerk") }
+    public static var changesGitHub: String { localized("Verandert iets op GitHub") }
     public static var pushes: String { localized("Pusht naar een remote") }
     public static var discards: String { localized("Kan wijzigingen weggooien") }
     public static var admin: String { localized("Vraagt beheerdersrechten") }
@@ -37,6 +38,7 @@ public enum SafeCommandClassifier {
     public static func classify(_ request: PermissionRequest, worktree: String) -> CommandSafety {
         switch request.toolName {
         case "Bash":
+            if request.gitHubWriting != nil { return .unsafe(changesGitHub) }
             return classify(command: request.command ?? "", worktree: worktree)
         case "Edit", "MultiEdit", "Write", "NotebookEdit":
             guard let path = request.filePath else { return .unsafe(unknown) }

@@ -6861,6 +6861,22 @@
         }
       }
     },
+    "Verandert iets op GitHub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes something on GitHub"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verandert iets op GitHub"
+          }
+        }
+      }
+    },
     "Verbinden…" : {
       "localizations" : {
         "en" : {
