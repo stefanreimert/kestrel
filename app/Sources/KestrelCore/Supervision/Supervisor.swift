@@ -33,6 +33,8 @@ public final class Supervisor {
     @ObservationIgnored private var detectors: [Int64: StuckDetector] = [:]
     /// A session's cost at its last change to the code, for "Dat kostte $5,70".
     @ObservationIgnored private var costAtProgress: [Int64: Double] = [:]
+    /// Sessions whose context signal is out (`reportContext`).
+    @ObservationIgnored private var contextReported: Set<Int64> = []
     @ObservationIgnored private var tick: Task<Void, Never>?
     @ObservationIgnored private var chat: (id: String, day: Date, started: Bool, total: Double)?
 
@@ -48,6 +50,7 @@ public final class Supervisor {
     public func start(every interval: Duration = .seconds(60)) {
         sessions.onEvent = { [weak self] id, event in self?.observe(event, sessionId: id) }
         sessions.onContextUsage = { [weak self] id, usage in self?.observe(usage, sessionId: id) }
+        sessions.onArchived = { [weak self] id in self?.sessionArchived(id) }
         sessions.launchHold = { [weak self] session in self?.hold(for: session) }
         reload()
         tick?.cancel()
@@ -113,6 +116,7 @@ public final class Supervisor {
     func observe(_ event: StreamEvent, sessionId id: Int64) {
         // The project chat is no agent: Toezicht leaves it alone (Besluiten, *Projectchat*).
         guard sessions.session(id)?.isProjectChat != true else { return }
+        observeContext(in: event, sessionId: id)
         var detector = detectors[id] ?? StuckDetector(threshold: max(2, settings.stuckRepeats))
         let stuck = detector.apply(event)
         detectors[id] = detector
@@ -200,17 +204,65 @@ public final class Supervisor {
 
     // MARK: Context, quiet, limits
 
+    /// After a turn: what Claude Code itself counts, with the limit it compacts against.
     func observe(_ usage: ContextUsage, sessionId id: Int64) {
         guard sessions.session(id)?.isProjectChat != true else { return }
+        // The latest message may count a little more than Claude Code does: the larger of the two, so a signal raised
+        // during the turn does not go away and come back around the threshold.
+        let tokens = max(usage.totalTokens, sessions.runtime(id)?.contextTokens ?? 0)
+        reportContext(tokens: tokens, limit: usage.maxTokens, sessionId: id, mayResolve: true)
+    }
+
+    /// During a turn: a message of the main agent says how large its context is by now, a compaction how small. An
+    /// agent it delegated to has a context of its own.
+    private func observeContext(in event: StreamEvent, sessionId id: Int64) {
+        switch event {
+        case .assistant(_, let usage?, nil, _, _) where usage.contextTokens > 0:
+            reportContext(tokens: usage.contextTokens, limit: sessions.runtime(id)?.contextUsage?.maxTokens,
+                          sessionId: id, mayResolve: false)
+        case .compacted(let compaction):
+            guard let after = compaction.after else { return }
+            reportContext(tokens: after, limit: sessions.runtime(id)?.contextUsage?.maxTokens, sessionId: id, mayResolve: true)
+        default:
+            break
+        }
+    }
+
+    /// A session in the archive has no context to look after: its signal goes, so the agent's row is clean for the
+    /// session that follows it.
+    func sessionArchived(_ id: Int64) {
+        contextReported.remove(id)
+        resolve("context:session:\(id)")
+    }
+
+    /// The signal *Grote context* (`ContextSize`): once per session until the context shrinks, so one the user
+    /// dismissed does not come back with every message. It informs; it never pauses.
+    private func reportContext(tokens: Int, limit: Int?, sessionId id: Int64, mayResolve: Bool) {
         let subject = "context:session:\(id)"
-        guard settings.reportContext, usage.percentage >= SupervisionSettings.contextPercent else {
+        let size = ContextSize(tokens: tokens, limit: limit)
+        if size == .normal {
+            guard mayResolve else { return }
+            contextReported.remove(id)
             resolve(subject)
             return
         }
-        guard let session = sessions.session(id) else { return }
-        raise(.contextFull, .info, subject: subject, title: localized("Context \(usage.percentage)%: \(session.title)"),
-              text: localized("Bijna vol. Kies in het menu ⋯ van de agent Samenvatten of Fris verder met overdracht; anders vat Claude Code het zelf samen."),
-              sessionId: id, worktreeId: session.worktreeId)
+        guard settings.reportContext else {
+            if contextReported.remove(id) != nil || mayResolve { resolve(subject) }
+            return
+        }
+        guard contextReported.insert(id).inserted, let session = sessions.session(id) else { return }
+        switch size {
+        case .normal:
+            break
+        case .large:
+            raise(.contextFull, .info, subject: subject, title: localized("Grote context: \(session.title)"),
+                  text: localized("Meer dan \(SupervisionSettings.contextTokens / 1000)k tokens, en elke stap van de agent leest die opnieuw. Kies in het menu ⋯ van de agent Samenvatten of Fris verder met overdracht; anders vat Claude Code het later zelf samen."),
+                  sessionId: id, worktreeId: session.worktreeId)
+        case .nearlyFull(let percent):
+            raise(.contextFull, .info, subject: subject, title: localized("Context \(percent)%: \(session.title)"),
+                  text: localized("Bijna vol. Kies in het menu ⋯ van de agent Samenvatten of Fris verder met overdracht; anders vat Claude Code het zelf samen."),
+                  sessionId: id, worktreeId: session.worktreeId)
+        }
     }
 
     /// Once a minute: agents that have been quiet for long, the limits, the daily report.

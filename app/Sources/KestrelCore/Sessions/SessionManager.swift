@@ -235,6 +235,8 @@ public final class SessionManager {
     public var onEvent: ((Int64, StreamEvent) -> Void)?
     /// `get_context_usage` answered after a turn.
     public var onContextUsage: ((Int64, ContextUsage) -> Void)?
+    /// A session went to the archive, after a handover for example; for Toezicht.
+    public var onArchived: ((Int64) -> Void)?
     /// Why a queued session may not start now, if anything: Toezicht holds agents back near the limit.
     public var launchHold: ((Session) -> LaunchHold?)?
     /// The queue waits until this moment because the limit was reached; kept over a restart (`LimitState`).
@@ -1204,6 +1206,7 @@ public final class SessionManager {
             s.resumeTurn = false
             s.queuedAt = nil
         }
+        onArchived?(id)
         pump()
     }
 

@@ -4,8 +4,9 @@ import GRDB
 /// Instellingen › Toezicht (Besluiten, *Toezicht*) and Gebruik › Bij het limiet. Stored as JSON in
 /// `settings.supervision`.
 public struct SupervisionSettings: Codable, Hashable, Sendable {
-    /// *Context bijna vol* from this much on, and *Lang stil* after this long: no settings, only on or off (Besluiten,
-    /// *Toezicht*). A value an older version stored is ignored.
+    /// *Grote context* from this many tokens or this much of the limit on (`ContextSize`), and *Lang stil* after this
+    /// long: no settings, only on or off (Besluiten, *Toezicht*). A value an older version stored is ignored.
+    public static let contextTokens = 200_000
     public static let contextPercent = 90
     public static let quietMinutes = 15
 

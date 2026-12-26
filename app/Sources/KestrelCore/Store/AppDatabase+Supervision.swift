@@ -27,11 +27,13 @@ extension AppDatabase {
         }
     }
 
-    /// Resolves the open signals whose subject starts with `prefix`; returns them.
+    /// Resolves the open signals about `prefix`: that subject itself, or one that goes on after it with a colon
+    /// (`stuck:session:1` is not about session 12). Returns them.
     @discardableResult
     public func resolveSignals(subjectPrefix prefix: String, at date: Date = Date()) throws -> [SignalRecord] {
         try writer.write { db in
-            let open = try SignalRecord.filter(Column("resolvedAt") == nil).fetchAll(db).filter { $0.subject.hasPrefix(prefix) }
+            let open = try SignalRecord.filter(Column("resolvedAt") == nil).fetchAll(db)
+                .filter { $0.subject == prefix || $0.subject.hasPrefix(prefix + ":") }
             for var signal in open {
                 signal.resolvedAt = date
                 try signal.update(db)

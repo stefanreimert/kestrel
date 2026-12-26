@@ -4003,16 +4003,6 @@
         }
       }
     },
-    "Context bijna vol" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Context almost full"
-          }
-        }
-      }
-    },
     "Context samengevat." : {
       "localizations" : {
         "en" : {
@@ -6477,6 +6467,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Approve"
+          }
+        }
+      }
+    },
+    "Grote context" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large context"
+          }
+        }
+      }
+    },
+    "Grote context: elke stap van de agent leest die opnieuw. Samenvatten en Fris verder met overdracht staan in het menu ⋯." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large context: every step of the agent reads it again. Summarize and Continue fresh with handover are in the ⋯ menu."
           }
         }
       }
@@ -13335,12 +13345,18 @@
         }
       }
     },
-    "Vanaf %lld%%. Laat de agent dan samenvatten of begin fris." : {
+    "Vanaf %lldk tokens of %lld%% van het venster. Laat de agent samenvatten of begin fris." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "From %lld%% on. Have the agent summarize then, or start fresh."
+            "value" : "From %1$lldk tokens or %2$lld%% of the window on. Have the agent summarize, or start fresh."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vanaf %1$lldk tokens of %2$lld%% van het venster. Laat de agent samenvatten of begin fris."
           }
         }
       }
