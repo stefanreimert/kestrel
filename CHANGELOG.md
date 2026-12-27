@@ -4,6 +4,16 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **De projectchat mag vragen welke versie van een programma er staat.** Een regel als `node --version` weigerde
+  Kestrel, omdat hij `node` niet als alleen lezen herkende. Nu gaat zo'n vraag door voor `node`, `npm`, `python3`,
+  `ruby`, `swift`, `xcodebuild`, `git` en `docker`. Met `docker version` en `docker info` ziet de chat ook of Docker
+  draait.
+  - Alleen programma's waarvan gemeten is dat de versievraag niets anders doet, staan op de lijst. `pnpm` en
+    `supabase` staan er daarom niet op: `pnpm --version` haalt eerst de pnpm op die de repo noemt en start die, en
+    `supabase --version` werkt zijn telemetrie bij en maakt een verbinding buiten je Mac. Of een ander programma er
+    staat, ziet de chat nog wel met `which`.
+  - Weigert Kestrel een commando, dan hoort Claude nu ook voor welke programma's hij de versie kan vragen.
+
 ## [0.43.0] - Skills kiezen met een / in het berichtveld
 
 - **Skills in het berichtveld.** Typ `/` in het berichtveld van een agent en je krijgt een lijst met skills en
