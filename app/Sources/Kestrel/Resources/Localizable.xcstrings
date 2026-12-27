@@ -2073,6 +2073,16 @@
         }
       }
     },
+    "Afgebakend werk naar hulpagents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bounded work to subagents"
+          }
+        }
+      }
+    },
     "Afsluiten" : {
       "localizations" : {
         "en" : {
@@ -2137,6 +2147,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agents en worktrees"
+          }
+        }
+      }
+    },
+    "Agents in dit project geven zoekwerk, bouwen volgens een bestaand patroon, tests en documentatie aan een hulpagent op een lichter model. Uit: ze doen dat werk zelf. Geldt voor agents en gesprekken die hierna beginnen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents in this project give searches, building after an existing pattern, tests and documentation to a subagent on a lighter model. Off: they do that work themselves. Applies to agents and conversations that start after this."
           }
         }
       }
@@ -6989,18 +7009,12 @@
         }
       }
     },
-    "Hulpagents werken in de worktree van hun agent, die hun model kiest: Sonnet of Haiku voor zoekwerk en routinewerk. Kiest hij niets, dan krijgen ze meestal zijn eigen model. Elke agent draait in auto mode." : {
+    "Hulpagents werken in de worktree van hun agent. Elke agent heeft er vier vaste voor afgebakend werk: zoeken en documentatie op Haiku, bouwen volgens een bestaand patroon en tests op Sonnet. Een hulpagent draait nooit op een zwaarder model dan zijn agent; een agent op Haiku heeft ze daarom niet. Uitzetten kan per project, in de project-instellingen. Elke agent draait in auto mode." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Subagents work in the worktree of their agent, which chooses their model: Sonnet or Haiku for searches and routine work. If it chooses none, they usually get its own model. Every agent runs in auto mode."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hulpagents werken in de worktree van hun agent, die hun model kiest: Sonnet of Haiku voor zoekwerk en routinewerk. Kiest hij niets, dan krijgen ze meestal zijn eigen model. Elke agent draait in auto mode."
+            "value" : "Subagents work in the worktree of their agent. Every agent has four fixed ones for bounded work: searching and documentation on Haiku, building after an existing pattern and tests on Sonnet. A subagent never runs on a heavier model than its agent; an agent on Haiku therefore has none. You can turn them off per project, in the project settings. Every agent runs in auto mode."
           }
         }
       }
