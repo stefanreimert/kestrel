@@ -209,6 +209,22 @@ public struct RepoService: Sendable {
         return copy
     }
 
+    /// Up to v0.45.0 the fingerprint had the instruction files in it. A folder whose version the user approved then
+    /// stays approved now that they are left out, so nobody is asked again for what they already saw (Besluiten,
+    /// *Vertrouwen opnieuw vragen*). At launch, for the main checkout and every worktree of a trusted repo.
+    public func adoptEarlierApprovals() throws {
+        for repo in try database.repos() where repo.isTrusted {
+            guard let id = repo.id else { continue }
+            var copy = repo
+            for folder in try [repo.url] + database.worktrees(repoId: id).map(\.url) {
+                let fingerprints = scanner.fingerprints(folder)
+                guard !copy.hasApproved(fingerprints.current, local: []), copy.hasApproved(fingerprints.earlier, local: []) else { continue }
+                copy.adopt(fingerprints.current)
+            }
+            if copy != repo { try database.update(copy) }
+        }
+    }
+
     /// Revokes trust in every version the user approved.
     @discardableResult
     public func withdrawTrust(_ repo: Repo) throws -> Repo {

@@ -169,7 +169,10 @@ final class AppModel {
             // Repos an older version linked (after *Vorige versie terugzetten*) get a project of their own.
             try database.adoptReposWithoutProject()
             if let git {
-                repoService = RepoService(database: database, git: git)
+                let repoService = RepoService(database: database, git: git)
+                // Before anything looks at trust: what you approved with an earlier version stays approved.
+                try? repoService.adoptEarlierApprovals()
+                self.repoService = repoService
                 let worktreeService = WorktreeService(database: database, git: git)
                 try worktreeService.recoverInterruptedSetups()
                 self.worktreeService = worktreeService

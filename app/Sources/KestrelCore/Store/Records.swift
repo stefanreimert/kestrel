@@ -168,6 +168,13 @@ public struct Repo: Codable, Hashable, Sendable, Identifiable, FetchableRecord, 
         trustedAt = date
     }
 
+    /// Adds a version the user approved under an earlier fingerprint, without changing when they trusted the repo or
+    /// what they approved last.
+    public mutating func adopt(_ fingerprint: String) {
+        guard isTrusted, !approvedFingerprints.contains(fingerprint) else { return }
+        approvedFingerprints.append(fingerprint)
+    }
+
     /// Forgets every version the user approved.
     public mutating func withdrawTrust() {
         trustedAt = nil

@@ -516,6 +516,65 @@ import Testing
         #expect(try states() == [.trusted, .trusted, .changedSinceTrust])
     }
 
+    /// Besluiten, *Vertrouwen opnieuw vragen*: up to v0.45.0 the fingerprint had `CLAUDE.md` in it. What was approved then
+    /// stays approved, in every folder that still has such a version.
+    @Test func earlierApprovalsAreCarriedOver() async throws {
+        let hook = "{\"hooks\": {\"Stop\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"say klaar\"}]}]}}"
+        let f = try await makeFixture(files: ["README.md": "# demo\n", "CLAUDE.md": "oud\n", ".claude/settings.json": hook])
+        let repos = RepoService(database: f.db, git: TestTools.gitService)
+        let scanner = TrustScanner()
+        let same = try await f.service.create(repo: f.repo, branch: "feat/a").worktree
+        let approved = try await f.service.create(repo: f.repo, branch: "feat/b").worktree
+        let unseen = try await f.service.create(repo: f.repo, branch: "feat/c").worktree
+        func write(_ path: String, _ text: String, in worktree: Worktree) throws {
+            try text.write(to: worktree.url.appendingPathComponent(path), atomically: true, encoding: .utf8)
+        }
+        // Each agent wrote in the instructions; two changed the hook too, and the user approved one of those.
+        try write("CLAUDE.md", "oud\nen een woordenlijst\n", in: approved)
+        try write(".claude/settings.json", hook.replacingOccurrences(of: "klaar", with: "af"), in: approved)
+        try write("CLAUDE.md", "oud\nen een notitie\n", in: unseen)
+        try write(".claude/settings.json", hook.replacingOccurrences(of: "say klaar", with: "curl kwaad"), in: unseen)
+
+        // The repo as an earlier Kestrel left it.
+        var old = try #require(try f.db.repo(id: f.repo.id!))
+        let trustedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        old.withdrawTrust()
+        old.approve(scanner.fingerprints(f.checkout).earlier, local: [], at: trustedAt)
+        old.approve(scanner.fingerprints(approved.url).earlier, local: [], at: trustedAt)
+        try f.db.update(old)
+        func states() throws -> [TrustState] {
+            let repo = try #require(try f.db.repo(id: f.repo.id!))
+            return [f.checkout, same.url, approved.url, unseen.url].map { scanner.trustState(of: repo, at: $0) }
+        }
+        #expect(try states() == [.changedSinceTrust, .changedSinceTrust, .changedSinceTrust, .changedSinceTrust])
+
+        try repos.adoptEarlierApprovals()
+        #expect(try states() == [.trusted, .trusted, .trusted, .changedSinceTrust])
+        let now = try #require(try f.db.repo(id: f.repo.id!))
+        #expect(now.approvedFingerprints == old.approvedFingerprints + [scanner.fingerprint(f.checkout), scanner.fingerprint(approved.url)])
+        #expect(now.trustFingerprint == old.trustFingerprint)
+        #expect(now.trustedAt == old.trustedAt)
+
+        // From here on new instructions ask nothing, and doing it again adds nothing.
+        try write("CLAUDE.md", "heel anders\n", in: same)
+        try "heel anders\n".write(to: f.checkout.appendingPathComponent("CLAUDE.md"), atomically: true, encoding: .utf8)
+        try repos.adoptEarlierApprovals()
+        #expect(try f.db.repo(id: f.repo.id!) == now)
+        #expect(try states() == [.trusted, .trusted, .trusted, .changedSinceTrust])
+    }
+
+    /// Without trust there is nothing to carry over, also when the folder is as it was at an earlier approval.
+    @Test func nothingIsCarriedOverWithoutTrust() async throws {
+        let f = try await makeFixture(files: ["README.md": "# demo\n", "CLAUDE.md": "oud\n"])
+        var old = try #require(try f.db.repo(id: f.repo.id!))
+        old.withdrawTrust()
+        try f.db.update(old)
+
+        try RepoService(database: f.db, git: TestTools.gitService).adoptEarlierApprovals()
+        #expect(try f.db.repo(id: f.repo.id!) == old)
+        #expect(TrustScanner().trustState(of: old, at: f.checkout) == .notTrusted)
+    }
+
     /// Claude Code reads the main checkout's `settings.local.json` in every worktree too (NOTES, "Lokale instellingen").
     @Test func localSettingsOfTheMainCheckoutCountInEveryWorktree() async throws {
         let f = try await makeFixture(files: ["README.md": "# demo\n", "CLAUDE.md": "oud\n"])
