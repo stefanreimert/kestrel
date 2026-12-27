@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.44.1] - Altijd toestaan in deze repo is terug bij een agent
+
 - **Altijd toestaan in deze repo is terug bij een commando van een agent.** Sinds 0.41.0 had de kaart waarmee een agent
   toestemming vraagt voor een commando alleen nog *Eenmalig toestaan* en *Weigeren…*. Vraagt Claude Code toch nog om
   een commando dat je al voor de repo had toegestaan, dan gaat dat ook weer vanzelf door.
