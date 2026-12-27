@@ -64,6 +64,8 @@ import Testing
         let agent = try s.h.manager.startSession(worktreeId: s.h.worktreeId, prompt: "Bouw het", model: .haiku)
         try await s.h.wait("agent waits") { s.h.status(agent.id!) == .waiting }
         #expect(s.h.manager.activeCount == 1)
+        // Its card keeps the rule the CLI suggests, for *Altijd toestaan in deze repo*; the chat's card below has none.
+        #expect(s.h.manager.runtime(agent.id!)?.pending.first?.request.suggestedRules == ["Bash(touch notes.txt)"])
 
         let chat = try #require(try await s.chat.send(UserMessage(text: "Hoe zit dit in elkaar?"), projectId: s.projectId,
                                                       model: .haiku, effort: nil))

@@ -1377,7 +1377,8 @@ public final class SessionManager {
         case nil: permission = request.withRuleForAlways()
         }
         if runtime.hosted, let host {
-            permission = permission.withGitHubRule()
+            // An agent has a host too, and keeps what the CLI suggests: that is its *Altijd toestaan in deze repo*.
+            if session(id)?.isProjectChat == true { permission = permission.withGitHubRule() }
             let decision = host.decide(permission, sessionId: id)
             if decision == .lookUp {
                 runtime.lookingUp.insert(permission.requestId)
