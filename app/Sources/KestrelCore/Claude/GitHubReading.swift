@@ -22,8 +22,9 @@ enum GitHubReading {
         "GH_PAGER=cat", "GH_PAGER=", "PAGER=cat", "PAGER=", "NO_COLOR=1", "CLICOLOR=0", "GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1",
     ]
 
-    /// Whether `gh` stands in a command that `reads` does not recognise, so Claude can hear how it does work.
-    static func isAbout(_ command: String) -> Bool { command.contains(/(^|[\s;&|(\/])gh(\s|$)/) }
+    /// Whether `gh` stands in a command that `reads` does not recognise, so Claude can hear how it does work. Also in
+    /// quotes, as in `sh -c "gh pr merge 7"`: the project chat asks the user about other commands, and not about this.
+    static func isAbout(_ command: String) -> Bool { command.contains(/(^|[\s;&|(\/'"`])gh(\s|['"`;&|)]|$)/) }
 
     /// "gh issue list|status|view, gh label list, …", for Claude.
     static var list: String {

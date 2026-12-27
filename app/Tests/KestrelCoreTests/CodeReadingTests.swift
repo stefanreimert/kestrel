@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import KestrelCore
 
-/// Which commands the project chat may run without a question (Besluiten, *Projectchat*).
+/// Which commands the project chat may run without a question (Besluiten, *Projectchat leest met gewone commando's*); any
+/// other is a card.
 @Suite struct CodeReadingTests {
     static let folders = ["/Users/user/code/demo", "/Users/user/code/web", "/Users/user/worktrees/demo"]
 
@@ -76,11 +77,6 @@ import Testing
     ])
     func everythingElseDoesNot(_ command: String) {
         #expect(!reads(command))
-    }
-
-    /// Claude hears which programs it can ask: the list in the refusal is the one Kestrel checks.
-    @Test func theVersionListNamesEveryProgram() {
-        #expect(CodeReading.versionList == "docker, git, node, npm, python3, ruby, swift, xcodebuild (-version)")
     }
 
     /// Without a folder nothing with a path passes.

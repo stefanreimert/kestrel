@@ -1,8 +1,9 @@
 import Foundation
 
 /// The project chat (Besluiten, *Projectchat*): one conversation per project, in the folder of its first repo (the
-/// `checkout`, no worktree) with the other repos as `--add-dir`. It only reads the code: the default mode with read
-/// tools, and Kestrel refuses what the CLI still asks. It works with the user's connections as in the terminal, with a
+/// `checkout`, no worktree) with the other repos as `--add-dir`. It reads the code freely: the default mode with read
+/// tools. A command that does more than read is a card each time, without *Altijd toestaan* (Besluiten, *Projectchat
+/// vraagt per commando*); it has no tools to write files. It works with the user's connections as in the terminal, with a
 /// card for every action you did not allow (Besluiten, *Projectchat werkt met koppelingen*). To build something, Claude
 /// proposes an agent with `propose_agent`; the app shows it as a card, and only *Starten* on that card starts the
 /// agent. With `agents` it sees what the project's agents do, and it can read their worktrees (Besluiten, *Projectchat
@@ -104,7 +105,8 @@ public final class ProjectChat {
     }
 
     /// What the CLI asks: searching the web, reading the code or GitHub and what the user always allows go on; a web page, an action
-    /// of a connection and a change on GitHub are the user's to decide; the rest is refused with a reason Claude can work with.
+    /// of a connection, a change on GitHub and a command that does more than read are the user's to decide; the rest is refused
+    /// with a reason Claude can work with.
     func decide(_ request: PermissionRequest, sessionId: Int64) -> HostDecision {
         if request.toolName == "WebSearch" {
             return .answer(.allow(), summary: localized("toegestaan (de projectchat mag op het web zoeken)"))
@@ -125,11 +127,18 @@ public final class ProjectChat {
                 return request.ruleSource != nil ? .ask : .answer(.allow(), summary: localized("toegestaan (leest alleen)"))
             }
         }
+        // What `gh` does beyond those lists stays out, also inside another command.
         if let command = request.command, GitHubReading.isAbout(command) {
             return .answer(.deny(message: Self.gitHubRefusal), summary: localized("geweigerd (dit doet de projectchat niet op GitHub)"))
         }
-        return .answer(.deny(message: Self.refusal), summary: localized("geweigerd (de projectchat leest de code alleen)"))
+        // Anything else can change something or read outside the project: the user decides each time. The card has no
+        // *Altijd toestaan*: for a command, `withGitHubRule` keeps only Kestrel's own rule.
+        if request.command != nil || Self.readingTools.contains(request.toolName) { return .ask }
+        return .answer(.deny(message: Self.refusal), summary: localized("geweigerd (de projectchat schrijft geen bestanden)"))
     }
+
+    /// The tools that read a file or folder; the CLI asks about them when it lies outside the project.
+    private static let readingTools: Set<String> = ["Read", "Grep", "Glob"]
 
     /// A call to a connection. For a tool that the server marks as reading, one answer per project is enough; every other
     /// one is the user's to decide, also when Kestrel cannot tell what it does, or when the call saves to a file: the chat
@@ -241,15 +250,12 @@ public final class ProjectChat {
         return (projectId, connection, sessions.openRequests.filter { $0.sessionId == record.sessionId && $0.connection == connection })
     }
 
+    /// For a tool that writes a file: the chat does not have those.
     static var refusal: String {
         localized("""
-            De projectchat leest de code alleen, en dit commando herkent Kestrel niet als alleen lezen. Wilde je iets \
-            lezen, gebruik dan Read, Grep of Glob, of gewone commando's zoals ls, cat, grep, find, wc, awk en git log, zonder \
-            lus, variabele, $(…), -exec, xargs of script. Welke versie van een programma er staat, vraag je met --version \
-            en niets erachter, voor: \(CodeReading.versionList); of Docker draait, met docker version of docker info. Voor \
-            een ander programma zegt which of het er staat. Wat bestanden of git verandert of buiten het project leest, \
-            weigert Kestrel altijd: probeer dat niet op een andere manier. Moet dat werk gebeuren, stel dan een agent voor \
-            met propose_agent.
+            De projectchat schrijft of bewerkt geen bestanden: je werkt in de eigen map van de gebruiker, zonder eigen \
+            branch. Probeer het niet op een andere manier. Moet er code veranderen, stel dan een agent voor met \
+            propose_agent.
             """)
     }
 
@@ -608,10 +614,14 @@ public final class ProjectChat {
         return localized("""
             Je bent de projectchat van project \(project) in Kestrel. De gebruiker stelt je hier vragen over de code en \
             bespreekt wat er moet gebeuren. Je werkt in de map van repo \(repo.name) zelf, op de branch die daar uitstaat.
-            De code lees je alleen: lees en doorzoek hem en draai commando's die niets veranderen, zoals git log, git \
-            diff of git status, voor een andere map met git -C. Schrijf ze zonder lus, variabele, $(…), -exec, xargs of \
-            script, anders herkent Kestrel ze niet. Wat er iets aan verandert (bestanden, branches, commits, installeren) weigert Kestrel; \
-            probeer het dan niet op een andere manier.
+            De code lees en doorzoek je vrij, ook met commando's die niets veranderen, zoals git log, git diff of git \
+            status, voor een andere map met git -C. Schrijf die zonder lus, variabele, $(…), -exec, xargs of script: dan \
+            gaan ze vanzelf door. Elk ander commando (iets starten, installeren, testen, of buiten het project lezen) legt \
+            Kestrel met een kaart aan de gebruiker voor, elke keer opnieuw. Draai zo'n commando gewoon als het nodig is \
+            en vraag het niet eerst in de chat. Weigert de gebruiker, probeer het dan niet op een andere manier.
+            Je werkt in de eigen map van de gebruiker, zonder eigen branch. Verander daar uit jezelf geen code en geen \
+            git (geen bestand bewerken met een commando, geen commit, geen checkout): bouwen en veranderen is werk voor \
+            een agent.
             Wil de gebruiker iets laten bouwen of in de code veranderen, stel dan een agent voor met de tool propose_agent. Kestrel \
             toont het voorstel als kaart; de agent start pas als de gebruiker daar op Starten klikt, ook als hij in de \
             chat "start maar" typt: wijs dan op de kaart. De agent krijgt een eigen worktree en branch en alleen jouw \

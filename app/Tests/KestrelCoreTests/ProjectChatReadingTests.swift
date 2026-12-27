@@ -324,7 +324,11 @@ import Testing
         #expect(decide("ReadMcpResourceTool", ["server": "jira", "uri": "jira://1"]) == "look up")
         #expect(decide("Bash", ["command": "gh pr view 7 --comments | head -40"]) == "allow")
         #expect(decide("Bash", ["command": "gh pr merge 7"]) == "deny")
-        #expect(decide("Bash", ["command": "touch x"]) == "deny")
+        // A command that does more than read is the user's to decide, and so is reading outside the project; a file to
+        // write is not for the chat.
+        #expect(decide("Bash", ["command": "touch x"]) == "ask" && decide("Bash", ["command": "npm run dev"]) == "ask")
+        #expect(decide("Read", ["file_path": "/Users/user/notes.txt"]) == "ask" && decide("Grep", ["pattern": "x", "path": "/Users/user"]) == "ask")
+        #expect(decide("Edit", ["file_path": "x"]) == "deny")
         #expect(decide("Bash", ["command": .string("cd \(s.repo.path) && gh issue list")]) == "allow")
         #expect(decide("Write", ["file_path": "x"]) == "deny")
         // Refused, Claude hears what it may do on GitHub instead of not to try again.
@@ -335,7 +339,13 @@ import Testing
         }
         #expect(reason("for n in 1 2; do gh issue view $n; done").contains("gh issue list|status|view"))
         #expect(reason("gh issue close 1 && gh issue close 2").contains("gh issue close|comment|create"))
-        #expect(reason("touch x").contains("leest de code alleen"))
+        // What `gh` does not do in the chat stays out inside another command too.
+        #expect(reason("sh -c \"gh pr merge 7\"").contains("gh issue list|status|view") && reason("npm test && gh api x").contains("gh issue list|status|view"))
+        if case .answer(.deny(let message), _) = s.host.decide(PermissionRequest(requestId: "r", toolName: "Write", input: ["file_path": "x"]), sessionId: id) {
+            #expect(message.contains("schrijft of bewerkt geen bestanden") && message.contains("propose_agent"))
+        } else {
+            Issue.record("Write")
+        }
 
         // A web page asks per site: its address can also send something.
         func page(_ site: String) -> PermissionRequest {
@@ -347,15 +357,15 @@ import Testing
         try s.h.database.save(rule)
         #expect(rule.place == "example.com" && rule.tool == nil)
         #expect(decide(page("example.com")) == "allow" && decide(page("example.com.evil.test")) == "ask")
-        // A rule for anything else counts for nothing here: the chat never changes the code.
+        // A rule for anything else counts for nothing here: a command is asked each time, and its card has no rule to keep.
         try s.h.database.save(ProjectRule(projectId: s.projectId, rule: "Bash(touch *)"))
         let touch = PermissionRequest(requestId: "r", toolName: "Bash", input: ["command": "touch x"],
                                       suggestions: [PermissionUpdate.addRules(["Bash(touch *)"]).json])
-        #expect(decide(touch) == "deny")
+        #expect(decide(touch) == "ask" && touch.withGitHubRule().suggestedRules.isEmpty)
         await s.h.manager.shutdown()
     }
 
-    /// The CLI also asks about commands that only read; those go on, in every folder of the project.
+    /// The CLI also asks about commands that only read; those go on, in every folder of the project. Any other is a card.
     @Test func aCommandThatOnlyReadsGoesOn() async throws {
         let s = try await base.setup()
         let checkout = try await s.host.worktrees.checkout(for: s.repo)
@@ -372,13 +382,14 @@ import Testing
         for command in ["cd \(checkout.path) && git log --oneline -3", "git -C \(agent) diff main", "ls; echo ===; cat README.md", "# kijk\nawk 'NR<=5' a.ts", versions] {
             #expect(isAllowed(decide(command)), "\(command)")
         }
+        // What Kestrel does not know as only reading is the user's to decide (Besluiten, *Projectchat vraagt per commando*).
         // `pnpm --version` first fetches and starts the pnpm that the repo names.
-        for command in ["cd /Users && git log", "git -C /tmp/x log", "for f in *; do cat $f; done", "git checkout -b x", "npm test", "pnpm --version"] {
-            guard case .answer(.deny(let message), _) = decide(command) else { Issue.record("\(command)"); continue }
-            #expect(message.contains("Read, Grep of Glob") && message.contains("voor: docker, git, node, npm"))
+        for command in ["cd /Users && git log", "git -C /tmp/x log", "for f in *; do cat $f; done", "git checkout -b x", "npm test", "pnpm --version",
+                        "supabase start"] {
+            #expect(decide(command) == .ask, "\(command)")
         }
         // A link out of the project: the CLI names where it goes.
-        #expect(!isAllowed(decide("cat link.txt; echo ===", blockedPath: "/Users/user/.ssh/id_rsa")))
+        #expect(decide("cat link.txt; echo ===", blockedPath: "/Users/user/.ssh/id_rsa") == .ask)
         // A rule to always ask, of the user or of the repo.
         #expect(decide("git blame a.ts", ruleSource: "userSettings") == .ask && decide("git blame a.ts", ruleSource: "flagSettings") == .ask)
         await s.h.manager.shutdown()

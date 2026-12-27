@@ -154,6 +154,12 @@ private struct ApprovalCard: View {
                 Label("Dit kan een bestand op je Mac maken of overschrijven: \(file)", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
             }
+            // A command of the chat has no worktree around it (Besluiten, *Projectchat vraagt per commando*).
+            if session.isProjectChat, request.command != nil, request.gitHubWriting == nil {
+                Text("De projectchat werkt in je eigen map, niet in een worktree: wat dit commando verandert, staat daar meteen.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             FlowLayout(spacing: 8) {
                 Button {
                     model.answer(record, .allow(), summary: String(localized: "Toegestaan"))
