@@ -68,7 +68,7 @@ public struct TrustReport: Sendable, Equatable {
     public var commands: [String] = []
     /// Files of which Kestrel cannot tell what Claude Code runs from them: no valid JSON, or a key that is in it twice.
     public var unreadableFiles: [String] = []
-    /// Hash over the repo's own Claude files (not the user's local ones).
+    /// Hash over what the repo brings along that needs trust: not its instruction files, nor the user's local ones.
     public var fingerprint: String = ""
     /// What the user's local settings run, one hash per file that runs anything (`TrustScanner.localFingerprints`).
     public var localFingerprints: [String] = []
@@ -415,29 +415,49 @@ public struct TrustScanner: Sendable {
 
     // MARK: Fingerprint
 
-    /// SHA-256 over the repo's own Claude files: `CLAUDE.md`, `.mcp.json` and everything in `.claude/` except the
+    /// SHA-256 over what the repo brings along that needs trust: `.mcp.json` and everything in `.claude/` except the
     /// user's local files right in it (`settings.local.json`, `*.local.*`) and Claude Code's `.claude/worktrees/`. In
     /// a folder such as `.claude/agents/` the name makes no difference to Claude Code, so there every file counts.
+    /// Instruction files are not in it: Claude Code loads them without trust too, so an agent that writes in
+    /// `CLAUDE.md` does not make Kestrel ask again (Besluiten, *Vertrouwen opnieuw vragen*).
     /// What the local settings run has its own fingerprint: `localFingerprints`.
     public func fingerprint(_ root: URL) -> String {
-        var entries: [(String, String)] = []
+        fingerprints(root).current
+    }
+
+    /// `earlier`: the fingerprint as Kestrel made it up to v0.45.0, with the instruction files in it. Both come from
+    /// one look at the folder, so they are of the same version of it.
+    func fingerprints(_ root: URL) -> (current: String, earlier: String) {
+        var entries: [(path: String, digest: String)] = []
         for name in ["CLAUDE.md", ".mcp.json"] {
             let url = root.appendingPathComponent(name)
             if FileManager.default.fileExists(atPath: url.path) { entries.append((name, digest(of: url))) }
         }
+        // The limit is on what counts now; the earlier fingerprint had it on all files, in the same order.
+        var counted = entries.filter { !Self.isInstructionFile($0.path) }.count
         walk(root.appendingPathComponent(".claude", isDirectory: true), as: ".claude") { rel, url in
             let parts = rel.split(separator: "/")
             let isLocal = parts.count == 2 && parts[1].contains(".local.")
             if isLocal || parts.last == ".DS_Store" { return true }
             entries.append((rel, digest(of: url)))
-            return entries.count < Self.maxFingerprintFiles
+            if !Self.isInstructionFile(rel) { counted += 1 }
+            return counted < Self.maxFingerprintFiles
         }
-        entries.sort { $0.0 < $1.0 }
+        return (hash(entries.filter { !Self.isInstructionFile($0.path) }), hash(Array(entries.prefix(Self.maxFingerprintFiles))))
+    }
+
+    /// What Claude Code loads as instructions, with or without trust (NOTES, "Vertrouwen: hooks en MCP-servers van een
+    /// repo"). `CLAUDE.local.md` is one too, but never was in a fingerprint.
+    static func isInstructionFile(_ path: String) -> Bool {
+        path == "CLAUDE.md" || path == ".claude/CLAUDE.md" || (path.hasPrefix(".claude/rules/") && path.hasSuffix(".md"))
+    }
+
+    private func hash(_ entries: [(path: String, digest: String)]) -> String {
         var hasher = SHA256()
-        for (path, hash) in entries {
+        for (path, digest) in entries.sorted(by: { $0.path < $1.path }) {
             hasher.update(data: Data(path.utf8))
             hasher.update(data: Data([0]))
-            hasher.update(data: Data(hash.utf8))
+            hasher.update(data: Data(digest.utf8))
             hasher.update(data: Data([0x0A]))
         }
         return hex(hasher.finalize())

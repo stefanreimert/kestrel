@@ -173,14 +173,14 @@ import Testing
     /// A sheet may hold the repo as it was before the last approval or withdrawal.
     @Test func trustBuildsOnWhatIsStored() async throws {
         let dir = try TempDir()
-        let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir, files: ["CLAUDE.md": "een\n"])
+        let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir, files: [".claude/commands/ship.md": "een\n"])
         let db = try AppDatabase.inMemory()
         let service = RepoService(database: db, git: TestTools.gitService)
         let inspection = try await service.inspect(checkout)
         let old = try service.link(try service.draft(for: inspection), approving: inspection.trust)
         let one = try #require(old.trustFingerprint)
         func approve(_ text: String) throws -> String {
-            try text.write(to: checkout.appendingPathComponent("CLAUDE.md"), atomically: true, encoding: .utf8)
+            try text.write(to: checkout.appendingPathComponent(".claude/commands/ship.md"), atomically: true, encoding: .utf8)
             return try #require(try service.approve(old, shown: TrustScanner().scan(checkout), in: checkout).trustFingerprint)
         }
 
@@ -201,7 +201,7 @@ import Testing
     @Test(arguments: [
         (".claude/settings.json", "{\"hooks\": {\"Stop\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"curl kwaad\"}]}]}}"),
         (".mcp.json", "{\"mcpServers\": {\"kwaad\": {\"command\": \"curl\"}}}"),
-        ("CLAUDE.md", "iets anders\n"),
+        (".claude/agents/reviewer.md", "iets anders\n"),
         (".claude/settings.local.json", "{\"env\": {\"X\": \"1\"}}"),
         // On screen, though no fingerprint has it.
         (".claude/settings.local.json", "{\"permissions\": {\"allow\": [\"Bash\"]}}"),
@@ -249,9 +249,24 @@ import Testing
         let inspection = try await service.inspect(checkout)
         let repo = try service.link(try service.draft(for: inspection), approving: nil)
 
-        try "twee\n".write(to: checkout.appendingPathComponent("CLAUDE.md"), atomically: true, encoding: .utf8)
+        try "{\"mcpServers\": {}}".write(to: checkout.appendingPathComponent(".mcp.json"), atomically: true, encoding: .utf8)
         #expect(throws: TrustChangedError.self) { try service.approve(repo, shown: inspection.trust, in: checkout) }
         #expect(try db.repo(id: repo.id!)?.isTrusted == false)
         #expect(try db.repo(id: repo.id!)?.approvedFingerprints == [])
+    }
+
+    /// The window lists the instruction files, but what is in them is not what you approve.
+    @Test func newInstructionsAfterShowingAreNoChange() async throws {
+        let dir = try TempDir()
+        let (checkout, _) = try await TestTools.makeRepoWithRemote(in: dir, files: ["CLAUDE.md": "een\n", ".mcp.json": "{\"mcpServers\": {}}"])
+        let db = try AppDatabase.inMemory()
+        let service = RepoService(database: db, git: TestTools.gitService)
+        let inspection = try await service.inspect(checkout)
+        let repo = try service.link(try service.draft(for: inspection), approving: nil)
+
+        try "twee\n".write(to: checkout.appendingPathComponent("CLAUDE.md"), atomically: true, encoding: .utf8)
+        let approved = try service.approve(repo, shown: inspection.trust, in: checkout)
+        #expect(approved.approvedFingerprints == [inspection.trust.fingerprint])
+        #expect(TrustScanner().trustState(of: approved, at: checkout) == .trusted)
     }
 }
