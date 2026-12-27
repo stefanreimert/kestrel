@@ -70,7 +70,7 @@ struct ProjectOverviewView: View {
             HStack(spacing: 8) {
                 Button("Projectchat") { model.showProject(projectId) }
                     .disabled(repos.isEmpty)
-                    .help("Vragen over de code; Claude leest alleen")
+                    .help("Vragen over de code; Claude leest, en vraagt je voor al het andere")
                 Button("Repo toevoegen…") {
                     model.linkRepoProject = projectId
                     model.showLinkRepo = true
