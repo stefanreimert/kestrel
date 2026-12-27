@@ -4,6 +4,15 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Een agent die in `CLAUDE.md` schrijft, vraagt niet meer om vertrouwen.** Kestrel vroeg opnieuw om vertrouwen zodra
+  `CLAUDE.md` in de map van een agent veranderde. Houden je agents daar een woordenlijst of notities in bij, dan kwam
+  de balk met *Vertrouwen…* bij bijna elke agent terug. Instructiebestanden (`CLAUDE.md`, `.claude/CLAUDE.md` en
+  `.claude/rules/*.md`) tellen nu niet meer mee: Claude Code laadt ze ook zonder vertrouwen, dus de vraag beschermde
+  niets. Kestrel vraagt nog wel opnieuw bij alles wat vertrouwen aanzet: hooks, MCP-servers, agents, skills, commando's
+  en instellingen van de repo.
+  - Wat je eerder goedkeurde, blijft goedgekeurd. Bij de start neemt Kestrel dat over voor de hoofdmap en elke
+    worktree, dus je hoeft niets opnieuw te bevestigen.
+
 ## [0.45.0] - Kestrel herkent een pull request die een agent zelf maakt
 
 - **Kestrel herkent een pull request die een agent zelf maakt.** Maakte of mergede een agent zijn pull request zelf
