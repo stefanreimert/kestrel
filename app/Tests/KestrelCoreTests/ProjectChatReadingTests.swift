@@ -368,12 +368,14 @@ import Testing
             if case .answer(.allow, _) = decision { true } else { false }
         }
         let agent = s.repo.worktreeRootURL.appending(path: "filter").path
-        for command in ["cd \(checkout.path) && git log --oneline -3", "git -C \(agent) diff main", "ls; echo ===; cat README.md", "# kijk\nawk 'NR<=5' a.ts"] {
+        let versions = "which docker node; node --version; docker info --format '{{.ServerVersion}}'"
+        for command in ["cd \(checkout.path) && git log --oneline -3", "git -C \(agent) diff main", "ls; echo ===; cat README.md", "# kijk\nawk 'NR<=5' a.ts", versions] {
             #expect(isAllowed(decide(command)), "\(command)")
         }
-        for command in ["cd /Users && git log", "git -C /tmp/x log", "for f in *; do cat $f; done", "git checkout -b x", "npm test"] {
+        // `pnpm --version` first fetches and starts the pnpm that the repo names.
+        for command in ["cd /Users && git log", "git -C /tmp/x log", "for f in *; do cat $f; done", "git checkout -b x", "npm test", "pnpm --version"] {
             guard case .answer(.deny(let message), _) = decide(command) else { Issue.record("\(command)"); continue }
-            #expect(message.contains("Read, Grep of Glob"))
+            #expect(message.contains("Read, Grep of Glob") && message.contains("voor: docker, git, node, npm"))
         }
         // A link out of the project: the CLI names where it goes.
         #expect(!isAllowed(decide("cat link.txt; echo ===", blockedPath: "/Users/user/.ssh/id_rsa")))

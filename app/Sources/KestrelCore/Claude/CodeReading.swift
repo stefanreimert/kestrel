@@ -6,6 +6,9 @@ import Foundation
 /// comment above it (NOTES, *Projectchat: alleen lezen*). A command passes when Kestrel recognises every part of it. The chat
 /// works in the user's own checkout, so unlike in `SafeCommandClassifier` nothing may write there: no test, build or `touch`.
 /// What the user forbids Claude to read, the CLI refuses before it asks.
+///
+/// A program may say which version it is when it does that by itself (NOTES, *Projectchat: versies*): `node --version`, but
+/// not `pnpm --version`, which first fetches and starts the pnpm that the repo names.
 enum CodeReading {
     typealias Token = SafeCommandClassifier.Token
 
@@ -27,6 +30,25 @@ enum CodeReading {
     /// Those whose first argument is a pattern or a script.
     private static let searchers: Set<String> = ["grep", "egrep", "fgrep", "rg", "jq", "sed"]
     private static let harmlessSettings: Set<String> = ["LC_ALL=C", "LANG=C", "NO_COLOR=1", "PAGER=cat", "GIT_PAGER=cat"]
+    /// Programs that say which version they are without starting or fetching what the repo names, writing outside the
+    /// temporary folder or reaching another machine, each with the arguments that ask it. Measured, not assumed (NOTES):
+    /// a program is added only after that. `git` and `docker` have more forms, below.
+    static let versions: [String: Set<[String]>] = [
+        "node": [["--version"], ["-v"]],
+        "npm": [["--version"], ["-v"]],
+        "python3": [["--version"], ["-V"]],
+        "ruby": [["--version"], ["-v"]],
+        "swift": [["--version"]],
+        "xcodebuild": [["-version"]],
+        "docker": [["--version"], ["-v"]],
+    ]
+    /// "docker, git, node, …, xcodebuild (-version)", for Claude.
+    static var versionList: String {
+        let names = versions.map { name, forms in
+            forms.contains(["--version"]) ? name : "\(name) (\(forms.flatMap { $0 }.sorted().joined(separator: " ")))"
+        }
+        return (names + ["git"]).sorted().joined(separator: ", ")
+    }
 
     /// One command of a line, without the `&&`, `;` or `|` next to it.
     static func reads(_ simple: [Token], folders: [String]) -> Bool {
@@ -40,6 +62,9 @@ enum CodeReading {
         // Without a folder it goes to the home folder.
         case "cd": return args.count == 1 && !args[0].hasPrefix("-") && isInside(args[0], folders: folders)
         case "jq" where args.contains(where: readsEnvironment): return false
+        // Only by its name: `./node` is a file of the repo.
+        case _ where versions[name]?.contains(args) == true: return true
+        case "docker": return docker(args)
         case _ where printing.contains(name): return isSafe(words, folders: folders)
         case _ where readers.contains(name):
             // A lone `/` is a separator there (`cut -d /`); as a file it would be a folder.
@@ -105,6 +130,19 @@ enum CodeReading {
         return args[(index + 1)...].allSatisfy { staysInside($0, folders: folders) }
     }
 
+    /// `docker version` and `docker info` ask the daemon what it is, and `--format` picks from the answer. An option
+    /// before them can name another machine (`-H`, `--context`).
+    private static func docker(_ args: [String]) -> Bool {
+        guard let sub = args.first, ["version", "info"].contains(sub) else { return false }
+        let options = Array(args.dropFirst())
+        switch options.count {
+        case 0: return true
+        case 1: return options[0].hasPrefix("--format=")
+        case 2: return ["--format", "-f"].contains(options[0])
+        default: return false
+        }
+    }
+
     // MARK: Git
 
     private static let gitReaders: Set<String> = [
@@ -119,6 +157,7 @@ enum CodeReading {
     ]
 
     private static func git(_ args: [String], folders: [String]) -> Bool {
+        if args == ["--version"] || args == ["version"] { return true }
         var rest = args[...]
         while let first = rest.first, first.hasPrefix("-") {
             rest = rest.dropFirst()

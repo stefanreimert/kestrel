@@ -245,7 +245,9 @@ public final class ProjectChat {
         localized("""
             De projectchat leest de code alleen, en dit commando herkent Kestrel niet als alleen lezen. Wilde je iets \
             lezen, gebruik dan Read, Grep of Glob, of gewone commando's zoals ls, cat, grep, find, wc, awk en git log, zonder \
-            lus, variabele, $(…), -exec, xargs of script. Wat bestanden of git verandert of buiten het project leest, \
+            lus, variabele, $(…), -exec, xargs of script. Welke versie van een programma er staat, vraag je met --version \
+            en niets erachter, voor: \(CodeReading.versionList); of Docker draait, met docker version of docker info. Voor \
+            een ander programma zegt which of het er staat. Wat bestanden of git verandert of buiten het project leest, \
             weigert Kestrel altijd: probeer dat niet op een andere manier. Moet dat werk gebeuren, stel dan een agent voor \
             met propose_agent.
             """)

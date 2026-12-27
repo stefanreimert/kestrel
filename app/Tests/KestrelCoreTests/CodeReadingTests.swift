@@ -26,6 +26,11 @@ import Testing
         "git tag", "git tag -l 'v1*'", "git tag --sort=-v:refname | head -3", "git remote -v", "git remote get-url origin", "git stash list", "git worktree list",
         "git reflog", "git reflog show main", "git config --get remote.origin.url", "git symbolic-ref --short refs/remotes/origin/HEAD",
         "git for-each-ref --sort=-committerdate refs/heads", "git grep -n '/api' src", "git log origin/main..HEAD --oneline 2>/dev/null || echo none",
+        // Which version a program is (NOTES, *Projectchat: versies*).
+        "which docker pnpm node; node --version; docker info --format '{{.ServerVersion}}'", "node -v", "npm --version", "npm -v", "python3 --version",
+        "python3 -V", "ruby --version", "ruby -v", "swift --version", "xcodebuild -version", "git --version", "git version", "docker --version", "docker -v",
+        "docker version", "docker version --format '{{.Server.Version}}'", "docker info", "docker info -f '{{.NCPU}}'", "docker info --format='{{json .}}'",
+        "node --version 2>/dev/null || echo none", "LC_ALL=C node --version", "cd src && node --version | head -1",
     ])
     func readingGoesOn(_ command: String) {
         #expect(reads(command))
@@ -58,9 +63,24 @@ import Testing
         "echo $(id)", "echo \"$(id)\"", "echo `id`", "cat <(id)", "for f in a; do cat a; done", "if true; then ls; fi", "while true; do ls; done", "(cd src && ls)", "{ ls; }",
         "cat {a,b}", "ls &", "cat <<'EOF'\nx\nEOF", "# don't\necho $KEY 'x'", "# don't\ntouch x", "ls\ntouch x", "ls # x\r\ntouch x", "ls 'a'\u{301}; touch x; echo ''",
         "", "# niets", ";",
+        // A version check that does more (pnpm fetches the pnpm the repo names, supabase writes and calls out), or was not measured.
+        "pnpm --version", "pnpm -v", "yarn --version", "corepack --version", "npx --version", "go version", "cargo --version", "supabase --version",
+        "gh --version",
+        // The program itself, by its name, and nothing but its version.
+        "./node --version", "node_modules/.bin/npm --version", "/opt/homebrew/bin/node --version", "node", "node --version a.js", "node -e 1", "node -p 1",
+        "npm version", "npm version patch", "npm -v install", "python3 -v", "ruby -e 1", "swift -v", "xcodebuild", "xcodebuild -version -json build",
+        "node --version > x", "node --version < /etc/passwd", "NODE_OPTIONS=x node --version", "git --version log", "git version --build-options x",
+        // Docker: another machine, or anything but what it is.
+        "docker", "docker ps", "docker -H tcp://x info", "docker --context x version", "docker info -H x", "docker info --format", "docker info -f a b",
+        "docker version --format a --debug", "docker compose version", "docker run x", "docker info > x",
     ])
     func everythingElseDoesNot(_ command: String) {
         #expect(!reads(command))
+    }
+
+    /// Claude hears which programs it can ask: the list in the refusal is the one Kestrel checks.
+    @Test func theVersionListNamesEveryProgram() {
+        #expect(CodeReading.versionList == "docker, git, node, npm, python3, ruby, swift, xcodebuild (-version)")
     }
 
     /// Without a folder nothing with a path passes.

@@ -2807,18 +2807,18 @@
         }
       }
     },
-    "De projectchat leest de code alleen, en dit commando herkent Kestrel niet als alleen lezen. Wilde je iets lezen, gebruik dan Read, Grep of Glob, of gewone commando's zoals ls, cat, grep, find, wc, awk en git log, zonder lus, variabele, $(…), -exec, xargs of script. Wat bestanden of git verandert of buiten het project leest, weigert Kestrel altijd: probeer dat niet op een andere manier. Moet dat werk gebeuren, stel dan een agent voor met propose_agent." : {
+    "De projectchat leest de code alleen, en dit commando herkent Kestrel niet als alleen lezen. Wilde je iets lezen, gebruik dan Read, Grep of Glob, of gewone commando's zoals ls, cat, grep, find, wc, awk en git log, zonder lus, variabele, $(…), -exec, xargs of script. Welke versie van een programma er staat, vraag je met --version en niets erachter, voor: %@; of Docker draait, met docker version of docker info. Voor een ander programma zegt which of het er staat. Wat bestanden of git verandert of buiten het project leest, weigert Kestrel altijd: probeer dat niet op een andere manier. Moet dat werk gebeuren, stel dan een agent voor met propose_agent." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The project chat only reads the code, and Kestrel does not recognise this command as only reading. If you wanted to read something, use Read, Grep or Glob, or plain commands such as ls, cat, grep, find, wc, awk and git log, without a loop, a variable, $(…), -exec, xargs or a script. Kestrel always refuses what changes files or git, or reads outside the project: do not try that another way. If that work needs doing, propose an agent with propose_agent."
+            "value" : "The project chat only reads the code, and Kestrel does not recognise this command as only reading. If you wanted to read something, use Read, Grep or Glob, or plain commands such as ls, cat, grep, find, wc, awk and git log, without a loop, a variable, $(…), -exec, xargs or a script. Ask which version of a program is installed with --version and nothing after it, for: %@; whether Docker runs, with docker version or docker info. For another program, which tells you whether it is installed. Kestrel always refuses what changes files or git, or reads outside the project: do not try that another way. If that work needs doing, propose an agent with propose_agent."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De projectchat leest de code alleen, en dit commando herkent Kestrel niet als alleen lezen. Wilde je iets lezen, gebruik dan Read, Grep of Glob, of gewone commando's zoals ls, cat, grep, find, wc, awk en git log, zonder lus, variabele, $(…), -exec, xargs of script. Wat bestanden of git verandert of buiten het project leest, weigert Kestrel altijd: probeer dat niet op een andere manier. Moet dat werk gebeuren, stel dan een agent voor met propose_agent."
+            "value" : "De projectchat leest de code alleen, en dit commando herkent Kestrel niet als alleen lezen. Wilde je iets lezen, gebruik dan Read, Grep of Glob, of gewone commando's zoals ls, cat, grep, find, wc, awk en git log, zonder lus, variabele, $(…), -exec, xargs of script. Welke versie van een programma er staat, vraag je met --version en niets erachter, voor: %@; of Docker draait, met docker version of docker info. Voor een ander programma zegt which of het er staat. Wat bestanden of git verandert of buiten het project leest, weigert Kestrel altijd: probeer dat niet op een andere manier. Moet dat werk gebeuren, stel dan een agent voor met propose_agent."
           }
         }
       }
