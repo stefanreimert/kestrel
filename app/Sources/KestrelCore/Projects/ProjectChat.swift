@@ -319,7 +319,9 @@ public final class ProjectChat {
             De agents van dit project en hoe ze ervoor staan: per agent de status zoals Kestrel hem toont, sinds \
             wanneer, wat hij nu doet of waarop hij wacht, zijn opdracht, takenlijst en laatste antwoord, signalen \
             (conflict, vastloper), branch, basis, map, PR, en de git-stand: niet-gecommitte bestanden, commits voor en \
-            achter op zijn basis, zijn laatste commits en de bestanden die hij sinds zijn basis veranderde. \
+            achter op zijn basis, zijn laatste commits en de bestanden die hij sinds zijn basis veranderde. Onder \
+            helpers staan de hulpagents die hij startte: welke, op welk model, hun opdracht in het kort en of ze klaar \
+            zijn. \
             Gebruik dit als de gebruiker vraagt hoe het ervoor staat, wat er nog moet of wat een agent doet.
             """), inputSchema: ["type": "object", "properties": [:]]),
         .init(name: sendTool, description: localized("""
@@ -632,7 +634,7 @@ public final class ProjectChat {
             die geeft de stand zoals Kestrel hem nu kent, ook van git. De code van een agent lees je in zijn map, met Read, \
             Grep en Glob of met git -C. Je start of stopt agents niet; \
             zeg de gebruiker wat hij in Kestrel kan doen.
-            """) + "\n" + connectionsLine + "\n" + messagesLine + "\n" + modelLine + "\n" + ModelAdvice.guide + "\n" + AgentHost.questionsLine + more
+            """) + "\n" + connectionsLine + "\n" + messagesLine + "\n" + modelLine + "\n" + ModelAdvice.guide + "\n" + AgentHost.questionsLine() + more
     }
 
     /// GitHub and the user's connections, which it reads and with which it can also change something. An issue,

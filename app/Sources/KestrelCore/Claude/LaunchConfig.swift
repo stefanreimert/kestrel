@@ -67,6 +67,9 @@ public struct LaunchConfig: Sendable, Equatable {
         public var tools: [String]?
         /// More folders the session may read and edit in (`--add-dir`).
         public var additionalDirectories: [URL]
+        /// Kestrel's helper agents (`--agents`); a definition of the same name in the repo or of the user would lose
+        /// from it, so those are left out before they get here (NOTES, "Vaste hulpagents").
+        public var agents: [HelperAgent] = []
         /// The project chat: its git commands leave everything as it is.
         public var readsOnly = false
 
@@ -126,6 +129,9 @@ public struct LaunchConfig: Sendable, Equatable {
         }
         if let tools = options.tools {
             args += ["--tools", tools.joined(separator: ",")]
+        }
+        if !options.agents.isEmpty {
+            args += ["--agents", HelperAgent.definitions(options.agents).compactText]
         }
         for directory in options.additionalDirectories where directory.standardizedFileURL != worktree.standardizedFileURL {
             args += ["--add-dir", directory.path]

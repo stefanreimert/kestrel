@@ -29,14 +29,18 @@ public struct Project: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public var name: String
     public var color: ProjectColor
     public var createdAt: Date
+    /// Its agents start with the helper agents and hand bounded work to them (Besluiten, *Vaste hulpagents*).
+    public var usesHelpers: Bool
 
     public static let databaseTableName = "project"
 
-    public init(id: Int64? = nil, name: String, color: ProjectColor = .blue, createdAt: Date = Date()) {
+    public init(id: Int64? = nil, name: String, color: ProjectColor = .blue, createdAt: Date = Date(),
+                usesHelpers: Bool = true) {
         self.id = id
         self.name = name
         self.color = color
         self.createdAt = createdAt
+        self.usesHelpers = usesHelpers
     }
 
     public mutating func didInsert(_ inserted: InsertionSuccess) {

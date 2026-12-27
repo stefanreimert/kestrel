@@ -226,6 +226,16 @@ public final class AppDatabase: Sendable {
                 t.add(column: "server", .text)
             }
         }
+        // Whether a project's agents hand bounded work to helper agents, and whether a conversation began with them
+        // (Besluiten, *Vaste hulpagents*).
+        migrator.registerMigration("v25") { db in
+            try db.alter(table: "project") { t in
+                t.add(column: "usesHelpers", .boolean).notNull().defaults(to: true)
+            }
+            try db.alter(table: "session") { t in
+                t.add(column: "usesHelpers", .boolean)
+            }
+        }
         return migrator
     }
 }

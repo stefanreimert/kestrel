@@ -98,7 +98,12 @@ public final class SessionRuntime {
         case connections
         /// The user added a connection that the process cannot get while it runs.
         case newConnection
+        /// Its model changed, and with it the models of its helper agents.
+        case helpers
     }
+
+    /// The helper agents the process started with (`--agents`).
+    @ObservationIgnored var helpers: [HelperAgent] = []
 
     /// The connections the CLI named at its last `init`, as they were then.
     @ObservationIgnored var servers: [MCPServerStatus] = []
@@ -1248,6 +1253,22 @@ public final class SessionManager {
         if (try? process.write(line)) != nil {
             runtime.log.add(.control, "model → \(model.rawValue)", json: JSONValue.parse(line))
         }
+        // The helper agents' models are fixed when a process starts. One of them heavier than the agent's new model
+        // (or lighter than it may now be) takes a new process (Besluiten, *Model-trap*).
+        if let session = session(id), let worktree = try? database.worktree(id: session.worktreeId),
+           let repo = try? database.repo(id: worktree.repoId),
+           helpers(of: host?.launch(for: session, worktree: worktree, repo: repo), in: worktree, trusted: runtime.trusted)
+            != runtime.helpers {
+            startAnew(runtime, .helpers)
+        }
+    }
+
+    /// The helper agents a process gets: those of its role, without the ones the repo or the user defines under the
+    /// same name. Claude Code would let Kestrel's win, and their own goes first (Besluiten, *Vaste hulpagents*).
+    private func helpers(of hosted: HostedLaunch?, in worktree: Worktree, trusted: Bool) -> [HelperAgent] {
+        guard let helpers = hosted?.helpers, !helpers.isEmpty else { return [] }
+        let own = scanner.agentNames(home: configuration.home, folder: worktree.url, trusted: trusted)
+        return helpers.filter { !own.contains($0.name) }
     }
 
     /// Stores the effort for the next start and resume, and applies it to a running process without a restart.
@@ -1636,6 +1657,10 @@ public final class SessionManager {
             }
         }
         let hosted = host?.launch(for: session, worktree: worktree, repo: repo)
+        // Settled at the first start of the conversation, and kept: its role stays as it began.
+        if let hosted, session.usesHelpers == nil, !session.isProjectChat {
+            update(id) { $0.usesHelpers = !hosted.helpers.isEmpty }
+        }
         var options = LaunchConfig.Options(
             sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model, effort: session.effort,
             mode: session.permissionMode, trusted: trusted, localSettings: localSettings, allowRules: repo.allowRules,
@@ -1648,6 +1673,7 @@ public final class SessionManager {
             options.tools = hosted.tools
             options.additionalDirectories = hosted.additionalDirectories
             options.readsOnly = session.isProjectChat
+            options.agents = helpers(of: hosted, in: worktree, trusted: trusted)
         }
         let limits = trusted ? (deny: [], ask: []) : scanner.limits(in: worktree.url, localSettings: localSettings)
         if !trusted {
@@ -1674,6 +1700,7 @@ public final class SessionManager {
         runtime.ledger = costLedger(for: session)
         runtime.stderrTail = []
         runtime.hosted = hosted != nil
+        runtime.helpers = options.agents
         runtime.usesRepoRules = hosted?.usesRepoRules ?? true
         runtime.trusted = trusted
         runtime.repoId = repo.id
@@ -2106,6 +2133,7 @@ public final class SessionManager {
             case .trust: localized("vertrouwen van de repo veranderd: proces gestopt; het volgende bericht hervat de sessie")
             case .connections: localized("koppeling verwijderd: proces gestopt; het volgende bericht hervat de sessie")
             case .newConnection: localized("koppeling toegevoegd: proces gestopt; het volgende bericht hervat de sessie")
+            case .helpers: localized("model gewisseld: proces gestopt, zodat de hulpagents bij het model passen; het volgende bericht hervat de sessie")
             case nil: localized("geen activiteit: proces gestopt; het volgende bericht hervat de sessie")
             }
             runtime.log.add(.system, reason)

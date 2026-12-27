@@ -3,7 +3,8 @@ import Foundation
 /// Drives every agent's launch and gives a main agent Kestrel's tools (spec, *Hoofdagent en uitbestede agents*):
 /// `delegate`, `agents`, `send_to_agent`, `stop_agent` and `finish_agent`, as the SDK-MCP server `kestrel` over its
 /// own stdin/stdout. A delegated agent has only `connect`, which asks the user to log in to a connection. Both start with
-/// `--allowedTools mcp__kestrel` and get their role with `--append-system-prompt`.
+/// `--allowedTools mcp__kestrel` and get their role with `--append-system-prompt`, and both get the helper agents
+/// (Besluiten, *Vaste hulpagents*).
 @MainActor
 public final class AgentHost: SessionHost {
     public nonisolated static let serverName = "kestrel"
@@ -36,25 +37,66 @@ public final class AgentHost: SessionHost {
 
     public func launch(for session: Session, worktree: Worktree, repo: Repo) -> HostedLaunch? {
         if session.isProjectChat { return projectChat.launch(for: session, worktree: worktree, repo: repo) }
+        let helpers = helpers(for: session, repo: repo)
+        let role: String
         if let parentId = worktree.parentWorktreeId {
             let parent = try? database.worktree(id: parentId)
-            return HostedLaunch(systemPrompt: Self.delegatedRole(worktree: worktree, parentBranch: parent?.branch),
-                                tools: nil, allowedTools: ["mcp__\(Self.serverName)"], additionalDirectories: [],
-                                mcpServers: [Self.serverName])
+            role = Self.delegatedRole(worktree: worktree, parentBranch: parent?.branch, helpers: !helpers.isEmpty)
+        } else {
+            role = Self.mainRole(worktree: worktree, standard: standardModel, model: session.model, helpers: !helpers.isEmpty)
         }
-        return HostedLaunch(systemPrompt: Self.mainRole(worktree: worktree, standard: standardModel), tools: nil,
-                            allowedTools: ["mcp__\(Self.serverName)"], additionalDirectories: [],
-                            mcpServers: [Self.serverName])
+        // The CLI asks Kestrel for every call that starts a helper agent: `decide` keeps its model in step.
+        return HostedLaunch(systemPrompt: role, tools: nil, allowedTools: ["mcp__\(Self.serverName)"],
+                            askRules: [Self.agentTool], additionalDirectories: [], mcpServers: [Self.serverName],
+                            helpers: helpers)
+    }
+
+    /// The helper agents of an agent's conversation, on models that fit the one it runs on now (Besluiten, *Vaste
+    /// hulpagents* and *Model-trap*). Whether it has them is settled when it starts, by its project's setting and its
+    /// model, and stays so: the role it began with stays too.
+    func helpers(for session: Session, repo: Repo) -> [HelperAgent] {
+        let wanted = session.usesHelpers ?? (HelperAgent.suits(session.model) && usesHelpers(repo))
+        return wanted ? HelperAgent.set(for: session.model) : []
+    }
+
+    /// The project's setting; a repo without a project has them.
+    private func usesHelpers(_ repo: Repo) -> Bool {
+        guard let id = repo.id, let project = try? database.project(repoId: id) else { return true }
+        return project.usesHelpers
     }
 
     public func decide(_ request: PermissionRequest, sessionId: Int64) -> HostDecision {
         if isProjectChat(sessionId) { return projectChat.decide(request, sessionId: sessionId) }
+        // What auto mode blocked three times goes to the user, like any other tool.
+        if request.toolName == Self.agentTool, !request.isClassifierBlock { return helperCall(request, sessionId: sessionId) }
         // In a repo that is not trusted the CLI asks for every tool of a connection, also for Kestrel's own.
         let own = isDelegated(sessionId) ? Self.delegatedServer : Self.server
         return own.isCalled(by: request) ? Self.ownTool : .ask
     }
 
     static var ownTool: HostDecision { .answer(.allow(), summary: localized("toegestaan (tool van Kestrel)")) }
+
+    /// The tool of Claude Code that starts a helper agent.
+    public nonisolated static let agentTool = "Agent"
+
+    /// A call that starts a helper agent: it runs, on a model that is not heavier than its agent's (Besluiten,
+    /// *Model-trap*). A model in the call wins from the one in the helper's definition (NOTES, "Vaste hulpagents"), so
+    /// one of Kestrel's helpers loses it there, and any other helper gets the agent's own model in place of a heavier one.
+    private func helperCall(_ request: PermissionRequest, sessionId: Int64) -> HostDecision {
+        let plain = HostDecision.answer(.allow(), summary: localized("toegestaan (hulpagent)"))
+        guard case .object(var input) = request.input, let named = input["model"]?.string, !named.isEmpty,
+              let own = sessions?.session(sessionId)?.model else { return plain }
+        let kind = input["subagent_type"]?.string ?? ""
+        if sessions?.runtime(sessionId)?.helpers.contains(where: { $0.name == kind }) == true {
+            input["model"] = nil
+            return .answer(.allow(updatedInput: .object(input)),
+                           summary: localized("toegestaan, op het vaste model van \(kind) in plaats van \(named)"))
+        }
+        guard let model = ModelChoice(cliModel: named), model.weight > own.weight else { return plain }
+        input["model"] = .string(own.rawValue)
+        return .answer(.allow(updatedInput: .object(input)),
+                       summary: localized("toegestaan, op \(own.shortName) in plaats van \(model.shortName): een hulpagent draait niet op een zwaarder model dan zijn agent"))
+    }
 
     public func resolve(_ request: PermissionRequest, sessionId: Int64) async -> HostDecision {
         isProjectChat(sessionId) ? await projectChat.resolve(request, sessionId: sessionId) : .ask
@@ -78,8 +120,9 @@ public final class AgentHost: SessionHost {
 
     // MARK: Roles
 
-    /// `standard`: the model of a delegated agent when `delegate` names none.
-    static func mainRole(worktree: Worktree, standard: ModelChoice) -> String {
+    /// `standard`: the model of a delegated agent when `delegate` names none. `model`: the agent's own. `helpers`: it
+    /// has the helper agents.
+    static func mainRole(worktree: Worktree, standard: ModelChoice, model: ModelChoice = .opus, helpers: Bool = true) -> String {
         localized("""
             Je bent een hoofdagent in Kestrel. Je werkt in je eigen git-worktree op branch \(worktree.branch). Commit je \
             werk regelmatig op die branch.
@@ -95,8 +138,9 @@ public final class AgentHost: SessionHost {
             daarvoor schoon zijn; conflicten los je zelf op) en meld hem dan klaar met finish_agent; Kestrel ruimt zijn \
             worktree en branch op. Maakten twee agents toch hetzelfde, houd dan één versie over.
             Aan het eind komt er één pull request van jouw branch; die maakt de gebruiker in Kestrel.
-            """) + "\n" + delegateModelLine(standard) + "\n" + ModelAdvice.guide + "\n" + helpersLine + "\n" + questionsLine
-            + "\n" + tasksLine + "\n" + askLine + "\n" + connectionsLine + "\n" + taskListLine
+            """) + "\n" + delegateModelLine(standard) + "\n" + ModelAdvice.guide + "\n" + (helpers ? helpersLine + "\n" : "")
+            + questionsLine(for: model) + "\n" + tasksLine(helpers: helpers) + "\n" + askLine + "\n" + connectionsLine + "\n"
+            + taskListLine
     }
 
     /// Says that `delegate` takes a model, which one it takes by itself, and how an agent that is stuck goes on with a
@@ -109,7 +153,7 @@ public final class AgentHost: SessionHost {
             """)
     }
 
-    static func delegatedRole(worktree: Worktree, parentBranch: String?) -> String {
+    static func delegatedRole(worktree: Worktree, parentBranch: String?, helpers: Bool = true) -> String {
         localized("""
             Je bent een uitbestede agent in Kestrel: een hoofdagent gaf je een deel van zijn werk. Je werkt in je eigen \
             git-worktree op branch \(worktree.branch), afgesplitst van \(parentBranch ?? worktree.baseBranch). Doe de \
@@ -117,9 +161,9 @@ public final class AgentHost: SessionHost {
             Kijk eerst wat er al is en hergebruik dat: maak geen eigen versie van code die al bestaat. Blijf uit \
             bestanden waarvan de opdracht zegt dat een andere agent eraan werkt. Maak je iets wat ook elders van pas \
             komt, noem het dan in je laatste antwoord: zo ziet de hoofdagent of een andere agent hetzelfde maakte.
-            Besteed zelf niets uit en maak geen pull request. Hulpagents (de tool Agent) mag je gebruiken; die werken in \
-            jouw worktree.
-            """) + "\n" + askLine + "\n" + connectionsLine + "\n" + taskListLine
+            Start zelf geen agents met een eigen worktree en maak geen pull request. Hulpagents (de tool Agent) mag je \
+            gebruiken; die werken in jouw worktree.
+            """) + "\n" + (helpers ? helpersLine + "\n" : "") + askLine + "\n" + connectionsLine + "\n" + taskListLine
     }
 
     /// Asks an agent to keep Claude Code's task list for work of more than a few steps: Kestrel shows how far it is.
@@ -153,36 +197,54 @@ public final class AgentHost: SessionHost {
             """)
     }
 
-    /// Asks the main agent to give wide searches and routine work to helper agents on a lighter model, and to keep the
-    /// rest (Besluiten, *Hulpagents voor zoekwerk en routine*). Claude Code itself advises against a helper when in
-    /// doubt, and a helper without a model runs on its agent's (NOTES, "Wanneer Claude een hulpagent start").
+    /// Tells an agent to hand bounded work to its helper agents and what to keep (Besluiten, *Vaste hulpagents*). Worded
+    /// as something it does not do itself: Claude Code advises against a helper when in doubt, and with a softer line
+    /// Claude did the work itself (NOTES, "Wanneer Claude een hulpagent start"). The helpers' models are in their
+    /// definitions; a model in the call would win from those (NOTES, "Vaste hulpagents").
     static var helpersLine: String {
         localized("""
-            Twee soorten werk doe je niet zelf, maar geef je aan een hulpagent met de tool Agent, ook als de gebruiker er \
-            niet om vraagt. Kijk vóór je aan een taak begint of ze erin zitten:
-            - Breed zoekwerk: moet je in meer dan een stuk of tien bestanden kijken en heb je alleen de conclusie nodig, \
-            begin dan niet zelf met zoeken, maar start een hulpagent die het uitzoekt en verslag doet.
-            - Afgebakend routinewerk dat je makkelijk controleert, zoals een bestand vertalen, of documentatie of tests \
-            volgens een bestaand patroon.
-            Vul bij elke aanroep voor dit werk het veld model in, ook bij Explore: sonnet, of haiku voor een \
-            simpele opzoekvraag. Zonder model draait een hulpagent meestal op dat van jou. Wacht op zijn verslag \
-            als je het nodig hebt, en controleer het voordat je erop voortbouwt. De rest doe je wel zelf: taken van \
-            een paar stappen, stappen die op elkaar voortbouwen, ontwerp, gedeelde code, rechten en beveiliging. \
-            Hulpagents werken in jouw worktree.
+            Je hebt vier vaste hulpagents voor afgebakend werk. Je start ze met de tool Agent, met hun naam als \
+            subagent_type:
+            - \(HelperAgent.explorer) zoekt uit waar iets in de code staat of hoe iets werkt en geeft een korte \
+            conclusie. Hij leest alleen.
+            - \(HelperAgent.implementer) bouwt één afgebakend stuk volgens een patroon dat al in de code staat, \
+            zoals een component, een endpoint of een migratie naar een bestaand voorbeeld.
+            - \(HelperAgent.testWriter) schrijft tests bij code die al bestaat en draait ze.
+            - \(HelperAgent.docsWriter) past documentatie, teksten en commentaar aan.
+            Hun model ligt vast en is nooit zwaarder dan het jouwe: geef bij deze vier geen model mee.
+            Afgebakend werk met een duidelijke opdracht doe je niet zelf, maar geef je aan de passende hulpagent, \
+            ook als de gebruiker er niet om vraagt en ook als je het zelf zou kunnen. De tekst bij de tool Agent \
+            raadt aan om bij twijfel zelf te werken; voor deze vier hulpagents geldt dat niet. Een nieuw bestand \
+            volgens een bestaand voorbeeld, de tests bij een stuk code, een stuk documentatie en een zoekvraag \
+            waarvan je alleen de uitkomst nodig hebt, gaan naar een hulpagent. Kijk vóór je aan een taak begint \
+            welke stukken dat zijn, en lees zelf alleen wat je nodig hebt om hun opdracht te schrijven.
+            Zelf houd je het plan, ontwerpkeuzes, gedeelde code, berekeningen, rechten en beveiliging, en de \
+            eindcontrole: lees het verslag van een hulpagent en kijk zijn werk na voordat je erop voortbouwt of het \
+            commit.
+            Geef een stuk niet aan een hulpagent als het kleiner is dan de uitleg die hij nodig heeft: hij begint \
+            zonder voorkennis. Een paar regels in een bestaand bestand verander je dus zelf, en stappen die op \
+            elkaar voortbouwen houd je bij elkaar.
+            Geef een opdracht die op zichzelf staat: wat er moet komen, waarom, in welke bestanden, welk voorbeeld \
+            hij volgt en wanneer het klaar is.
+            Stukken die niet van elkaar afhangen en niet dezelfde bestanden veranderen, start je in hetzelfde \
+            antwoord, zodat ze tegelijk lopen. Hulpagents werken in jouw worktree. Zet run_in_background op false \
+            en wacht op hun verslag.
             """)
     }
 
     /// Asks the main agent and the project chat to answer each separate question in a message under a heading of its
     /// own, and to give those that take real searching their own helper agent, in parallel and on Sonnet (Besluiten,
     /// *Losse vragen in één bericht*). Without the wait, Claude may run them in the background and answer before they
-    /// are done (NOTES, "Losse vragen").
-    static var questionsLine: String {
-        localized("""
+    /// are done (NOTES, "Losse vragen"). `model`: that of the agent that reads this; its helper is never on a heavier
+    /// one (Besluiten, *Model-trap*).
+    static func questionsLine(for model: ModelChoice = HelperAgent.heaviest) -> String {
+        let helper = HelperAgent.heaviest.capped(at: model).rawValue
+        return localized("""
             Staan er in één bericht twee of meer losse vragen, bepaal dan per vraag wie hem beantwoordt, voordat je begint \
             met zoeken:
             - Een vraag die je in een paar stappen kunt beantwoorden (een bestand lezen, één keer zoeken), beantwoord je zelf.
             - Een vraag die echt uitzoekwerk is (waar iets overal gebeurt, hoe iets door de hele code heen werkt), zoek je \
-            niet zelf uit: start daarvoor een eigen hulpagent met de tool Agent, met model op sonnet en run_in_background op \
+            niet zelf uit: start daarvoor een eigen hulpagent met de tool Agent, met model op \(helper) en run_in_background op \
             false. Zijn er meer van zulke vragen, start hun hulpagents dan allemaal in hetzelfde antwoord, zodat ze tegelijk \
             lopen. Wacht op alle antwoorden voordat je antwoordt. Geef de vraag in het kort als description en de hele vraag \
             als prompt.
@@ -191,12 +253,19 @@ public final class AgentHost: SessionHost {
             """)
     }
 
-    /// The same for separate tasks, for the main agent only: its helper agents share its worktree.
-    static var tasksLine: String {
-        localized("""
-            Losse taken in één bericht verdeel je net zo: kleine doe je zelf, afgebakend routinewerk gaat naar een \
-            hulpagent en grote taken besteed je uit met delegate. Hulpagents delen je worktree: taken die dezelfde bestanden veranderen, doe je na elkaar, niet \
-            tegelijk.
+    /// The same for separate tasks, for the main agent only: its helper agents share its worktree. `helpers`: it has
+    /// the helper agents; without them it keeps bounded work itself.
+    static func tasksLine(helpers: Bool = true) -> String {
+        guard helpers else {
+            return localized("""
+                Losse taken in één bericht verdeel je net zo: kleine en afgebakende doe je zelf en grote taken besteed je \
+                uit met delegate.
+                """)
+        }
+        return localized("""
+            Losse taken in één bericht verdeel je net zo: kleine doe je zelf, afgebakend werk gaat naar de passende \
+            hulpagent en grote taken besteed je uit met delegate. Hulpagents delen je worktree: taken die dezelfde \
+            bestanden veranderen, doe je na elkaar, niet tegelijk.
             """)
     }
 

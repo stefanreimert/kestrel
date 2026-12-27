@@ -270,8 +270,8 @@ import Testing
         #expect(!launch.usesRepoRules)
         #expect(launch.systemPrompt.contains("extra (\(s.other.path))"))
         // Separate questions each get a helper agent; the chat builds nothing itself, so the line about tasks is not there.
-        #expect(launch.systemPrompt.contains(AgentHost.questionsLine))
-        #expect(!launch.systemPrompt.contains(AgentHost.tasksLine))
+        #expect(launch.systemPrompt.contains(AgentHost.questionsLine()))
+        #expect(!launch.systemPrompt.contains(AgentHost.tasksLine()))
         let search = PermissionRequest(requestId: "r1", toolName: "WebSearch", input: ["query": "swift"])
         let write = PermissionRequest(requestId: "r2", toolName: "Write", input: ["file_path": "x"])
         guard case .answer(let allowed, _) = s.host.decide(search, sessionId: first.id!),

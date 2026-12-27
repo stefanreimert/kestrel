@@ -62,6 +62,10 @@ public struct Session: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public var cutShort: CutShort?
     /// A connection it needs a login for: it waits for the user (Besluiten, *Koppelingen en inloggen*).
     public var loginRequest: LoginRequest?
+    /// Whether this conversation began with the helper agents and the line about them in its role; nil until its first
+    /// start says. It keeps that to its end: Claude Code holds on to the role a conversation began with (Besluiten,
+    /// *Vaste hulpagents*).
+    public var usesHelpers: Bool?
 
     public enum CutShort: String, Codable, Sendable {
         /// *Onderbreken* or *Stop*.

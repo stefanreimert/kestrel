@@ -291,6 +291,48 @@ public struct TrustScanner: Sendable {
         return commonDir.lastPathComponent == ".git" ? commonDir.deletingLastPathComponent() : nil
     }
 
+    /// The names of the agents Claude Code finds by itself for a session in `folder` (NOTES, "Vaste hulpagents"): the
+    /// user's own in `~/.claude/agents` and, with trust, the repo's in `.claude/agents`: the worktree's, or the main
+    /// checkout's when the worktree has no such folder.
+    func agentNames(home: URL, folder: URL, trusted: Bool) -> Set<String> {
+        let path = ".claude/agents"
+        var folders = [home.appendingPathComponent(path, isDirectory: true)]
+        if trusted {
+            let own = folder.appendingPathComponent(path, isDirectory: true)
+            var isDirectory: ObjCBool = false
+            if FileManager.default.fileExists(atPath: own.path, isDirectory: &isDirectory), isDirectory.boolValue {
+                folders.append(own)
+            } else if let main = mainCheckout(of: folder) {
+                folders.append(main.appendingPathComponent(path, isDirectory: true))
+            }
+        }
+        var names: Set<String> = []
+        for folder in folders {
+            walk(folder, as: path) { file, url in
+                if file.hasSuffix(".md"), let name = Self.agentName(in: url) { names.insert(name) }
+                return true
+            }
+        }
+        return names
+    }
+
+    /// The `name` in the front matter of an agent's file. The file's own name does not count, and without a `name`
+    /// Claude Code loads no agent from it.
+    static func agentName(in file: URL) -> String? {
+        guard let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
+        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        guard lines.first?.trimmingCharacters(in: .whitespaces) == "---" else { return nil }
+        for line in lines.dropFirst() {
+            let line = line.trimmingCharacters(in: .whitespaces)
+            if line == "---" { return nil }
+            guard line.hasPrefix("name:") else { continue }
+            let name = line.dropFirst("name:".count).trimmingCharacters(in: .whitespaces)
+                .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+            return name.isEmpty ? nil : name
+        }
+        return nil
+    }
+
     private func readSettings(_ object: [String: Any], source: String, into report: inout TrustReport) {
         if let hooks = object["hooks"] as? [String: Any] {
             for event in hooks.keys.sorted() {
