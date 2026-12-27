@@ -488,8 +488,14 @@ import Testing
             ]
         }
         func write(_ text: String) throws {
-            try text.write(to: changed.url.appendingPathComponent("CLAUDE.md"), atomically: true, encoding: .utf8)
+            let url = changed.url.appendingPathComponent(".claude/commands/ship.md")
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try text.write(to: url, atomically: true, encoding: .utf8)
         }
+        #expect(try states() == [.trusted, .trusted, .trusted])
+
+        // An agent that writes in the instructions asks nothing.
+        try "nieuw\n".write(to: changed.url.appendingPathComponent("CLAUDE.md"), atomically: true, encoding: .utf8)
         #expect(try states() == [.trusted, .trusted, .trusted])
 
         try write("nieuw\n")

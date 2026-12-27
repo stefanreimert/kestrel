@@ -90,10 +90,48 @@ import Testing
         #expect(scanner.fingerprint(dir.url) != before)
     }
 
-    /// Changing how the fingerprint is made would ask everyone to approve their repos again.
+    /// Changing how the fingerprint is made would ask everyone to approve their repos again. The earlier one, with
+    /// the instruction files in it, must stay as it was too: `RepoService.adoptEarlierApprovals` goes by it.
     @Test func theFingerprintOfAnOrdinaryRepoStaysTheSame() throws {
         let dir = try makeRepo()
-        #expect(TrustScanner().fingerprint(dir.url) == "b58670fbf8df30a56fda5e540be412404eca0c9f7eab59f05bd12e3045786804")
+        let fingerprints = TrustScanner().fingerprints(dir.url)
+        #expect(fingerprints.current == "0b47ee4d3810f0e12a2dc23e326f17f44acba5e08bbee583b59e396ce144276c")
+        #expect(fingerprints.earlier == "b58670fbf8df30a56fda5e540be412404eca0c9f7eab59f05bd12e3045786804")
+        #expect(TrustScanner().fingerprint(dir.url) == fingerprints.current)
+    }
+
+    /// Claude Code loads them without trust too, and agents write in them (Besluiten, *Vertrouwen opnieuw vragen*).
+    @Test func instructionFilesAreNotInTheFingerprint() throws {
+        let dir = try makeRepo()
+        let scanner = TrustScanner()
+        let before = scanner.fingerprints(dir.url)
+
+        try dir.file("CLAUDE.md", "Het codewoord van dit project is GROEN.\n")
+        try dir.file(".claude/CLAUDE.md", "nog meer instructies\n")
+        try dir.file(".claude/rules/stijl.md", "korte zinnen\n")
+        try dir.file(".claude/rules/api/namen.md", "Engels\n")
+        #expect(scanner.scan(dir.url).instructionFiles == ["CLAUDE.md", ".claude/CLAUDE.md", ".claude/rules/api/namen.md", ".claude/rules/stijl.md"])
+        #expect(scanner.fingerprint(dir.url) == before.current)
+        #expect(scanner.fingerprints(dir.url).earlier != before.earlier)
+
+        // Only where Claude Code reads instructions: elsewhere the same names are an agent, or a script next to the rules.
+        var seen = [before.current]
+        for path in [".claude/agents/CLAUDE.md", ".claude/rules/controle.sh", ".claude/skills/rules/stijl.md"] {
+            try dir.file(path, "x")
+            let now = scanner.fingerprint(dir.url)
+            #expect(!seen.contains(now), "\(path)")
+            seen.append(now)
+        }
+    }
+
+    /// A repo that brings only instructions has the fingerprint of one that brings nothing.
+    @Test func onlyInstructionsIsNothingToApprove() throws {
+        let dir = try TempDir()
+        let empty = TrustScanner().fingerprint(dir.url)
+        try dir.file("CLAUDE.md", "een\n")
+        try dir.file(".claude/rules/stijl.md", "twee\n")
+        #expect(TrustScanner().fingerprint(dir.url) == empty)
+        #expect(!TrustScanner().scan(dir.url).needsTrust)
     }
 
     /// Only right in `.claude/` are `*.local.*` files the user's own; Claude Code loads `agents/x.local.md` like any agent.
@@ -265,6 +303,9 @@ import Testing
         repo.trustFingerprint = scanner.fingerprint(dir.url)
         #expect(scanner.trustState(of: repo, at: dir.url) == .trusted)
 
+        // New instructions ask nothing; a server does.
+        try dir.file("CLAUDE.md", "Het codewoord van dit project is GROEN.\n")
+        #expect(scanner.trustState(of: repo, at: dir.url) == .trusted)
         try dir.file(".mcp.json", "{\"mcpServers\": {}}")
         #expect(scanner.trustState(of: repo, at: dir.url) == .changedSinceTrust)
     }
