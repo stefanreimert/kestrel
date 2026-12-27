@@ -1452,10 +1452,12 @@ public final class SessionManager {
         }
     }
 
-    /// A Bash command SafeCommandClassifier calls safe. Plan mode runs nothing.
+    /// A Bash command SafeCommandClassifier calls safe. Plan mode runs nothing. Not for the project chat: safe means
+    /// that it stays inside the worktree, and the chat's folder is the user's own (Besluiten, *Projectchat vraagt per
+    /// commando*).
     private func isSafeCommandToAllow(_ permission: PermissionRequest, sessionId: Int64) -> Bool {
         guard configuration.allowSafeCommands, permission.toolName == "Bash",
-              let session = session(sessionId), session.permissionMode != .plan,
+              let session = session(sessionId), session.permissionMode != .plan, !session.isProjectChat,
               let worktree = try? database.worktree(id: session.worktreeId) else { return false }
         return SafeCommandClassifier.classify(permission, worktree: worktree.path).isSafe
     }

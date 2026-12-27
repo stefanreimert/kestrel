@@ -3,8 +3,9 @@ import Foundation
 /// Which commands only read, for the project chat (Besluiten, *Projectchat*).
 ///
 /// The CLI also asks about harmless commands: `cd <repo> && git log`, `git -C <other repo> status`, `awk`, or a line with a
-/// comment above it (NOTES, *Projectchat: alleen lezen*). A command passes when Kestrel recognises every part of it. The chat
-/// works in the user's own checkout, so unlike in `SafeCommandClassifier` nothing may write there: no test, build or `touch`.
+/// comment above it (NOTES, *Projectchat: alleen lezen*). A command passes when Kestrel recognises every part of it; any other
+/// is a card for the user (Besluiten, *Projectchat vraagt per commando*). The chat works in the user's own checkout, so unlike
+/// in `SafeCommandClassifier` nothing may write there without that card: no test, build or `touch`.
 /// What the user forbids Claude to read, the CLI refuses before it asks.
 ///
 /// A program may say which version it is when it does that by itself (NOTES, *Projectchat: versies*): `node --version`, but
@@ -33,7 +34,7 @@ enum CodeReading {
     /// Programs that say which version they are without starting or fetching what the repo names, writing outside the
     /// temporary folder or reaching another machine, each with the arguments that ask it. Measured, not assumed (NOTES):
     /// a program is added only after that. `git` and `docker` have more forms, below.
-    static let versions: [String: Set<[String]>] = [
+    private static let versions: [String: Set<[String]>] = [
         "node": [["--version"], ["-v"]],
         "npm": [["--version"], ["-v"]],
         "python3": [["--version"], ["-V"]],
@@ -42,13 +43,6 @@ enum CodeReading {
         "xcodebuild": [["-version"]],
         "docker": [["--version"], ["-v"]],
     ]
-    /// "docker, git, node, …, xcodebuild (-version)", for Claude.
-    static var versionList: String {
-        let names = versions.map { name, forms in
-            forms.contains(["--version"]) ? name : "\(name) (\(forms.flatMap { $0 }.sorted().joined(separator: " ")))"
-        }
-        return (names + ["git"]).sorted().joined(separator: ", ")
-    }
 
     /// One command of a line, without the `&&`, `;` or `|` next to it.
     static func reads(_ simple: [Token], folders: [String]) -> Bool {

@@ -52,7 +52,8 @@ import Testing
 
     /// A refused `gh` gets a reason that says what does work.
     @Test func aCommandAboutGitHubIsKnown() {
-        for command in ["gh api x", "cd /tmp && gh issue list", "for n in 1 2; do gh issue view $n; done", "/opt/homebrew/bin/gh pr list", "x=$(gh pr list)", "gh"] {
+        for command in ["gh api x", "cd /tmp && gh issue list", "for n in 1 2; do gh issue view $n; done", "/opt/homebrew/bin/gh pr list", "x=$(gh pr list)", "gh",
+                        "sh -c \"gh pr merge 7\"", "sh -c 'gh api x'", "echo `gh auth token`", "npm test && gh pr merge 7"] {
             #expect(GitHubReading.isAbout(command), "\(command)")
         }
         for command in ["npm test", "echo high", "./gh-tool x", "cat gh.txt", ""] { #expect(!GitHubReading.isAbout(command), "\(command)") }

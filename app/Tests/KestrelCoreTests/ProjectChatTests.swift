@@ -21,8 +21,12 @@ import Testing
         let projectId: Int64
     }
 
-    func setup(maxParallel: Int = 3, fixture: URL? = nil) async throws -> Setup {
+    func setup(maxParallel: Int = 3, fixture: URL? = nil, allowSafeCommands: Bool = false) async throws -> Setup {
         let h = try await SessionHarness(fixture: fixture ?? recording, maxParallel: maxParallel)
+        if allowSafeCommands {
+            h.configuration.allowSafeCommands = true
+            h.restart()
+        }
         var worktrees = WorktreeService(database: h.database, git: TestTools.gitService)
         worktrees.ports = PortAllocator(isFree: { _ in true })
         let host = AgentHost(database: h.database, git: TestTools.gitService, worktrees: worktrees, sessions: h.manager)
@@ -66,6 +70,11 @@ import Testing
         let id = try #require(chat.id)
         #expect(chat.isProjectChat && chat.projectId == s.projectId && chat.permissionMode == .default)
         #expect(s.chat.session(projectId: s.projectId)?.id == id)
+        // The recording's `touch` does more than read: a card, without a rule to always allow it.
+        try await s.h.wait("chat asks") { s.h.manager.openRequests.contains { $0.sessionId == id } }
+        let touch = try #require(s.h.manager.openRequests.first { $0.sessionId == id })
+        #expect(touch.request.command == "touch notes.txt" && touch.request.suggestedRules.isEmpty && s.h.status(id) == .waiting)
+        #expect(s.h.manager.answer(touch.id!, .deny(message: "Niet in mijn map")))
         try await s.h.wait("chat answered") { s.h.status(id) == .idle }
         #expect(s.h.manager.activeCount == 1)
 
@@ -90,11 +99,11 @@ import Testing
         #expect(args.contains("--append-system-prompt Je bent de projectchat van project Demo"))
         #expect(s.h.launches.first?.contains("Bash(npm install:*)") == true)
 
-        // Only `propose_agent`; the writing command is refused with a reason, no card.
+        // Only `propose_agent`; the writing command got the user's answer.
         let sent = s.h.sentLines
         let toolList = try #require(sent.first { $0.contains(#""tools":["#) && $0.contains("propose_agent") })
         #expect(!toolList.contains("delegate"))
-        #expect(sent.contains { $0.contains(#""behavior":"deny""#) && $0.contains("De projectchat leest de code alleen") })
+        #expect(sent.contains { $0.contains(#""behavior":"deny""#) && $0.contains("Niet in mijn map") })
         #expect(s.h.manager.runtime(id)?.pending.isEmpty == true)
 
         // The proposal is kept by its tool call, open until the user decides.
@@ -106,6 +115,24 @@ import Testing
             return nil
         }.first { $0.name == "mcp__kestrel__propose_agent" }
         #expect(call?.id == proposalId)
+        await s.h.manager.shutdown()
+    }
+
+    /// *Veilige commando's vanzelf toestaan* is about an agent's worktree. The chat works in the user's own folder: there
+    /// the recording's `touch` is a card too.
+    @Test func aSafeCommandOfTheChatIsStillACard() async throws {
+        let s = try await setup(allowSafeCommands: true)
+        let chat = try #require(try await s.chat.send(UserMessage(text: "Hoe zit dit in elkaar?"), projectId: s.projectId,
+                                                      model: .haiku, effort: nil))
+        let id = try #require(chat.id)
+        try await s.h.wait("chat asks") { s.h.manager.openRequests.contains { $0.sessionId == id } }
+        let touch = try #require(s.h.manager.openRequests.first { $0.sessionId == id })
+        #expect(touch.request.command == "touch notes.txt" && touch.request.suggestedRules.isEmpty)
+        #expect(s.h.manager.runtime(id)?.log.entries.contains { $0.summary.contains("automatisch toegestaan") } == false)
+        // Allowed once: the command goes on, and the next one asks again.
+        #expect(s.h.manager.answer(touch.id!, .allow()))
+        try await s.h.wait("chat answered") { s.h.status(id) == .idle }
+        #expect(s.h.sentLines.contains { $0.contains(#""behavior":"allow""#) && !$0.contains("updatedPermissions") })
         await s.h.manager.shutdown()
     }
 
@@ -240,17 +267,20 @@ import Testing
         #expect(launch.additionalDirectories == [s.other.url, s.repo.worktreeRootURL, s.other.worktreeRootURL])
         #expect(!launch.usesRepoRules)
         #expect(launch.systemPrompt.contains("extra (\(s.other.path))"))
-        // Separate questions each get a helper agent; the chat only reads the code, so the line about tasks is not there.
+        // Separate questions each get a helper agent; the chat builds nothing itself, so the line about tasks is not there.
         #expect(launch.systemPrompt.contains(AgentHost.questionsLine))
         #expect(!launch.systemPrompt.contains(AgentHost.tasksLine))
         let search = PermissionRequest(requestId: "r1", toolName: "WebSearch", input: ["query": "swift"])
-        let write = PermissionRequest(requestId: "r2", toolName: "Bash", input: ["command": "touch x"])
+        let write = PermissionRequest(requestId: "r2", toolName: "Write", input: ["file_path": "x"])
         guard case .answer(let allowed, _) = s.host.decide(search, sessionId: first.id!),
               case .answer(let refused, _) = s.host.decide(write, sessionId: first.id!) else {
             Issue.record("the chat answers these itself")
             return
         }
         #expect(allowed.isAllow && !refused.isAllow)
+        // A command that does more than read is the user's to decide.
+        #expect(s.host.decide(PermissionRequest(requestId: "r3", toolName: "Bash", input: ["command": "touch x"]), sessionId: first.id!) == .ask)
+        #expect(launch.systemPrompt.contains("legt Kestrel met een kaart aan de gebruiker voor"))
         await s.h.manager.shutdown()
     }
 
