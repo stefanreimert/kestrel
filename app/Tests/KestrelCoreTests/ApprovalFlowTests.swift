@@ -225,4 +225,31 @@ import Testing
         #expect(h.manager.runtime(second)?.log.entries.contains { $0.summary.contains("automatisch toegestaan") } == true)
         await h.manager.shutdown()
     }
+
+    /// In the app every session has a host, an agent too. Its card keeps the rule the CLI suggests, so *Altijd toestaan
+    /// in deze repo* is there; Kestrel's own rule for a command is for the project chat alone.
+    @Test func allowAlwaysWorksForAnAgentWithAHost() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("stdio-session-rule.jsonl"), worktreeCount: 2)
+        let host = AgentHost(database: h.database, git: TestTools.gitService,
+                             worktrees: WorktreeService(database: h.database, git: TestTools.gitService), sessions: h.manager)
+        h.manager.host = host
+        let first = try start(h)
+        let record = try await firstRequest(h, first)
+        #expect(h.manager.runtime(first)?.hosted == true)
+        #expect(record.request.suggestedRules == ["Bash(touch a.txt)"])
+        #expect(h.manager.allowAlways(record.id!))
+        #expect(try h.database.repo(id: h.worktrees[0].repoId)?.allowRules == ["Bash(touch a.txt)"])
+        try await h.wait("first done") { h.status(first) == .idle }
+        #expect(try h.database.pendingRequests(sessionId: first).first?.answer == "Altijd toegestaan in deze repo")
+
+        // The CLI still asks the next agent in the repo; the rule answers that without a card.
+        let second = try start(h, worktree: 1)
+        try await h.wait("second done") { h.status(second) == .idle }
+        #expect(try h.database.pendingRequests(sessionId: second).isEmpty)
+        #expect(h.manager.runtime(second)?.log.entries.contains {
+            $0.summary.contains("automatisch toegestaan (altijd toestaan in deze repo)")
+        } == true)
+        withExtendedLifetime(host) {}
+        await h.manager.shutdown()
+    }
 }
