@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.45.1] - Schrijven in CLAUDE.md vraagt niet meer om vertrouwen
+
 - **Een agent die in `CLAUDE.md` schrijft, vraagt niet meer om vertrouwen.** Kestrel vroeg opnieuw om vertrouwen zodra
   `CLAUDE.md` in de map van een agent veranderde. Houden je agents daar een woordenlijst of notities in bij, dan kwam
   de balk met *Vertrouwen…* bij bijna elke agent terug. Instructiebestanden (`CLAUDE.md`, `.claude/CLAUDE.md` en
