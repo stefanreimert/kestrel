@@ -4,15 +4,25 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **De projectchat kan commando's uitvoeren, met een kaart per commando.** Een commando dat meer doet dan lezen, zoals
+  `supabase start`, `npm install` of `npm test`, weigerde Kestrel in de projectchat. Nu legt hij het met een kaart aan
+  je voor: *Eenmalig toestaan* of *Weigeren…*.
+  - De chat vraagt het elke keer opnieuw: de kaart heeft geen *Altijd toestaan* en de chat heeft geen auto-modus. Ook
+    *Veilige commando's vanzelf toestaan* geldt hier niet. Het commando draait in je eigen map van de repo, niet in
+    een worktree; dat staat op de kaart.
+  - Lezen gaat nog steeds vanzelf door. Wil de chat buiten het project lezen, dan vraagt hij dat nu ook met een kaart
+    in plaats van het te weigeren.
+  - Bestanden schrijven of bewerken kan de chat nog steeds niet: bouwen blijft werk voor een agent. Op GitHub
+    verandert er niets: mergen, `gh api` en verwijderen blijven geweigerd.
+  - Het label bovenaan de chat zegt nu *verandert niets zonder jou*.
 - **De projectchat mag vragen welke versie van een programma er staat.** Een regel als `node --version` weigerde
-  Kestrel, omdat hij `node` niet als alleen lezen herkende. Nu gaat zo'n vraag door voor `node`, `npm`, `python3`,
-  `ruby`, `swift`, `xcodebuild`, `git` en `docker`. Met `docker version` en `docker info` ziet de chat ook of Docker
-  draait.
+  Kestrel, omdat hij `node` niet als alleen lezen herkende. Nu gaat zo'n vraag vanzelf door voor `node`, `npm`,
+  `python3`, `ruby`, `swift`, `xcodebuild`, `git` en `docker`. Met `docker version` en `docker info` ziet de chat ook
+  of Docker draait.
   - Alleen programma's waarvan gemeten is dat de versievraag niets anders doet, staan op de lijst. `pnpm` en
     `supabase` staan er daarom niet op: `pnpm --version` haalt eerst de pnpm op die de repo noemt en start die, en
-    `supabase --version` werkt zijn telemetrie bij en maakt een verbinding buiten je Mac. Of een ander programma er
-    staat, ziet de chat nog wel met `which`.
-  - Weigert Kestrel een commando, dan hoort Claude nu ook voor welke programma's hij de versie kan vragen.
+    `supabase --version` werkt zijn telemetrie bij en maakt een verbinding buiten je Mac. Zo'n vraag komt als kaart
+    bij je. Of een ander programma er staat, ziet de chat zonder kaart met `which`.
 
 ## [0.43.0] - Skills kiezen met een / in het berichtveld
 
