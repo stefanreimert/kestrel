@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.45.0] - Kestrel herkent een pull request die een agent zelf maakt
+
 - **Kestrel herkent een pull request die een agent zelf maakt.** Maakte of mergede een agent zijn pull request zelf
   met `gh`, dan wist Kestrel daar niets van: de agent bleef op *Review* staan, ook als zijn werk al in main zat. Nu
   kijkt Kestrel aan het eind van elke beurt, en één keer bij het starten, of de branch van de agent een pull request
