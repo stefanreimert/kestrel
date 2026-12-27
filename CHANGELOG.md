@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.44.0] - De projectchat voert commando's uit, met een kaart per commando
+
 - **De projectchat kan commando's uitvoeren, met een kaart per commando.** Een commando dat meer doet dan lezen, zoals
   `supabase start`, `npm install` of `npm test`, weigerde Kestrel in de projectchat. Nu legt hij het met een kaart aan
   je voor: *Eenmalig toestaan* of *Weigeren…*.
