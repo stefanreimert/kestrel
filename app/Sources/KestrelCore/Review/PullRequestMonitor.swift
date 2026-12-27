@@ -26,12 +26,15 @@ public final class PullRequestMonitor {
     @ObservationIgnored public var onChecksFailed: (@MainActor (Worktree, [CheckRun]) -> Void)?
     /// The branch of a worktree got a new name in *Commit en PR…*.
     @ObservationIgnored public var onBranchRenamed: (@MainActor (Worktree) -> Void)?
+    /// A worktree got the pull request its agent made itself (`discover`).
+    @ObservationIgnored public var onLinked: (@MainActor (Worktree) -> Void)?
     @ObservationIgnored public var interval: Duration = .seconds(60)
 
     private let database: AppDatabase
     public let service: PullRequestService
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var refreshing: Set<Int64> = []
+    @ObservationIgnored private var discovering: Set<Int64> = []
 
     public init(database: AppDatabase, service: PullRequestService) {
         self.database = database
@@ -41,6 +44,8 @@ public final class PullRequestMonitor {
     public func start() {
         guard loop == nil else { return }
         loop = Task { [weak self] in
+            // Once: what an agent did with `gh` before this start, when Kestrel did not look yet or had stopped.
+            await self?.discoverAll()
             while !Task.isCancelled {
                 await self?.refreshAll()
                 guard let interval = self?.interval else { return }
@@ -133,6 +138,60 @@ public final class PullRequestMonitor {
                     checkedAt: Date(), error: message)
             }
         }
+    }
+
+    // MARK: A pull request the agent made itself
+
+    /// Every worktree that can get a pull request from its agent (`discover`).
+    public func discoverAll() async {
+        let candidates = ((try? database.repos()) ?? []).flatMap { repo in
+            ((try? database.worktrees(repoId: repo.id ?? -1)) ?? []).filter(canDiscover).compactMap(\.id)
+        }
+        for id in candidates { await discover(id) }
+    }
+
+    /// Looks on GitHub for a pull request the agent of a worktree made itself with `gh`, and links it: from then on
+    /// CI, the merge and the cleanup after it go as for one made with *Commit en PR…* (Besluiten, *PR van de agent
+    /// zelf*). Asked at the end of each turn and once at the start. When `gh` gives no answer nothing changes; the
+    /// next turn asks again.
+    public func discover(_ worktreeId: Int64) async {
+        guard !discovering.contains(worktreeId), let worktree = try? database.worktree(id: worktreeId),
+              canDiscover(worktree) else { return }
+        discovering.insert(worktreeId)
+        defer { discovering.remove(worktreeId) }
+        let folder = await ghFolder(for: worktree)
+        guard let found = try? await service.pullRequests(head: worktree.branch, in: folder),
+              let match = PullRequestInfo.made(for: worktree, among: found), await holdsAllWork(match, of: worktree),
+              // Not when *Commit en PR…* or a fetch from GitHub changed the worktree in the meantime.
+              var record = try? database.worktree(id: worktreeId), record.status == worktree.status,
+              record.branch == worktree.branch else { return }
+        record.prNumber = match.number
+        record.prUrl = match.url
+        if match.state == .open { record.status = .prOpen }
+        guard (try? database.update(record)) != nil else { return }
+        statuses[worktreeId] = Status(info: match, checks: [], checkedAt: Date())
+        onLinked?(record)
+        if match.state == .open {
+            await refresh(worktreeId)
+        } else {
+            try? await apply(match, to: record)
+        }
+    }
+
+    /// A worktree of a main agent without an open pull request. A delegated agent makes none: its main agent merges
+    /// its work.
+    private func canDiscover(_ worktree: Worktree) -> Bool {
+        guard worktree.status == .active || worktree.status == .merged else { return false }
+        let all = (try? database.worktrees(repoId: worktree.repoId)) ?? [worktree]
+        return Handovers(all).of(worktree) != .delegated
+    }
+
+    /// A merged pull request only counts while the worktree has no commit beyond it. After later commits there is
+    /// work that is not merged, and the cleanup after a merge would take the worktree from under its agent.
+    private func holdsAllWork(_ pullRequest: PullRequestInfo, of worktree: Worktree) async -> Bool {
+        guard pullRequest.state == .merged else { return true }
+        guard let head = pullRequest.headRefOid else { return false }
+        return (try? await service.git.isAncestor("HEAD", of: head, in: worktree.url)) == true
     }
 
     /// Where `gh` runs for a worktree: its own folder, or the repo's when that folder is gone or no longer a worktree
