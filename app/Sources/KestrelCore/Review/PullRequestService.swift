@@ -62,10 +62,15 @@ public struct PullRequestInfo: Equatable, Sendable, Decodable {
     public var title: String?
     /// The last commit of the PR's branch, as GitHub has it.
     public var headRefOid: String?
+    /// Its branch, when it was opened and whether it comes from a fork: only `gh pr list` is asked for these
+    /// (`PullRequestService.pullRequests(head:in:)`).
+    public var headRefName: String?
+    public var createdAt: Date?
+    public var isCrossRepository: Bool?
 
     public init(
         number: Int, url: String, state: State, isDraft: Bool? = nil, mergedAt: Date? = nil, title: String? = nil,
-        headRefOid: String? = nil
+        headRefOid: String? = nil, headRefName: String? = nil, createdAt: Date? = nil, isCrossRepository: Bool? = nil
     ) {
         self.number = number
         self.url = url
@@ -74,6 +79,22 @@ public struct PullRequestInfo: Equatable, Sendable, Decodable {
         self.mergedAt = mergedAt
         self.title = title
         self.headRefOid = headRefOid
+        self.headRefName = headRefName
+        self.createdAt = createdAt
+        self.isCrossRepository = isCrossRepository
+    }
+
+    /// The pull request an agent made itself for `worktree`, among those of its branch (Besluiten, *PR van de agent
+    /// zelf*): the open one, else the last one that was merged. One opened before the worktree existed belongs to
+    /// earlier work on a branch of the same name, unless it is the one the worktree already had. A closed one leaves
+    /// the worktree as it is, and a worktree that outlived its merged pull request only gets a new, open one.
+    static func made(for worktree: Worktree, among found: [PullRequestInfo]) -> PullRequestInfo? {
+        let own = found
+            .filter { pr in pr.number == worktree.prNumber || pr.createdAt.map { $0 >= worktree.createdAt } ?? false }
+            .sorted { $0.number > $1.number }
+        if let open = own.first(where: { $0.state == .open }) { return open }
+        guard worktree.status == .active else { return nil }
+        return own.first { $0.state == .merged }
     }
 }
 
@@ -281,6 +302,21 @@ public struct PullRequestService: Sendable {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try decoder.decode(PullRequestInfo.self, from: Data(result.stdout.utf8))
+    }
+
+    /// The pull requests of this repository whose branch is `branch`, in every state (`gh pr list --head`, as gh
+    /// 2.103.3 answers it). One from a fork whose branch has the same name is left out, and an entry that does not
+    /// read as a pull request is skipped.
+    public func pullRequests(head branch: String, in worktree: URL) async throws -> [PullRequestInfo] {
+        let fields = "number,url,state,isDraft,mergedAt,title,headRefOid,headRefName,isCrossRepository,createdAt"
+        let result = try await gh.run(
+            ["pr", "list", "--head", branch, "--state", "all", "--limit", "20", "--json", fields], in: worktree,
+            timeout: .seconds(60))
+        guard result.succeeded else { throw GhError(message: Self.firstLine(result.stderr) ?? localized("gh pr list is mislukt.")) }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode([Lossy<PullRequestInfo>].self, from: Data(result.stdout.utf8)).compactMap(\.value)
+            .filter { $0.headRefName == branch && $0.isCrossRepository != true }
     }
 
     /// The checks of a pull request; empty when it has none. `gh pr checks` exits with 8 while checks are pending

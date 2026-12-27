@@ -79,7 +79,7 @@ public struct RemotePullRequest: Hashable, Sendable, Identifiable, Decodable {
 }
 
 /// Decodes an element of an array, or nil when it does not fit.
-private struct Lossy<Value: Decodable>: Decodable {
+struct Lossy<Value: Decodable>: Decodable {
     var value: Value?
     init(from decoder: Decoder) throws { value = try? Value(from: decoder) }
 }

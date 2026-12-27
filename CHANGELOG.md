@@ -4,6 +4,16 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Kestrel herkent een pull request die een agent zelf maakt.** Maakte of mergede een agent zijn pull request zelf
+  met `gh`, dan wist Kestrel daar niets van: de agent bleef op *Review* staan, ook als zijn werk al in main zat. Nu
+  kijkt Kestrel aan het eind van elke beurt, en één keer bij het starten, of de branch van de agent een pull request
+  heeft, en koppelt die. Daarna gaat alles zoals na *Commit en PR…*: de agent staat op *PR open*, je ziet de CI, en na
+  de merge ruimt Kestrel op.
+  - Een pull request die al gemerged is, telt alleen als de agent er daarna geen commits bij heeft gemaakt. Anders is
+    er werk dat nog niet in main zit en blijft de agent staan zoals hij stond.
+  - Een pull request van vóór de agent (eerder werk op een branch met dezelfde naam), uit een fork of gesloten zonder
+    merge laat Kestrel met rust. Een uitbestede agent krijgt er geen: zijn werk gaat naar zijn hoofdagent.
+
 ## [0.44.1] - Altijd toestaan in deze repo is terug bij een agent
 
 - **Altijd toestaan in deze repo is terug bij een commando van een agent.** Sinds 0.41.0 had de kaart waarmee een agent

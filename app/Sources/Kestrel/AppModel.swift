@@ -248,8 +248,11 @@ final class AppModel {
             self.signalMonitor?.scheduleScan(worktreeId: id)
             self.worktreeChanged(id)
         }
+        pullRequests?.onLinked = { [weak self] _ in self?.reload() }
         pullRequests?.start()
         sessions?.onTurnEnded = { [weak self] worktreeId in
+            // The agent may have made or merged a pull request itself in this turn.
+            Task { await self?.pullRequests?.discover(worktreeId) }
             self?.signalMonitor?.scheduleScan(worktreeId: worktreeId)
             self?.signalMonitor?.turnEnded(worktreeId: worktreeId)
             self?.reviewSkills?.turnEnded(worktreeId: worktreeId)
