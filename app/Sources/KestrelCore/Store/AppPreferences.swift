@@ -51,6 +51,33 @@ public enum QuitChoice: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 }
 
+/// *Gesprek samenvatten*: how large the context of an agent or the project chat gets before Claude Code summarizes it.
+/// Every step reads the whole context again, and on a 1M model Claude Code by itself waits until about 370k
+/// (Besluiten, *Eerder samenvatten*).
+public enum CompactPoint: String, Codable, CaseIterable, Sendable, Identifiable {
+    case early
+    /// Kestrel sets nothing; Claude Code's own settings apply.
+    case claudeCode
+
+    public var id: String { rawValue }
+
+    /// For `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Claude Code summarizes 33k below it, so the name says that size
+    /// (NOTES, "Eerder samenvatten").
+    public var window: Int? {
+        switch self {
+        case .early: 200_000
+        case .claudeCode: nil
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .early: localized("Rond 170k tokens")
+        case .claudeCode: localized("Zoals Claude Code")
+        }
+    }
+}
+
 /// The settings of fase 10 (Instellingen › Algemeen, Agents, Meldingen; the first start). Stored as JSON in
 /// `settings.preferences`, so later fields need no migration and an older version simply ignores them.
 public struct AppPreferences: Codable, Hashable, Sendable {
@@ -59,6 +86,8 @@ public struct AppPreferences: Codable, Hashable, Sendable {
     public var featureModel: ModelChoice = .opus
     /// Standard model of a delegated agent, when `delegate` names none: Sonnet, for well-scoped parts.
     public var delegateModel: ModelChoice = .sonnet
+    /// Early, also for an installation from before this setting.
+    public var compactPoint: CompactPoint = .early
     /// The app keeps running in the menu bar when its window closes.
     public var stayInMenuBar = true
     public var quitWithAgents: QuitChoice = .ask
@@ -79,6 +108,7 @@ public struct AppPreferences: Codable, Hashable, Sendable {
         let d = AppPreferences()
         featureModel = (try? c.decode(ModelChoice.self, forKey: .featureModel)) ?? d.featureModel
         delegateModel = (try? c.decode(ModelChoice.self, forKey: .delegateModel)) ?? d.delegateModel
+        compactPoint = (try? c.decode(CompactPoint.self, forKey: .compactPoint)) ?? d.compactPoint
         stayInMenuBar = (try? c.decode(Bool.self, forKey: .stayInMenuBar)) ?? d.stayInMenuBar
         quitWithAgents = (try? c.decode(QuitChoice.self, forKey: .quitWithAgents)) ?? d.quitWithAgents
         let muted = (try? c.decode([String].self, forKey: .mutedNotifications)) ?? []

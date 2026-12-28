@@ -13323,6 +13323,36 @@
         }
       }
     },
+    "Context" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context"
+          }
+        }
+      }
+    },
+    "Gesprek samenvatten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summarize the conversation"
+          }
+        }
+      }
+    },
+    "Wordt de context van een agent of de projectchat zo groot, dan vat Claude Code het gesprek samen. Uit zichzelf doet hij dat rond 370k. Eerder scheelt tokens, want elke stap leest alles opnieuw, maar details van eerder kunnen verloren gaan. Geldt vanaf de volgende start van een agent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the context of an agent or the project chat gets this large, Claude Code summarizes the conversation. By itself it does so around 370k. Earlier saves tokens, because every step reads everything again, but earlier details can get lost. Applies from the next start of an agent."
+          }
+        }
+      }
+    },
     "Uitbesteden" : {
       "localizations" : {
         "en" : {
