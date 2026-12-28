@@ -72,6 +72,8 @@ public struct LaunchConfig: Sendable, Equatable {
         public var agents: [HelperAgent] = []
         /// The project chat: its git commands leave everything as it is.
         public var readsOnly = false
+        /// The context Claude Code summarizes against (`CompactPoint.window`); nil = its own choice.
+        public var compactWindow: Int?
 
         public init(sessionId: String, resume: Bool, model: ModelChoice, effort: EffortLevel? = nil, mode: PermissionMode, trusted: Bool,
                     localSettings: Bool = false, allowRules: [String] = [], askRules: [String] = [], denyRules: [String] = [], port: Int? = nil, repoRoot: URL? = nil, appendSystemPrompt: String? = nil,
@@ -143,6 +145,8 @@ public struct LaunchConfig: Sendable, Equatable {
         // Claude's task list (TaskCreate, TaskUpdate): off by default on the newer models in this mode; Kestrel
         // shows its progress in the tree (NOTES, "Takenlijst").
         env["CLAUDE_CODE_ENABLE_TODO_TOOLS"] = "1"
+        // Summarize before the context gets so large that every step costs a lot (NOTES, "Eerder samenvatten").
+        if let window = options.compactWindow { env["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] = String(window) }
         // The user's claude.ai connectors connect in the background; without this the first turn after a start or
         // resume has none of their tools. The CLI now waits for them, at most a few seconds (NOTES,
         // "claude.ai-connectors").

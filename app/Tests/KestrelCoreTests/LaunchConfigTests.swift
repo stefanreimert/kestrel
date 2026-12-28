@@ -78,6 +78,22 @@ import Testing
         }
     }
 
+    /// *Eerder samenvatten*: the window goes along when there is one; a value from the surrounding environment never does.
+    @Test func theCompactWindowGoesAlong() {
+        func window(_ choice: CompactPoint) -> String? {
+            var options = LaunchConfig.Options(sessionId: "abc", resume: true, model: .opus, mode: .auto, trusted: true)
+            options.compactWindow = choice.window
+            return LaunchConfig.make(claude: claude, worktree: worktree, options: options,
+                                     baseEnvironment: ["HOME": "/Users/user", "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "900000"])
+                .environment["CLAUDE_CODE_AUTO_COMPACT_WINDOW"]
+        }
+        #expect(window(.early) == "200000")
+        #expect(window(.claudeCode) == nil)
+        // Early is the standard, also for preferences saved before the setting.
+        #expect(AppPreferences().compactPoint == .early)
+        #expect(try! JSONDecoder().decode(AppPreferences.self, from: Data("{}".utf8)).compactPoint == .early)
+    }
+
     @Test func subagentsChooseTheirOwnModel() {
         // A CLAUDE_CODE_SUBAGENT_MODEL of the surrounding environment does not reach the child either.
         let config = LaunchConfig.make(claude: claude, worktree: worktree,

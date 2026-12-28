@@ -1665,6 +1665,7 @@ public final class SessionManager {
             sessionId: session.claudeSessionId, resume: session.cliStarted, model: session.model, effort: session.effort,
             mode: session.permissionMode, trusted: trusted, localSettings: localSettings, allowRules: repo.allowRules,
             port: worktree.port, repoRoot: repo.url)
+        options.compactWindow = settings.preferences.compactPoint.window
         if let hosted {
             let rules = hosted.usesRepoRules ? repo.allowRules : []
             options.allowRules = rules + hosted.allowedTools.filter { !rules.contains($0) }

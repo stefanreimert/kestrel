@@ -6699,6 +6699,26 @@
         }
       }
     },
+    "Rond 170k tokens" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Around 170k tokens"
+          }
+        }
+      }
+    },
+    "Zoals Claude Code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Like Claude Code"
+          }
+        }
+      }
+    },
     "Stuur een bericht naar een van je agents." : {
       "localizations" : {
         "en" : {
