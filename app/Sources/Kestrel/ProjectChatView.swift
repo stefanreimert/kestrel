@@ -33,6 +33,7 @@ struct ProjectChatView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 10)
             Divider()
+            ProjectRunBar(projectId: projectId)
             if let repo, let trust, trust != .trusted {
                 UntrustedChatBar(repo: repo, state: trust)
                     .padding(.horizontal, 20)
@@ -65,6 +66,11 @@ struct ProjectChatView: View {
             model.reloadProposals()
         }
         .task(id: repo?.id) { await readCheckout() }
+        .onChange(of: model.projectRuns[repo?.id ?? -1]?.update) {
+            // *Project draaien* may have moved the folder on.
+            readTrust()
+            Task { await readCheckout() }
+        }
         .onChange(of: repo, initial: true) { readTrust() }
         .onChange(of: runtime?.turnActive) { readTrust() }
     }
@@ -240,6 +246,9 @@ struct ProjectChatView: View {
         case "mcp__\(AgentHost.serverName)__\(ProjectChat.sendTool)":
             guard let message = model.agentMessages[call.id] else { return nil }
             return AnyView(AgentMessageCard(message: message, isLatestOpen: call.id == latestOpenCard))
+        case "mcp__\(AgentHost.serverName)__\(ProjectChat.runTool)":
+            guard call.result != nil, !call.isError, let repo = ProjectChat.repo(named: call.input["repo"]?.string, among: repos) else { return nil }
+            return AnyView(ProjectRunCard(repo: repo))
         default:
             return nil
         }

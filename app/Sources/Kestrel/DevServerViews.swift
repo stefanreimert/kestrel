@@ -11,7 +11,9 @@ struct DevCommandConfirmation: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Claude vond dit startcommando. Deze worktree is niet vertrouwd, dus bekijk het voordat je het start.")
+            Text(worktree.isCheckout
+                 ? "Claude vond dit startcommando. Deze map is niet vertrouwd, dus bekijk het voordat je het start."
+                 : "Claude vond dit startcommando. Deze worktree is niet vertrouwd, dus bekijk het voordat je het start.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

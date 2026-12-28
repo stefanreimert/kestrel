@@ -234,6 +234,8 @@ public struct Worktree: Codable, Hashable, Sendable, Identifiable, FetchableReco
     public var name: String = ""
     /// When the main agent merged this branch into its own and reported it done (`finish_agent`).
     public var mergedIntoParentAt: Date?
+    /// Of the repo's own folder: the commit and the script its setup last succeeded with (Besluiten, *Project draaien*).
+    public var setupStamp: String?
 
     public static let databaseTableName = "worktree"
 

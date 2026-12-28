@@ -4,6 +4,20 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Draai je project vanuit de projectchat.** Boven het gesprek staat *Project draaien*. *Starten* haalt de nieuwste
+  stand van je standaardbranch naar je eigen map, draait zo nodig het setup-script en start de dev-server op een vrije
+  poort. Daarna staan er *Openen in browser* en *Stop*.
+  - Je map gaat alleen vooruit als hij op de standaardbranch staat, er niets in staat dat niet gecommit is en er geen
+    eigen commits op staan. Anders verandert Kestrel er niets aan: het start wat er staat en zegt waarom het niet
+    bijwerkte. De projectchat leest daarna ook de nieuwe code.
+  - Het setup-script en het startcommando zijn die van de repo-instellingen, dezelfde als in een worktree. In je eigen
+    map draait het setup-script alleen opnieuw na een nieuwe commit, een wijziging in het script of een mislukking.
+    Mislukt het, dan start er niets tot je *Toch starten* kiest. *Stop* breekt ook een installatie af die nog loopt.
+  - Vraag je in de chat of je de app kunt zien, dan zet Claude er een kaart met *Starten* neer. Er begint niets voordat
+    je klikt.
+  - *Toon uitvoer* laat het setup-script of de terminal van de dev-server zien. *Laatste 50 regels naar Claude sturen*
+    geeft een foutmelding door aan de chat.
+
 ## [0.47.0] - Open een bestand met ⌘P
 
 - **Open een bestand met ⌘P.** Typ een deel van de naam en druk op ↩: het bestand staat in het leesvenster, ook als git

@@ -882,14 +882,8 @@ private struct DevServerBox: View {
         model.showAgentTab(.terminal)
     }
 
-    /// Ctrl-C, then the tab goes, so the next *Starten* begins anew.
     private func stop() {
-        guard let tab else { return }
-        tab.interrupt()
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(600))
-            model.terminals.close(tab)
-        }
+        if let tab { model.terminals.stop(tab) }
     }
 }
 

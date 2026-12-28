@@ -17490,6 +17490,326 @@
         }
       }
     },
+    "bijwerken…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "updating…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bijwerken…"
+          }
+        }
+      }
+    },
+    "Claude vond dit startcommando. Deze map is niet vertrouwd, dus bekijk het voordat je het start." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude found this start command. This folder is not trusted, so look at it before you start it."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude vond dit startcommando. Deze map is niet vertrouwd, dus bekijk het voordat je het start."
+          }
+        }
+      }
+    },
+    "Claude ziet de uitvoer alleen als je hem deelt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude sees the output only if you share it."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude ziet de uitvoer alleen als je hem deelt."
+          }
+        }
+      }
+    },
+    "De repo die je draait" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The repo you run"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De repo die je draait"
+          }
+        }
+      }
+    },
+    "Het setup-script draait…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The setup script is running…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het setup-script draait…"
+          }
+        }
+      }
+    },
+    "Het setup-script is mislukt, dus de dev-server is niet gestart. De uitvoer zegt waarom." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The setup script failed, so the dev server was not started. The output says why."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het setup-script is mislukt, dus de dev-server is niet gestart. De uitvoer zegt waarom."
+          }
+        }
+      }
+    },
+    "Het startcommando is gestopt. De uitvoer zegt waarom." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The start command stopped. The output says why."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het startcommando is gestopt. De uitvoer zegt waarom."
+          }
+        }
+      }
+    },
+    "installeren…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "installing…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "installeren…"
+          }
+        }
+      }
+    },
+    "Je map %@ wordt bijgewerkt met de nieuwste %@…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating your folder %1$@ with the latest %2$@…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je map %1$@ wordt bijgewerkt met de nieuwste %2$@…"
+          }
+        }
+      }
+    },
+    "mislukt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "failed"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mislukt"
+          }
+        }
+      }
+    },
+    "Moet er eerst iets geïnstalleerd worden, zet dat dan in het setup-script van de repo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If something has to be installed first, put that in the repo's setup script."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moet er eerst iets geïnstalleerd worden, zet dat dan in het setup-script van de repo."
+          }
+        }
+      }
+    },
+    "Op poort %@ luistert nog niets. Duurt het te lang, kijk dan in de uitvoer of het startcommando $PORT gebruikt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing listens on port %@ yet. If it takes too long, check in the output whether the start command uses $PORT."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op poort %@ luistert nog niets. Duurt het te lang, kijk dan in de uitvoer of het startcommando $PORT gebruikt."
+          }
+        }
+      }
+    },
+    "Project draaien" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run project"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project draaien"
+          }
+        }
+      }
+    },
+    "setup-script" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "setup script"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "setup-script"
+          }
+        }
+      }
+    },
+    "Start de dev-server zonder dat het setup-script gelukt is" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts the dev server although the setup script did not succeed"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start de dev-server zonder dat het setup-script gelukt is"
+          }
+        }
+      }
+    },
+    "Starten werkt je map %@ bij met de nieuwste %@ en start daar de dev-server." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start updates your folder %1$@ with the latest %2$@ and starts the dev server there."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starten werkt je map %1$@ bij met de nieuwste %2$@ en start daar de dev-server."
+          }
+        }
+      }
+    },
+    "Stuurt de laatste 50 regels naar deze projectchat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends the last 50 lines to this project chat"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuurt de laatste 50 regels naar deze projectchat"
+          }
+        }
+      }
+    },
+    "Toch starten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Anyway"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toch starten"
+          }
+        }
+      }
+    },
+    "Toon uitvoer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Output"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon uitvoer"
+          }
+        }
+      }
+    },
+    "Verberg uitvoer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Output"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verberg uitvoer"
+          }
+        }
+      }
+    },
     "Zet wat Claude afwacht op de achtergrond, zodat hij dit bericht meteen leest. Het werk loopt door." : {
       "localizations" : {
         "en" : {

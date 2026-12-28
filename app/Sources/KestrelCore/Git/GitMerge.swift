@@ -72,6 +72,12 @@ extension GitService {
         try await checked(["fetch", "--quiet", "--no-tags", remote, branch], in: repo, timeout: .seconds(180))
     }
 
+    /// Moves the branch checked out at `path` forward to `ref` (`git merge --ff-only`). Throws, and changes nothing, when
+    /// that needs a merge commit or would overwrite a file.
+    public func fastForward(to ref: String, in path: URL) async throws {
+        try await checked(["merge", "--ff-only", "--quiet", ref], in: path, timeout: .seconds(900))
+    }
+
     /// Merges `ref` into the checkout at `path` with `git merge --no-edit`. When it conflicts after all, runs
     /// `git merge --abort` and reports the files, so the worktree is as it was. Other failures throw.
     public func merge(_ ref: String, in path: URL) async throws -> MergeOutcome {

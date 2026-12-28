@@ -247,7 +247,7 @@ public struct WorktreeService: Sendable {
     }
 
     /// The repo's own folder as the place of the project chat (Besluiten, *Projectchat*): one record per repo, made
-    /// the first time. No branch, port or setup script of its own; it is never shown as a worktree.
+    /// the first time. It is never shown as a worktree, and has no port until *Project draaien* starts there.
     public func checkout(for repo: Repo) async throws -> Worktree {
         guard let repoId = repo.id else { throw RepoError.notARepository(repo.path) }
         if let existing = try database.checkout(repoId: repoId) { return existing }

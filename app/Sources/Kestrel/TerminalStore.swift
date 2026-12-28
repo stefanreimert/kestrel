@@ -213,8 +213,23 @@ final class TerminalStore {
 
     func close(_ tab: TerminalTab) {
         tab.close()
+        remove(tab)
+    }
+
+    private func remove(_ tab: TerminalTab) {
         tabs[tab.worktreeId]?.removeAll { $0.id == tab.id }
         if selected[tab.worktreeId] == tab.id { selected[tab.worktreeId] = tabs[tab.worktreeId]?.last?.id }
+    }
+
+    /// *Stop* of a dev server: Ctrl-C, and a moment later its shell goes. The tab leaves the list at once, so the next
+    /// *Starten* begins anew.
+    func stop(_ tab: TerminalTab) {
+        tab.interrupt()
+        remove(tab)
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
+            tab.close()
+        }
     }
 
     /// All tabs of a worktree, when it is removed.

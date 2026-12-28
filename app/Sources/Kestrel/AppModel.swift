@@ -140,6 +140,13 @@ final class AppModel {
     var changesFocus: [Int64: String] = [:]
     /// *Starten* of a dev server that is still looking for its command, or could not; per worktree id.
     var devServerStarts: [Int64: DevServerStart] = [:]
+    /// *Project draaien* in the project chat, per repo id (Besluiten, *Project draaien*).
+    var projectRuns: [Int64: ProjectRun] = [:]
+    @ObservationIgnored var projectRunTasks: [Int64: Task<Void, Never>] = [:]
+    /// Repos whose output is open under *Project draaien*.
+    var openRunOutputs: Set<Int64> = []
+    /// The repo you chose there, per project id.
+    var shownRuns: [Int64: Int64] = [:]
     @ObservationIgnored private var watchers: [Int64: [DirectoryWatcher]] = [:]
     @ObservationIgnored private var changeTasks: [Int64: Task<Void, Never>] = [:]
     let claude = ClaudeSetup()
@@ -229,6 +236,7 @@ final class AppModel {
         }
         agentHost?.projectChat.onChange = { [weak self] in self?.reloadProposals() }
         agentHost?.projectChat.workspace = { [weak self] in self?.workspace ?? Workspace(WorkspaceSnapshot()) }
+        agentHost?.projectChat.runState = { [weak self] repo in self?.projectRunState(repo) ?? .off }
         reloadProposals()
         // Before `restore`: Toezicht hears every session from its first event, and no session starts without what the
         // user's shell has.
@@ -698,6 +706,7 @@ final class AppModel {
             return
         }
         for repoId in repoIds {
+            endProjectRun(repoId: repoId)
             rows[repoId] = nil
             trustReports[repoId] = nil
         }
@@ -753,6 +762,7 @@ final class AppModel {
             errorMessage = error.localizedDescription
             return
         }
+        endProjectRun(repoId: id)
         if let other {
             for index in drafts.indices where drafts[index].repoId == id {
                 drafts[index].repoId = other
@@ -1182,6 +1192,7 @@ final class AppModel {
     func shutdown() async {
         pullRequests?.stop()
         signalMonitor?.stop()
+        for task in projectRunTasks.values { task.cancel() }
         terminals.closeEverything()
         connections?.shutdown()
         await sessions?.shutdown()
