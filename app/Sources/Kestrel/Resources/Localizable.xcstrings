@@ -2845,6 +2845,26 @@
         }
       }
     },
+    "Ander kanaal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other channel"
+          }
+        }
+      }
+    },
+    "Kestrel wisselt niet zelf van kanaal; dat doe je met Homebrew." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel does not switch channels itself; you do that with Homebrew."
+          }
+        }
+      }
+    },
     "Beschrijf de opdracht…" : {
       "localizations" : {
         "en" : {

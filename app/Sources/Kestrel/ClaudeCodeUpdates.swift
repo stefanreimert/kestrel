@@ -16,6 +16,8 @@ final class ClaudeCodeUpdates {
     private(set) var phase: Phase = .idle
     private(set) var cask: ClaudeCodeCask?
     private(set) var release: ClaudeCodeRelease?
+    /// A newer version in the other cask.
+    private(set) var elsewhere: ClaudeCodeElsewhere?
     /// The output of the last `brew upgrade`.
     private(set) var log: [String] = []
     private(set) var checkedAt: Date?
@@ -36,6 +38,7 @@ final class ClaudeCodeUpdates {
         guard let updater = ClaudeCodeUpdater.forClaude(claude) else {
             cask = nil
             release = nil
+            elsewhere = nil
             unavailable = String(localized: "Deze Claude Code komt niet uit Homebrew. Werk hem bij zoals je hem hebt geïnstalleerd.")
             return
         }
@@ -43,9 +46,12 @@ final class ClaudeCodeUpdates {
         cask = updater.cask
         phase = .checking
         do {
-            release = try await updater.check()
+            let found = try await updater.check()
+            elsewhere = await updater.newerElsewhere(than: found)
+            release = found
             phase = .idle
         } catch {
+            elsewhere = nil
             phase = .failed(error.localizedDescription)
         }
         checkedAt = Date()
@@ -64,6 +70,8 @@ final class ClaudeCodeUpdates {
             upgradedTo = release?.available
             phase = .idle
             release = try? await updater.check()
+            elsewhere = nil
+            if let release { elsewhere = await updater.newerElsewhere(than: release) }
             checkedAt = Date()
             return true
         } catch {

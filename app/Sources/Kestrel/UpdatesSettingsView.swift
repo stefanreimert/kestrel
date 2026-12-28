@@ -241,6 +241,17 @@ private struct ClaudeCodeSection: View {
             } else {
                 LabeledContent("Beschikbaar") { availability }
             }
+            if let other = updates.elsewhere {
+                LabeledContent {
+                    HStack(spacing: 6) {
+                        Text(other.version.description).fontWeight(.semibold)
+                        Text(verbatim: "cask \(other.cask.rawValue) (\(other.cask.displayName))").foregroundStyle(.secondary)
+                    }
+                } label: {
+                    Text("Ander kanaal")
+                    Text("Kestrel wisselt niet zelf van kanaal; dat doe je met Homebrew.")
+                }
+            }
             if updates.phase == .upgrading || !updates.log.isEmpty {
                 ScrollView {
                     Text(updates.log.suffix(12).joined(separator: "\n"))
