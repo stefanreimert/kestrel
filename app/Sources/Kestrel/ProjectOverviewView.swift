@@ -562,7 +562,8 @@ struct ProjectCleanupSheet: View {
     }
 }
 
-/// *Project-instellingen*: name and colour; a project without repos can be removed.
+/// *Project-instellingen*: name, colour and whether its agents hand bounded work to helper agents; a project without
+/// repos can be removed.
 struct ProjectSettingsSheet: View {
     var project: Project
 
@@ -570,6 +571,7 @@ struct ProjectSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var color: ProjectColor = .blue
+    @State private var usesHelpers = true
     @State private var projectRemoval: ProjectRemovalCheck?
 
     private var hasRepos: Bool { !model.repos(projectId: project.id ?? -1).isEmpty }
@@ -591,6 +593,14 @@ struct ProjectSettingsSheet: View {
                 .labelsHidden()
                 .frame(maxWidth: 200)
             }
+            Toggle(isOn: $usesHelpers) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Afgebakend werk naar hulpagents")
+                    Text("Agents in dit project geven zoekwerk, bouwen volgens een bestaand patroon, tests en documentatie aan een hulpagent op een lichter model. Uit: ze doen dat werk zelf. Geldt voor agents en gesprekken die hierna beginnen.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             if !hasRepos {
                 Text("Dit project heeft geen repo meer.").font(.callout).foregroundStyle(.secondary)
             } else if openWorktrees > 0, let reason = RepoError.projectHasAgents(openWorktrees).errorDescription {
@@ -607,6 +617,7 @@ struct ProjectSettingsSheet: View {
                     var copy = project
                     copy.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
                     copy.color = color
+                    copy.usesHelpers = usesHelpers
                     model.update(copy)
                     dismiss()
                 }
@@ -615,10 +626,11 @@ struct ProjectSettingsSheet: View {
             }
         }
         .padding(24)
-        .frame(width: 460, height: 300)
+        .frame(width: 460, height: 390)
         .onAppear {
             name = project.name
             color = project.color
+            usesHelpers = project.usesHelpers
         }
         .modifier(ProjectRemovalDialog(project: project, check: $projectRemoval) { dismiss() })
     }

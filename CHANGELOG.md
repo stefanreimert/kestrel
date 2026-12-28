@@ -4,6 +4,29 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Agents geven afgebakend werk aan een hulpagent op een lichter model.** Elke agent die Kestrel start, een
+  hoofdagent en een uitbestede agent, heeft nu vier vaste hulpagents: `explorer` zoekt uit en leest alleen (Haiku),
+  `implementer` bouwt één stuk volgens een bestaand patroon (Sonnet), `test-writer` schrijft en draait tests (Sonnet)
+  en `docs-writer` past documentatie aan (Haiku). Zijn rol zegt dat hij afgebakend werk met een duidelijke opdracht
+  aan de passende hulpagent geeft, ook als je er niet om vraagt.
+  - De agent houdt zelf het plan, ontwerpkeuzes, gedeelde code, berekeningen, rechten en beveiliging en de
+    eindcontrole. Wat kleiner is dan de uitleg ervan, doet hij ook zelf. Hij beslist per stuk; Kestrel besteedt zelf
+    niets uit. Een hulpagent doet alleen zijn deel, commit en pusht niet en sluit af met een kort verslag.
+  - Een hulpagent draait nooit op een zwaarder model dan zijn agent, en een vaste hulpagent nooit op Fable of Opus.
+    Een agent die op Haiku begint, heeft ze daarom niet. Vraagt een agent toch een zwaarder model voor een hulpagent,
+    ook voor een van Claude Code zelf zoals `Explore`, dan zet Kestrel dat terug naar het model van de agent; dat
+    staat in het logboek.
+  - In *Zijn agents* staat bij een hulpagent welke het is, naast zijn model en opdracht, ook als hij klaar is. De
+    projectchat ziet met de tool `agents` per agent zijn hulpagents: welke, op welk model, de opdracht in het kort en
+    of ze klaar zijn.
+  - Heeft je repo een eigen `.claude/agents/<naam>.md` met dezelfde naam, of heb je er zelf een in `~/.claude/agents`,
+    dan gaat die voor.
+  - Uitzetten kan per project: *Project-instellingen… › Afgebakend werk naar hulpagents*. Het staat aan. Een
+    wijziging geldt voor agents en gesprekken die daarna beginnen.
+  - In een proef gaf een agent op Opus drie formuliervelden aan drie `implementer`s en drie `test-writer`s op Sonnet
+    en de README aan een `docs-writer` op Haiku, en deed hij een wijziging van een paar regels zelf. Een agent op
+    Sonnet deed hetzelfde werk steeds zelf: zijn `implementer` draait op hetzelfde model.
+
 ## [0.45.1] - Schrijven in CLAUDE.md vraagt niet meer om vertrouwen
 
 - **Een agent die in `CLAUDE.md` schrijft, vraagt niet meer om vertrouwen.** Kestrel vroeg opnieuw om vertrouwen zodra

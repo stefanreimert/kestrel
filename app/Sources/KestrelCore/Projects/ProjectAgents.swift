@@ -8,6 +8,8 @@ enum ProjectAgents {
     static let commitLimit = 10
     /// The most files of a list that come along.
     static let fileLimit = 40
+    /// The latest helper agents of an agent that come along.
+    static let helperLimit = 12
 
     static func report(projectId: Int64, workspace: Workspace, sessions: SessionManager?, git: GitService,
                        now: Date = Date()) async -> JSONValue {
@@ -54,6 +56,23 @@ enum ProjectAgents {
     private static func add(_ sessionId: Int64, to row: inout [String: JSONValue], sessions: SessionManager) {
         addProgress(sessionId, to: &row, sessions: sessions)
         if let task = sessions.firstPrompt(of: sessionId) { row["task"] = .string(clip(task, 800)) }
+        let helpers = helpers(sessions.agentTree(sessionId))
+        if !helpers.isEmpty { row["helpers"] = .array(helpers) }
+    }
+
+    /// The helper agents an agent started (Besluiten, *Vaste hulpagents*): which one, on which model, its task in
+    /// short and whether it is done. One that a helper started says so. The latest `helperLimit`, oldest first.
+    static func helpers(_ tree: AgentTree) -> [JSONValue] {
+        let agents = tree.nodes.filter { $0.kind == .agent }
+        var rows: [JSONValue] = agents.suffix(helperLimit).map { helper in
+            var row: [String: JSONValue] = ["agent": .string(helper.name), "status": .string(helper.ending)]
+            if !helper.subject.isEmpty { row["task"] = .string(clip(helper.subject, 200)) }
+            if let model = ModelChoice.versionedName(cliModel: helper.model) ?? helper.model { row["model"] = .string(model) }
+            if let parent = helper.parentId.flatMap({ tree.node($0) }) { row["started_by"] = .string(parent.label) }
+            return .object(row)
+        }
+        if agents.count > helperLimit { rows.insert(.string(localized("… en nog \(agents.count - helperLimit) eerdere")), at: 0) }
+        return rows
     }
 
     /// Its task list, its last answer and its error; a main agent's `agents` has these too.

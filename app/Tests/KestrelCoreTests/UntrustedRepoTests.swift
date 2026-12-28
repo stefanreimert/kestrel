@@ -74,7 +74,7 @@ import Testing
         #expect(launch.contains("--setting-sources user,local --add-dir \(folder)") && !launch.contains("--strict-mcp-config"))
         // Claude Code would run the hooks in a local settings file, so Claude cannot write one.
         #expect(launch.contains("""
-            --settings {"permissions":{"ask":["mcp__*","ListMcpResourcesTool","ReadMcpResourceDirTool","ReadMcpResourceTool","Bash(git push *)"],\
+            --settings {"permissions":{"ask":["Agent","mcp__*","ListMcpResourcesTool","ReadMcpResourceDirTool","ReadMcpResourceTool","Bash(git push *)"],\
             "deny":["Read(/\(folder)/secrets/**)","Edit(/\(folder)/\(local))","Edit(/\(checkout)/\(local))"]}}
             """))
         #expect(!launch.contains("Bash(*)"))

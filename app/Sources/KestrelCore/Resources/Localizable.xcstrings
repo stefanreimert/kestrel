@@ -2073,6 +2073,16 @@
         }
       }
     },
+    "Bouwt één afgebakend stuk volgens een patroon dat al in de code staat, zoals een component, een endpoint of een migratie naar een bestaand voorbeeld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Builds one bounded piece after a pattern that is already in the code, such as a component, an endpoint or a migration modelled on an existing example."
+          }
+        }
+      }
+    },
     "Branch `%@`, afgesplitst van `%@`." : {
       "localizations" : {
         "en" : {
@@ -2509,18 +2519,12 @@
         }
       }
     },
-    "De agents van dit project en hoe ze ervoor staan: per agent de status zoals Kestrel hem toont, sinds wanneer, wat hij nu doet of waarop hij wacht, zijn opdracht, takenlijst en laatste antwoord, signalen (conflict, vastloper), branch, basis, map, PR, en de git-stand: niet-gecommitte bestanden, commits voor en achter op zijn basis, zijn laatste commits en de bestanden die hij sinds zijn basis veranderde. Gebruik dit als de gebruiker vraagt hoe het ervoor staat, wat er nog moet of wat een agent doet." : {
+    "De agents van dit project en hoe ze ervoor staan: per agent de status zoals Kestrel hem toont, sinds wanneer, wat hij nu doet of waarop hij wacht, zijn opdracht, takenlijst en laatste antwoord, signalen (conflict, vastloper), branch, basis, map, PR, en de git-stand: niet-gecommitte bestanden, commits voor en achter op zijn basis, zijn laatste commits en de bestanden die hij sinds zijn basis veranderde. Onder helpers staan de hulpagents die hij startte: welke, op welk model, hun opdracht in het kort en of ze klaar zijn. Gebruik dit als de gebruiker vraagt hoe het ervoor staat, wat er nog moet of wat een agent doet." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The agents of this project and how they stand: per agent the state as Kestrel shows it, since when, what it is doing now or waiting for, its assignment, task list and last answer, signals (conflict, stuck), branch, base, folder, PR, and the git state: uncommitted files, commits ahead of and behind its base, its latest commits and the files it changed since its base. Use this when the user asks how things stand, what is left to do or what an agent is doing."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De agents van dit project en hoe ze ervoor staan: per agent de status zoals Kestrel hem toont, sinds wanneer, wat hij nu doet of waarop hij wacht, zijn opdracht, takenlijst en laatste antwoord, signalen (conflict, vastloper), branch, basis, map, PR, en de git-stand: niet-gecommitte bestanden, commits voor en achter op zijn basis, zijn laatste commits en de bestanden die hij sinds zijn basis veranderde. Gebruik dit als de gebruiker vraagt hoe het ervoor staat, wat er nog moet of wat een agent doet."
+            "value" : "The agents of this project and how they stand: per agent the state as Kestrel shows it, since when, what it is doing now or waiting for, its assignment, task list and last answer, signals (conflict, stuck), branch, base, folder, PR, and the git state: uncommitted files, commits ahead of and behind its base, its latest commits and the files it changed since its base. Under helpers are the helper agents it started: which one, on which model, their task in short and whether they are done. Use this when the user asks how things stand, what is left to do or what an agent is doing."
           }
         }
       }
@@ -4583,6 +4587,16 @@
         }
       }
     },
+    "Je bent een hulpagent van een agent in Kestrel en werkt in zijn worktree. Doe alleen het deel uit je opdracht: verander niets daarbuiten en begin niet aan ander werk. Commit, merge en push niet en maak geen pull request: dat doet de agent die je startte. Ontbreekt er iets om je deel af te maken, stop dan en zeg wat er ontbreekt. Sluit af met een kort verslag: wat je deed of vond, welke bestanden je veranderde en de uitkomst van de tests als je die draaide." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are a helper agent of an agent in Kestrel and you work in its worktree. Do only the part in your task: change nothing outside it and do not start on other work. Do not commit, merge or push and do not make a pull request: the agent that started you does that. If something is missing to finish your part, stop and say what is missing. End with a short report: what you did or found, which files you changed and the outcome of the tests if you ran them."
+          }
+        }
+      }
+    },
     "Je bent Toezicht in Kestrel, een app die Claude Code-agents in git-worktrees laat werken, per project. Je doet zelf geen werk en hebt geen tools: alles wat je weet, staat in de berichten. Kestrel let zelf op vastlopers, een grote context en stilte, en pauzeert waar nodig; jij legt uit, beantwoordt vragen van de gebruiker en schrijft het dagrapport. Bedragen zijn geschatte API-kosten (de gebruiker heeft een abonnement); noem ze altijd geschat. Antwoord kort en concreet, zonder opsmuk, in de taal van de vraag." : {
       "localizations" : {
         "en" : {
@@ -4609,18 +4623,28 @@
         }
       }
     },
-    "Je bent een uitbestede agent in Kestrel: een hoofdagent gaf je een deel van zijn werk. Je werkt in je eigen git-worktree op branch %@, afgesplitst van %@. Doe de opdracht die je kreeg en commit je werk op je eigen branch; de hoofdagent voegt het daarna samen in de zijne.\nKijk eerst wat er al is en hergebruik dat: maak geen eigen versie van code die al bestaat. Blijf uit bestanden waarvan de opdracht zegt dat een andere agent eraan werkt. Maak je iets wat ook elders van pas komt, noem het dan in je laatste antwoord: zo ziet de hoofdagent of een andere agent hetzelfde maakte.\nBesteed zelf niets uit en maak geen pull request. Hulpagents (de tool Agent) mag je gebruiken; die werken in jouw worktree." : {
+    "Je bent een uitbestede agent in Kestrel: een hoofdagent gaf je een deel van zijn werk. Je werkt in je eigen git-worktree op branch %@, afgesplitst van %@. Doe de opdracht die je kreeg en commit je werk op je eigen branch; de hoofdagent voegt het daarna samen in de zijne.\nKijk eerst wat er al is en hergebruik dat: maak geen eigen versie van code die al bestaat. Blijf uit bestanden waarvan de opdracht zegt dat een andere agent eraan werkt. Maak je iets wat ook elders van pas komt, noem het dan in je laatste antwoord: zo ziet de hoofdagent of een andere agent hetzelfde maakte.\nStart zelf geen agents met een eigen worktree en maak geen pull request. Hulpagents (de tool Agent) mag je gebruiken; die werken in jouw worktree." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You are a delegated agent in Kestrel: a main agent gave you part of its work. You work in your own git worktree on branch %1$@, split off from %2$@. Do the task you were given and commit your work to your own branch; the main agent then merges it into its own.\nLook at what is already there first and reuse it: do not make your own version of code that already exists. Stay out of files that the task says another agent is working on. If you make something that is useful elsewhere too, name it in your last answer: that way the main agent sees whether another agent made the same thing.\nDo not delegate anything yourself and do not make a pull request. You may use subagents (the tool Agent); they work in your worktree."
+            "value" : "You are a delegated agent in Kestrel: a main agent gave you part of its work. You work in your own git worktree on branch %1$@, split off from %2$@. Do the task you were given and commit your work to your own branch; the main agent then merges it into its own.\nLook at what is already there first and reuse it: do not make your own version of code that already exists. Stay out of files that the task says another agent is working on. If you make something that is useful elsewhere too, name it in your last answer: that way the main agent sees whether another agent made the same thing.\nDo not start agents with a worktree of their own yourself and do not make a pull request. You may use helper agents (the tool Agent); they work in your worktree."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je bent een uitbestede agent in Kestrel: een hoofdagent gaf je een deel van zijn werk. Je werkt in je eigen git-worktree op branch %1$@, afgesplitst van %2$@. Doe de opdracht die je kreeg en commit je werk op je eigen branch; de hoofdagent voegt het daarna samen in de zijne.\nKijk eerst wat er al is en hergebruik dat: maak geen eigen versie van code die al bestaat. Blijf uit bestanden waarvan de opdracht zegt dat een andere agent eraan werkt. Maak je iets wat ook elders van pas komt, noem het dan in je laatste antwoord: zo ziet de hoofdagent of een andere agent hetzelfde maakte.\nBesteed zelf niets uit en maak geen pull request. Hulpagents (de tool Agent) mag je gebruiken; die werken in jouw worktree."
+            "value" : "Je bent een uitbestede agent in Kestrel: een hoofdagent gaf je een deel van zijn werk. Je werkt in je eigen git-worktree op branch %1$@, afgesplitst van %2$@. Doe de opdracht die je kreeg en commit je werk op je eigen branch; de hoofdagent voegt het daarna samen in de zijne.\nKijk eerst wat er al is en hergebruik dat: maak geen eigen versie van code die al bestaat. Blijf uit bestanden waarvan de opdracht zegt dat een andere agent eraan werkt. Maak je iets wat ook elders van pas komt, noem het dan in je laatste antwoord: zo ziet de hoofdagent of een andere agent hetzelfde maakte.\nStart zelf geen agents met een eigen worktree en maak geen pull request. Hulpagents (de tool Agent) mag je gebruiken; die werken in jouw worktree."
+          }
+        }
+      }
+    },
+    "Je bouwt één afgebakend stuk volgens een patroon dat al in de code staat. Lees eerst het voorbeeld dat je opdracht noemt en volg het: dezelfde opbouw, namen en stijl. Maak geen eigen versie van code die al bestaat. Draai de build of de tests die bij je stuk horen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You build one bounded piece after a pattern that is already in the code. First read the example your task names and follow it: the same structure, names and style. Do not make your own version of code that already exists. Run the build or the tests that belong to your piece."
           }
         }
       }
@@ -4721,12 +4745,38 @@
         }
       }
     },
+    "Je hebt vier vaste hulpagents voor afgebakend werk. Je start ze met de tool Agent, met hun naam als subagent_type:\n- %@ zoekt uit waar iets in de code staat of hoe iets werkt en geeft een korte conclusie. Hij leest alleen.\n- %@ bouwt één afgebakend stuk volgens een patroon dat al in de code staat, zoals een component, een endpoint of een migratie naar een bestaand voorbeeld.\n- %@ schrijft tests bij code die al bestaat en draait ze.\n- %@ past documentatie, teksten en commentaar aan.\nHun model ligt vast en is nooit zwaarder dan het jouwe: geef bij deze vier geen model mee.\nAfgebakend werk met een duidelijke opdracht doe je niet zelf, maar geef je aan de passende hulpagent, ook als de gebruiker er niet om vraagt en ook als je het zelf zou kunnen. De tekst bij de tool Agent raadt aan om bij twijfel zelf te werken; voor deze vier hulpagents geldt dat niet. Een nieuw bestand volgens een bestaand voorbeeld, de tests bij een stuk code, een stuk documentatie en een zoekvraag waarvan je alleen de uitkomst nodig hebt, gaan naar een hulpagent. Kijk vóór je aan een taak begint welke stukken dat zijn, en lees zelf alleen wat je nodig hebt om hun opdracht te schrijven.\nZelf houd je het plan, ontwerpkeuzes, gedeelde code, berekeningen, rechten en beveiliging, en de eindcontrole: lees het verslag van een hulpagent en kijk zijn werk na voordat je erop voortbouwt of het commit.\nGeef een stuk niet aan een hulpagent als het kleiner is dan de uitleg die hij nodig heeft: hij begint zonder voorkennis. Een paar regels in een bestaand bestand verander je dus zelf, en stappen die op elkaar voortbouwen houd je bij elkaar.\nGeef een opdracht die op zichzelf staat: wat er moet komen, waarom, in welke bestanden, welk voorbeeld hij volgt en wanneer het klaar is.\nStukken die niet van elkaar afhangen en niet dezelfde bestanden veranderen, start je in hetzelfde antwoord, zodat ze tegelijk lopen. Hulpagents werken in jouw worktree. Zet run_in_background op false en wacht op hun verslag." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have four fixed helper agents for bounded work. You start them with the tool Agent, with their name as the subagent_type:\n- %1$@ finds out where something is in the code or how something works and gives a short conclusion. It only reads.\n- %2$@ builds one bounded piece after a pattern that is already in the code, such as a component, an endpoint or a migration modelled on an existing example.\n- %3$@ writes tests for code that already exists and runs them.\n- %4$@ changes documentation, texts and comments.\nTheir model is fixed and never heavier than yours: do not pass a model with these four.\nBounded work with a clear task you do not do yourself but give to the fitting helper agent, even if the user does not ask for it and even if you could do it yourself. The text of the tool Agent advises you to do the work yourself when in doubt; that does not apply to these four helper agents. A new file after an existing example, the tests for a piece of code, a piece of documentation and a search of which you only need the outcome go to a helper agent. Before you start on a task, look which pieces those are, and read yourself only what you need to write their task.\nYou yourself keep the plan, design choices, shared code, calculations, permissions and security, and the final check: read a helper agent's report and check its work before you build on it or commit it.\nDo not give a piece to a helper agent if it is smaller than the explanation it needs: it starts without any prior knowledge. So a few lines in an existing file you change yourself, and steps that build on each other you keep together.\nGive a task that stands on its own: what has to be made, why, in which files, which example it follows and when it is done.\nPieces that do not depend on each other and do not change the same files you start in the same reply, so they run at the same time. Helper agents work in your worktree. Set run_in_background to false and wait for their report."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je hebt vier vaste hulpagents voor afgebakend werk. Je start ze met de tool Agent, met hun naam als subagent_type:\n- %1$@ zoekt uit waar iets in de code staat of hoe iets werkt en geeft een korte conclusie. Hij leest alleen.\n- %2$@ bouwt één afgebakend stuk volgens een patroon dat al in de code staat, zoals een component, een endpoint of een migratie naar een bestaand voorbeeld.\n- %3$@ schrijft tests bij code die al bestaat en draait ze.\n- %4$@ past documentatie, teksten en commentaar aan.\nHun model ligt vast en is nooit zwaarder dan het jouwe: geef bij deze vier geen model mee.\nAfgebakend werk met een duidelijke opdracht doe je niet zelf, maar geef je aan de passende hulpagent, ook als de gebruiker er niet om vraagt en ook als je het zelf zou kunnen. De tekst bij de tool Agent raadt aan om bij twijfel zelf te werken; voor deze vier hulpagents geldt dat niet. Een nieuw bestand volgens een bestaand voorbeeld, de tests bij een stuk code, een stuk documentatie en een zoekvraag waarvan je alleen de uitkomst nodig hebt, gaan naar een hulpagent. Kijk vóór je aan een taak begint welke stukken dat zijn, en lees zelf alleen wat je nodig hebt om hun opdracht te schrijven.\nZelf houd je het plan, ontwerpkeuzes, gedeelde code, berekeningen, rechten en beveiliging, en de eindcontrole: lees het verslag van een hulpagent en kijk zijn werk na voordat je erop voortbouwt of het commit.\nGeef een stuk niet aan een hulpagent als het kleiner is dan de uitleg die hij nodig heeft: hij begint zonder voorkennis. Een paar regels in een bestaand bestand verander je dus zelf, en stappen die op elkaar voortbouwen houd je bij elkaar.\nGeef een opdracht die op zichzelf staat: wat er moet komen, waarom, in welke bestanden, welk voorbeeld hij volgt en wanneer het klaar is.\nStukken die niet van elkaar afhangen en niet dezelfde bestanden veranderen, start je in hetzelfde antwoord, zodat ze tegelijk lopen. Hulpagents werken in jouw worktree. Zet run_in_background op false en wacht op hun verslag."
+          }
+        }
+      }
+    },
     "Je hoofdagent laat deze agent verdergaan op %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your main agent lets this agent go on with %@."
+          }
+        }
+      }
+    },
+    "Je past documentatie, teksten en commentaar aan. Houd de taal en de stijl van wat er staat. Verander niets aan wat de code doet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You change documentation, texts and comments. Keep the language and the style of what is there. Change nothing about what the code does."
           }
         }
       }
@@ -4741,12 +4791,32 @@
         }
       }
     },
+    "Je schrijft tests bij code die al bestaat en draait ze. Volg de tests die er al zijn: dezelfde map, namen en hulpfuncties. Verander de code zelf niet: faalt een test door een fout in de code, laat de test dan staan en meld de fout in je verslag." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You write tests for code that already exists and run them. Follow the tests that are already there: the same folder, names and helper functions. Do not change the code itself: if a test fails because of a bug in the code, leave the test as it is and report the bug in your report."
+          }
+        }
+      }
+    },
     "Je was gepauzeerd. Ga verder waar je gebleven was." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You were paused. Continue where you left off."
+          }
+        }
+      }
+    },
+    "Je zoekt uit waar iets in de code staat of hoe iets werkt. Je leest alleen: verander geen bestanden en draai alleen commando's die lezen, zoals git log, git diff en ls. Geef een korte conclusie met de bestanden en regelnummers waar het staat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You find out where something is in the code or how something works. You only read: change no files and run only commands that read, such as git log, git diff and ls. Give a short conclusion with the files and line numbers where it is."
           }
         }
       }
@@ -5431,12 +5501,22 @@
         }
       }
     },
-    "Losse taken in één bericht verdeel je net zo: kleine doe je zelf, afgebakend routinewerk gaat naar een hulpagent en grote taken besteed je uit met delegate. Hulpagents delen je worktree: taken die dezelfde bestanden veranderen, doe je na elkaar, niet tegelijk." : {
+    "Losse taken in één bericht verdeel je net zo: kleine doe je zelf, afgebakend werk gaat naar de passende hulpagent en grote taken besteed je uit met delegate. Hulpagents delen je worktree: taken die dezelfde bestanden veranderen, doe je na elkaar, niet tegelijk." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Divide separate tasks in one message the same way: small ones you do yourself, bounded routine work goes to a helper agent and large tasks you delegate with delegate. Helper agents share your worktree: tasks that change the same files you do one after the other, not at the same time."
+            "value" : "Divide separate tasks in one message the same way: small ones you do yourself, bounded work goes to the fitting helper agent and large tasks you delegate with delegate. Helper agents share your worktree: tasks that change the same files you do one after the other, not at the same time."
+          }
+        }
+      }
+    },
+    "Losse taken in één bericht verdeel je net zo: kleine en afgebakende doe je zelf en grote taken besteed je uit met delegate." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Divide separate tasks in one message the same way: small and bounded ones you do yourself and large tasks you delegate with delegate."
           }
         }
       }
@@ -5529,6 +5609,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mislukt"
+          }
+        }
+      }
+    },
+    "model gewisseld: proces gestopt, zodat de hulpagents bij het model passen; het volgende bericht hervat de sessie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "model switched: process stopped, so the subagents fit the model; the next message resumes the session"
           }
         }
       }
@@ -5971,6 +6061,68 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opruimen mislukt: %@"
+          }
+        }
+      }
+    },
+    "Past documentatie, teksten en commentaar aan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes documentation, texts and comments."
+          }
+        }
+      }
+    },
+    "Schrijft tests bij code die al bestaat en draait ze." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writes tests for code that already exists and runs them."
+          }
+        }
+      }
+    },
+    "toegestaan (hulpagent)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allowed (subagent)"
+          }
+        }
+      }
+    },
+    "toegestaan, op %@ in plaats van %@: een hulpagent draait niet op een zwaarder model dan zijn agent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allowed, on %1$@ instead of %2$@: a subagent does not run on a heavier model than its agent"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toegestaan, op %1$@ in plaats van %2$@: een hulpagent draait niet op een zwaarder model dan zijn agent"
+          }
+        }
+      }
+    },
+    "toegestaan, op het vaste model van %@ in plaats van %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "allowed, on the fixed model of %1$@ instead of %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toegestaan, op het vaste model van %1$@ in plaats van %2$@"
           }
         }
       }
@@ -6437,12 +6589,12 @@
         }
       }
     },
-    "Staan er in één bericht twee of meer losse vragen, bepaal dan per vraag wie hem beantwoordt, voordat je begint met zoeken:\n- Een vraag die je in een paar stappen kunt beantwoorden (een bestand lezen, één keer zoeken), beantwoord je zelf.\n- Een vraag die echt uitzoekwerk is (waar iets overal gebeurt, hoe iets door de hele code heen werkt), zoek je niet zelf uit: start daarvoor een eigen hulpagent met de tool Agent, met model op sonnet en run_in_background op false. Zijn er meer van zulke vragen, start hun hulpagents dan allemaal in hetzelfde antwoord, zodat ze tegelijk lopen. Wacht op alle antwoorden voordat je antwoordt. Geef de vraag in het kort als description en de hele vraag als prompt.\nVragen die op elkaar voortbouwen, houd je bij elkaar. Beantwoord elke vraag onder een eigen kopje, in de volgorde van het bericht." : {
+    "Staan er in één bericht twee of meer losse vragen, bepaal dan per vraag wie hem beantwoordt, voordat je begint met zoeken:\n- Een vraag die je in een paar stappen kunt beantwoorden (een bestand lezen, één keer zoeken), beantwoord je zelf.\n- Een vraag die echt uitzoekwerk is (waar iets overal gebeurt, hoe iets door de hele code heen werkt), zoek je niet zelf uit: start daarvoor een eigen hulpagent met de tool Agent, met model op %@ en run_in_background op false. Zijn er meer van zulke vragen, start hun hulpagents dan allemaal in hetzelfde antwoord, zodat ze tegelijk lopen. Wacht op alle antwoorden voordat je antwoordt. Geef de vraag in het kort als description en de hele vraag als prompt.\nVragen die op elkaar voortbouwen, houd je bij elkaar. Beantwoord elke vraag onder een eigen kopje, in de volgorde van het bericht." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If a message holds two or more separate questions, decide for each question who answers it before you start searching:\n- A question you can answer in a few steps (reading a file, one search) you answer yourself.\n- A question that takes real research (everywhere something happens, how something works across the whole code) you do not look into yourself: start a helper agent of its own for it with the Agent tool, with model set to sonnet and run_in_background set to false. If there are more questions like that, start their helper agents all in the same reply, so they run at the same time. Wait for all answers before you reply. Give the question in short as the description and the whole question as the prompt.\nKeep questions that build on each other together. Answer each question under a heading of its own, in the order of the message."
+            "value" : "If a message holds two or more separate questions, decide for each question who answers it before you start searching:\n- A question you can answer in a few steps (reading a file, one search) you answer yourself.\n- A question that takes real research (everywhere something happens, how something works across the whole code) you do not look into yourself: start a helper agent of its own for it with the Agent tool, with model set to %@ and run_in_background set to false. If there are more questions like that, start their helper agents all in the same reply, so they run at the same time. Wait for all answers before you reply. Give the question in short as the description and the whole question as the prompt.\nKeep questions that build on each other together. Answer each question under a heading of its own, in the order of the message."
           }
         }
       }
@@ -6825,22 +6977,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tools"
-          }
-        }
-      }
-    },
-    "Twee soorten werk doe je niet zelf, maar geef je aan een hulpagent met de tool Agent, ook als de gebruiker er niet om vraagt. Kijk vóór je aan een taak begint of ze erin zitten:\n- Breed zoekwerk: moet je in meer dan een stuk of tien bestanden kijken en heb je alleen de conclusie nodig, begin dan niet zelf met zoeken, maar start een hulpagent die het uitzoekt en verslag doet.\n- Afgebakend routinewerk dat je makkelijk controleert, zoals een bestand vertalen, of documentatie of tests volgens een bestaand patroon.\nVul bij elke aanroep voor dit werk het veld model in, ook bij Explore: sonnet, of haiku voor een simpele opzoekvraag. Zonder model draait een hulpagent meestal op dat van jou. Wacht op zijn verslag als je het nodig hebt, en controleer het voordat je erop voortbouwt. De rest doe je wel zelf: taken van een paar stappen, stappen die op elkaar voortbouwen, ontwerp, gedeelde code, rechten en beveiliging. Hulpagents werken in jouw worktree." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Two kinds of work you do not do yourself but give to a helper agent with the tool Agent, even if the user does not ask for it. Before you start on a task, check whether it has any of them:\n- Wide searches: if you would have to look in more than about ten files and only need the conclusion, do not start searching yourself, but start a helper agent that finds it out and reports back.\n- Bounded routine work that you can easily check, such as translating a file, or documentation or tests that follow an existing pattern.\nFill in the field model in every call for this work, also with Explore: sonnet, or haiku for a simple lookup. Without a model a helper agent usually runs on yours. Wait for its report if you need it, and check it before you build on it. The rest you do yourself: tasks of a few steps, steps that build on each other, design, shared code, permissions and security. Helper agents work in your worktree."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Twee soorten werk doe je niet zelf, maar geef je aan een hulpagent met de tool Agent, ook als de gebruiker er niet om vraagt. Kijk vóór je aan een taak begint of ze erin zitten:\n- Breed zoekwerk: moet je in meer dan een stuk of tien bestanden kijken en heb je alleen de conclusie nodig, begin dan niet zelf met zoeken, maar start een hulpagent die het uitzoekt en verslag doet.\n- Afgebakend routinewerk dat je makkelijk controleert, zoals een bestand vertalen, of documentatie of tests volgens een bestaand patroon.\nVul bij elke aanroep voor dit werk het veld model in, ook bij Explore: sonnet, of haiku voor een simpele opzoekvraag. Zonder model draait een hulpagent meestal op dat van jou. Wacht op zijn verslag als je het nodig hebt, en controleer het voordat je erop voortbouwt. De rest doe je wel zelf: taken van een paar stappen, stappen die op elkaar voortbouwen, ontwerp, gedeelde code, rechten en beveiliging. Hulpagents werken in jouw worktree."
           }
         }
       }
@@ -7797,6 +7933,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zoek de oorzaak (bijvoorbeeld met `gh run view --log-failed`), los het op en commit de oplossing."
+          }
+        }
+      }
+    },
+    "Zoekt uit waar iets in de code staat of hoe iets werkt en geeft een korte conclusie terug. Leest alleen. Voor zoekwerk waarvan je alleen de uitkomst nodig hebt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finds out where something is in the code or how something works and returns a short conclusion. Only reads. For searches of which you only need the outcome."
           }
         }
       }
@@ -9663,6 +9809,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "… en nog %lld"
+          }
+        }
+      }
+    },
+    "… en nog %lld eerdere" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "… and %lld earlier"
           }
         }
       }

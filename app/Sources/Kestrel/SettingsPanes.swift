@@ -231,7 +231,7 @@ struct AgentSettings: View {
             } header: {
                 Text("Standaardmodel")
             } footer: {
-                Caption("Hulpagents werken in de worktree van hun agent, die hun model kiest: Sonnet of Haiku voor zoekwerk en routinewerk. Kiest hij niets, dan krijgen ze meestal zijn eigen model. Elke agent draait in auto mode.")
+                Caption("Hulpagents werken in de worktree van hun agent. Elke agent heeft er vier vaste voor afgebakend werk: zoeken en documentatie op Haiku, bouwen volgens een bestaand patroon en tests op Sonnet. Een hulpagent draait nooit op een zwaarder model dan zijn agent; een agent op Haiku heeft ze daarom niet. Uitzetten kan per project, in de project-instellingen. Elke agent draait in auto mode.")
             }
             Section {
                 SettingRow(title: "Maximum aantal agents tegelijk",

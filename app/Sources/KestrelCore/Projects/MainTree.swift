@@ -115,6 +115,12 @@ public struct TreeRow: Identifiable, Sendable, Equatable {
         }
     }
 
+    /// Which helper agent a helper's row is, e.g. `explorer` or `general-purpose`; nil for an agent and for a command.
+    public var helperKind: String? {
+        guard case .helper(let helper, _) = item, helper.kind == .agent, !helper.name.isEmpty else { return nil }
+        return helper.name
+    }
+
     /// A helper that ended, with nothing under it that still works or waits: one light line with ↳, so it does not
     /// look like a delegated agent (Besluiten, *Afgeronde hulpagents in de boom*). One that failed keeps its dot and
     /// its reason.

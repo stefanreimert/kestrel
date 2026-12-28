@@ -53,11 +53,11 @@ import Testing
         #expect(mainLaunch.allowedTools == ["mcp__kestrel"] && mainLaunch.mcpServers == ["kestrel"])
         #expect(mainLaunch.tools == nil)
         #expect(mainLaunch.systemPrompt.contains("hoofdagent") && mainLaunch.systemPrompt.contains("feat-0"))
-        // Separate questions and tasks in one message each get a helper agent; its helpers share its worktree.
-        #expect(mainLaunch.systemPrompt.contains(AgentHost.questionsLine))
-        #expect(mainLaunch.systemPrompt.contains(AgentHost.tasksLine))
-        // Wide searches and routine work go to a helper agent on a lighter model.
-        #expect(mainLaunch.systemPrompt.contains(AgentHost.helpersLine))
+        // Separate questions in one message each get a helper agent, on a model that is not heavier than its own.
+        #expect(mainLaunch.systemPrompt.contains(AgentHost.questionsLine(for: .haiku)))
+        // On Haiku it has no helper agents for bounded work (HelperAgentTests): it keeps that itself.
+        #expect(mainLaunch.systemPrompt.contains(AgentHost.tasksLine(helpers: false)))
+        #expect(!mainLaunch.systemPrompt.contains(AgentHost.helpersLine) && mainLaunch.helpers.isEmpty)
         // It reads what each model is for, and which one a delegated agent gets by itself.
         #expect(mainLaunch.systemPrompt.contains(ModelAdvice.guide))
         #expect(mainLaunch.systemPrompt.contains("zonder model krijgt de agent Sonnet"))
@@ -82,8 +82,8 @@ import Testing
         #expect(childArgs.contains("--append-system-prompt Je bent een uitbestede agent in Kestrel"))
         // A delegated agent gets one task from its main agent, already split: no line about separate questions.
         let childRole = try #require(s.host.launch(for: childSession, worktree: child, repo: s.repo)).systemPrompt
-        #expect(!childRole.contains(AgentHost.questionsLine) && !childRole.contains(AgentHost.tasksLine))
-        // Its task is already bounded, on a model chosen for it: no line about handing work on.
+        #expect(!childRole.contains(AgentHost.questionsLine(for: .haiku)) && !childRole.contains(AgentHost.tasksLine(helpers: false)))
+        // It delegates to no agents of its own, so it reads nothing about their models.
         #expect(!childRole.contains(AgentHost.helpersLine) && !childRole.contains(ModelAdvice.guide))
         #expect(childRole.contains(AgentHost.askLine))
         #expect(s.h.initializeLines.count == 2)

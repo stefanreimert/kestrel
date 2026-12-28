@@ -16,9 +16,12 @@ public struct HostedLaunch: Sendable, Equatable {
     public var mcpServers: [String]
     /// Whether the repo's *altijd toestaan* rules apply too; not in the project chat, which only reads.
     public var usesRepoRules: Bool
+    /// The helper agents the session's role names (Besluiten, *Vaste hulpagents*); none for a session without them.
+    public var helpers: [HelperAgent]
 
     public init(systemPrompt: String, tools: [String]?, allowedTools: [String], askRules: [String] = [],
-                additionalDirectories: [URL], mcpServers: [String], usesRepoRules: Bool = true) {
+                additionalDirectories: [URL], mcpServers: [String], usesRepoRules: Bool = true,
+                helpers: [HelperAgent] = []) {
         self.systemPrompt = systemPrompt
         self.tools = tools
         self.allowedTools = allowedTools
@@ -26,6 +29,7 @@ public struct HostedLaunch: Sendable, Equatable {
         self.additionalDirectories = additionalDirectories
         self.mcpServers = mcpServers
         self.usesRepoRules = usesRepoRules
+        self.helpers = helpers
     }
 }
 

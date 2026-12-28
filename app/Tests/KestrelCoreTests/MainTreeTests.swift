@@ -305,6 +305,19 @@ struct MainTreeTests {
         #expect(under.map(\.trailing) == [.text("klaar"), .text("fout"), .text("gestopt")])
     }
 
+    /// *Zijn agents* names the helper agent a row is, beside its model (Besluiten, *Vaste hulpagents*).
+    @Test func aHelpersRowSaysWhichHelperAgentItIs() {
+        var explorer = helper("a", subject: "Waar staat de btw", status: .done)
+        explorer.name = "explorer"
+        let command = SubagentNode(id: "c", kind: .command, depth: 1, name: "Bash", subject: "npm run dev", startedAt: at(0))
+        let tree = MainTree(workspace: Workspace(snapshot()), helpers: [2: AgentTree(restoring: [explorer, helper("b", subject: "Loopt"), command])])
+        let under = tree.projects[1].rows.filter { $0.depth == 2 }
+        #expect(under.map(\.helperKind) == ["explorer", "general-purpose", nil])
+        #expect(under.first?.model == .haiku)
+        // An agent with a worktree of its own is no helper agent.
+        #expect(tree.rows.filter { $0.node != nil }.allSatisfy { $0.helperKind == nil })
+    }
+
     /// Under the word on the right: why it failed, and that a stopped one has no result.
     @Test func aHelpersLineSaysWhyItEnded() {
         var failed = helper("a", subject: "Mislukt", status: .failed)

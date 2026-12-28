@@ -612,10 +612,14 @@ private struct TheirAgents: View {
                             .fixedSize()
                     }
                     // On which model it works and what it does now, or waits for. How it ended is the word on the
-                    // right, and beside a long one ("wacht op samenvoegen") the card has no room for more.
+                    // right, and beside a long one ("wacht op samenvoegen") the card has no room for more. A helper
+                    // also says which helper agent it is, and keeps that line with its model once it is done.
                     if entry.row.state == .running || entry.row.state == .waiting {
                         HStack(spacing: 5) {
                             if let choice = entry.row.model { ModelChip(model: choice) }
+                            if let kind = entry.row.helperKind {
+                                Text(verbatim: kind).font(.caption).foregroundStyle(.secondary).fixedSize()
+                            }
                             Text(entry.row.line)
                                 .font(entry.row.state == .running ? .caption.monospaced() : .caption)
                                 .foregroundStyle(entry.row.state == .waiting ? Color.signalOrange : Color.secondary)
@@ -623,9 +627,15 @@ private struct TheirAgents: View {
                                 .truncationMode(.tail)
                         }
                         .padding(.leading, entry.level > 0 ? 28 : 14)
+                    } else if let kind = entry.row.helperKind {
+                        HStack(spacing: 5) {
+                            if let choice = entry.row.model { ModelChip(model: choice) }
+                            Text(verbatim: kind).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        .padding(.leading, entry.level > 0 ? 28 : 14)
                     }
                 }
-                .help([entry.row.model?.shortName, entry.row.line].compactMap { $0 }.joined(separator: " · "))
+                .help([entry.row.helperKind, entry.row.model?.shortName, entry.row.line].compactMap { $0 }.joined(separator: " · "))
                 .padding(.leading, CGFloat(max(0, entry.level - 1)) * 12)
                 .font(.callout)
                 .contentShape(Rectangle())
