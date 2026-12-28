@@ -35,6 +35,7 @@ struct ContentView: View {
         .overlay(alignment: .bottom) { noticeBar }
         .overlay {
             if model.showSearch { SearchPanel() }
+            if let folder = model.fileSearch { FileOpenPanel(folder: folder).id(folder) }
         }
         .sheet(isPresented: $model.showLinkRepo, onDismiss: { model.linkRepoProject = nil }) { LinkRepoSheet() }
         .sheet(item: $model.newWorktreeRepo) { NewWorktreeSheet(repo: $0) }

@@ -75,6 +75,8 @@ final class AppModel {
     var showClaudeSetup = false
     /// ⌘K (spec, *Zoeken*).
     var showSearch = false
+    /// The folder *Open bestand* (⌘P) looks in; nil while the panel is closed.
+    var fileSearch: URL?
     /// *Welkom bij Kestrel*: at the first start and after an update of Claude Code (spec, *Eerste start*).
     var showWelcome = false
     /// git, gh and the GitHub login, for the welcome screen.
@@ -996,6 +998,26 @@ final class AppModel {
         let path = file.url.path
         let title = path.hasPrefix(folder + "/") ? String(path.dropFirst(folder.count + 1)) : file.url.lastPathComponent
         filePreview = FilePreview(url: file.url, title: title, line: file.line, folder: folder)
+    }
+
+    /// The folder of what is on screen: the agent's worktree, or the repo's main checkout on its own page.
+    var folderOnScreen: URL? {
+        let path: String? = switch selection {
+        case .session(let id), .subagent(let id, _): session(id: id).flatMap { worktree(id: $0.worktreeId) }?.path
+        case .worktree(let id): worktree(id: id)?.path
+        case .repo(let id): repo(id: id)?.path
+        default: nil
+        }
+        guard let path, FileManager.default.fileExists(atPath: path) else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    /// *Open bestand*: also from the reading window, to go on to the next file.
+    func openFileSearch() {
+        guard let folder = folderOnScreen else { return }
+        showSearch = false
+        filePreview = nil
+        fileSearch = folder
     }
 
     func openInFinder(_ url: URL) {

@@ -4,6 +4,13 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Open een bestand met ⌘P.** Typ een deel van de naam en druk op ↩: het bestand staat in het leesvenster, ook als git
+  het negeert, zoals `.env`. Zo lees je een wachtwoord of een ander gegeven na zonder dat er iets naar Claude gaat.
+  - ⌘P zoekt in de worktree van de agent die je ziet, en op de pagina van een repo in de hoofdmap. Een `.env` die een
+    nieuwe worktree niet meekreeg, vind je daar.
+  - Genegeerde mappen met wat een programma maakte of ophaalde, zoals `node_modules`, blijven erbuiten, net als andere
+    genegeerde mappen met meer dan 200 bestanden.
+
 ## [0.46.0] - Agents geven afgebakend werk aan een hulpagent op een lichter model
 
 - **Agents geven afgebakend werk aan een hulpagent op een lichter model.** Elke agent die Kestrel start, een
