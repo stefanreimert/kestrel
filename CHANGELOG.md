@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.49.0] - Gesprekken worden eerder samengevat
+
 - **Gesprekken worden eerder samengevat.** Uit zichzelf vat Claude Code een gesprek met Opus, Sonnet of Haiku samen
   rond 370k tokens, en elke stap van een agent leest die hele context opnieuw. Nu gebeurt dat rond 170k. Dat scheelt
   tokens bij lange gesprekken, maar er wordt vaker samengevat en details van eerder in het gesprek kunnen verloren
