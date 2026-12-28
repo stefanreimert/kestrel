@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.47.0] - Open een bestand met ⌘P
+
 - **Open een bestand met ⌘P.** Typ een deel van de naam en druk op ↩: het bestand staat in het leesvenster, ook als git
   het negeert, zoals `.env`. Zo lees je een wachtwoord of een ander gegeven na zonder dat er iets naar Claude gaat.
   - ⌘P zoekt in de worktree van de agent die je ziet, en op de pagina van een repo in de hoofdmap. Een `.env` die een
