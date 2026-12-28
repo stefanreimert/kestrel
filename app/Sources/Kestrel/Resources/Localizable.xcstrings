@@ -15137,6 +15137,66 @@
         }
       }
     },
+    "Open bestand…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open File…"
+          }
+        }
+      }
+    },
+    "Zoek een bestand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find a file"
+          }
+        }
+      }
+    },
+    "bestanden in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "files in %@"
+          }
+        }
+      }
+    },
+    "Bestanden lezen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading files…"
+          }
+        }
+      }
+    },
+    "Deze map heeft geen bestanden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder has no files."
+          }
+        }
+      }
+    },
+    "genegeerd door git" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ignored by git"
+          }
+        }
+      }
+    },
     "Zoekt beveiligingsproblemen in de wijzigingen." : {
       "localizations" : {
         "en" : {

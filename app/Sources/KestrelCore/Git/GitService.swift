@@ -181,6 +181,20 @@ public struct GitService: Sendable {
         return out.split(separator: "\0").map(String.init)
     }
 
+    /// Tracked files and new files that git does not ignore. A nested checkout shows as a folder ("sub/").
+    public func listedFiles(_ folder: URL) async throws -> [String] {
+        let out = try await checked(["ls-files", "-z", "--cached", "--others", "--exclude-standard"], in: folder,
+                                    timeout: .seconds(30))
+        return out.split(separator: "\0").map(String.init)
+    }
+
+    /// What git ignores. A folder that is ignored as a whole is one entry, ending in "/".
+    public func ignoredEntries(_ folder: URL) async throws -> [String] {
+        let out = try await checked(["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"],
+                                    in: folder, timeout: .seconds(30))
+        return out.split(separator: "\0").map(String.init)
+    }
+
     /// The full commit hash `ref` points at, or nil when it does not exist.
     public func commit(_ ref: String, in repo: URL) async throws -> String? {
         let result = try await run(["rev-parse", "--verify", "--quiet", ref + "^{commit}"], in: repo)

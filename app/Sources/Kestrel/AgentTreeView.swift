@@ -328,6 +328,7 @@ private struct SearchField: View {
                 .accessibilityLabel("Zoekveld leegmaken")
             }
             Button {
+                model.fileSearch = nil
                 model.showSearch = true
             } label: {
                 KeyCap(text: "⌘K")

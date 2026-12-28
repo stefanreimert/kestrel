@@ -69,9 +69,17 @@ struct KestrelCommands: Commands {
             Button("Zoeken…") {
                 openWindow(id: "main")
                 NSApp.activate()
+                model.fileSearch = nil
                 model.showSearch = true
             }
             .keyboardShortcut("k")
+            Button("Open bestand…") {
+                openWindow(id: "main")
+                NSApp.activate()
+                model.openFileSearch()
+            }
+            .keyboardShortcut("p")
+            .disabled(model.folderOnScreen == nil)
             Divider()
             Button("Toezicht") { model.showToezicht() }
                 .keyboardShortcut("1")
