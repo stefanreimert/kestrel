@@ -45,12 +45,16 @@ public enum TerminalShare {
     }
 
     /// The message to Claude, or nil when there is nothing to send.
-    public static func message(title: String, text: String, count: Int = 50) -> String? {
+    /// `inCheckout`: for the project chat, about the repo's own folder.
+    public static func message(title: String, text: String, count: Int = 50, inCheckout: Bool = false) -> String? {
         let lines = lastLines(of: text, count: count)
         guard lines.contains(where: { !$0.isEmpty }) else { return nil }
         let fence = lines.contains { $0.hasPrefix("```") } ? "````" : "```"
+        let intro = inCheckout
+            ? localized("Output van ‘\(title)’ van Project draaien, in mijn eigen map (laatste \(lines.count) regels):")
+            : localized("Output van de terminal ‘\(title)’ in deze worktree (laatste \(lines.count) regels):")
         return """
-        \(localized("Output van de terminal ‘\(title)’ in deze worktree (laatste \(lines.count) regels):"))
+        \(intro)
 
         \(fence)
         \(lines.joined(separator: "\n"))

@@ -109,7 +109,8 @@ extension AppModel {
 
     /// Opens the dev-server tab with the repo's command, on a free port that the worktree then keeps.
     private func openDevServer(worktreeId id: Int64, repo: Repo, changed: Bool) {
-        guard var worktree = worktree(id: id) else { return }
+        // The repo's own folder (*Project draaien*) is not among the worktrees.
+        guard var worktree = worktree(id: id) ?? (try? database?.worktree(id: id)) else { return }
         var changed = changed
         let taken = (try? database?.takenPorts()) ?? []
         if let port = PortAllocator().portToStart(current: worktree.port, in: repo.portRange, taken: taken),

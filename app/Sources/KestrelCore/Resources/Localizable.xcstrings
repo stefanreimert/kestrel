@@ -9813,6 +9813,390 @@
         }
       }
     },
+    "%@ draait al op http://localhost:%@. De kaart in de chat heeft Openen in browser en Stop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ already runs at http://localhost:%2$@. The card in the chat has Open in Browser and Stop."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ draait al op http://localhost:%2$@. De kaart in de chat heeft Openen in browser en Stop."
+          }
+        }
+      }
+    },
+    "%@ draait al. De kaart in de chat heeft Stop." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ already runs. The card in the chat has Stop."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ draait al. De kaart in de chat heeft Stop."
+          }
+        }
+      }
+    },
+    "%@ wordt net gestart. De kaart in de chat laat zien hoe ver het is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is being started right now. The card in the chat shows how far it is."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wordt net gestart. De kaart in de chat laat zien hoe ver het is."
+          }
+        }
+      }
+    },
+    "De kaart om %@ te starten staat in de chat. Er draait nog niets: dat begint pas als de gebruiker daar op Starten klikt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The card to start %@ is in the chat. Nothing runs yet: that begins only when the user clicks Start there."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De kaart om %@ te starten staat in de chat. Er draait nog niets: dat begint pas als de gebruiker daar op Starten klikt."
+          }
+        }
+      }
+    },
+    "De naam van de repo die moet draaien; alleen nodig als het project meer repo's heeft" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name of the repo to run; only needed when the project has more than one repo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De naam van de repo die moet draaien; alleen nodig als het project meer repo's heeft"
+          }
+        }
+      }
+    },
+    "Je map heeft de nieuwste %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your folder has the latest %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je map heeft de nieuwste %@."
+          }
+        }
+      }
+    },
+    "Je map is bijgewerkt met %lld commits van %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your folder was updated with %1$lld commits from %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je map is bijgewerkt met %1$lld commits van %2$@."
+          }
+        }
+      }
+    },
+    "Je map is bijgewerkt met 1 commit van %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your folder was updated with 1 commit from %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je map is bijgewerkt met 1 commit van %@."
+          }
+        }
+      }
+    },
+    "Je map is niet bijgewerkt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your folder was not updated: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je map is niet bijgewerkt: %@"
+          }
+        }
+      }
+    },
+    "Je map is niet bijgewerkt: deze repo heeft geen origin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your folder was not updated: this repo has no origin."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je map is niet bijgewerkt: deze repo heeft geen origin."
+          }
+        }
+      }
+    },
+    "Je map is niet bijgewerkt: er staan %lld bestanden in die niet gecommit zijn." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your folder was not updated: it has %lld files that are not committed."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je map is niet bijgewerkt: er staan %lld bestanden in die niet gecommit zijn."
+          }
+        }
+      }
+    },
+    "Je map is niet bijgewerkt: er staat 1 bestand in dat niet gecommit is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your folder was not updated: it has 1 file that is not committed."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je map is niet bijgewerkt: er staat 1 bestand in dat niet gecommit is."
+          }
+        }
+      }
+    },
+    "Je map is niet bijgewerkt: hij staat niet op %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your folder was not updated: it is not on %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je map is niet bijgewerkt: hij staat niet op %@."
+          }
+        }
+      }
+    },
+    "Je map is niet bijgewerkt: hij staat op %@, niet op %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your folder was not updated: it is on %1$@, not on %2$@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je map is niet bijgewerkt: hij staat op %1$@, niet op %2$@."
+          }
+        }
+      }
+    },
+    "Je map is niet bijgewerkt: je %@ heeft %lld eigen commits die niet op origin staan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your folder was not updated: your %1$@ has %2$lld commits of its own that are not on origin."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je map is niet bijgewerkt: je %1$@ heeft %2$lld eigen commits die niet op origin staan."
+          }
+        }
+      }
+    },
+    "Je map is niet bijgewerkt: je %@ heeft 1 eigen commit die niet op origin staat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your folder was not updated: your %@ has 1 commit of its own that is not on origin."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je map is niet bijgewerkt: je %@ heeft 1 eigen commit die niet op origin staat."
+          }
+        }
+      }
+    },
+    "Kestrel vond het startcommando %@, en wacht tot de gebruiker het op de kaart goedkeurt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel found the start command %@, and waits until the user approves it on the card."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kestrel vond het startcommando %@, en wacht tot de gebruiker het op de kaart goedkeurt."
+          }
+        }
+      }
+    },
+    "Laat de gebruiker het project draaien en in zijn browser bekijken. Kestrel toont een kaart met Starten; er start pas iets als de gebruiker daarop klikt. Kestrel werkt dan eerst zijn map bij met de nieuwste stand van de standaardbranch, draait zo nodig het setup-script en start de dev-server op een vrije poort. Je krijgt terug of het project al draait, op welk adres, en welk setup-script en startcommando de repo heeft." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lets the user run the project and look at it in their browser. Kestrel shows a card with Start; nothing starts until the user clicks it. Kestrel then first updates their folder with the latest default branch, runs the setup script if needed, and starts the dev server on a free port. You get back whether the project already runs, at which address, and which setup script and start command the repo has."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laat de gebruiker het project draaien en in zijn browser bekijken. Kestrel toont een kaart met Starten; er start pas iets als de gebruiker daarop klikt. Kestrel werkt dan eerst zijn map bij met de nieuwste stand van de standaardbranch, draait zo nodig het setup-script en start de dev-server op een vrije poort. Je krijgt terug of het project al draait, op welk adres, en welk setup-script en startcommando de repo heeft."
+          }
+        }
+      }
+    },
+    "Output van ‘%@’ van Project draaien, in mijn eigen map (laatste %lld regels):" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Output of ‘%1$@’ from Run project, in my own folder (last %2$lld lines):"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Output van ‘%1$@’ van Project draaien, in mijn eigen map (laatste %2$lld regels):"
+          }
+        }
+      }
+    },
+    "Setup-script: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setup script: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setup-script: %@"
+          }
+        }
+      }
+    },
+    "Setup-script: geen. Moet er eerst iets geïnstalleerd worden, dan vult de gebruiker dat in de repo-instellingen in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setup script: none. If something has to be installed first, the user enters that in the repo settings."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setup-script: geen. Moet er eerst iets geïnstalleerd worden, dan vult de gebruiker dat in de repo-instellingen in."
+          }
+        }
+      }
+    },
+    "Startcommando: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start command: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startcommando: %@"
+          }
+        }
+      }
+    },
+    "Startcommando: nog geen. Bij de eerste start zoekt Kestrel het op." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start command: none yet. Kestrel looks it up at the first start."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startcommando: nog geen. Bij de eerste start zoekt Kestrel het op."
+          }
+        }
+      }
+    },
+    "Wil de gebruiker het project draaien of iets in de app bekijken, roep dan run_project aan: Kestrel toont een kaart met Starten en werkt daarbij eerst zijn map bij. Start de dev-server niet zelf met een commando en vraag de gebruiker niet om git pull. Lukt het starten niet, dan kan hij de uitvoer met een knop naar je sturen; wat er ontbreekt, zoals een database die niet draait, start je met een commando dat hij goedkeurt. Vertel hem kort wat hij in de app kan bekijken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the user wants to run the project or look at something in the app, call run_project: Kestrel shows a card with Start and first updates their folder. Do not start the dev server yourself with a command, and do not ask the user for git pull. If starting fails, they can send you the output with a button; what is missing, such as a database that is not running, you start with a command they approve. Tell them briefly what they can look at in the app."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wil de gebruiker het project draaien of iets in de app bekijken, roep dan run_project aan: Kestrel toont een kaart met Starten en werkt daarbij eerst zijn map bij. Start de dev-server niet zelf met een commando en vraag de gebruiker niet om git pull. Lukt het starten niet, dan kan hij de uitvoer met een knop naar je sturen; wat er ontbreekt, zoals een database die niet draait, start je met een commando dat hij goedkeurt. Vertel hem kort wat hij in de app kan bekijken."
+          }
+        }
+      }
+    },
     "… en nog %lld eerdere" : {
       "localizations" : {
         "en" : {

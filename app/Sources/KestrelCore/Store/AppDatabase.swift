@@ -236,6 +236,12 @@ public final class AppDatabase: Sendable {
                 t.add(column: "usesHelpers", .boolean)
             }
         }
+        // What the setup script of a repo's own folder last ran for (Besluiten, *Project draaien*).
+        migrator.registerMigration("v26") { db in
+            try db.alter(table: "worktree") { t in
+                t.add(column: "setupStamp", .text)
+            }
+        }
         return migrator
     }
 }

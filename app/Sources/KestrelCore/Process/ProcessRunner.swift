@@ -48,6 +48,8 @@ public struct ProcessRunner: Sendable {
     ///   - input: what the process reads on stdin; without it stdin is empty.
     ///   - timeout: after this long the process gets SIGINT, and after `grace` SIGKILL.
     ///   - onLine: called for each complete output line, in order per channel.
+    ///   - stopsChildren: cancelling also interrupts what the program started. A shell in the middle of a script waits
+    ///     for its command, so an interrupt for the shell alone does nothing until that is done.
     /// Cancelling the task sends SIGINT.
     public func run(
         _ executable: URL,
@@ -57,6 +59,7 @@ public struct ProcessRunner: Sendable {
         input: String? = nil,
         timeout: Duration? = nil,
         grace: Duration = .seconds(5),
+        stopsChildren: Bool = false,
         onLine: (@Sendable (OutputChannel, String) -> Void)? = nil
     ) async throws -> CommandResult {
         let box = ProcessBox()
@@ -114,7 +117,10 @@ public struct ProcessRunner: Sendable {
                 }
             }
         } onCancel: {
-            if box.process.isRunning { box.process.interrupt() }
+            guard box.process.isRunning else { return }
+            let children = stopsChildren ? LeftoverProcesses.descendants(of: box.process.processIdentifier) : []
+            box.process.interrupt()
+            for child in children { kill(child.pid, SIGINT) }
         }
     }
 

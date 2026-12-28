@@ -169,7 +169,7 @@ private struct TabButton: View {
 }
 
 /// Hosts a tab's terminal view; the view itself lives in the tab, so its output stays when SwiftUI rebuilds.
-private struct TerminalHost: NSViewRepresentable {
+struct TerminalHost: NSViewRepresentable {
     var tab: TerminalTab
     /// ⌘-click on the name of a file.
     var openFile: (FileLink) -> Void

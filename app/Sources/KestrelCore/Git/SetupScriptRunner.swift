@@ -42,7 +42,8 @@ public struct SetupScriptRunner: Sendable {
             shell, ["-l", "-c", script],
             cwd: worktree,
             environment: Self.environment(worktree: worktree, repoRoot: repoRoot, port: port),
-            timeout: timeout
+            timeout: timeout,
+            stopsChildren: true
         ) { _, line in
             log.append(line)
             onLine?(line)
