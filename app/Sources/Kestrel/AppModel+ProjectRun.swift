@@ -57,6 +57,8 @@ extension AppModel {
     func runProject(_ repo: Repo) {
         guard let worktreeService, let id = repo.id, projectRunTasks[id] == nil, projectRunState(repo).canStart else { return }
         projectRuns[id] = ProjectRun(checkout: projectRuns[id]?.checkout)
+        // Started from a card: the bar shows the same repo, also after *Stop*.
+        if let projectId = projectOfRepo[id] { shownRuns[projectId] = id }
         projectRunTasks[id] = Task {
             let (events, feed) = AsyncStream<WorktreeService.RunEvent>.makeStream()
             let reader = Task {
