@@ -139,8 +139,8 @@ public final class AgentHost: SessionHost {
             worktree en branch op. Maakten twee agents toch hetzelfde, houd dan één versie over.
             Aan het eind komt er één pull request van jouw branch; die maakt de gebruiker in Kestrel.
             """) + "\n" + delegateModelLine(standard) + "\n" + ModelAdvice.guide + "\n" + (helpers ? helpersLine + "\n" : "")
-            + questionsLine(for: model) + "\n" + tasksLine(helpers: helpers) + "\n" + askLine + "\n" + connectionsLine + "\n"
-            + taskListLine
+            + questionsLine(for: model) + "\n" + tasksLine(helpers: helpers) + "\n" + reviewLine + "\n" + askLine + "\n"
+            + connectionsLine + "\n" + taskListLine
     }
 
     /// Says that `delegate` takes a model, which one it takes by itself, and how an agent that is stuck goes on with a
@@ -266,6 +266,19 @@ public final class AgentHost: SessionHost {
             Losse taken in één bericht verdeel je net zo: kleine doe je zelf, afgebakend werk gaat naar de passende \
             hulpagent en grote taken besteed je uit met delegate. Hulpagents delen je worktree: taken die dezelfde \
             bestanden veranderen, doe je na elkaar, niet tegelijk.
+            """)
+    }
+
+    /// Has every review and second look done by a helper that starts empty: one that made the work, or saw it before,
+    /// tends to confirm what it already thought (Besluiten, *Review met een verse agent*). It asks for no review by
+    /// itself. A helper and not `delegate`: a review needs no worktree or branch of its own.
+    static var reviewLine: String {
+        localized("""
+            Een review of hercontrole laat je doen door een verse hulpagent: start er telkens een nieuwe met de tool \
+            Agent (subagent_type general-purpose, zonder model en met run_in_background op false), niet een die het werk \
+            maakte of al eerder nakeek. Zet in zijn opdracht wat de gebruiker oorspronkelijk vroeg, welke wijzigingen hij \
+            nakijkt (vanaf welke commit) en dat hij alleen leest en meldt; bij een hercontrole ook de eerdere \
+            bevindingen en wat je daartegen inbracht. Controleer zijn bevindingen voordat je iets aanpast.
             """)
     }
 

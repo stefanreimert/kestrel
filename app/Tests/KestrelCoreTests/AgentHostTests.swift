@@ -63,6 +63,9 @@ import Testing
         #expect(mainLaunch.systemPrompt.contains("zonder model krijgt de agent Sonnet"))
         // A question for the user goes through the tool, so it comes as a card.
         #expect(mainLaunch.systemPrompt.contains(AgentHost.askLine))
+        // A review or second look goes to a helper that starts empty.
+        #expect(mainLaunch.systemPrompt.contains(AgentHost.reviewLine))
+        #expect(AgentHost.reviewLine.contains("verse hulpagent") && AgentHost.reviewLine.contains("general-purpose"))
 
         s.h.manager.release(s.sessionId)
         try await s.h.wait("main agent ran") { s.h.status(s.sessionId) == .idle }
@@ -86,6 +89,7 @@ import Testing
         // It delegates to no agents of its own, so it reads nothing about their models.
         #expect(!childRole.contains(AgentHost.helpersLine) && !childRole.contains(ModelAdvice.guide))
         #expect(childRole.contains(AgentHost.askLine))
+        #expect(!childRole.contains(AgentHost.reviewLine))
         #expect(s.h.initializeLines.count == 2)
 
         // A delegated agent cannot use the other tools.
