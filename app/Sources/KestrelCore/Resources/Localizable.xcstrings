@@ -5511,6 +5511,16 @@
         }
       }
     },
+    "Een review of hercontrole laat je doen door een verse hulpagent: start er telkens een nieuwe met de tool Agent (subagent_type general-purpose, zonder model en met run_in_background op false), niet een die het werk maakte of al eerder nakeek. Zet in zijn opdracht wat de gebruiker oorspronkelijk vroeg, welke wijzigingen hij nakijkt (vanaf welke commit) en dat hij alleen leest en meldt; bij een hercontrole ook de eerdere bevindingen en wat je daartegen inbracht. Controleer zijn bevindingen voordat je iets aanpast." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have every review or re-check done by a fresh helper agent: start a new one each time with the Agent tool (subagent_type general-purpose, without a model and with run_in_background set to false), not one that made the work or checked it before. Put in its assignment what the user originally asked for, which changes it checks (from which commit) and that it only reads and reports; for a re-check also the earlier findings and what you objected to them. Check its findings before you change anything."
+          }
+        }
+      }
+    },
     "Losse taken in één bericht verdeel je net zo: kleine en afgebakende doe je zelf en grote taken besteed je uit met delegate." : {
       "localizations" : {
         "en" : {

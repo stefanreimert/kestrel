@@ -4,6 +4,11 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+- **Een review gaat naar een verse hulpagent.** Vraag je een hoofdagent om een review of om iets opnieuw na te kijken,
+  dan start hij daarvoor telkens een nieuwe hulpagent, niet een die het werk maakte of al eerder nakeek. Die krijgt je
+  oorspronkelijke vraag en de wijzigingen, en bij een hercontrole ook de eerdere bevindingen en wat de agent daartegen
+  inbracht. Zelf een review starten doet de agent hierdoor niet. Dit geldt voor nieuwe agents.
+
 ## [0.49.0] - Gesprekken worden eerder samengevat
 
 - **Gesprekken worden eerder samengevat.** Uit zichzelf vat Claude Code een gesprek met Opus, Sonnet of Haiku samen
