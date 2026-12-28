@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.51.0] - Zie een nieuwere Claude Code op het andere kanaal
+
 - **Je ziet een nieuwere Claude Code op het andere kanaal.** Bij *Instellingen › Updates* zei Kestrel *Up-to-date* als
   je eigen Homebrew-pakket niets nieuwers had, ook als het andere al verder was. Nu staat daaronder *Ander kanaal* met
   de versie en het pakket, bijvoorbeeld `claude-code@latest`. Wisselen doe je zelf met Homebrew.
