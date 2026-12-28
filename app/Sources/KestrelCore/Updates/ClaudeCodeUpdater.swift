@@ -47,6 +47,17 @@ public struct ClaudeCodeRelease: Sendable, Equatable {
     }
 }
 
+/// A newer Claude Code in the cask you do not have.
+public struct ClaudeCodeElsewhere: Sendable, Equatable {
+    public var cask: ClaudeCodeCask
+    public var version: ClaudeVersion
+
+    public init(cask: ClaudeCodeCask, version: ClaudeVersion) {
+        self.cask = cask
+        self.version = version
+    }
+}
+
 public struct ClaudeCodeUpdateError: Error, LocalizedError, Sendable {
     public var message: String
     public var errorDescription: String? { message }
@@ -86,6 +97,20 @@ public struct ClaudeCodeUpdater: Sendable {
             throw ClaudeCodeUpdateError(message: reason ?? localized("Homebrew gaf geen antwoord over \(cask.rawValue)."))
         }
         return release
+    }
+
+    /// The other cask, when it has a newer version than both the installed one and what this cask offers: "up to
+    /// date" only says something about your own channel. Nil when not, or when Homebrew does not answer about it.
+    public func newerElsewhere(than release: ClaudeCodeRelease) async -> ClaudeCodeElsewhere? {
+        guard let own = [release.installed, release.available].compactMap({ $0 }).max() else { return nil }
+        for other in ClaudeCodeCask.allCases where other != cask {
+            var updater = self
+            updater.cask = other
+            if let version = try? await updater.check().available, version > own {
+                return ClaudeCodeElsewhere(cask: other, version: version)
+            }
+        }
+        return nil
     }
 
     /// `brew upgrade --cask <cask>`, with each line of output for the log.

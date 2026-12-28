@@ -112,6 +112,33 @@ struct ClaudeCodeUpdaterTests {
         #expect(args == "info --cask --json=v2 claude-code@latest\nupgrade --cask claude-code@latest\n")
     }
 
+    /// "Up to date" is about your own cask; the other one can be further.
+    @Test func seesANewerVersionInTheOtherCask() async throws {
+        let dir = try TempDir()
+        func brew(stable: String, latest: String) throws -> URL {
+            try dir.file("brew", """
+                #!/bin/sh
+                case "$4" in
+                  claude-code@latest) echo '{"casks":[{"version":"\(latest)","installed":null}]}' ;;
+                  *) echo '{"casks":[{"version":"\(stable)","installed":"\(stable)"}]}' ;;
+                esac
+                """)
+            let url = dir.url.appendingPathComponent("brew")
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+            return url
+        }
+        var updater = ClaudeCodeUpdater(brew: try brew(stable: "2.1.352", latest: "2.1.358"), cask: .stable)
+        var release = try await updater.check()
+        #expect(!release.canUpdate)
+        #expect(await updater.newerElsewhere(than: release)
+            == ClaudeCodeElsewhere(cask: .latest, version: ClaudeVersion("2.1.358")!))
+
+        // Nothing to say when the other channel is not further.
+        updater = ClaudeCodeUpdater(brew: try brew(stable: "2.1.358", latest: "2.1.358"), cask: .stable)
+        release = try await updater.check()
+        #expect(await updater.newerElsewhere(than: release) == nil)
+    }
+
     @Test func reportsAFailedUpgrade() async throws {
         let dir = try TempDir()
         let brew = try fakeTool("brew", in: dir, output: "Error: claude-code is not installed", exit: 1)
