@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.46.0] - Agents geven afgebakend werk aan een hulpagent op een lichter model
+
 - **Agents geven afgebakend werk aan een hulpagent op een lichter model.** Elke agent die Kestrel start, een
   hoofdagent en een uitbestede agent, heeft nu vier vaste hulpagents: `explorer` zoekt uit en leest alleen (Haiku),
   `implementer` bouwt één stuk volgens een bestaand patroon (Sonnet), `test-writer` schrijft en draait tests (Sonnet)
