@@ -234,6 +234,16 @@ struct AgentSettings: View {
                 Caption("Hulpagents werken in de worktree van hun agent. Elke agent heeft er vier vaste voor afgebakend werk: zoeken en documentatie op Haiku, bouwen volgens een bestaand patroon en tests op Sonnet. Een hulpagent draait nooit op een zwaarder model dan zijn agent; een agent op Haiku heeft ze daarom niet. Uitzetten kan per project, in de project-instellingen. Elke agent draait in auto mode.")
             }
             Section {
+                Picker(selection: preferenceBinding(model, \.compactPoint)) {
+                    ForEach(CompactPoint.allCases) { Text($0.displayName).tag($0) }
+                } label: {
+                    Text("Gesprek samenvatten")
+                    Text("Wordt de context van een agent of de projectchat zo groot, dan vat Claude Code het gesprek samen. Uit zichzelf doet hij dat rond 370k. Eerder scheelt tokens, want elke stap leest alles opnieuw, maar details van eerder kunnen verloren gaan. Geldt vanaf de volgende start van een agent.")
+                }
+            } header: {
+                Text("Context")
+            }
+            Section {
                 SettingRow(title: "Maximum aantal agents tegelijk",
                            detail: "Daarboven wacht een nieuwe agent tot er plek is. Hulpagents tellen niet mee.",
                            value: settingBinding(model, \.maxParallel), range: 1...16, shown: "\(model.settings.maxParallel)")

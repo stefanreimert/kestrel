@@ -84,6 +84,14 @@ import Testing
         }
     }
 
+    /// *Gesprek samenvatten* reaches the process of a session.
+    @Test func aSessionGetsTheCompactWindowOfTheSettings() async throws {
+        let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"))
+        let id = try #require(h.manager.startSession(worktreeId: h.worktreeId, prompt: "Hallo", model: .haiku).id)
+        try await h.wait("first turn") { h.status(id) == .idle }
+        #expect(h.manager.runtime(id)?.process?.config.environment["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] == "200000")
+    }
+
     /// What starts while Kestrel still reads the shell waits for it, and then has its variables.
     @Test func sessionsWaitForTheFirstReading() async throws {
         let h = try await SessionHarness(fixture: Fixtures.cli("basic-two-turns.jsonl"), maxParallel: 1, worktreeCount: 2)
