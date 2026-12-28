@@ -4,6 +4,8 @@ Alle wijzigingen per versie. Kestrel toont de sectie van een nieuwe versie bij e
 
 ## [Unreleased]
 
+## [0.48.0] - Draai je project vanuit de projectchat
+
 - **Draai je project vanuit de projectchat.** Boven het gesprek staat *Project draaien*. *Starten* haalt de nieuwste
   stand van je standaardbranch naar je eigen map, draait zo nodig het setup-script en start de dev-server op een vrije
   poort. Daarna staan er *Openen in browser* en *Stop*.
